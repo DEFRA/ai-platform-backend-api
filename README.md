@@ -5,9 +5,12 @@ Core delivery platform Node.js Backend Template.
 - [Documentation](#documentation)
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
+- [How to set up local development](#how-to-set-up-local-development)
+  - [1. Local MongoDB in Docker](#1-local-mongodb-in-docker)
+  - [2. Install and run](#2-install-and-run)
+  - [Mock vs live at a glance](#mock-vs-live-at-a-glance)
+  - [.env: mock vs live](#env-mock-vs-live)
 - [Local development](#local-development)
-  - [Setup](#setup)
-  - [Development](#development)
   - [Testing](#testing)
   - [Production](#production)
   - [Npm scripts](#npm-scripts)
@@ -50,15 +53,153 @@ cd ai-platform-backend-api
 nvm use
 ```
 
-## Local development
+## How to set up local development
 
-### Setup
+The same guide, with each repo's own `.env`, is in the
+[frontend](https://github.com/DEFRA/ai-platform-frontend#how-to-set-up-local-development),
+[backend](https://github.com/DEFRA/ai-platform-backend-api#how-to-set-up-local-development) and
+[worker](https://github.com/DEFRA/ai-platform-worker#how-to-set-up-local-development) READMEs. The stack is
+MongoDB `:27017` ← backend `:3001` ← frontend `:3000`, plus the frontend's mock sign-in provider `:3100` and, only to
+test real GitOps, Floci (local AWS) `:4566` and the worker `:3002`. Prerequisites: Node.js 24 (`nvm use`) and Docker.
 
-Install application dependencies:
+### 1. Local MongoDB in Docker
+
+Either use this repo's compose file (MongoDB 7, data in the `mongodb-data` volume):
+
+```bash
+docker compose up mongodb -d
+```
+
+or a standalone container (same image and port):
+
+```bash
+docker run -d --name aip-mongo -p 27017:27017 -v aip-mongo-data:/data/db mongo:7.0.28
+docker exec aip-mongo mongosh --quiet --eval "db.hello().ok"   # prints 1 when ready
+```
+
+No authentication and no replica set are needed. Only one container can hold port 27017 (`docker ps` to check). Then
+`MONGO_URI=mongodb://localhost:27017` (the default). To reset the data: `docker rm -f aip-mongo` and
+`docker volume rm aip-mongo-data`. Atlas also works through `MONGO_URI`, but never commit its credentials.
+
+### 2. Install and run
 
 ```bash
 npm install
+npm run dev          # restarts on change, which clears the in-memory mock vault; use npm run dev:nowatch to keep it
 ```
+
+Create `.env` in the repo root first (gitignored; `npm run dev` loads it, restart after any change) from the table
+below. The backend refuses to start without the three `PORTAL_AUTH_*` ids and fetches the token signing keys at
+startup, so in the mock mode start the frontend's `npm run dev:mock-oidc` **before** the backend. Check with
+`curl http://localhost:3001/health`.
+
+### Mock vs live at a glance
+
+|                      | All mock (no Azure, GitHub or AWS access)                                                                 | Live (real Azure and GitHub)                                                                                                       |
+| :------------------- | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| Start, in order      | MongoDB, the frontend's `npm run dev:mock-oidc`, `npm run dev` here, then the frontend                    | MongoDB, `npm run dev` here, then the frontend (no mock provider)                                                                  |
+| Frontend `.env`      | its [mock `.env`](https://github.com/DEFRA/ai-platform-frontend#mock-vs-live-at-a-glance), same three ids | its [live `.env`](https://github.com/DEFRA/ai-platform-frontend#mock-vs-live-at-a-glance)                                          |
+| Credentials          | in-memory issuer and vault                                                                                | real APIM subscriptions and Key Vault secrets through ARM (`MOCK_TIERS=team` keeps the team tier mocked: no real team gateway yet) |
+| Model catalogue      | local seed fixture                                                                                        | read from `ai-platform-infra` at a release tag, through a GitHub App                                                               |
+| Team deployments     | staged mock GitOps events; no worker                                                                      | still mock by default; real GitOps needs the [extra settings below](#real-gitops-optional) and the worker                          |
+| People search, usage | invented                                                                                                  | still mock (`graph` is not wired; `log-analytics` needs a workspace)                                                               |
+| You need             | nothing external                                                                                          | an ARM app registration, an `AIP_ENVIRONMENTS` entry, a GitHub App                                                                 |
+
+### .env: mock vs live
+
+Set these (leave unset or blank any that show a dash):
+
+| Variable                      | All mock                               | Live                                  | Notes                                                                                   |
+| :---------------------------- | :------------------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------- |
+| `PORTAL_AUTH_MOCK_ISSUER_URL` | `http://localhost:3100`                | -                                     | Local only; refused in production; must be unset for live                               |
+| `PORTAL_AUTH_TENANT_ID`       | `22222222-2222-4222-8222-222222222222` | Defra Entra tenant ID                 | Required lowercase GUID; the backend refuses to start without it                        |
+| `PORTAL_AUTH_AUDIENCE`        | `44444444-4444-4444-8444-444444444444` | `api-aip-portal` client ID            | Required; the frontend's `AZURE_API_CLIENT_ID`                                          |
+| `PORTAL_AUTH_CLIENT_ID`       | `33333333-3333-4333-8333-333333333333` | `app-aip-portal` client ID (frontend) | Required; the frontend's `AZURE_CLIENT_ID`                                              |
+| `MONGO_URI`                   | `mongodb://localhost:27017`            | `mongodb://localhost:27017`           | Default `mongodb://127.0.0.1:27017/`                                                    |
+| `MONGO_DATABASE`              | `ai-platform-backend-api`              | `ai-platform-backend-api`             | Default                                                                                 |
+| `PROVISIONING_MODE`           | `mock`                                 | `live`                                | Default `mock`; refused in prod                                                         |
+| `CATALOGUE_SOURCE`            | `file`                                 | `github`                              | Default `file`                                                                          |
+| `TENANT_ORCHESTRATOR`         | `mock`                                 | `mock`                                | `sqs` for real GitOps (below); refused in prod when `mock`                              |
+| `DIRECTORY_MODE`              | `mock`                                 | `mock`                                | Default; `graph` is not wired yet                                                       |
+| `USAGE_MODE`                  | `mock`                                 | `mock`                                | Default; `log-analytics` needs `logAnalyticsWorkspace` in `AIP_ENVIRONMENTS`            |
+| `MOCK_TIERS`                  | -                                      | `team`                                | Tiers kept on the mock issuer in live mode                                              |
+| `ENABLED_GATEWAYS`            | -                                      | `azure-apim`                          | Default                                                                                 |
+| `AZURE_ARM_AUTH_METHOD`       | -                                      | `client-secret`                       | Default and the only local option; deployed instances use `federated`                   |
+| `AZURE_ARM_TENANT_ID`         | -                                      | ARM app registration tenant ID        | Required in live                                                                        |
+| `AZURE_ARM_CLIENT_ID`         | -                                      | ARM app registration client ID        | Required in live                                                                        |
+| `AZURE_ARM_CLIENT_SECRET`     | -                                      | ARM app registration secret           | Required in live with `client-secret`                                                   |
+| `RESEARCH_ENVIRONMENT`        | -                                      | `infradev`                            | Default; must be a key of `AIP_ENVIRONMENTS`                                            |
+| `AIP_ENVIRONMENTS`            | -                                      | one-line JSON (below)                 | Required in live; the entry needs `apimName` and `tenantsVault`                         |
+| `CATALOGUE_REPO`              | -                                      | `DEFRA/ai-platform-infra`             | Default                                                                                 |
+| `CATALOGUE_REF`               | -                                      | a release tag, for example `v0.14.0`  | Required with `github`                                                                  |
+| `GITHUB_APP_ID`               | -                                      | GitHub App ID                         | Required for the `github` catalogue and for `sqs`, with this or `GITHUB_CLIENT_ID`      |
+| `GITHUB_CLIENT_ID`            | -                                      | GitHub App client ID                  | The alternative to `GITHUB_APP_ID` (GitHub's current guidance); it wins if both are set |
+| `GITHUB_APP_INSTALLATION_ID`  | -                                      | installation ID                       | Required with either; a separate value that picks which installation to get a token for |
+| `GITHUB_APP_PRIVATE_KEY`      | -                                      | the `.pem`, base64 on one line        | Required with the App                                                                   |
+| `GITHUB_TOKEN`                | -                                      | a PAT with Contents:Read              | The alternative for the catalogue only (not `sqs`)                                      |
+
+`AIP_ENVIRONMENTS` on one line, keyed by environment name (`subscriptionId`, `resourceGroup`, `foundryAccounts` and,
+for usage, `logAnalyticsWorkspace` are also read). Keep a `sandbox` entry while any credential issued before
+`environment` was stored is still live, because those count as `sandbox`:
+
+```json
+{
+  "sandbox": {
+    "subscriptionId": "<id>",
+    "resourceGroup": "<rg>",
+    "apimName": "<apim>",
+    "foundryAccounts": ["<aif>"],
+    "tenantsVault": "<kv>"
+  },
+  "infradev": {
+    "subscriptionId": "<id>",
+    "resourceGroup": "<rg>",
+    "apimName": "<apim>",
+    "foundryAccounts": ["<aif>"],
+    "tenantsVault": "<kv>",
+    "logAnalyticsWorkspace": "<law>"
+  }
+}
+```
+
+#### Real GitOps (optional)
+
+Add these to the live `.env` (the GitHub App settings above are required too), start Floci
+(`docker compose up floci -d`, which creates the topics and queues), and run the
+[worker](https://github.com/DEFRA/ai-platform-worker#mock-vs-live-at-a-glance):
+
+| Variable                    | Value                                                         |
+| :-------------------------- | :------------------------------------------------------------ |
+| `TENANT_ORCHESTRATOR`       | `sqs` (replaces `mock`)                                       |
+| `AWS_SQS_ENDPOINT`          | `http://localhost:4566`                                       |
+| `AWS_SNS_ENDPOINT`          | `http://localhost:4566`                                       |
+| `GITOPS_COMMANDS_TOPIC_ARN` | `arn:aws:sns:eu-west-2:000000000000:aip_gitops_commands.fifo` |
+| `GITOPS_EVENTS_QUEUE_URL`   | `http://localhost:4566/000000000000/aip_gitops_events.fifo`   |
+| `AWS_REGION`                | `eu-west-2` (the default)                                     |
+| `AWS_ACCESS_KEY_ID`         | `test` (the default is a dummy; Floci accepts any)            |
+| `AWS_SECRET_ACCESS_KEY`     | `test` (the default is a dummy; Floci accepts any)            |
+
+Optional, the same in both modes. The values shown are the defaults or local values, so you can leave them all out:
+
+| Variable                            | Local value                          | Notes                                                                                                       |
+| :---------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `HOST`, `PORT`                      | `0.0.0.0`, `3001`                    |                                                                                                             |
+| `ENVIRONMENT`                       | `local`                              | The CDP environment name                                                                                    |
+| `LOG_ENABLED`, `LOG_LEVEL`          | `true`, `info`                       |                                                                                                             |
+| `LOG_FORMAT`                        | `pino-pretty`                        | `ecs` in production                                                                                         |
+| `HTTP_PROXY`, `NO_PROXY`            | unset, `localhost,127.0.0.1`         | Leave `HTTP_PROXY` unset locally                                                                            |
+| `TRACING_HEADER`                    | `x-cdp-request-id`                   |                                                                                                             |
+| `MONGO_RETRY_WRITES`                | unset                                | `true` or `false` overrides the connection string                                                           |
+| `MONGO_READ_PREFERENCE`             | unset                                | For example `primary`; overrides the connection string                                                      |
+| `APIM_RESEARCH_API_ID`              | `research`                           | The API the research subscription is scoped to; the platform's `research` API                               |
+| `DIRECTORY_ALLOWED_DOMAINS`         | `defra.gov.uk,defra.onmicrosoft.com` | To sign in with a test account on another domain, add it here and to the frontend's `ALLOWED_EMAIL_DOMAINS` |
+| `USAGE_CARBON_ENABLED`              | `false`                              | Adds estimated carbon to usage; off until the factors are agreed                                            |
+| `MAINTENANCE_SCHEDULER_ENABLED`     | `true`                               | The in-process credential expiry sweep, so it does not depend on an external caller                         |
+| `MAINTENANCE_SCHEDULER_INTERVAL_MS` | `300000`                             | Five minutes; lower it (for example `5000`) to see an expiry quickly                                        |
+
+The backend has no `ALLOWED_EMAIL_DOMAINS` setting, so a line with that name in your `.env` has no effect.
+
+## Local development
 
 ### Git hooks
 
@@ -67,17 +208,6 @@ Install git hooks (optional)
 ```bash
 npm run git:hooks
 ```
-
-### Development
-
-To run the application in `development` mode run:
-
-```bash
-npm run dev
-```
-
-`npm run dev` restarts on any change under `src/`, which loses the in-memory mock
-vault. Use `npm run dev:nowatch` to run without the watcher.
 
 ### Testing
 
@@ -832,9 +962,8 @@ rate limits.
 ### Testing against live Azure resources
 
 By default the credential issuer and vault run in-memory (`PROVISIONING_MODE=mock`, the default) -
-no Azure access needed. To run locally against **real** resources, create a `.env` file in the
-repo root (already gitignored; `npm run dev`'s `--env-file-if-exists=.env` loads it automatically -
-no other wiring needed) with:
+no Azure access needed. To run locally against **real** resources, use the
+[Live `.env`](#env-mock-vs-live) (`npm run dev` loads it automatically). The Azure variables it needs:
 
 | Variable                  | Value                                                                           |
 | :------------------------ | :------------------------------------------------------------------------------ |
