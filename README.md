@@ -109,38 +109,48 @@ startup, so in the mock mode start the frontend's `npm run dev:mock-oidc` **befo
 
 Set these (leave unset or blank any that show a dash):
 
-| Variable                      | All mock                               | Live                                  | Notes                                                                                                  |
-| :---------------------------- | :------------------------------------- | :------------------------------------ | :----------------------------------------------------------------------------------------------------- |
-| `PORTAL_AUTH_MOCK_ISSUER_URL` | `http://localhost:3100`                | -                                     | Local only; refused in production; must be unset for live                                              |
-| `PORTAL_AUTH_TENANT_ID`       | `22222222-2222-4222-8222-222222222222` | Defra Entra tenant ID                 | Required lowercase GUID; the backend refuses to start without it                                       |
-| `PORTAL_AUTH_AUDIENCE`        | `44444444-4444-4444-8444-444444444444` | `api-aip-portal` client ID            | Required; the frontend's `AZURE_API_CLIENT_ID`                                                         |
-| `PORTAL_AUTH_CLIENT_ID`       | `33333333-3333-4333-8333-333333333333` | `app-aip-portal` client ID (frontend) | Required; the frontend's `AZURE_CLIENT_ID`                                                             |
-| `MONGO_URI`                   | `mongodb://localhost:27017`            | `mongodb://localhost:27017`           | Default `mongodb://127.0.0.1:27017/`                                                                   |
-| `MONGO_DATABASE`              | `ai-platform-backend-api`              | `ai-platform-backend-api`             | Default                                                                                                |
-| `PROVISIONING_MODE`           | `mock`                                 | `live`                                | Default `mock`; refused in prod                                                                        |
-| `CATALOGUE_SOURCE`            | `file`                                 | `github`                              | Default `file`                                                                                         |
-| `TENANT_ORCHESTRATOR`         | `mock`                                 | `mock`                                | `sqs` for real GitOps (below); refused in prod when `mock`                                             |
-| `DIRECTORY_MODE`              | `mock`                                 | `mock`                                | Default; `graph` is not wired yet                                                                      |
-| `USAGE_MODE`                  | `mock`                                 | `mock`                                | Default; `log-analytics` needs `logAnalyticsWorkspace` in `AIP_ENVIRONMENTS`                           |
-| `MOCK_TIERS`                  | -                                      | `team`                                | Tiers kept on the mock issuer in live mode                                                             |
-| `ENABLED_GATEWAYS`            | -                                      | `azure-apim`                          | Default                                                                                                |
-| `AZURE_ARM_AUTH_METHOD`       | -                                      | `client-secret`                       | Default and the only local option; deployed instances use `federated`                                  |
-| `AZURE_ARM_TENANT_ID`         | -                                      | ARM app registration tenant ID        | Required in live                                                                                       |
-| `AZURE_ARM_CLIENT_ID`         | -                                      | ARM app registration client ID        | Required in live                                                                                       |
-| `AZURE_ARM_CLIENT_SECRET`     | -                                      | ARM app registration secret           | Required in live with `client-secret`                                                                  |
-| `RESEARCH_ENVIRONMENT`        | -                                      | `infradev`                            | Default; must be a key of `AIP_ENVIRONMENTS`                                                           |
-| `AIP_ENVIRONMENTS`            | -                                      | one-line JSON (below)                 | Required in live; the entry needs `apimName` and `tenantsVault`                                        |
-| `CATALOGUE_REPO`              | -                                      | `DEFRA/ai-platform-infra`             | Default                                                                                                |
-| `CATALOGUE_REF`               | -                                      | a release tag, for example `v0.14.0`  | Required with `github`                                                                                 |
-| `GITHUB_APP_ID`               | -                                      | GitHub App ID                         | Or `GITHUB_CLIENT_ID`. Required for the `github` catalogue and for `sqs`                               |
-| `GITHUB_APP_INSTALLATION_ID`  | -                                      | installation ID                       | Required with the App                                                                                  |
-| `GITHUB_APP_PRIVATE_KEY`      | -                                      | the `.pem`, base64 on one line        | Required with the App. For the catalogue only, `GITHUB_TOKEN` (a PAT with Contents:Read) works instead |
+| Variable                      | All mock                               | Live                                  | Notes                                                                                   |
+| :---------------------------- | :------------------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------- |
+| `PORTAL_AUTH_MOCK_ISSUER_URL` | `http://localhost:3100`                | -                                     | Local only; refused in production; must be unset for live                               |
+| `PORTAL_AUTH_TENANT_ID`       | `22222222-2222-4222-8222-222222222222` | Defra Entra tenant ID                 | Required lowercase GUID; the backend refuses to start without it                        |
+| `PORTAL_AUTH_AUDIENCE`        | `44444444-4444-4444-8444-444444444444` | `api-aip-portal` client ID            | Required; the frontend's `AZURE_API_CLIENT_ID`                                          |
+| `PORTAL_AUTH_CLIENT_ID`       | `33333333-3333-4333-8333-333333333333` | `app-aip-portal` client ID (frontend) | Required; the frontend's `AZURE_CLIENT_ID`                                              |
+| `MONGO_URI`                   | `mongodb://localhost:27017`            | `mongodb://localhost:27017`           | Default `mongodb://127.0.0.1:27017/`                                                    |
+| `MONGO_DATABASE`              | `ai-platform-backend-api`              | `ai-platform-backend-api`             | Default                                                                                 |
+| `PROVISIONING_MODE`           | `mock`                                 | `live`                                | Default `mock`; refused in prod                                                         |
+| `CATALOGUE_SOURCE`            | `file`                                 | `github`                              | Default `file`                                                                          |
+| `TENANT_ORCHESTRATOR`         | `mock`                                 | `mock`                                | `sqs` for real GitOps (below); refused in prod when `mock`                              |
+| `DIRECTORY_MODE`              | `mock`                                 | `mock`                                | Default; `graph` is not wired yet                                                       |
+| `USAGE_MODE`                  | `mock`                                 | `mock`                                | Default; `log-analytics` needs `logAnalyticsWorkspace` in `AIP_ENVIRONMENTS`            |
+| `MOCK_TIERS`                  | -                                      | `team`                                | Tiers kept on the mock issuer in live mode                                              |
+| `ENABLED_GATEWAYS`            | -                                      | `azure-apim`                          | Default                                                                                 |
+| `AZURE_ARM_AUTH_METHOD`       | -                                      | `client-secret`                       | Default and the only local option; deployed instances use `federated`                   |
+| `AZURE_ARM_TENANT_ID`         | -                                      | ARM app registration tenant ID        | Required in live                                                                        |
+| `AZURE_ARM_CLIENT_ID`         | -                                      | ARM app registration client ID        | Required in live                                                                        |
+| `AZURE_ARM_CLIENT_SECRET`     | -                                      | ARM app registration secret           | Required in live with `client-secret`                                                   |
+| `RESEARCH_ENVIRONMENT`        | -                                      | `infradev`                            | Default; must be a key of `AIP_ENVIRONMENTS`                                            |
+| `AIP_ENVIRONMENTS`            | -                                      | one-line JSON (below)                 | Required in live; the entry needs `apimName` and `tenantsVault`                         |
+| `CATALOGUE_REPO`              | -                                      | `DEFRA/ai-platform-infra`             | Default                                                                                 |
+| `CATALOGUE_REF`               | -                                      | a release tag, for example `v0.14.0`  | Required with `github`                                                                  |
+| `GITHUB_APP_ID`               | -                                      | GitHub App ID                         | Required for the `github` catalogue and for `sqs`, with this or `GITHUB_CLIENT_ID`      |
+| `GITHUB_CLIENT_ID`            | -                                      | GitHub App client ID                  | The alternative to `GITHUB_APP_ID` (GitHub's current guidance); it wins if both are set |
+| `GITHUB_APP_INSTALLATION_ID`  | -                                      | installation ID                       | Required with either; a separate value that picks which installation to get a token for |
+| `GITHUB_APP_PRIVATE_KEY`      | -                                      | the `.pem`, base64 on one line        | Required with the App                                                                   |
+| `GITHUB_TOKEN`                | -                                      | a PAT with Contents:Read              | The alternative for the catalogue only (not `sqs`)                                      |
 
 `AIP_ENVIRONMENTS` on one line, keyed by environment name (`subscriptionId`, `resourceGroup`, `foundryAccounts` and,
-for usage, `logAnalyticsWorkspace` are also read):
+for usage, `logAnalyticsWorkspace` are also read). Keep a `sandbox` entry while any credential issued before
+`environment` was stored is still live, because those count as `sandbox`:
 
 ```json
 {
+  "sandbox": {
+    "subscriptionId": "<id>",
+    "resourceGroup": "<rg>",
+    "apimName": "<apim>",
+    "foundryAccounts": ["<aif>"],
+    "tenantsVault": "<kv>"
+  },
   "infradev": {
     "subscriptionId": "<id>",
     "resourceGroup": "<rg>",
@@ -165,12 +175,29 @@ Add these to the live `.env` (the GitHub App settings above are required too), s
 | `AWS_SNS_ENDPOINT`          | `http://localhost:4566`                                       |
 | `GITOPS_COMMANDS_TOPIC_ARN` | `arn:aws:sns:eu-west-2:000000000000:aip_gitops_commands.fifo` |
 | `GITOPS_EVENTS_QUEUE_URL`   | `http://localhost:4566/000000000000/aip_gitops_events.fifo`   |
-| `AWS_REGION`                | `eu-west-2` (the default; local AWS keys default to a dummy)  |
+| `AWS_REGION`                | `eu-west-2` (the default)                                     |
+| `AWS_ACCESS_KEY_ID`         | `test` (the default is a dummy; Floci accepts any)            |
+| `AWS_SECRET_ACCESS_KEY`     | `test` (the default is a dummy; Floci accepts any)            |
 
-Optional, the same in both modes (defaults are fine locally): `PORT` `3001`, `HOST` `0.0.0.0`, `ENVIRONMENT` `local`,
-`DIRECTORY_ALLOWED_DOMAINS` `defra.gov.uk,defra.onmicrosoft.com` (keep the same as the frontend's
-`ALLOWED_EMAIL_DOMAINS`), `MAINTENANCE_SCHEDULER_ENABLED` `true` and `MAINTENANCE_SCHEDULER_INTERVAL_MS` `300000` (the
-in-process expiry sweep), `LOG_ENABLED`, `LOG_LEVEL`, `LOG_FORMAT`, `HTTP_PROXY`, `NO_PROXY`.
+Optional, the same in both modes. The values shown are the defaults or local values, so you can leave them all out:
+
+| Variable                            | Local value                          | Notes                                                                                                       |
+| :---------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `HOST`, `PORT`                      | `0.0.0.0`, `3001`                    |                                                                                                             |
+| `ENVIRONMENT`                       | `local`                              | The CDP environment name                                                                                    |
+| `LOG_ENABLED`, `LOG_LEVEL`          | `true`, `info`                       |                                                                                                             |
+| `LOG_FORMAT`                        | `pino-pretty`                        | `ecs` in production                                                                                         |
+| `HTTP_PROXY`, `NO_PROXY`            | unset, `localhost,127.0.0.1`         | Leave `HTTP_PROXY` unset locally                                                                            |
+| `TRACING_HEADER`                    | `x-cdp-request-id`                   |                                                                                                             |
+| `MONGO_RETRY_WRITES`                | unset                                | `true` or `false` overrides the connection string                                                           |
+| `MONGO_READ_PREFERENCE`             | unset                                | For example `primary`; overrides the connection string                                                      |
+| `APIM_RESEARCH_API_ID`              | `research`                           | The API the research subscription is scoped to; the platform's `research` API                               |
+| `DIRECTORY_ALLOWED_DOMAINS`         | `defra.gov.uk,defra.onmicrosoft.com` | To sign in with a test account on another domain, add it here and to the frontend's `ALLOWED_EMAIL_DOMAINS` |
+| `USAGE_CARBON_ENABLED`              | `false`                              | Adds estimated carbon to usage; off until the factors are agreed                                            |
+| `MAINTENANCE_SCHEDULER_ENABLED`     | `true`                               | The in-process credential expiry sweep, so it does not depend on an external caller                         |
+| `MAINTENANCE_SCHEDULER_INTERVAL_MS` | `300000`                             | Five minutes; lower it (for example `5000`) to see an expiry quickly                                        |
+
+The backend has no `ALLOWED_EMAIL_DOMAINS` setting, so a line with that name in your `.env` has no effect.
 
 ## Local development
 
