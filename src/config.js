@@ -6,6 +6,7 @@ import { convictValidateAipEnvironments } from '#/common/helpers/convict/validat
 import { AZURE_APIM, DEFAULT_GATEWAY } from '#/adapters/gateway-keys.js'
 import { gitopsConfigSchema } from '#/config-gitops.js'
 import { githubConfigSchema } from '#/config-github.js'
+import { platformConfigSchema } from '#/config-platform.js'
 import { portalAuthConfigSchema } from '#/config-portal-auth.js'
 
 convict.addFormat(convictValidateMongoUri)
@@ -267,6 +268,7 @@ export const config = convict({
       env: 'USAGE_CARBON_ENABLED'
     }
   },
+  platform: platformConfigSchema,
   aipEnvironments: {
     doc: 'AI Platform environments as JSON keyed by name: {subscriptionId, resourceGroup, apimName, foundryAccounts, tenantsVault, logAnalyticsWorkspace?}',
     format: 'aip-environments',

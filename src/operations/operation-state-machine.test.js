@@ -129,6 +129,41 @@ describe('#operation-state-machine', () => {
         isRetryableRefusal(exampleEvent('checks-failed', retryable('other')))
       ).toBe(false)
     })
+
+    describe('of a pin', () => {
+      const pin = operation('requested', { type: 'pin.write' })
+
+      test('a stale revision ends it: the pin moved, and the portal does not rebuild it', () => {
+        const event = exampleEvent('checks-failed', retryable('stale-revision'))
+
+        expect(isRetryableRefusal(event, pin)).toBe(false)
+        expect(decideEvent(pin, event)).toMatchObject({
+          kind: 'advance',
+          state: 'checks-failed'
+        })
+      })
+
+      test.each(['paused', 'commit-conflict'])(
+        'still holds it for %s, to be resubmitted as built',
+        (code) => {
+          const event = exampleEvent('checks-failed', retryable(code))
+
+          expect(isRetryableRefusal(event, pin)).toBe(true)
+          expect(decideEvent(pin, event)).toMatchObject({ kind: 'hold', code })
+        }
+      )
+
+      test('a team file keeps holding for a stale revision', () => {
+        const event = exampleEvent('checks-failed', retryable('stale-revision'))
+
+        expect(
+          decideEvent(
+            operation('requested', { type: 'team-file.write' }),
+            event
+          )
+        ).toMatchObject({ kind: 'hold', code: 'stale-revision' })
+      })
+    })
   })
 
   describe('exception 2: a retryable deploy-failed (paused)', () => {
@@ -259,6 +294,19 @@ describe('#operation-state-machine', () => {
     ])('attempt %i, attributable %s: %s', (attempt, attributable, expected) => {
       expect(failurePolicy({ attempt }, { attributable })).toBe(expected)
     })
+
+    test.each([
+      [1, true],
+      [2, true],
+      [1, false]
+    ])(
+      'a pin ends: no retry and no revert (attempt %i, attributable %s)',
+      (attempt, attributable) => {
+        expect(
+          failurePolicy({ type: 'pin.write', attempt }, { attributable })
+        ).toBe('alert')
+      }
+    )
   })
 
   describe('deadlines', () => {

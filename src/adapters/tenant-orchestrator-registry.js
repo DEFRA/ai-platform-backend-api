@@ -1,11 +1,17 @@
 import { config } from '#/config.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import {
+  fixtureEnvironmentRegistry,
+  fixtureReleaseSource
+} from '#/adapters/fixture-platform-sources.js'
+import {
   createMockTransport,
   mockOutcomeOfName,
   mockOutcomeOfPurpose
 } from '#/adapters/mock-gitops-worker.js'
 import { createGithubTeamFileReader } from '#/adapters/github/github-team-file-reader.js'
+import { createGithubReleaseSource } from '#/adapters/github/github-release-source.js'
+import { createGithubEnvironmentRegistry } from '#/adapters/github/github-environment-registry.js'
 import { createSqsTransport } from '#/adapters/sqs/sqs-transport.js'
 
 export const MOCK_ORCHESTRATOR = 'mock'
@@ -19,6 +25,8 @@ function noOutcome() {
  * @typedef {object} TenantOrchestratorRegistry
  * @property {string} key - the orchestrator mode, `mock` or `sqs`
  * @property {import('#/adapters/team-file-reader.js').TeamFileReader} reader - how the team files are read
+ * @property {import('#/adapters/release-source.js').ReleaseSource} [releaseSource] - where the platform releases come from (B24 P7a): the fixture in the mock, GitHub Releases otherwise
+ * @property {import('#/adapters/environment-registry.js').EnvironmentRegistry} [environmentRegistry] - where each environment's `promotesFrom` comes from: the fixture in the mock, `registry.json` otherwise
  * @property {(deps: {db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}) => {publisher: import('#/adapters/command-publisher.js').CommandPublisher, runReader: object, start: () => void, stop: () => Promise<void>}} createTransport - how commands go out and events come back
  * @property {(purpose: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOf - the outcome a request's purpose forces; always null outside the mock
  * @property {(name: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOfName - the outcome a federated application's name forces; always null outside the mock
@@ -30,7 +38,7 @@ function noOutcome() {
  * on a timer; `sqs` publishes commands to the GitOps commands topic and reads
  * its events. Each mode also names how the team files are read. Refuses to
  * start with the mock in the prod environment.
- * @param {Record<string, {reader: object, createTransport: Function, mockOutcomeOf?: Function}>} adaptersByMode
+ * @param {Record<string, {reader: object, createTransport: Function, mockOutcomeOf?: Function, releaseSource?: object, environmentRegistry?: object}>} adaptersByMode
  * @param {string} mode
  * @param {string} cdpEnvironment
  * @returns {TenantOrchestratorRegistry}
@@ -55,6 +63,8 @@ export function createTenantOrchestratorRegistry(
   return {
     key: mode,
     reader: adapters.reader,
+    releaseSource: adapters.releaseSource,
+    environmentRegistry: adapters.environmentRegistry,
     createTransport: adapters.createTransport,
     mockOutcomeOf: adapters.mockOutcomeOf ?? noOutcome,
     mockOutcomeOfName: adapters.mockOutcomeOfName ?? noOutcome
@@ -70,6 +80,8 @@ export const tenantOrchestratorRegistry = createTenantOrchestratorRegistry(
   {
     [MOCK_ORCHESTRATOR]: {
       reader: mockTeamFileReader,
+      releaseSource: fixtureReleaseSource,
+      environmentRegistry: fixtureEnvironmentRegistry,
       createTransport: createMockTransport,
       mockOutcomeOf: mockOutcomeOfPurpose,
       mockOutcomeOfName
@@ -79,6 +91,8 @@ export const tenantOrchestratorRegistry = createTenantOrchestratorRegistry(
         tenantsRepo: config.get('gitops.tenantsRepo'),
         deploymentsRepo: config.get('gitops.deploymentsRepo')
       }),
+      releaseSource: createGithubReleaseSource(),
+      environmentRegistry: createGithubEnvironmentRegistry(),
       createTransport: createSqsTransport
     }
   },

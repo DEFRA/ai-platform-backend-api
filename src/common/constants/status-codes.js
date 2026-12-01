@@ -11,6 +11,8 @@ export const statusCodes = {
   unauthorised: 401,
   forbidden: 403,
   notFound: 404,
+  gone: 410,
+  unprocessableEntity: 422,
   tooManyRequests: 429,
   internalServerError: 500
 }

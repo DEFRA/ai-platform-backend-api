@@ -28,11 +28,20 @@ import {
 // happens when one ends. Each function takes the service's context
 // ({db, settings, logger, relay, buildDocument, reader, controls}).
 
-function heldSince() {
+/**
+ * The hold of an operation requested while its environment is paused.
+ * @returns {{code: 'paused', since: string}}
+ */
+export function heldSince() {
   return { code: 'paused', since: new Date().toISOString() }
 }
 
-function requestedDeadline(settings) {
+/**
+ * When a newly requested operation falls due.
+ * @param {{deadlines: {requested: number}}} settings
+ * @returns {string} ISO time
+ */
+export function requestedDeadline(settings) {
   return new Date(Date.now() + settings.deadlines.requested).toISOString()
 }
 

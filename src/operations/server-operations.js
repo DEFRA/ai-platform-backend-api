@@ -1,18 +1,22 @@
 import { DRAIN_TIMEOUT_MS, drain } from '#/common/helpers/drain.js'
 import { gitopsSettings } from '#/operations/gitops-settings.js'
 import { createOperationsRuntime } from '#/operations/operations-runtime.js'
+import { createPlatformService } from '#/services/platform-service.js'
 
 /**
  * The operations runtime as the server runs it: the wired modules over the
  * orchestrator's transport (the mock worker, or SQS), with the outbox relay
  * sweep, the deadline sweeper and, with SQS, the events consumer started and
  * stopped together. A sweep never overlaps itself, and a failed one is logged
- * and tried again at the next interval.
+ * and tried again at the next interval. It also builds the platform service
+ * (B24 P7a) over the registry's release source, environment registry and
+ * team file reader and the transport's run reader, and gives the operations
+ * service the same release source for the pin's release floor.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {import('pino').Logger} [deps.logger]
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry
+ * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry - its `releaseSource` and `environmentRegistry` feed the platform service
  * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
  * @param {Function} deps.buildDocument
  * @param {Function} deps.grantCredentials
@@ -43,9 +47,20 @@ export function createServerOperations({
     publisher: transport.publisher,
     reader: registry.reader,
     runReader: transport.runReader,
+    releaseSource: registry.releaseSource,
+    mockOutcomeOf: registry.mockOutcomeOf,
     verifier,
     buildDocument,
     grantCredentials
+  })
+  const platform = createPlatformService({
+    db,
+    teamFileReader: registry.reader,
+    releaseSource: registry.releaseSource,
+    environmentRegistry: registry.environmentRegistry,
+    runReader: transport.runReader,
+    settings,
+    logger
   })
 
   const timers = []
@@ -81,6 +96,7 @@ export function createServerOperations({
 
   return {
     ...runtime,
+    platform,
     transport,
 
     /**

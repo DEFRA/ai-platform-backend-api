@@ -282,6 +282,27 @@ describe('buildOperation', () => {
     expect(buildOperation(params)).not.toHaveProperty('mockOutcome')
   })
 
+  test('records what a pin deployment asked for, and nothing otherwise', () => {
+    const params = {
+      type: 'pin.write',
+      state: 'requested',
+      teamId: 'platform',
+      environment: 'infradev',
+      target: PIN_TARGET,
+      items: [],
+      requestedBy: `entra:${OID}`
+    }
+    const pin = {
+      release: 'v0.15.0',
+      previousRelease: 'v0.14.0',
+      order: 'in-order',
+      reason: null
+    }
+
+    expect(buildOperation({ ...params, pin }).pin).toEqual(pin)
+    expect(buildOperation(params)).not.toHaveProperty('pin')
+  })
+
   test('gives each operation its own ID and stamps the current time by default', () => {
     const params = {
       type: 'team-file.write',

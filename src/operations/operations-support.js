@@ -36,6 +36,18 @@ export function busyConflict() {
 }
 
 /**
+ * The conflict for an environment whose platform pin another deployment holds.
+ * @returns {Error}
+ */
+export function platformBusyConflict() {
+  return boomWithCode(
+    Boom.conflict,
+    'A platform deployment to this environment is already in progress',
+    'platform-deploy-in-progress'
+  )
+}
+
+/**
  * Whether an error means the request can never be submitted as it stands.
  * @param {{code?: string, data?: {code?: string}}|undefined} error
  * @returns {boolean}

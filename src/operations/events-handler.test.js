@@ -698,7 +698,8 @@ describe('events-handler', () => {
       expect(ended.error).toEqual({
         code: 'operation-checks-failed',
         message: 'The file failed validation',
-        retryable: false
+        retryable: false,
+        refusal: 'validation-failed'
       })
       expect(ended.slot).toBeUndefined()
       expect(ended.deadlineAt).toBeNull()
@@ -1198,7 +1199,7 @@ describe('events-handler', () => {
       expect(ended.slot).toBeUndefined()
       expect(logger.error).toHaveBeenCalledWith(
         expect.objectContaining({ operationId: OP_ID, alert: true }),
-        'Unattributed tenants apply failure needs a platform engineer'
+        'An apply failure that is not retried needs a platform engineer'
       )
     })
 

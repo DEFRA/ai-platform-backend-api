@@ -3,10 +3,26 @@
 // never overwrites a newer one. Every function takes the `db`; none holds a
 // connection, so the handler, the relay and the sweeper share it freely.
 
-import { OPERATION_TYPES } from '#/operations/operation-state-machine.js'
+import { pinPathOf } from '#/common/helpers/pin-path.js'
+import {
+  COMMITTED,
+  DEPLOYING,
+  OPERATION_TYPES,
+  REQUESTED
+} from '#/operations/operation-state-machine.js'
 
 const COLLECTION = 'operations'
 const DUPLICATE_KEY = 11000
+
+/**
+ * The sort of a file's commits, newest commit first: a retried operation can
+ * commit after a newer one, so creation order is only the tie-break.
+ */
+export const NEWEST_COMMIT_FIRST = Object.freeze({
+  'gitops.committedAt': -1,
+  createdAt: -1,
+  _id: -1
+})
 
 /**
  * @param {import('mongodb').Db} db
@@ -62,6 +78,26 @@ export async function createOperationIndexes(db) {
     .createIndex({ environment: 1, 'federations.trustKey': 1 })
   // A team's operations, newest first (the environments section's reads).
   await operations.createIndex({ teamId: 1, createdAt: -1 })
+  // The portal's platform deployments, newest first (the Platform tab's reads).
+  await operations.createIndex(
+    { createdAt: -1 },
+    { partialFilterExpression: { type: OPERATION_TYPES.PIN } }
+  )
+  // An engineer's break-glass commits, newest first, by environment (the
+  // Platform tab lists those that changed a pin).
+  await operations.createIndex(
+    { environment: 1, createdAt: -1 },
+    { partialFilterExpression: { type: OPERATION_TYPES.BREAK_GLASS } }
+  )
+  // What a platform pin runs: the newest applied operation of an
+  // environment's pin path, by commit time (`platform-runs.js`), read on every
+  // Platform tab load. Without it each read scanned and sorted the collection.
+  await operations.createIndex({
+    'target.path': 1,
+    'gitops.committedAt': -1,
+    createdAt: -1,
+    _id: -1
+  })
   // The sweeps.
   await operations.createIndex(
     { outboxPending: 1 },
@@ -133,6 +169,9 @@ const TEAM_FILE_TYPES = [
   OPERATION_TYPES.REVERT
 ]
 
+// What a Platform Admin retries or reconciles: a team's change or a pin.
+const ADMIN_REDISPATCH_TYPES = [...TEAM_FILE_TYPES, OPERATION_TYPES.PIN]
+
 /**
  * A team's changes to its files, newest first. Every read carries the team.
  * `open` ones hold the file (a slot); `recent` ones have ended.
@@ -157,14 +196,103 @@ export function findTeamOperations(
 }
 
 /**
- * A change to a team's file by its id, whichever team it belongs to (for a
- * Platform Admin); null for an id that is not one, such as a pin operation.
+ * The portal's deployments of the platform pin (B24 P7a), newest first: those
+ * in `environments` that are `open` (hold the environment's slot) or ended
+ * (`recent`). An external pin (an `autoPin`) records no `pin` and holds no
+ * slot, so it is not one of these; `findExternalPinOperations` finds those.
+ * @param {import('mongodb').Db} db
+ * @param {{environments: string[], status: 'open'|'recent', limit?: number}} params
+ * @returns {Promise<object[]>}
+ */
+export function findPlatformPins(db, { environments, status, limit = 10 }) {
+  return operationsOf(db)
+    .find({
+      type: OPERATION_TYPES.PIN,
+      pin: { $exists: true },
+      environment: { $in: environments },
+      slot: { $exists: status === 'open' }
+    })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .toArray()
+}
+
+// An external operation that has not finished: its run is still going. It
+// holds no slot, so only its state says so.
+const EXTERNAL_OPEN_STATES = [REQUESTED, COMMITTED, DEPLOYING]
+
+// The cursors, so a test can ask the database how it reads them (`explain`).
+export function externalPinOperationsCursor(
+  db,
+  { environments, status, limit = 10 }
+) {
+  return operationsOf(db)
+    .find({
+      'target.path': { $in: environments.map(pinPathOf) },
+      externalKey: { $type: 'string' },
+      state:
+        status === 'open'
+          ? { $in: EXTERNAL_OPEN_STATES }
+          : { $nin: EXTERNAL_OPEN_STATES }
+    })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+}
+
+/**
+ * The runs the portal did not start that wrote an environment's platform pin
+ * (a release `autoPin`, a manual submit), newest first: those still `open`
+ * (their run has not finished) or ended (`recent`). An external operation
+ * names the pin's path, so this finds them by it (the `target.path` index).
+ * @param {import('mongodb').Db} db
+ * @param {{environments: string[], status: 'open'|'recent', limit?: number}} params
+ * @returns {Promise<object[]>}
+ */
+export function findExternalPinOperations(db, params) {
+  return externalPinOperationsCursor(db, params).toArray()
+}
+
+// The cursor, as above.
+export function breakGlassCommitsCursor(
+  db,
+  { environments, repository, limit = 20 }
+) {
+  return operationsOf(db)
+    .find({
+      type: OPERATION_TYPES.BREAK_GLASS,
+      environment: { $in: environments },
+      'target.repository': repository,
+      'gitops.commitSha': { $type: 'string' }
+    })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+}
+
+/**
+ * An engineer's break-glass commits to a state repository, newest first, for
+ * the environments given (the `break-glass` index). The commit names no file,
+ * so whether one changed a platform pin is for the caller to read.
+ * @param {import('mongodb').Db} db
+ * @param {{environments: string[], repository: string, limit?: number}} params
+ * @returns {Promise<object[]>}
+ */
+export function findBreakGlassCommits(db, params) {
+  return breakGlassCommitsCursor(db, params).toArray()
+}
+
+/**
+ * An operation a Platform Admin can retry or reconcile, by its id, whichever
+ * team it belongs to: a change to a team's file or a platform pin; null for
+ * an id that is neither (an external operation).
  * @param {import('mongodb').Db} db
  * @param {string} id
  * @returns {Promise<object|null>}
  */
-export function findTeamFileOperation(db, id) {
-  return operationsOf(db).findOne({ _id: id, type: { $in: TEAM_FILE_TYPES } })
+export function findRedispatchableOperation(db, id) {
+  return operationsOf(db).findOne({
+    _id: id,
+    type: { $in: ADMIN_REDISPATCH_TYPES }
+  })
 }
 
 /**

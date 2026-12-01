@@ -10,6 +10,8 @@ export const RUN_READ_PERMISSIONS = {
 }
 
 const MAIN = 'main'
+// The successful runs of a workflow looked through for the latest apply.
+const LATEST_APPLY_RUNS = 10
 // `base...head` with base the commit and head `main`: `ahead` means main has
 // commits the commit lacks, so the commit is an ancestor of main.
 const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
@@ -151,6 +153,51 @@ export function createGithubRunReader({
      */
     async getRunReport(params) {
       return readRunReport(access, params)
+    },
+
+    /**
+     * What the newest successful platform apply of an environment left: the
+     * release it applied, that release's commit, when, and the run (D6's
+     * fallback for an environment with no recorded operation). Looks through
+     * the last 10 successful runs of the workflow on `main`, for the newest
+     * with a successful `platform` run report for the environment (a run
+     * can be for another environment or for the tenants state).
+     * @param {{repository: string, workflow: string, environment: string}} params
+     * @returns {Promise<{release: string, appliedSha: string, deployedAt: string, runUrl: string}|null>}
+     */
+    async getLatestPlatformApply({ repository, workflow, environment }) {
+      const { workflow_runs: runs = [] } = await readOr(
+        access,
+        {},
+        repository,
+        'GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs',
+        {
+          workflow_id: workflow,
+          status: 'success',
+          branch: MAIN,
+          per_page: LATEST_APPLY_RUNS
+        }
+      )
+
+      for (const { id } of runs) {
+        // Newest first and stopping at the first match: sequential on purpose.
+        const report = await readRunReport(access, {
+          repository,
+          runId: id,
+          environment
+        }) // NOSONAR
+
+        if (report?.state === 'platform' && report.outcome === 'success') {
+          return {
+            release: report.release,
+            appliedSha: report.appliedSha,
+            deployedAt: report.generatedAt,
+            runUrl: report.run.url
+          }
+        }
+      }
+
+      return null
     },
 
     /**

@@ -6,6 +6,10 @@ import {
 } from '#/adapters/tenant-orchestrator-registry.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import {
+  fixtureEnvironmentRegistry,
+  fixtureReleaseSource
+} from '#/adapters/fixture-platform-sources.js'
+import {
   mockOutcomeOfName,
   mockOutcomeOfPurpose
 } from '#/adapters/mock-gitops-worker.js'
@@ -33,6 +37,36 @@ describe('#createTenantOrchestratorRegistry', () => {
     expect(registry.key).toBe('sqs')
     expect(registry.reader).toBe(sqs.reader)
     expect(registry.createTransport).toBe(sqs.createTransport)
+  })
+
+  test('provides the platform sources of the configured mode: the release source and the environment registry', () => {
+    const withSources = {
+      [MOCK_ORCHESTRATOR]: {
+        ...mock,
+        releaseSource: { id: 'fixture-releases' },
+        environmentRegistry: { id: 'fixture-registry' }
+      },
+      [SQS_ORCHESTRATOR]: {
+        ...sqs,
+        releaseSource: { id: 'github-releases' },
+        environmentRegistry: { id: 'github-registry' }
+      }
+    }
+    const live = createTenantOrchestratorRegistry(
+      withSources,
+      SQS_ORCHESTRATOR,
+      'dev'
+    )
+    const staged = createTenantOrchestratorRegistry(
+      withSources,
+      MOCK_ORCHESTRATOR,
+      'dev'
+    )
+
+    expect(live.releaseSource.id).toBe('github-releases')
+    expect(live.environmentRegistry.id).toBe('github-registry')
+    expect(staged.releaseSource.id).toBe('fixture-releases')
+    expect(staged.environmentRegistry.id).toBe('fixture-registry')
   })
 
   test('forces no outcome from a purpose unless the mode is the mock', () => {
@@ -103,6 +137,10 @@ describe('#tenantOrchestratorRegistry', () => {
   test('is the mock in the tests: the mock reader, the mock transport and the purpose markers', () => {
     expect(tenantOrchestratorRegistry.key).toBe('mock')
     expect(tenantOrchestratorRegistry.reader).toBe(mockTeamFileReader)
+    expect(tenantOrchestratorRegistry.releaseSource).toBe(fixtureReleaseSource)
+    expect(tenantOrchestratorRegistry.environmentRegistry).toBe(
+      fixtureEnvironmentRegistry
+    )
     expect(tenantOrchestratorRegistry.mockOutcomeOf).toBe(mockOutcomeOfPurpose)
     expect(tenantOrchestratorRegistry.mockOutcomeOfName).toBe(mockOutcomeOfName)
     expect(

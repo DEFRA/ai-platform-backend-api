@@ -1,0 +1,101 @@
+import { pinPathOf } from '#/common/helpers/pin-path.js'
+import {
+  NEWEST_COMMIT_FIRST,
+  operationsOf
+} from '#/operations/operation-repository.js'
+import {
+  ACTIVE,
+  DEPLOYED,
+  TIMED_OUT,
+  VERIFIED
+} from '#/operations/operation-state-machine.js'
+
+/** The workflow in the deployments repository that applies the platform state. */
+export const PLATFORM_APPLY_WORKFLOW = 'apply.yml'
+
+// An operation whose apply has finished: `deployed` or later. A timed-out
+// one counts when it had got that far.
+const APPLIED_STATES = [DEPLOYED, VERIFIED, ACTIVE]
+
+/**
+ * The newest applied operation for an environment's pin, as a cursor: by the
+ * pin path and the commit time, the index `createOperationIndexes` makes for
+ * it, so the read touches the pin's operations only and never sorts.
+ * @param {import('mongodb').Db} db
+ * @param {string} environment
+ * @returns {import('mongodb').FindCursor}
+ */
+export function appliedPinCursor(db, environment) {
+  return operationsOf(db)
+    .find({
+      environment,
+      'target.path': pinPathOf(environment),
+      'gitops.commitSha': { $type: 'string' },
+      $or: [
+        { state: { $in: APPLIED_STATES } },
+        { state: TIMED_OUT, leftState: { $in: APPLIED_STATES } }
+      ]
+    })
+    .sort(NEWEST_COMMIT_FIRST)
+    .limit(1)
+}
+
+function appliedPinOperation(db, environment) {
+  return appliedPinCursor(db, environment).next()
+}
+
+function deployedAtOf(operation) {
+  const deployed = operation.history?.findLast(
+    ({ state }) => state === DEPLOYED
+  )
+
+  return deployed?.at ?? operation.updatedAt ?? null
+}
+
+async function fromOperation({ db, teamFileReader }, environment) {
+  const operation = await appliedPinOperation(db, environment)
+
+  if (!operation) {
+    return null
+  }
+
+  const { document } = await teamFileReader.getDocumentAt({
+    path: pinPathOf(environment),
+    commitSha: operation.gitops.commitSha
+  })
+
+  return typeof document?.release === 'string'
+    ? { release: document.release, deployedAt: deployedAtOf(operation) }
+    : null
+}
+
+async function fromRunReport({ runReader, repository }, environment) {
+  const apply = await runReader.getLatestPlatformApply({
+    repository,
+    workflow: PLATFORM_APPLY_WORKFLOW,
+    environment
+  })
+
+  return apply ? { release: apply.release, deployedAt: apply.deployedAt } : null
+}
+
+/**
+ * What an environment runs (D6), never the pin alone: the release in the pin
+ * as the newest applied pin operation left it, portal or external, read at
+ * that operation's commit; with no such operation recorded, the release the
+ * latest successful platform apply reports. A pin that was committed but not
+ * applied, or whose apply failed, is not what runs.
+ * @param {object} deps
+ * @param {import('mongodb').Db} deps.db
+ * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {{getLatestPlatformApply: Function}} deps.runReader
+ * @param {string} deps.repository - the deployments repository, `owner/name`
+ * @param {string} environment
+ * @returns {Promise<{release: string, deployedAt: string|null}|null>} null when nothing is known
+ */
+export async function findRunning(deps, environment) {
+  return (
+    (await fromOperation(deps, environment)) ??
+    (await fromRunReport(deps, environment))
+  )
+}

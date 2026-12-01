@@ -196,6 +196,131 @@ describe('#createGithubRunReader', () => {
     })
   })
 
+  describe('getLatestPlatformApply', () => {
+    const DEPLOYMENTS_REPOSITORY = 'DEFRA/ai-platform-deployments'
+    const DEPLOYMENTS = '/repos/DEFRA/ai-platform-deployments'
+    const WORKFLOW_RUNS = `${DEPLOYMENTS}/actions/workflows/apply.yml/runs`
+    const params = {
+      repository: DEPLOYMENTS_REPOSITORY,
+      workflow: 'apply.yml',
+      environment: 'infradev'
+    }
+
+    function replyWithRuns(ids) {
+      return nock(GITHUB_API)
+        .get(WORKFLOW_RUNS)
+        .query({ status: 'success', branch: 'main', per_page: '10' })
+        .reply(200, {
+          total_count: ids.length,
+          workflow_runs: ids.map((id) => apiRun({ id }))
+        })
+    }
+
+    function replyWithReport(runId, report) {
+      nock(GITHUB_API)
+        .get(`${DEPLOYMENTS}/actions/runs/${runId}/artifacts`)
+        .query({ name: 'run-report-infradev.json' })
+        .reply(
+          200,
+          github.artifactList([
+            {
+              id: runId,
+              name: 'run-report-infradev.json',
+              expired: false,
+              archive_download_url: `${GITHUB_API}${DEPLOYMENTS}/actions/artifacts/${runId}/zip`
+            }
+          ])
+        )
+      nock(GITHUB_API)
+        .get(`${DEPLOYMENTS}/actions/artifacts/${runId}/zip`)
+        .reply(200, report)
+    }
+
+    function platformReport(overrides = {}) {
+      return github.runReport({
+        repository: DEPLOYMENTS_REPOSITORY,
+        state: 'platform',
+        release: 'v0.14.0',
+        appliedSha: 'c'.repeat(40),
+        generatedAt: '2026-11-20T09:30:00.000Z',
+        run: {
+          id: 7,
+          attempt: 1,
+          url: 'https://github.com/DEFRA/ai-platform-deployments/actions/runs/7'
+        },
+        ...overrides
+      })
+    }
+
+    test('is the release, commit, time and run of the newest successful platform apply that left a report for the environment', async () => {
+      replyWithRuns([30, 20])
+      replyWithReport(30, platformReport({ release: 'v0.14.0' }))
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toEqual({
+        release: 'v0.14.0',
+        appliedSha: 'c'.repeat(40),
+        deployedAt: '2026-11-20T09:30:00.000Z',
+        runUrl:
+          'https://github.com/DEFRA/ai-platform-deployments/actions/runs/7'
+      })
+    })
+
+    test('passes over a run with no report for the environment (another environment applied), and a report of the tenants state or a failed outcome', async () => {
+      replyWithRuns([40, 30, 20, 10])
+      replyWithReport(40, platformReport({ outcome: 'failure' }))
+      nock(GITHUB_API)
+        .get(`${DEPLOYMENTS}/actions/runs/30/artifacts`)
+        .query(true)
+        .reply(200, github.artifactList([]))
+      replyWithReport(20, platformReport({ state: 'tenants' }))
+      replyWithReport(10, platformReport({ release: 'v0.12.0' }))
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toMatchObject({
+        release: 'v0.12.0'
+      })
+    })
+
+    test.each([
+      ['no successful run', []],
+      ['a run whose report says it did not succeed', [30]]
+    ])('is null for %s', async (_name, ids) => {
+      replyWithRuns(ids)
+
+      if (ids.length > 0) {
+        replyWithReport(30, platformReport({ outcome: 'failure' }))
+      }
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toBeNull()
+    })
+
+    test('is null when the workflow does not exist', async () => {
+      nock(GITHUB_API).get(WORKFLOW_RUNS).query(true).reply(404, NOT_FOUND)
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toBeNull()
+    })
+
+    test('propagates a server error', async () => {
+      nock(GITHUB_API)
+        .get(WORKFLOW_RUNS)
+        .query(true)
+        .reply(502, { message: 'Bad Gateway' })
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).rejects.toMatchObject({
+        status: 502
+      })
+    })
+  })
+
   describe('isOnMain', () => {
     test.each([
       ['ahead', true],

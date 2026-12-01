@@ -323,6 +323,23 @@ describe('#config tenant orchestrator and GitOps', () => {
     expect(config.get('aipEnvironments')).toEqual({})
   })
 
+  test('reads the platform repositories from DEFRA/ai-platform-infra and DEFRA/ai-platform-environments, and takes them from the environment', async () => {
+    const defaults = (await loadConfig({})).config
+
+    expect(defaults.get('platform')).toEqual({
+      releasesRepo: 'DEFRA/ai-platform-infra',
+      environmentsRepo: 'DEFRA/ai-platform-environments'
+    })
+
+    const { config } = await loadConfig({
+      PLATFORM_RELEASES_REPO: 'ORG/infra',
+      PLATFORM_ENVIRONMENTS_REPO: 'ORG/environments'
+    })
+
+    expect(config.get('platform.releasesRepo')).toBe('ORG/infra')
+    expect(config.get('platform.environmentsRepo')).toBe('ORG/environments')
+  })
+
   const SQS_ENV = {
     TENANT_ORCHESTRATOR: 'sqs',
     GITOPS_COMMANDS_TOPIC_ARN:

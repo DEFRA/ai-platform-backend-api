@@ -23,6 +23,7 @@ import {
   MAX_TRIES,
   busyConflict,
   isPolicyRefusal,
+  platformBusyConflict,
   publish,
   withHeldSubmit,
   withSubmit
@@ -55,12 +56,18 @@ function resubmitRecord(operation, { counted, passed }) {
   }
 }
 
-// What a resubmission submits: a revert its own rollback, built once when it
-// was created, so a refusal never swaps it for the file as it is now, and
-// only while its parent still holds the failure (else it is `ended`,
-// cancelled); any other write is rebuilt from main. A request that can no
-// longer be built comes back as the refusal that ends it.
+// What a resubmission submits: a pin its own document, built once when it was
+// requested, so a pin that moved is refused as stale by the worker and ends,
+// never rebuilt; a revert its own rollback, built once when it was created,
+// so a refusal never swaps it for the file as it is now, and only while its
+// parent still holds the failure (else it is `ended`, cancelled); any other
+// write is rebuilt from main. A request that can no longer be built comes
+// back as the refusal that ends it.
 async function resubmission(ctx, operation) {
+  if (operation.type === OPERATION_TYPES.PIN) {
+    return { submit: withHeldSubmit(operation) }
+  }
+
   if (operation.type === OPERATION_TYPES.REVERT) {
     const ended = await cancelStaleRevert(ctx, operation)
 
@@ -255,7 +262,8 @@ export async function reconcile(
 
 /**
  * Re-takes the slot of an operation that ended, for a retry by an admin;
- * refused while another operation holds the file.
+ * refused while another operation holds the file (a pin: the environment's
+ * pin, `platform-deploy-in-progress`).
  * @param {object} ctx
  * @param {object} operation
  */
@@ -272,7 +280,9 @@ async function reacquireSlot(ctx, operation) {
     return written ?? (await findOperation(ctx.db, operation._id))
   } catch (error) {
     if (isDuplicateKey(error)) {
-      throw busyConflict()
+      throw operation.type === OPERATION_TYPES.PIN
+        ? platformBusyConflict()
+        : busyConflict()
     }
 
     throw error

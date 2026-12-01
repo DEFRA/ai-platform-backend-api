@@ -29,6 +29,7 @@ Core delivery platform Node.js Backend Template.
   - [Development image](#development-image)
   - [Production image](#production-image)
   - [Docker Compose](#docker-compose)
+  - [Test a deploy over SQS locally](#test-a-deploy-over-sqs-locally)
   - [Dependabot](#dependabot)
   - [SonarCloud](#sonarcloud)
 - [Licence](#licence)
@@ -558,9 +559,18 @@ newest operation on that path that reached `committed`, so a team's second chang
 Entra object ID starts `entra:00000000-0000-0000-0001-` (`checks-failed`, nothing committed) or
 `entra:00000000-0000-0000-0002-` (`deploy-failed`, not attributable, so final; an admin retry's second attempt succeeds),
 and, for journey tests that sign in as real users, a request whose `purpose` contains `[mock:checks-failed]` or
-`[mock:deploy-failed]`; the markers have no effect with `sqs`. `TENANT_ORCHESTRATOR=sqs` needs the commands topic ARN, the events queue URL and the
+`[mock:deploy-failed]`; the markers have no effect with `sqs`. For the Platform deployments tab (B24 P7a) the mock also
+serves a fresh local database a pin and a last apply for `infradev` (v0.14.0, schema 1, applied 2 Nov 2026) and `qa`
+(v0.13.0), until a pin the mock committed supersedes them; offers a fixture list of ten releases (v0.16.0 to v0.8.0), so
+Show more has releases to add; and takes a `[mock:checks-failed]` or `[mock:deploy-failed]` in a deployment's `reason` to
+force that outcome (`checks-failed` commits nothing, `deploy-failed` leaves the environment running what it ran). The
+fixture environment registry has `infradev` and `qa`, `qa` promoting from `infradev`; an environment is listed only when it
+is in `TEAM_ENVIRONMENTS`, so locally `infradev` is the only card unless you set `TEAM_ENVIRONMENTS=infradev,qa`, which
+adds `qa` with out-of-order releases (v0.15.0 and v0.16.0, Infradev running v0.14.0) and rollbacks (v0.12.0 and earlier).
+`TENANT_ORCHESTRATOR=sqs` needs the commands topic ARN, the events queue URL and the
 GitHub App, and `AWS_SQS_ENDPOINT` and `AWS_SNS_ENDPOINT` for the Floci topics and queues that `compose/floci/start.d/20-gitops-queues.sh` creates (see
-[Docker Compose](#docker-compose)).
+[Docker Compose](#docker-compose); to watch a deploy go through them, see
+[Test a deploy over SQS locally](#test-a-deploy-over-sqs-locally)).
 
 **Message contracts.** `src/contracts/aip-gitops/` holds the command and event JSON Schemas vendored from
 `ai-platform-infra` at the ref in its `VERSION` file, validated with Ajv. They are additive-only and never edited by hand:
@@ -892,41 +902,43 @@ whatever the team's gateway grants there: its `allowedDeployments` is read from 
 on every response, never stored, so a removed model leaves the credential at once. A revoked
 credential keeps what it covered when it was revoked; a later model activation creates a new one.
 
-| Variable                               | Default                         | Purpose                                                                                                                                                                                                                                                                           |
-| :------------------------------------- | :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TENANT_ORCHESTRATOR`                  | `mock`                          | `mock` or `sqs`. Prod refuses `mock`; `sqs` needs the commands topic ARN, the events queue URL and the GitHub App (`GITHUB_CLIENT_ID` or `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`)                                                                 |
-| `TEAM_ENVIRONMENTS`                    | `infradev`                      | Comma-separated environments this instance may deploy a team's models to (D1): `infradev` on the CDP dev instance, `sandbox` on test; anything else is `403 environment-not-available`                                                                                            |
-| `ACCESS_WINDOW_STORE`                  | `mock`                          | `mock` or `apim`. Where a team's access window is written: `apim` writes the team's `aip-{slug}-access` named value (and only that) and needs the named value write role. Prod refuses `mock`                                                                                     |
-| `SERVICE_PRINCIPAL_SWITCH`             | `mock`                          | `mock` only until Entra admin consent lets the Graph adapter arrive: how a team registration's service principal is turned off and on for Disable and Enable credentials. Prod refuses `mock`                                                                                     |
-| `ACCESS_WINDOW_WAIT_MS`                | `3000`                          | How long an access window write waits for API Management to finish a long-running update. Keep it under the portal's 5 s backend-call timeout: a slower write is `502 upstream-unavailable` with the block kept, and a retry finishes it                                          |
-| `GITOPS_TENANTS_REPO`                  | `DEFRA/ai-platform-tenants`     | Team files, `environments/{env}/{slug}.json`                                                                                                                                                                                                                                      |
-| `GITOPS_DEPLOYMENTS_REPO`              | `DEFRA/ai-platform-deployments` | Platform pins, `environments/{env}/platform.json`                                                                                                                                                                                                                                 |
-| `GITOPS_COMMANDS_TOPIC_ARN`            | none                            | `aip_gitops_commands.fifo`, the backend-owned topic commands are published to; required for `sqs`                                                                                                                                                                                 |
-| `GITOPS_EVENTS_QUEUE_URL`              | none                            | `aip_gitops_events.fifo`, the backend-owned queue events are read from; required for `sqs`                                                                                                                                                                                        |
-| `AWS_SQS_ENDPOINT`, `AWS_SNS_ENDPOINT` | none                            | SQS and SNS endpoint overrides for local runs (Floci); unset on CDP. `AWS_REGION` defaults to `eu-west-2`                                                                                                                                                                         |
-| `HANDLER_TIMEOUT_MS`                   | `30000`                         | How long the events handler may take for one message; the queue's visibility timeout (60 s) must stay above it                                                                                                                                                                    |
-| `SQS_WAIT_TIME_SECONDS`                | `20`                            | Long-polling wait for the events queue                                                                                                                                                                                                                                            |
-| `GITOPS_OUTBOX_SWEEP_MS`               | `2000`                          | How often the relay publishes outbox entries the request path did not                                                                                                                                                                                                             |
-| `GITOPS_SWEEP_INTERVAL_MS`             | `15000`                         | How often the sweeper looks for overdue operations and due verification retries                                                                                                                                                                                                   |
-| `GITOPS_RECONCILE_GRACE_MS`            | `600000`                        | How long an operation gets after a `reconcile` before it times out with no progress                                                                                                                                                                                               |
-| `GITOPS_DEADLINE_REQUESTED_MS`         | `600000`                        | Deadline from entering `requested`                                                                                                                                                                                                                                                |
-| `GITOPS_DEADLINE_COMMITTED_MS`         | `1800000`                       | Deadline from entering `committed`                                                                                                                                                                                                                                                |
-| `GITOPS_DEADLINE_DEPLOYING_MS`         | `2700000`                       | Deadline from entering `deploying`                                                                                                                                                                                                                                                |
-| `GITOPS_DEADLINE_DEPLOYED_MS`          | `900000`                        | Deadline from entering `deployed`, ARM verification included                                                                                                                                                                                                                      |
-| `GITOPS_VERIFY_MAX_ATTEMPTS`           | `5`                             | How many times ARM may fail to confirm a deployed team before `deploy-failed` with `operation-verify-failed`; a Platform Admin retry starts the count again                                                                                                                       |
-| `GITOPS_RESUBMIT_MAX`                  | `3`                             | How many times a `stale-revision` or `commit-conflict` write is rebuilt from `main` and resubmitted (after 10, 30 and 90 s) before it times out                                                                                                                                   |
-| `GITOPS_REVERT_GRACE_MS`               | `300000`                        | How long a revert waits before it is published, in case the failed apply recovers                                                                                                                                                                                                 |
-| `GITOPS_DEADLINE_HELD_MS`              | `1800000`                       | Deadline of an operation held while its environment is paused, doubling up to 4 hours                                                                                                                                                                                             |
-| `GITOPS_HELD_ALARM_MS`                 | `3600000`                       | How long an operation may stay held or deferred before the alarm                                                                                                                                                                                                                  |
-| `TEAM_DEFAULT_TOKENS_PER_MINUTE`       | `1000`                          | Gateway token limit a **new** team file starts with, until B17 agrees per-environment bounds                                                                                                                                                                                      |
-| `CLIENT_SECRET_ENVIRONMENTS`           | `infradev,sandbox,dev`          | Comma-separated environments where a team may hold client secrets: the builder writes `secretsAllowed` in each team file true there and false elsewhere; the team's own secret is made, and an Admin may add more, only there (a QA secret needs a recorded exception, not built) |
-| `CLIENT_SECRET_TTL_DAYS`               | `90`                            | Days until a client secret an Admin adds expires (the team's first secret has no expiry)                                                                                                                                                                                          |
-| `TEAM_DEFAULT_REQUESTS_PER_MINUTE`     | `60`                            | Request limit a new team file starts with when the catalogue model states no `limitsDefault.requestsPerMinute`                                                                                                                                                                    |
-| `AIP_ENVIRONMENTS`                     | `{}`                            | JSON keyed by environment name; ARM verification only accepts resources in that environment's subscription and resource group, and research keys are issued into the entry named by `RESEARCH_ENVIRONMENT`                                                                        |
-| `RESEARCH_ENVIRONMENT`                 | `infradev`                      | The `AIP_ENVIRONMENTS` entry research keys are issued into; live mode refuses to start when it is missing or lacks `apimName` or `tenantsVault`                                                                                                                                   |
-| `USAGE_MODE`                           | `mock`                          | Where team usage comes from: `mock` invents repeatable figures for a local run (refused in prod); `log-analytics` reads the gateway log in each environment's workspace, named by `logAnalyticsWorkspace` in its `AIP_ENVIRONMENTS` entry                                         |
-| `RESEARCH_DEPLOYMENTS_CACHE_MS`        | `60000`                         | How long the models deployed in that environment's `research.json` are cached, so listing models does not read GitHub per request (`0` turns the cache off)                                                                                                                       |
-| `USAGE_CARBON_ENABLED`                 | `false`                         | Adds estimated carbon to the usage answers. Off until the per-model factors (`src/services/model-carbon.js`, example values) are agreed; the Carbon page is hidden while it is off                                                                                                |
+| Variable                               | Default                          | Purpose                                                                                                                                                                                                                                                                           |
+| :------------------------------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TENANT_ORCHESTRATOR`                  | `mock`                           | `mock` or `sqs`. Prod refuses `mock`; `sqs` needs the commands topic ARN, the events queue URL and the GitHub App (`GITHUB_CLIENT_ID` or `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`)                                                                 |
+| `TEAM_ENVIRONMENTS`                    | `infradev`                       | Comma-separated environments this instance may deploy a team's models to (D1): `infradev` on the CDP dev instance, `sandbox` on test; anything else is `403 environment-not-available`                                                                                            |
+| `ACCESS_WINDOW_STORE`                  | `mock`                           | `mock` or `apim`. Where a team's access window is written: `apim` writes the team's `aip-{slug}-access` named value (and only that) and needs the named value write role. Prod refuses `mock`                                                                                     |
+| `SERVICE_PRINCIPAL_SWITCH`             | `mock`                           | `mock` only until Entra admin consent lets the Graph adapter arrive: how a team registration's service principal is turned off and on for Disable and Enable credentials. Prod refuses `mock`                                                                                     |
+| `ACCESS_WINDOW_WAIT_MS`                | `3000`                           | How long an access window write waits for API Management to finish a long-running update. Keep it under the portal's 5 s backend-call timeout: a slower write is `502 upstream-unavailable` with the block kept, and a retry finishes it                                          |
+| `GITOPS_TENANTS_REPO`                  | `DEFRA/ai-platform-tenants`      | Team files, `environments/{env}/{slug}.json`                                                                                                                                                                                                                                      |
+| `GITOPS_DEPLOYMENTS_REPO`              | `DEFRA/ai-platform-deployments`  | Platform pins, `environments/{env}/platform.json`                                                                                                                                                                                                                                 |
+| `PLATFORM_RELEASES_REPO`               | `DEFRA/ai-platform-infra`        | Repository whose published GitHub Releases a Platform Admin may deploy to an environment (B24 P7); read with the read-only App client, `sqs` only                                                                                                                                 |
+| `PLATFORM_ENVIRONMENTS_REPO`           | `DEFRA/ai-platform-environments` | Repository whose `registry.json` says which environment each environment `promotesFrom` (B24 P7); read with the read-only App client, `sqs` only                                                                                                                                  |
+| `GITOPS_COMMANDS_TOPIC_ARN`            | none                             | `aip_gitops_commands.fifo`, the backend-owned topic commands are published to; required for `sqs`                                                                                                                                                                                 |
+| `GITOPS_EVENTS_QUEUE_URL`              | none                             | `aip_gitops_events.fifo`, the backend-owned queue events are read from; required for `sqs`                                                                                                                                                                                        |
+| `AWS_SQS_ENDPOINT`, `AWS_SNS_ENDPOINT` | none                             | SQS and SNS endpoint overrides for local runs (Floci); unset on CDP. `AWS_REGION` defaults to `eu-west-2`                                                                                                                                                                         |
+| `HANDLER_TIMEOUT_MS`                   | `30000`                          | How long the events handler may take for one message; the queue's visibility timeout (60 s) must stay above it                                                                                                                                                                    |
+| `SQS_WAIT_TIME_SECONDS`                | `20`                             | Long-polling wait for the events queue                                                                                                                                                                                                                                            |
+| `GITOPS_OUTBOX_SWEEP_MS`               | `2000`                           | How often the relay publishes outbox entries the request path did not                                                                                                                                                                                                             |
+| `GITOPS_SWEEP_INTERVAL_MS`             | `15000`                          | How often the sweeper looks for overdue operations and due verification retries                                                                                                                                                                                                   |
+| `GITOPS_RECONCILE_GRACE_MS`            | `600000`                         | How long an operation gets after a `reconcile` before it times out with no progress                                                                                                                                                                                               |
+| `GITOPS_DEADLINE_REQUESTED_MS`         | `600000`                         | Deadline from entering `requested`                                                                                                                                                                                                                                                |
+| `GITOPS_DEADLINE_COMMITTED_MS`         | `1800000`                        | Deadline from entering `committed`                                                                                                                                                                                                                                                |
+| `GITOPS_DEADLINE_DEPLOYING_MS`         | `2700000`                        | Deadline from entering `deploying`                                                                                                                                                                                                                                                |
+| `GITOPS_DEADLINE_DEPLOYED_MS`          | `900000`                         | Deadline from entering `deployed`, ARM verification included                                                                                                                                                                                                                      |
+| `GITOPS_VERIFY_MAX_ATTEMPTS`           | `5`                              | How many times ARM may fail to confirm a deployed team before `deploy-failed` with `operation-verify-failed`; a Platform Admin retry starts the count again                                                                                                                       |
+| `GITOPS_RESUBMIT_MAX`                  | `3`                              | How many times a `stale-revision` or `commit-conflict` write is rebuilt from `main` and resubmitted (after 10, 30 and 90 s) before it times out                                                                                                                                   |
+| `GITOPS_REVERT_GRACE_MS`               | `300000`                         | How long a revert waits before it is published, in case the failed apply recovers                                                                                                                                                                                                 |
+| `GITOPS_DEADLINE_HELD_MS`              | `1800000`                        | Deadline of an operation held while its environment is paused, doubling up to 4 hours                                                                                                                                                                                             |
+| `GITOPS_HELD_ALARM_MS`                 | `3600000`                        | How long an operation may stay held or deferred before the alarm                                                                                                                                                                                                                  |
+| `TEAM_DEFAULT_TOKENS_PER_MINUTE`       | `1000`                           | Gateway token limit a **new** team file starts with, until B17 agrees per-environment bounds                                                                                                                                                                                      |
+| `CLIENT_SECRET_ENVIRONMENTS`           | `infradev,sandbox,dev`           | Comma-separated environments where a team may hold client secrets: the builder writes `secretsAllowed` in each team file true there and false elsewhere; the team's own secret is made, and an Admin may add more, only there (a QA secret needs a recorded exception, not built) |
+| `CLIENT_SECRET_TTL_DAYS`               | `90`                             | Days until a client secret an Admin adds expires (the team's first secret has no expiry)                                                                                                                                                                                          |
+| `TEAM_DEFAULT_REQUESTS_PER_MINUTE`     | `60`                             | Request limit a new team file starts with when the catalogue model states no `limitsDefault.requestsPerMinute`                                                                                                                                                                    |
+| `AIP_ENVIRONMENTS`                     | `{}`                             | JSON keyed by environment name; ARM verification only accepts resources in that environment's subscription and resource group, and research keys are issued into the entry named by `RESEARCH_ENVIRONMENT`                                                                        |
+| `RESEARCH_ENVIRONMENT`                 | `infradev`                       | The `AIP_ENVIRONMENTS` entry research keys are issued into; live mode refuses to start when it is missing or lacks `apimName` or `tenantsVault`                                                                                                                                   |
+| `USAGE_MODE`                           | `mock`                           | Where team usage comes from: `mock` invents repeatable figures for a local run (refused in prod); `log-analytics` reads the gateway log in each environment's workspace, named by `logAnalyticsWorkspace` in its `AIP_ENVIRONMENTS` entry                                         |
+| `RESEARCH_DEPLOYMENTS_CACHE_MS`        | `60000`                          | How long the models deployed in that environment's `research.json` are cached, so listing models does not read GitHub per request (`0` turns the cache off)                                                                                                                       |
+| `USAGE_CARBON_ENABLED`                 | `false`                          | Adds estimated carbon to the usage answers. Off until the per-model factors (`src/services/model-carbon.js`, example values) are agreed; the Carbon page is hidden while it is off                                                                                                |
 
 ```json
 {
@@ -1094,6 +1106,73 @@ With Floci up on the host, `FLOCI_ENDPOINT=http://localhost:4566 npx vitest run 
 test that publishes a command with the real SNS publisher and reads it, as the same JSON, from a subscribed queue (it
 is skipped when `FLOCI_ENDPOINT` is not set, and CI does not run it).
 MongoDB records can also be created when Mongo starts by editing the scripts in `./compose/mongo/`.
+
+### Test a deploy over SQS locally
+
+To watch a platform deploy (or any GitOps change) go through the backend's real SNS publisher, outbox relay, SQS
+consumer and events handler, run the backend on the host with `TENANT_ORCHESTRATOR=sqs` against Floci, and let
+[`scripts/local-gitops-events.js`](scripts/local-gitops-events.js) play the worker's success events. There is no worker and nothing
+is dispatched to GitHub. It needs the GitHub App (read-only), because `sqs` mode reads the real `ai-platform-infra` releases,
+`registry.json` and pins.
+
+1. Start Floci and MongoDB, and stop the compose backend so the host one can have port 3001. Compose reads the whole file,
+   so the `PORTAL_AUTH_*` variables must be set as for `docker compose up`:
+
+   ```bash
+   docker compose up -d floci mongodb redis
+   docker compose stop ai-platform-backend-api
+   ```
+
+2. Clear the pin operations mock mode left. They carry made-up commit SHAs that GitHub cannot read, and an `sqs` run reads
+   the pin at the operation's commit. This removes only the Platform pin operations from the default database:
+
+   ```bash
+   docker compose exec mongodb mongosh --quiet --eval "db.getSiblingDB('ai-platform-backend-api').operations.deleteMany({ 'target.team': 'platform' })"
+   ```
+
+3. Run the backend on the host, with the GitHub App credentials (`GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`,
+   `GITHUB_APP_PRIVATE_KEY`, from your shell or an untracked `.env`) and the `PORTAL_AUTH_*` settings as for any local run:
+
+   ```bash
+   export TENANT_ORCHESTRATOR=sqs
+   export GITOPS_COMMANDS_TOPIC_ARN=arn:aws:sns:eu-west-2:000000000000:aip_gitops_commands.fifo
+   export GITOPS_EVENTS_QUEUE_URL=http://localhost:4566/000000000000/aip_gitops_events.fifo
+   export AWS_SQS_ENDPOINT=http://localhost:4566
+   export AWS_SNS_ENDPOINT=http://localhost:4566
+   npm run dev:nowatch
+   ```
+
+   In PowerShell, set each with `$env:NAME = 'value'` instead of `export`.
+
+4. In a second terminal, start the helper (`--interval-seconds` is the gap between events, 4 by default):
+
+   ```bash
+   node scripts/local-gitops-events.js
+   ```
+
+   It reads each command from `aip_gitops_commands_worker.fifo` and publishes `requested`, `committed`, `deploying` and
+   `deployed` to the worker's events topic `aip_gitops_events_worker.fifo`, as the worker does (group: the operation;
+   deduplication ID: the event ID), after checking each against the vendored schemas. It logs the operation ID and
+   status, never a document. It reads the same `AWS_SQS_ENDPOINT` and `AWS_SNS_ENDPOINT`, defaulting to
+   `http://localhost:4566`, and **refuses to run** unless every endpoint is `localhost`, `127.0.0.1`, `[::1]` or `floci`.
+   Ctrl+C stops it.
+
+5. Deploy a release to an environment on the Platform deployments tab of the portal. The operation goes `requested`, `committed`,
+   `deploying`, `deployed`, then the backend's own `verified` and `active`.
+
+Limits:
+
+- **Success only.** `checks-failed` and `deploy-failed` are checked against the run on GitHub before the backend acts on
+  them, so a made-up one is dropped. Test the failure pages in mock mode, with `[mock:checks-failed]` or
+  `[mock:deploy-failed]` in the reason.
+- **Nothing is committed.** The commit SHA is made up. The Platform deployments tab reads the pin at an operation's commit from GitHub, so
+  after the fake `deployed` the environment's card keeps showing the release it really runs (for Infradev, the pin on
+  `ai-platform-deployments` `main`), and the change may be missing from the history.
+- **Real reads.** Releases, the environment registry and pins come from GitHub, so the list is the real one and needs the
+  network.
+- **Mock pin operations.** Run step 2 again each time you switch between mock mode and `sqs`.
+- The helper plays every command on the worker queue, including ones left from an earlier run; the backend drops an
+  event for an operation it no longer has.
 
 ### Dependabot
 

@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs'
 
-import { operationsOf } from '#/operations/operation-repository.js'
+import { fixturePinOf } from '#/adapters/fixtures/platform-fixtures.js'
+import { environmentOfPinPath } from '#/common/helpers/pin-path.js'
+import {
+  NEWEST_COMMIT_FIRST,
+  operationsOf
+} from '#/operations/operation-repository.js'
 import {
   CHECKS_FAILED,
   COMMITTED,
@@ -31,11 +36,15 @@ const COMMITTED_STATES = Object.entries(RANK)
   .filter(([state, rank]) => rank >= RANK[COMMITTED] && state !== CHECKS_FAILED)
   .map(([state]) => state)
 
-// Newest commit first: a retried operation can commit after a newer one, so
-// creation order is only the tie-break.
-const NEWEST_COMMIT_FIRST = { 'gitops.committedAt': -1, createdAt: -1, _id: -1 }
-
 let attachedDatabase = null
+
+// The platform pin of an environment as a fresh local database holds it,
+// until the mock commits one.
+function fixturePinAt(path) {
+  const environment = environmentOfPinPath(path)
+
+  return environment ? fixturePinOf(environment) : null
+}
 
 /**
  * Gives the shared mock reader the database the mock transport runs on: the
@@ -104,7 +113,9 @@ async function fileBefore(db, path, commitSha) {
  * checks is never served; a committed deletion leaves no file), so a team's
  * second change is built on its first, and a revert restores the file before
  * the commit, as against `main`. With no database, or no such operation, a
- * team starts from nothing (revision 1).
+ * team starts from nothing (revision 1). The platform pin of an environment
+ * with a fixture (`platform-fixtures.js`) is the fixture's until a pin the
+ * mock committed supersedes it.
  * @param {{getDatabase?: () => import('mongodb').Db|null}} [options]
  * @returns {import('./team-file-reader.js').TeamFileReader}
  */
@@ -123,10 +134,27 @@ export function createMockTeamFileReader({
       }
 
       const db = getDatabase()
+      const committed =
+        path && db
+          ? await fileAfterNewest(db, committedOn(path))
+          : { document: null, sha: null }
 
-      return path && db
-        ? fileAfterNewest(db, committedOn(path))
-        : { document: null, sha: null }
+      return committed.document ? committed : (fixturePinAt(path) ?? committed)
+    },
+
+    async getDocumentAt({ path, commitSha } = {}) {
+      const db = getDatabase()
+
+      if (!path || !db) {
+        return { document: null }
+      }
+
+      const { document } = await fileAfterNewest(
+        db,
+        committedOn(path, { 'gitops.commitSha': commitSha })
+      )
+
+      return { document }
     },
 
     async getPreviousDocument({ path, commitSha } = {}) {
