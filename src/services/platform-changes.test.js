@@ -8,6 +8,7 @@ import { gitopsSettings } from '#/operations/gitops-settings.js'
 import {
   breakGlassCommitsCursor,
   createOperationIndexes,
+  externalPinOperationsAtCommitsCursor,
   externalPinOperationsCursor
 } from '#/operations/operation-repository.js'
 import { createPlatformChanges, SOURCE } from '#/services/platform-changes.js'
@@ -497,6 +498,72 @@ describe('#createPlatformChanges', () => {
           'v0.17.0'
         ])
       })
+
+      describe('when two runs are as far along as each other', () => {
+        const at = '2026-11-20T10:00:00.000Z'
+
+        function applying(overrides) {
+          return run({ state: 'deploying', ...overrides })
+        }
+
+        test.each([
+          ['recorded later', { createdAt: '2026-11-20T10:05:00.000Z' }],
+          ['recorded at the same time with the larger id', { _id: 'z' }]
+        ])('only the one %s is the change', async (_name, later) => {
+          const commitSha = sha()
+          const first = applying({ commitSha, createdAt: at, _id: 'a' })
+          const second = applying({
+            commitSha,
+            createdAt: at,
+            _id: 'b',
+            ...later
+          })
+
+          // Either order of insertion: the choice is the runs', not the read's.
+          for (const operations of [
+            [first, second],
+            [second, first]
+          ]) {
+            await arrange(...operations)
+
+            const { inProgress } = await list()
+
+            expect(inProgress.map(({ id }) => id)).toEqual([second._id])
+          }
+        })
+      })
+
+      describe('once many submits have been followed by their applies', () => {
+        // Each pair is a submit that stays `committed` and the apply that
+        // ended after it; the submits come last, so they are the newest open.
+        function pairs(count) {
+          return Array.from({ length: count }, () => {
+            const commitSha = sha()
+
+            return [
+              run({ commitSha, state: 'deployed' }),
+              run({ commitSha, state: 'committed' })
+            ]
+          }).flat()
+        }
+
+        test('shows the run that is still going, and never reads or warns of the submits it was found behind', async () => {
+          const going = run({ state: 'deploying' })
+          const logger = { warn: vi.fn() }
+
+          await arrange(going, ...pairs(210))
+
+          const { inProgress } = await createPlatformChanges({
+            db,
+            teamFileReader,
+            repository: DEPLOYMENTS,
+            logger
+          }).list({ environments: ENVIRONMENTS, limit: 10 })
+
+          expect(inProgress.map(({ id }) => id)).toEqual([going._id])
+          expect(logger.warn).not.toHaveBeenCalled()
+        })
+      })
     })
   })
 
@@ -849,18 +916,47 @@ describe('#createPlatformChanges', () => {
 
   describe('the reads use an index', () => {
     async function plan(cursor) {
-      const { queryPlanner } = await cursor.explain('queryPlanner')
+      const explained = await cursor.explain('queryPlanner')
 
-      return JSON.stringify(queryPlanner.winningPlan)
+      // A find reports `queryPlanner`; an aggregation, per stage or as one.
+      return JSON.stringify(explained.queryPlanner ?? explained)
     }
 
-    test('of the runs, by the pin path (explain)', async () => {
+    test('of the ended runs, by the pin path (explain)', async () => {
       await arrange(run())
 
       const winning = await plan(
         externalPinOperationsCursor(db, {
           environments: ENVIRONMENTS,
           status: 'recent'
+        })
+      )
+
+      expect(winning).toContain('"indexName":"target.path_1_')
+      expect(winning).not.toContain('COLLSCAN')
+    })
+
+    test('of the runs still going, by the pin path (explain)', async () => {
+      await arrange(run({ state: 'deploying' }))
+
+      const winning = await plan(
+        externalPinOperationsCursor(db, {
+          environments: ENVIRONMENTS,
+          status: 'open'
+        })
+      )
+
+      expect(winning).toContain('"indexName":"target.path_1_')
+      expect(winning).not.toContain('COLLSCAN')
+    })
+
+    test('of the runs that share a commit with another, by the pin path (explain)', async () => {
+      await arrange(run())
+
+      const winning = await plan(
+        externalPinOperationsAtCommitsCursor(db, {
+          paths: [pinPathOf('infradev')],
+          commitShas: [sha()]
         })
       )
 

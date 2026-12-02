@@ -1,6 +1,8 @@
 import { isReleaseTag } from '#/common/helpers/release-tag.js'
 
 const SHA = /^[0-9a-f]{40}$/
+// What `arrange` makes the backing store hold, at least.
+const MIN_RELEASES = 3
 
 /**
  * Shared `ReleaseSource` contract suite, run against every implementation
@@ -22,7 +24,7 @@ export function describeReleaseSourceContract(
 
       const releases = await createSource().listReleases()
 
-      expect(releases.length).toBeGreaterThanOrEqual(3)
+      expect(releases.length).toBeGreaterThanOrEqual(MIN_RELEASES)
 
       for (const release of releases) {
         expect(Object.keys(release).sort((a, b) => a.localeCompare(b))).toEqual(
@@ -50,10 +52,17 @@ export function describeReleaseSourceContract(
       arrange()
 
       const source = createSource()
+      const releases = await source.listReleases()
+      const accepted = await Promise.all(
+        releases.map(async ({ tag }) => ({
+          one: await source.acceptsPinSchema(tag, 1),
+          two: await source.acceptsPinSchema(tag, 2)
+        }))
+      )
 
-      for (const { tag } of await source.listReleases()) {
-        await expect(source.acceptsPinSchema(tag, 1)).resolves.toBe(true)
-        expect(typeof (await source.acceptsPinSchema(tag, 2))).toBe('boolean')
+      for (const { one, two } of accepted) {
+        expect(one).toBe(true)
+        expect(typeof two).toBe('boolean')
       }
     })
   })

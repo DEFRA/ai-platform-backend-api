@@ -63,6 +63,240 @@ function toPin({ document, sha }) {
   }
 }
 
+// Any read of a platform port that fails is `502 upstream-unavailable`, never
+// a shorter or guessed answer.
+async function upstream(logger, read) {
+  try {
+    return await read()
+  } catch (error) {
+    if (error?.isBoom) {
+      throw error
+    }
+
+    logger.warn({ err: error }, 'A platform read failed')
+
+    throw boomWithCode(
+      Boom.badGateway,
+      'The platform state could not be read',
+      'upstream-unavailable'
+    )
+  }
+}
+
+async function loadEnvironment(
+  { teamFileReader, findRunning, runDeps },
+  name,
+  registry
+) {
+  const promotesFrom =
+    registry.find((entry) => entry.name === name)?.promotesFrom ?? null
+  const [pin, runs, sourceRuns] = await Promise.all([
+    teamFileReader.getCurrentDocument({ path: pinPathOf(name) }),
+    findRunning(runDeps, name),
+    promotesFrom ? findRunning(runDeps, promotesFrom) : null
+  ])
+
+  return {
+    name,
+    pinned: toPin(pin),
+    runs,
+    promotesFrom,
+    sourceRunning: sourceRuns?.release ?? null
+  }
+}
+
+// Whether a release may be offered to an environment: always when it is
+// pinned at schema 1 (or has no pin); when pinned at schema 2, only when the
+// release's own pin schema accepts schema 2 (the floor, D14).
+function floorOf(releaseSource, environment) {
+  return environment.pinned?.schemaVersion === SETTINGS_PIN_SCHEMA
+    ? (tag) => releaseSource.acceptsPinSchema(tag, SETTINGS_PIN_SCHEMA)
+    : async () => true
+}
+
+// Puts an accepted release on the page while there is room, and otherwise
+// notes that another is offered beyond it (unless it is one shown anyway).
+function placeOffered(scan, release, { limit, alreadyListed }) {
+  if (scan.page.length < limit) {
+    scan.page.push(release)
+    return
+  }
+
+  scan.hasMore ||= !alreadyListed.has(release.tag)
+}
+
+// The newest `limit` offered releases, and whether any other is offered
+// beyond them. Scans newest first in small parallel batches and stops as soon
+// as it knows there is one more, so a schema 2 environment reads a page of pin
+// schemas, not every release's.
+async function offeredPage(releases, { limit, accepts, alreadyListed }) {
+  const scan = { page: [], hasMore: false }
+
+  for (let at = 0; at < releases.length && !scan.hasMore; at += FLOOR_BATCH) {
+    const batch = releases.slice(at, at + FLOOR_BATCH)
+    const accepted = await Promise.all(batch.map(({ tag }) => accepts(tag))) // NOSONAR: batches are sequential so the scan can stop early
+
+    batch
+      .filter((_release, index) => accepted[index])
+      .forEach((release) =>
+        placeOffered(scan, release, { limit, alreadyListed })
+      )
+  }
+
+  return scan
+}
+
+// The releases beside the page: the pin's, always (it is what the
+// environment is on), and the one the environment runs when it differs (after
+// a failed apply) and is itself offered.
+async function besidePage(environment, byTag, listed, accepts) {
+  const beside = []
+  const pinned = environment.pinned?.release
+  const running = environment.runs?.release
+
+  if (pinned && byTag.has(pinned)) {
+    beside.push(pinned)
+  }
+
+  if (running && byTag.has(running) && !listed.has(running)) {
+    const accepted = await accepts(running)
+
+    if (accepted) {
+      beside.push(running)
+    }
+  }
+
+  return beside
+}
+
+function releasesView(environment, releases, listed) {
+  return releases
+    .filter(({ tag }) => listed.has(tag))
+    .map((release) => ({
+      ...release,
+      ...orderingOf(environment, release.tag),
+      current: release.tag === environment.pinned?.release
+    }))
+}
+
+async function offeredReleases({ releaseSource }, environment, limit) {
+  const releases = await releaseSource.listReleases()
+  const byTag = new Map(releases.map((release) => [release.tag, release]))
+  const accepts = floorOf(releaseSource, environment)
+  const alreadyListed = new Set(
+    [environment.pinned?.release, environment.runs?.release].filter(Boolean)
+  )
+  const { page, hasMore } = await offeredPage(releases, {
+    limit,
+    accepts,
+    alreadyListed
+  })
+  const listed = new Set(page.map(({ tag }) => tag))
+
+  for (const tag of await besidePage(environment, byTag, listed, accepts)) {
+    listed.add(tag)
+  }
+
+  return { releases: releasesView(environment, releases, listed), hasMore }
+}
+
+async function getEnvironment(deps, name) {
+  if (!deps.settings.environments.includes(name)) {
+    throw notFound()
+  }
+
+  return upstream(deps.logger, async () =>
+    loadEnvironment(
+      deps,
+      name,
+      await deps.environmentRegistry.getEnvironments()
+    )
+  )
+}
+
+/**
+ * The releases offered for an environment (D12): the newest `limit`, newest
+ * first, with the pinned release (marked `current`) and the one the
+ * environment runs, whether or not they are among them, each with its order
+ * (D7); `hasMore` says whether more are offered beyond them. For an
+ * environment pinned at schema 2, releases before the floor are left out
+ * (D14).
+ * @param {object} deps
+ * @param {{environment: string, limit?: number}} params - `limit` a positive multiple of 6
+ * @returns {Promise<{environment: string, runs: object|null, pinned: {release: string, schemaVersion: number}|null, promotesFrom: string|null, releases: Array<{tag: string, sha: string, publishedAt: string, order: string, outOfOrder: boolean, current: boolean}>, hasMore: boolean}>}
+ */
+async function listReleases(
+  deps,
+  { environment: name, limit = RELEASE_PAGE_SIZE }
+) {
+  if (!isValidLimit(limit)) {
+    throw invalidLimit()
+  }
+
+  const environment = await getEnvironment(deps, name)
+
+  return upstream(deps.logger, async () => ({
+    environment: name,
+    runs: environment.runs,
+    pinned: environment.pinned && {
+      release: environment.pinned.release,
+      schemaVersion: environment.pinned.schemaVersion
+    },
+    promotesFrom: environment.promotesFrom,
+    ...(await offeredReleases(deps, environment, limit))
+  }))
+}
+
+/**
+ * What a deployment of `release` to the environment needs (T4): the pin as
+ * read (its blob SHA is the next write's base), the published release's tag
+ * and commit, and its `order` and `outOfOrder` (D7). The release may be any
+ * published one, however far down the list.
+ * @param {object} deps
+ * @param {{environment: string, release: string}} params
+ * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, order: string, outOfOrder: boolean, promotesFrom: string|null}>}
+ * @throws {Error} 404 `environment-not-found`, 404 `release-not-found`, 502 `upstream-unavailable`
+ */
+async function resolveDeployment(deps, { environment: name, release: tag }) {
+  const environment = await getEnvironment(deps, name)
+
+  return upstream(deps.logger, async () => {
+    const found = (await deps.releaseSource.listReleases()).find(
+      (release) => release.tag === tag
+    )
+
+    if (!found) {
+      throw boomWithCode(Boom.notFound, 'No such release', 'release-not-found')
+    }
+
+    return {
+      environment: name,
+      pin: environment.pinned,
+      release: { tag: found.tag, sha: found.sha },
+      ...orderingOf(environment, found.tag),
+      promotesFrom: environment.promotesFrom
+    }
+  })
+}
+
+/**
+ * Every configured environment with its pin on `main`, what it runs, the
+ * environment it promotes from and what that one runs.
+ * @param {object} deps
+ * @returns {Promise<Array<{name: string, pinned: {release: string, schemaVersion: number, settings?: string|null, sha: string}|null, runs: {release: string, deployedAt: string|null}|null, promotesFrom: string|null, sourceRunning: string|null}>>}
+ */
+function listEnvironments(deps) {
+  return upstream(deps.logger, async () => {
+    const registry = await deps.environmentRegistry.getEnvironments()
+
+    return Promise.all(
+      deps.settings.environments.map((name) =>
+        loadEnvironment(deps, name, registry)
+      )
+    )
+  })
+}
+
 /**
  * The platform service (B24 P7a): what each environment's platform pin and
  * run say, and the releases a Platform Admin may deploy to it. It reads the
@@ -90,214 +324,25 @@ export function createPlatformService({
   findRunning = readRunning,
   logger = createLogger()
 }) {
-  const runDeps = {
-    db,
+  const repository = settings.repositories.deployments
+  const deps = {
     teamFileReader,
-    runReader,
-    repository: settings.repositories.deployments
+    releaseSource,
+    environmentRegistry,
+    settings,
+    findRunning,
+    logger,
+    runDeps: { db, teamFileReader, runReader, repository }
   }
   const changes = createPlatformChanges({
     db,
     teamFileReader,
-    repository: settings.repositories.deployments,
+    repository,
     logger
   })
 
-  async function upstream(read) {
-    try {
-      return await read()
-    } catch (error) {
-      if (error?.isBoom) {
-        throw error
-      }
-
-      logger.warn({ err: error }, 'A platform read failed')
-
-      throw boomWithCode(
-        Boom.badGateway,
-        'The platform state could not be read',
-        'upstream-unavailable'
-      )
-    }
-  }
-
-  async function loadEnvironment(name, registry) {
-    const promotesFrom =
-      registry.find((entry) => entry.name === name)?.promotesFrom ?? null
-    const [pin, runs, sourceRuns] = await Promise.all([
-      teamFileReader.getCurrentDocument({ path: pinPathOf(name) }),
-      findRunning(runDeps, name),
-      promotesFrom ? findRunning(runDeps, promotesFrom) : null
-    ])
-
-    return {
-      name,
-      pinned: toPin(pin),
-      runs,
-      promotesFrom,
-      sourceRunning: sourceRuns?.release ?? null
-    }
-  }
-
-  // Whether a release may be offered to an environment: always when it is
-  // pinned at schema 1 (or has no pin); when pinned at schema 2, only when
-  // the release's own pin schema accepts schema 2 (the floor, D14).
-  function floorOf(environment) {
-    return environment.pinned?.schemaVersion === SETTINGS_PIN_SCHEMA
-      ? (tag) => releaseSource.acceptsPinSchema(tag, SETTINGS_PIN_SCHEMA)
-      : async () => true
-  }
-
-  // The newest `limit` offered releases, and whether any other is offered
-  // beyond them. Scans newest first in small parallel batches and stops as
-  // soon as it knows there is one more, so a schema 2 environment reads a
-  // page of pin schemas, not every release's.
-  async function offeredPage(releases, { limit, accepts, alreadyListed }) {
-    const page = []
-    let hasMore = false
-
-    for (let at = 0; at < releases.length && !hasMore; at += FLOOR_BATCH) {
-      const batch = releases.slice(at, at + FLOOR_BATCH)
-      const accepted = await Promise.all(batch.map(({ tag }) => accepts(tag))) // NOSONAR: batches are sequential so the scan can stop early
-
-      batch.forEach((release, index) => {
-        if (!accepted[index]) {
-          return
-        }
-
-        if (page.length < limit) {
-          page.push(release)
-        } else if (!alreadyListed.has(release.tag)) {
-          hasMore = true
-        }
-      })
-    }
-
-    return { page, hasMore }
-  }
-
-  // The releases beside the page: the pin's, always (it is what the
-  // environment is on), and the one the environment runs when it differs
-  // (after a failed apply) and is itself offered.
-  async function besidePage(environment, byTag, listed, accepts) {
-    const beside = []
-    const pinned = environment.pinned?.release
-    const running = environment.runs?.release
-
-    if (pinned && byTag.has(pinned)) {
-      beside.push(pinned)
-    }
-
-    if (running && byTag.has(running) && !listed.has(running)) {
-      const accepted = await accepts(running)
-
-      if (accepted) {
-        beside.push(running)
-      }
-    }
-
-    return beside
-  }
-
-  async function getEnvironment(name) {
-    if (!settings.environments.includes(name)) {
-      throw notFound()
-    }
-
-    return upstream(async () =>
-      loadEnvironment(name, await environmentRegistry.getEnvironments())
-    )
-  }
-
-  async function listReleases({
-    environment: name,
-    limit = RELEASE_PAGE_SIZE
-  }) {
-    if (!isValidLimit(limit)) {
-      throw invalidLimit()
-    }
-
-    const environment = await getEnvironment(name)
-
-    return upstream(async () => {
-      const releases = await releaseSource.listReleases()
-      const byTag = new Map(releases.map((release) => [release.tag, release]))
-      const accepts = floorOf(environment)
-      const alreadyListed = new Set(
-        [environment.pinned?.release, environment.runs?.release].filter(Boolean)
-      )
-      const { page, hasMore } = await offeredPage(releases, {
-        limit,
-        accepts,
-        alreadyListed
-      })
-      const listed = new Set(page.map(({ tag }) => tag))
-
-      for (const tag of await besidePage(environment, byTag, listed, accepts)) {
-        listed.add(tag)
-      }
-
-      return {
-        environment: name,
-        runs: environment.runs,
-        pinned: environment.pinned && {
-          release: environment.pinned.release,
-          schemaVersion: environment.pinned.schemaVersion
-        },
-        promotesFrom: environment.promotesFrom,
-        releases: releases
-          .filter(({ tag }) => listed.has(tag))
-          .map((release) => ({
-            ...release,
-            ...orderingOf(environment, release.tag),
-            current: release.tag === environment.pinned?.release
-          })),
-        hasMore
-      }
-    })
-  }
-
-  async function resolveDeployment({ environment: name, release: tag }) {
-    const environment = await getEnvironment(name)
-
-    return upstream(async () => {
-      const found = (await releaseSource.listReleases()).find(
-        (release) => release.tag === tag
-      )
-
-      if (!found) {
-        throw boomWithCode(
-          Boom.notFound,
-          'No such release',
-          'release-not-found'
-        )
-      }
-
-      return {
-        environment: name,
-        pin: environment.pinned,
-        release: { tag: found.tag, sha: found.sha },
-        ...orderingOf(environment, found.tag),
-        promotesFrom: environment.promotesFrom
-      }
-    })
-  }
-
   return {
-    /**
-     * Every configured environment with its pin on `main`, what it runs, the
-     * environment it promotes from and what that one runs.
-     * @returns {Promise<Array<{name: string, pinned: {release: string, schemaVersion: number, settings?: string|null, sha: string}|null, runs: {release: string, deployedAt: string|null}|null, promotesFrom: string|null, sourceRunning: string|null}>>}
-     */
-    listEnvironments() {
-      return upstream(async () => {
-        const registry = await environmentRegistry.getEnvironments()
-
-        return Promise.all(
-          settings.environments.map((name) => loadEnvironment(name, registry))
-        )
-      })
-    },
+    listEnvironments: () => listEnvironments(deps),
 
     /**
      * One configured environment, as `listEnvironments` returns it.
@@ -305,30 +350,11 @@ export function createPlatformService({
      * @returns {Promise<object>}
      * @throws {Error} 404 `environment-not-found` when it is not configured
      */
-    getEnvironment,
+    getEnvironment: (name) => getEnvironment(deps, name),
 
-    /**
-     * The releases offered for an environment (D12): the newest `limit`,
-     * newest first, with the pinned release (marked `current`) and the one
-     * the environment runs, whether or not they are among them, each with
-     * its order (D7); `hasMore` says whether more are offered beyond them.
-     * For an environment pinned at schema 2, releases before the floor are
-     * left out (D14).
-     * @param {{environment: string, limit?: number}} params - `limit` a positive multiple of 6
-     * @returns {Promise<{environment: string, runs: object|null, pinned: {release: string, schemaVersion: number}|null, promotesFrom: string|null, releases: Array<{tag: string, sha: string, publishedAt: string, order: string, outOfOrder: boolean, current: boolean}>, hasMore: boolean}>}
-     */
-    listReleases,
+    listReleases: (params) => listReleases(deps, params),
 
-    /**
-     * What a deployment of `release` to the environment needs (T4): the pin as
-     * read (its blob SHA is the next write's base), the published release's
-     * tag and commit, and its `order` and `outOfOrder` (D7). The release may be
-     * any published one, however far down the list.
-     * @param {{environment: string, release: string}} params
-     * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, order: string, outOfOrder: boolean, promotesFrom: string|null}>}
-     * @throws {Error} 404 `environment-not-found`, 404 `release-not-found`, 502 `upstream-unavailable`
-     */
-    resolveDeployment,
+    resolveDeployment: (params) => resolveDeployment(deps, params),
 
     /**
      * The changes to the configured environments' pins: those in progress and
@@ -339,10 +365,9 @@ export function createPlatformService({
      * @returns {Promise<{inProgress: object[], recent: object[]}>}
      * @throws {Error} 502 `upstream-unavailable` when a pin cannot be read
      */
-    listChanges({ limit }) {
-      return upstream(() =>
+    listChanges: ({ limit }) =>
+      upstream(logger, () =>
         changes.list({ environments: settings.environments, limit })
       )
-    }
   }
 }

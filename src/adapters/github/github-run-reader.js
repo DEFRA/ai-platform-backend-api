@@ -67,6 +67,69 @@ function toApply(report) {
   }
 }
 
+// One page of the completed runs of a workflow on `main`, newest created first.
+async function readRunsPage(access, { repository, workflow, page }) {
+  const { workflow_runs: runs = [] } = await readOr(
+    access,
+    {},
+    repository,
+    'GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs',
+    {
+      workflow_id: workflow,
+      status: 'completed',
+      branch: MAIN,
+      per_page: RUNS_PAGE_SIZE,
+      page
+    }
+  )
+
+  return runs
+}
+
+function isSuccessfulPlatformReport(report) {
+  return report?.state === 'platform' && report.outcome === 'success'
+}
+
+// The later of `latest` and the successful platform reports of the runs given.
+// Sequential on purpose: a report is read only for a run that could still
+// hold one later than the best found so far.
+async function latestReportOf(access, { runs, latest, ...target }) {
+  let best = latest
+
+  for (const run of runs) {
+    if (couldReportAfter(run, best)) {
+      const report = await readRunReport(access, { ...target, runId: run.id }) // NOSONAR
+
+      if (isSuccessfulPlatformReport(report) && isLaterReport(report, best)) {
+        best = report
+      }
+    }
+  }
+
+  return best
+}
+
+// The latest successful platform apply the runs hold a report of, page after
+// page up to `MAX_RUN_PAGES` or the first page that is not full.
+async function latestPlatformApply(
+  access,
+  { repository, workflow, environment }
+) {
+  let latest = null
+  let lastPage = false
+
+  for (let page = 1; page <= MAX_RUN_PAGES && !lastPage; page++) {
+    const runs = await readRunsPage(access, { repository, workflow, page }) // NOSONAR
+
+    const known = { runs, latest, repository, environment }
+
+    latest = await latestReportOf(access, known) // NOSONAR
+    lastPage = runs.length < RUNS_PAGE_SIZE
+  }
+
+  return latest && toApply(latest)
+}
+
 // The run report is uploaded unzipped (`archive: false`), so the download is
 // the JSON file itself, whatever content type the storage host labels it.
 function parseReport(data) {
@@ -219,52 +282,8 @@ export function createGithubRunReader({
      * @param {{repository: string, workflow: string, environment: string}} params
      * @returns {Promise<{release: string, appliedSha: string, deployedAt: string, runUrl: string}|null>}
      */
-    async getLatestPlatformApply({ repository, workflow, environment }) {
-      let latest = null
-
-      for (let page = 1; page <= MAX_RUN_PAGES; page++) {
-        const { workflow_runs: runs = [] } = await readOr(
-          access,
-          {},
-          repository,
-          'GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs',
-          {
-            workflow_id: workflow,
-            status: 'completed',
-            branch: MAIN,
-            per_page: RUNS_PAGE_SIZE,
-            page
-          }
-        ) // NOSONAR
-
-        for (const run of runs) {
-          if (!couldReportAfter(run, latest)) {
-            continue
-          }
-
-          // Newest first, stopping nowhere: sequential on purpose, so a read
-          // is only made for a run that could still be the latest.
-          const report = await readRunReport(access, {
-            repository,
-            runId: run.id,
-            environment
-          }) // NOSONAR
-
-          if (
-            report?.state === 'platform' &&
-            report.outcome === 'success' &&
-            isLaterReport(report, latest)
-          ) {
-            latest = report
-          }
-        }
-
-        if (runs.length < RUNS_PAGE_SIZE) {
-          break
-        }
-      }
-
-      return latest && toApply(latest)
+    async getLatestPlatformApply(params) {
+      return latestPlatformApply(access, params)
     },
 
     /**

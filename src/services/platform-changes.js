@@ -101,6 +101,7 @@ function portalChange(operation) {
   }
 }
 
+// The portal records no requester for a change it did not start.
 function externalChange(operation, source, { release, previousRelease }, open) {
   return {
     id: operation._id,
@@ -110,7 +111,6 @@ function externalChange(operation, source, { release, previousRelease }, open) {
     order: orderOf(release, previousRelease),
     state: operation.state,
     source,
-    requestedByUserId: undefined,
     createdAt: operation.createdAt,
     finishedAt: open ? null : lastEventAt(operation)
   }
@@ -118,46 +118,39 @@ function externalChange(operation, source, { release, previousRelease }, open) {
 
 const newestFirst = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
 
-// Whether `other` is the same change as `operation` and further along: it
-// committed the same commit to the same pin, and its state ranks higher, or
-// ranks the same and it was recorded later.
-function supersedes(other, operation) {
-  if (
-    other._id === operation._id ||
-    other.target?.path !== operation.target.path ||
-    other.gitops?.commitSha !== operation.gitops.commitSha
-  ) {
-    return false
-  }
-
-  const ranked = (rankOf(other) ?? 0) - (rankOf(operation) ?? 0)
-
-  return ranked === 0
-    ? other.createdAt > operation.createdAt ||
-        (other.createdAt === operation.createdAt && other._id > operation._id)
-    : ranked > 0
+// Whether two runs committed the same commit to the same pin.
+function sameCommit(a, b) {
+  return (
+    a._id !== b._id &&
+    a.target?.path === b.target.path &&
+    a.gitops?.commitSha === b.gitops.commitSha
+  )
 }
 
-/**
- * Creates the reader of the changes to the platform pins.
- * @param {object} deps
- * @param {import('mongodb').Db} deps.db
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
- * @param {string} deps.repository - the deployments repository, `owner/name`
- * @param {{warn: Function}} [deps.logger]
- */
-export function createPlatformChanges({
-  db,
-  teamFileReader,
-  repository,
-  logger = createLogger()
-}) {
+// Whether `a` is further along than `b`: its state ranks higher, or ranks the
+// same and it was recorded later (the larger id, at the same time).
+function isFurtherAlong(a, b) {
+  const ranked = (rankOf(a) ?? 0) - (rankOf(b) ?? 0)
+
+  if (ranked !== 0) {
+    return ranked > 0
+  }
+
+  return a.createdAt === b.createdAt ? a._id > b._id : a.createdAt > b.createdAt
+}
+
+// Whether `other` is the same change as `operation` and further along.
+function supersedes(other, operation) {
+  return sameCommit(other, operation) && isFurtherAlong(other, operation)
+}
+
+// A pin at a commit never changes, so what was read of it is kept (and
+// emptied past a limit, so memory stays bounded). A pin that can never be
+// read is kept as no pin: the change is left out, once logged.
+function createKeptReads(logger) {
   const reads = new Map()
 
-  // A pin at a commit never changes, so what was read of it is kept (and
-  // emptied past a limit, so memory stays bounded). A pin that can never be
-  // read is kept as no pin: the change is left out, once logged.
-  async function once(key, read) {
+  return async function once(key, read) {
     if (!reads.has(key)) {
       if (reads.size >= MAX_KEPT_READS) {
         reads.clear()
@@ -188,206 +181,234 @@ export function createPlatformChanges({
       throw error
     }
   }
+}
 
-  // The pin a run committed: its release and the one it replaced. A run that
-  // has not committed yet (no commit) has no release to show.
-  function pinOfRun(operation) {
-    const commitSha = operation.gitops?.commitSha
+// The pin a run committed: its release and the one it replaced. A run that
+// has not committed yet (no commit) has no release to show.
+function pinOfRun({ teamFileReader, once }, operation) {
+  const commitSha = operation.gitops?.commitSha
 
-    if (typeof commitSha !== 'string') {
-      return null
-    }
-
-    return once(`run ${operation.target.path}@${commitSha}`, async () => {
-      const { document } = await teamFileReader.getDocumentAt({
-        path: operation.target.path,
-        commitSha
-      })
-      const release = releaseOf(document)
-
-      return release
-        ? { release, previousRelease: tagOf(document.previousRelease) }
-        : null
-    })
+  if (typeof commitSha !== 'string') {
+    return null
   }
 
-  // The pin a break-glass commit left, when it changed the pin.
-  function pinOfCommit(operation) {
-    const path = pinPathOf(operation.environment)
-    const { commitSha } = operation.gitops
-
-    return once(`commit ${path}@${commitSha}`, async () => {
-      const [{ document }, { document: before }] = await Promise.all([
-        teamFileReader.getDocumentAt({ path, commitSha }),
-        teamFileReader.getPreviousDocument({ path, commitSha })
-      ])
-      const release = releaseOf(document)
-
-      return release && !isDeepStrictEqual(document, before)
-        ? { release, previousRelease: releaseOf(before) }
-        : null
+  return once(`run ${operation.target.path}@${commitSha}`, async () => {
+    const { document } = await teamFileReader.getDocumentAt({
+      path: operation.target.path,
+      commitSha
     })
+    const release = releaseOf(document)
+
+    return release
+      ? { release, previousRelease: tagOf(document.previousRelease) }
+      : null
+  })
+}
+
+// The pin a break-glass commit left, when it changed the pin.
+function pinOfCommit({ teamFileReader, once }, operation) {
+  const path = pinPathOf(operation.environment)
+  const { commitSha } = operation.gitops
+
+  return once(`commit ${path}@${commitSha}`, async () => {
+    const [{ document }, { document: before }] = await Promise.all([
+      teamFileReader.getDocumentAt({ path, commitSha }),
+      teamFileReader.getPreviousDocument({ path, commitSha })
+    ])
+    const release = releaseOf(document)
+
+    return release && !isDeepStrictEqual(document, before)
+      ? { release, previousRelease: releaseOf(before) }
+      : null
+  })
+}
+
+// The changes of the operations whose pin shows one (`pinOf` is null for the
+// rest, which are left out).
+async function changesOf(operations, pinOf, toChange) {
+  const changes = await Promise.all(
+    operations.map(async (operation) => {
+      const pin = await pinOf(operation)
+
+      return pin && toChange(operation, pin)
+    })
+  )
+
+  return changes.filter(Boolean)
+}
+
+// A submit and the apply of its commit are two runs the portal records as two
+// operations (each keyed by its run). They share the commit, so of the runs
+// that committed the same commit to the same pin, only the one furthest along
+// is the change (the later, of equals). A submit that has committed and whose
+// apply has started is already left out of the open runs by the query.
+async function withoutSupersededRuns(db, operations) {
+  const committed = operations.filter(
+    ({ gitops }) => typeof gitops?.commitSha === 'string'
+  )
+
+  if (committed.length === 0) {
+    return operations
   }
 
-  async function runChanges(operations, open) {
-    const changes = await Promise.all(
-      operations.map(async (operation) => {
-        const pin = await pinOfRun(operation)
+  const same = await findExternalPinOperationsAtCommits(db, {
+    paths: committed.map(({ target }) => target.path),
+    commitShas: committed.map(({ gitops }) => gitops.commitSha)
+  })
 
-        return pin && externalChange(operation, SOURCE.RELEASE, pin, open)
-      })
+  return operations.filter(
+    (operation) => !same.some((other) => supersedes(other, operation))
+  )
+}
+
+// The newest `limit` changes of a kind, or all there are: one page of
+// operations after another, so a run of operations that show no change (a
+// commit that left the pin alone, a pin that names no release) cannot hide
+// one behind them, up to `MAX_PAGES` pages (then what was found, with a
+// warning).
+async function pagedChanges({
+  findPage,
+  toChanges,
+  limit,
+  kind,
+  context,
+  logger
+}) {
+  const changes = []
+  let page = 0
+  let exhausted = false
+
+  while (changes.length < limit && !exhausted && page < MAX_PAGES) {
+    const operations = await findPage({ limit: PAGE, skip: page * PAGE }) // NOSONAR
+
+    changes.push(...(await toChanges(operations))) // NOSONAR
+    exhausted = operations.length < PAGE
+    page += 1
+  }
+
+  if (changes.length < limit && !exhausted) {
+    logger.warn(
+      { ...context, pages: MAX_PAGES },
+      `The ${kind} read for the platform changes stopped at the page limit`
     )
-
-    return changes.filter(Boolean)
   }
 
-  // A submit and the apply of its commit are two runs the portal records as
-  // two operations (each keyed by its run), so the submit stays `committed`
-  // for good, in progress, beside the apply. They share the commit, so of the
-  // runs that committed the same commit to the same pin, only the one furthest
-  // along is the change (the later, of equals).
-  async function withoutSupersededRuns(operations) {
-    const committed = operations.filter(
-      ({ gitops }) => typeof gitops?.commitSha === 'string'
+  return changes
+}
+
+// The three kinds of change the portal did not start, each a page at a time.
+function createExternalFinders({ db, repository, logger, readers }) {
+  const toRelease = (open) => (operation, pin) =>
+    externalChange(operation, SOURCE.RELEASE, pin, open)
+  const runs = (open) => async (operations) =>
+    changesOf(
+      open ? await withoutSupersededRuns(db, operations) : operations,
+      (operation) => pinOfRun(readers, operation),
+      toRelease(open)
     )
-
-    if (committed.length === 0) {
-      return operations
-    }
-
-    const same = await findExternalPinOperationsAtCommits(db, {
-      paths: committed.map(({ target }) => target.path),
-      commitShas: committed.map(({ gitops }) => gitops.commitSha)
-    })
-
-    return operations.filter(
-      (operation) => !same.some((other) => supersedes(other, operation))
-    )
-  }
-
-  async function openRunChanges(operations) {
-    return runChanges(await withoutSupersededRuns(operations), true)
-  }
-
-  async function commitChanges(operations) {
-    const changes = await Promise.all(
-      operations.map(async (operation) => {
-        const pin = await pinOfCommit(operation)
-
-        return pin && externalChange(operation, SOURCE.BREAK_GLASS, pin, false)
-      })
-    )
-
-    return changes.filter(Boolean)
-  }
-
-  // The newest `limit` changes of a kind, or all there are: one page of
-  // operations after another, so a run of operations that show no change (a
-  // commit that left the pin alone, a pin that names no release) cannot hide
-  // one behind them, up to `MAX_PAGES` pages (then what was found, with a
-  // warning).
-  async function pagedChanges({ findPage, toChanges, limit, kind, context }) {
-    const changes = []
-
-    for (let page = 0; changes.length < limit; page++) {
-      if (page === MAX_PAGES) {
-        logger.warn(
-          { ...context, pages: MAX_PAGES },
-          `The ${kind} read for the platform changes stopped at the page limit`
-        )
-        break
-      }
-
-      const operations = await findPage({ limit: PAGE, skip: page * PAGE }) // NOSONAR
-
-      changes.push(...(await toChanges(operations))) // NOSONAR
-
-      if (operations.length < PAGE) {
-        break
-      }
-    }
-
-    return changes
-  }
-
-  const breakGlassChanges = (environments, limit) =>
-    pagedChanges({
-      findPage: (page) =>
-        findBreakGlassCommits(db, { environments, repository, ...page }),
-      toChanges: commitChanges,
-      limit,
-      kind: 'break-glass commits',
-      context: { environments }
-    })
-
-  const recentRunChanges = (environments, limit) =>
-    pagedChanges({
-      findPage: (page) =>
-        findExternalPinOperations(db, {
-          environments,
-          status: 'recent',
-          ...page
-        }),
-      toChanges: (operations) => runChanges(operations, false),
-      limit,
-      kind: 'runs',
-      context: { environments }
-    })
-
-  const openRunChangesOf = (environments) =>
-    pagedChanges({
-      findPage: (page) =>
-        findExternalPinOperations(db, {
-          environments,
-          status: 'open',
-          ...page
-        }),
-      toChanges: openRunChanges,
-      limit: OPEN_LIMIT,
-      kind: 'open runs',
-      context: { environments }
-    })
 
   return {
-    /**
-     * The changes to the pins of the environments: those in progress (a
-     * portal deployment holding its slot, a run of a pin that has committed
-     * and not finished) and the most recent that ended, with a break-glass
-     * commit that changed a pin always among the ended. Each is newest first,
-     * with its `source` and, for a change the portal did not start, its
-     * release read from the pin at its commit. A submit and the apply of its
-     * commit are one change, the apply. A read of GitHub that fails
-     * throws, never a shorter list, except a pin that can never be read (it
-     * is not JSON, or its commit is gone): that one change is left out.
-     * @param {{environments: string[], limit: number}} params - `limit` is the most ended changes returned
-     * @returns {Promise<{inProgress: object[], recent: object[]}>}
-     */
-    async list({ environments, limit }) {
-      const [portalOpen, portalRecent, runsOpen, runsRecent, commitsRecent] =
-        await Promise.all([
-          findPlatformPins(db, {
+    breakGlass: (environments, limit) =>
+      pagedChanges({
+        findPage: (page) =>
+          findBreakGlassCommits(db, { environments, repository, ...page }),
+        toChanges: (operations) =>
+          changesOf(
+            operations,
+            (operation) => pinOfCommit(readers, operation),
+            (operation, pin) =>
+              externalChange(operation, SOURCE.BREAK_GLASS, pin, false)
+          ),
+        limit,
+        kind: 'break-glass commits',
+        context: { environments },
+        logger
+      }),
+
+    recentRuns: (environments, limit) =>
+      pagedChanges({
+        findPage: (page) =>
+          findExternalPinOperations(db, {
+            environments,
+            status: 'recent',
+            ...page
+          }),
+        toChanges: runs(false),
+        limit,
+        kind: 'runs',
+        context: { environments },
+        logger
+      }),
+
+    openRuns: (environments) =>
+      pagedChanges({
+        findPage: (page) =>
+          findExternalPinOperations(db, {
             environments,
             status: 'open',
-            limit: OPEN_LIMIT
+            ...page
           }),
-          findPlatformPins(db, { environments, status: 'recent', limit }),
-          openRunChangesOf(environments),
-          recentRunChanges(environments, limit),
-          breakGlassChanges(environments, limit)
-        ])
+        toChanges: runs(true),
+        limit: OPEN_LIMIT,
+        kind: 'open runs',
+        context: { environments },
+        logger
+      })
+  }
+}
 
-      return {
-        inProgress: [...portalOpen.map(portalChange), ...runsOpen].sort(
-          newestFirst
-        ),
-        recent: [
-          ...portalRecent.map(portalChange),
-          ...runsRecent,
-          ...commitsRecent
-        ]
-          .sort(newestFirst)
-          .slice(0, limit)
-      }
-    }
+/**
+ * The changes to the pins of the environments: those in progress (a portal
+ * deployment holding its slot, a run of a pin that has committed and not
+ * finished) and the most recent that ended, with a break-glass commit that
+ * changed a pin always among the ended. Each is newest first, with its
+ * `source` and, for a change the portal did not start, its release read from
+ * the pin at its commit. A submit and the apply of its commit are one change,
+ * the apply. A read of GitHub that fails throws, never a shorter list, except
+ * a pin that can never be read (it is not JSON, or its commit is gone): that
+ * one change is left out.
+ * @param {{db: import('mongodb').Db, finders: ReturnType<typeof createExternalFinders>}} deps
+ * @param {{environments: string[], limit: number}} params - `limit` is the most ended changes returned
+ * @returns {Promise<{inProgress: object[], recent: object[]}>}
+ */
+async function listChanges({ db, finders }, { environments, limit }) {
+  const [portalOpen, portalRecent, runsOpen, runsRecent, commitsRecent] =
+    await Promise.all([
+      findPlatformPins(db, { environments, status: 'open', limit: OPEN_LIMIT }),
+      findPlatformPins(db, { environments, status: 'recent', limit }),
+      finders.openRuns(environments),
+      finders.recentRuns(environments, limit),
+      finders.breakGlass(environments, limit)
+    ])
+
+  return {
+    inProgress: [...portalOpen.map(portalChange), ...runsOpen].sort(
+      newestFirst
+    ),
+    recent: [...portalRecent.map(portalChange), ...runsRecent, ...commitsRecent]
+      .sort(newestFirst)
+      .slice(0, limit)
+  }
+}
+
+/**
+ * Creates the reader of the changes to the platform pins.
+ * @param {object} deps
+ * @param {import('mongodb').Db} deps.db
+ * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {string} deps.repository - the deployments repository, `owner/name`
+ * @param {{warn: Function}} [deps.logger]
+ */
+export function createPlatformChanges({
+  db,
+  teamFileReader,
+  repository,
+  logger = createLogger()
+}) {
+  const readers = { teamFileReader, once: createKeptReads(logger) }
+  const finders = createExternalFinders({ db, repository, logger, readers })
+
+  return {
+    list: (params) => listChanges({ db, finders }, params)
   }
 }

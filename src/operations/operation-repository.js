@@ -221,23 +221,77 @@ export function findPlatformPins(db, { environments, status, limit = 10 }) {
 // holds no slot, so only its state says so.
 const EXTERNAL_OPEN_STATES = [REQUESTED, COMMITTED, DEPLOYING]
 
+// The pin runs, by status. A run that has not committed has no release to
+// show, so is not one.
+function externalPinRuns(environments, status) {
+  return {
+    'target.path': { $in: environments.map(pinPathOf) },
+    externalKey: { $type: 'string' },
+    'gitops.commitSha': { $type: 'string' },
+    state:
+      status === 'open'
+        ? { $in: EXTERNAL_OPEN_STATES }
+        : { $nin: EXTERNAL_OPEN_STATES }
+  }
+}
+
+// A submit stays `committed` for good: its apply is another run, recorded as
+// another operation of the same pin and commit, further along. So a committed
+// run is open only while no other run of its commit has started.
+function withoutCommittedSubmitsAlreadyApplied() {
+  return [
+    {
+      $lookup: {
+        from: COLLECTION,
+        let: { path: '$target.path', commit: '$gitops.commitSha' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$target.path', '$$path'] },
+                  { $eq: ['$gitops.commitSha', '$$commit'] }
+                ]
+              },
+              externalKey: { $type: 'string' },
+              state: { $nin: [REQUESTED, COMMITTED] }
+            }
+          },
+          { $limit: 1 },
+          { $project: { _id: 1 } }
+        ],
+        as: 'applied'
+      }
+    },
+    {
+      $match: {
+        $or: [{ state: { $ne: COMMITTED } }, { applied: { $size: 0 } }]
+      }
+    },
+    { $unset: 'applied' }
+  ]
+}
+
 // The cursors, so a test can ask the database how it reads them (`explain`).
-// A run that has not committed has no release to show, so is not found.
 export function externalPinOperationsCursor(
   db,
   { environments, status, limit = 10, skip = 0 }
 ) {
+  const newestFirst = { createdAt: -1, _id: -1 }
+
+  if (status === 'open') {
+    return operationsOf(db).aggregate([
+      { $match: externalPinRuns(environments, status) },
+      ...withoutCommittedSubmitsAlreadyApplied(),
+      { $sort: newestFirst },
+      { $skip: skip },
+      { $limit: limit }
+    ])
+  }
+
   return operationsOf(db)
-    .find({
-      'target.path': { $in: environments.map(pinPathOf) },
-      externalKey: { $type: 'string' },
-      'gitops.commitSha': { $type: 'string' },
-      state:
-        status === 'open'
-          ? { $in: EXTERNAL_OPEN_STATES }
-          : { $nin: EXTERNAL_OPEN_STATES }
-    })
-    .sort({ createdAt: -1, _id: -1 })
+    .find(externalPinRuns(environments, status))
+    .sort(newestFirst)
     .skip(skip)
     .limit(limit)
 }
@@ -245,15 +299,33 @@ export function externalPinOperationsCursor(
 /**
  * The runs the portal did not start that wrote an environment's platform pin
  * (a release `autoPin`, a manual submit) and committed, newest first: those
- * still `open` (their run has not finished) or ended (`recent`). An external
- * operation names the pin's path, so this finds them by it (the
- * `target.path` index). `skip` pages through them.
+ * still `open` (their run has not finished, and for a submit, its apply has
+ * not started) or ended (`recent`). An external operation names the pin's
+ * path, so this finds them by it (the `target.path` index). `skip` pages
+ * through them.
  * @param {import('mongodb').Db} db
  * @param {{environments: string[], status: 'open'|'recent', limit?: number, skip?: number}} params
  * @returns {Promise<object[]>}
  */
 export function findExternalPinOperations(db, params) {
   return externalPinOperationsCursor(db, params).toArray()
+}
+
+/**
+ * The cursor of `findExternalPinOperationsAtCommits`, so a test can ask the
+ * database how it reads it.
+ * @param {import('mongodb').Db} db
+ * @param {{paths: string[], commitShas: string[]}} params
+ */
+export function externalPinOperationsAtCommitsCursor(
+  db,
+  { paths, commitShas }
+) {
+  return operationsOf(db).find({
+    'target.path': { $in: paths },
+    externalKey: { $type: 'string' },
+    'gitops.commitSha': { $in: commitShas }
+  })
 }
 
 /**
@@ -266,14 +338,8 @@ export function findExternalPinOperations(db, params) {
  * @param {{paths: string[], commitShas: string[]}} params
  * @returns {Promise<object[]>}
  */
-export function findExternalPinOperationsAtCommits(db, { paths, commitShas }) {
-  return operationsOf(db)
-    .find({
-      'target.path': { $in: paths },
-      externalKey: { $type: 'string' },
-      'gitops.commitSha': { $in: commitShas }
-    })
-    .toArray()
+export function findExternalPinOperationsAtCommits(db, params) {
+  return externalPinOperationsAtCommitsCursor(db, params).toArray()
 }
 
 // The cursor, as above.

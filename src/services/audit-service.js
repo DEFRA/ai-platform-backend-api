@@ -18,6 +18,11 @@ function roleOf(role, actor) {
   return role ?? (actor?.kind === TOKEN_SYSTEM ? SYSTEM_ROLE : null)
 }
 
+// Only what an event is about is recorded: a field left out is not stored.
+function aboutFields(fields) {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value))
+}
+
 /**
  * Writes an immutable audit event. Never persist secrets, tokens or payloads here.
  *
@@ -67,14 +72,16 @@ export async function recordAuditEvent(
     outcome,
     code: code ?? null,
     reason: reason ?? null,
-    ...(subjectOid && { subjectOid }),
-    ...(teamId && { teamId }),
-    ...(environment && { environment }),
-    ...(environments && { environments }),
-    ...(requestedEnvironments && { requestedEnvironments }),
-    ...(release && { release }),
-    ...(previousRelease && { previousRelease }),
-    ...(order && { order }),
+    ...aboutFields({
+      subjectOid,
+      teamId,
+      environment,
+      environments,
+      requestedEnvironments,
+      release,
+      previousRelease,
+      order
+    }),
     requestId: getTraceId() ?? null
   })
 }

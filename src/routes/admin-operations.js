@@ -54,7 +54,7 @@ export const adminOperations = [
       // the id only up to the length a valid one has.
       ext: platformAdminFirst((request) => ({
         resource: 'operation',
-        resourceId: String(request.params.operationId).slice(0, MAX_ID_LENGTH)
+        resourceId: request.params.operationId.slice(0, MAX_ID_LENGTH)
       })),
       description:
         'One change by its id (Platform Admin): `{operation: {id, type, environment, state, steps, failure, runUrl, retryable, requestedByName, createdAt, finishedAt, platform}}`, with `platform` `{release, previousRelease, order, reason}` for a portal deployment of a platform pin and null otherwise. 403 for a person who is not a Platform Admin; 404 `operation-not-found`.',

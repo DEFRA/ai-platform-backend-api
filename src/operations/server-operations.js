@@ -4,6 +4,53 @@ import { createOperationsRuntime } from '#/operations/operations-runtime.js'
 import { createPlatformService } from '#/services/platform-service.js'
 
 /**
+ * The interval sweeps of the server: each never overlaps itself, a failed one
+ * is logged and tried again at the next interval, and the ones running are
+ * kept so shutdown can wait for them.
+ * @param {import('pino').Logger} [logger]
+ */
+function createSweeps(logger) {
+  const timers = []
+  const inFlight = new Set()
+
+  function every(name, intervalMs, task) {
+    let running = false
+    const timer = setInterval(() => {
+      if (running) {
+        return
+      }
+
+      running = true
+
+      const sweep = (async () => {
+        try {
+          await task()
+        } catch (error) {
+          logger?.error({ message: error.message }, `The ${name} failed`)
+        } finally {
+          running = false
+          inFlight.delete(sweep)
+        }
+      })()
+
+      inFlight.add(sweep)
+    }, intervalMs)
+
+    // Never holds the process open; the server stops it with the rest.
+    timer.unref()
+    timers.push(timer)
+  }
+
+  function stopTimers() {
+    for (const timer of timers.splice(0)) {
+      clearInterval(timer)
+    }
+  }
+
+  return { every, stopTimers, inFlight }
+}
+
+/**
  * The operations runtime as the server runs it: the wired modules over the
  * orchestrator's transport (the mock worker, or SQS), with the outbox relay
  * sweep, the deadline sweeper and, with SQS, the events consumer started and
@@ -63,36 +110,7 @@ export function createServerOperations({
     logger
   })
 
-  const timers = []
-  const inFlight = new Set()
-
-  function every(name, intervalMs, task) {
-    let running = false
-    const timer = setInterval(() => {
-      if (running) {
-        return
-      }
-
-      running = true
-
-      const sweep = (async () => {
-        try {
-          await task()
-        } catch (error) {
-          logger?.error({ message: error.message }, `The ${name} failed`)
-        } finally {
-          running = false
-          inFlight.delete(sweep)
-        }
-      })()
-
-      inFlight.add(sweep)
-    }, intervalMs)
-
-    // Never holds the process open; the server stops it with the rest.
-    timer.unref()
-    timers.push(timer)
-  }
+  const sweeps = createSweeps(logger)
 
   return {
     ...runtime,
@@ -103,8 +121,10 @@ export function createServerOperations({
      * Starts the sweeps and, with SQS, the events consumer.
      */
     start() {
-      every('outbox sweep', settings.outboxSweepMs, () => runtime.relay.sweep())
-      every('deadline sweep', settings.sweepIntervalMs, () =>
+      sweeps.every('outbox sweep', settings.outboxSweepMs, () =>
+        runtime.relay.sweep()
+      )
+      sweeps.every('deadline sweep', settings.sweepIntervalMs, () =>
         runtime.sweeper.sweep()
       )
       transport.start()
@@ -117,11 +137,9 @@ export function createServerOperations({
      * that.
      */
     async stop() {
-      for (const timer of timers.splice(0)) {
-        clearInterval(timer)
-      }
+      sweeps.stopTimers()
 
-      await drain(inFlight, drainTimeoutMs)
+      await drain(sweeps.inFlight, drainTimeoutMs)
       await transport.stop()
     }
   }
