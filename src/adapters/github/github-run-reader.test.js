@@ -389,44 +389,105 @@ describe('#createGithubRunReader', () => {
         ).resolves.toMatchObject({ release: 'v0.15.0' })
       })
 
-      test('still stops at 10 pages of runs, with the latest report found by then', async () => {
-        replyWithRuns(
-          [
-            { id: 900, updated_at: minutes('10') },
-            ...Array.from({ length: 29 }, (_, index) => ({
-              id: 800 - index,
-              updated_at: '2026-11-19T08:00:00.000Z'
-            }))
-          ],
-          1
-        )
-        for (let page = 2; page <= 10; page++) {
+      // The user's choice (R3-1, option A): after the first report is found,
+      // one more page of runs is looked through for a rerun, then it stops.
+      describe('after the first report is found', () => {
+        const settled = (page) =>
+          Array.from({ length: 30 }, (_, index) => ({
+            id: page * 1000 + index,
+            updated_at: '2026-11-19T08:00:00.000Z'
+          }))
+
+        function matchOnPageOne() {
           replyWithRuns(
-            Array.from({ length: 30 }, (_, index) => ({
-              id: page * 1000 + index,
-              updated_at: '2026-11-19T08:00:00.000Z'
-            })),
-            page
+            [{ id: 900, updated_at: minutes('10') }, ...settled(1).slice(1)],
+            1
+          )
+          replyWithReport(
+            900,
+            platformReport({ release: 'v0.14.0', generatedAt: minutes('10') })
           )
         }
-        const beyondTheCap = replyWithRuns(
-          [{ id: 5, updated_at: minutes('50') }],
-          11
-        )
 
-        replyWithReport(
-          900,
-          platformReport({ release: 'v0.14.0', generatedAt: minutes('10') })
-        )
-        replyWithReport(
-          5,
-          platformReport({ release: 'v0.15.0', generatedAt: minutes('50') })
-        )
+        test('lists one more page of runs and no further, however many full pages follow', async () => {
+          matchOnPageOne()
 
-        await expect(
-          createReader().getLatestPlatformApply(params)
-        ).resolves.toMatchObject({ release: 'v0.14.0' })
-        expect(beyondTheCap.isDone()).toBe(false)
+          const pageTwo = replyWithRuns(settled(2), 2)
+          const laterPages = Array.from({ length: 8 }, (_, index) =>
+            replyWithRuns(settled(index + 3), index + 3)
+          )
+
+          await expect(
+            createReader().getLatestPlatformApply(params)
+          ).resolves.toMatchObject({ release: 'v0.14.0' })
+          expect(pageTwo.isDone()).toBe(true)
+          expect(laterPages.map((page) => page.isDone())).toEqual(
+            Array(8).fill(false)
+          )
+        })
+
+        test('still finds a report of a rerun on that next page', async () => {
+          matchOnPageOne()
+          replyWithRuns(
+            [...settled(2).slice(1), { id: 50, updated_at: minutes('40') }],
+            2
+          )
+          replyWithReport(
+            50,
+            platformReport({ release: 'v0.15.0', generatedAt: minutes('40') })
+          )
+
+          await expect(
+            createReader().getLatestPlatformApply(params)
+          ).resolves.toMatchObject({ release: 'v0.15.0' })
+        })
+
+        test('does not look on to a third page, so a later report there is not read (the trade-off)', async () => {
+          matchOnPageOne()
+          replyWithRuns(settled(2), 2)
+
+          const pageThree = replyWithRuns(
+            [{ id: 50, updated_at: minutes('50') }],
+            3
+          )
+
+          replyWithReport(
+            50,
+            platformReport({ release: 'v0.16.0', generatedAt: minutes('50') })
+          )
+
+          await expect(
+            createReader().getLatestPlatformApply(params)
+          ).resolves.toMatchObject({ release: 'v0.14.0' })
+          expect(pageThree.isDone()).toBe(false)
+        })
+
+        test('looks through every page up to the cap while no report has been found, then one more once one is', async () => {
+          for (let page = 1; page <= 4; page++) {
+            replyWithRuns(settled(page), page)
+          }
+          nock(GITHUB_API)
+            .get(/\/actions\/runs\/[1-4]\d{3}\/artifacts$/)
+            .query(true)
+            .times(120)
+            .reply(200, github.artifactList([]))
+          replyWithRuns(
+            [{ id: 900, updated_at: minutes('10') }, ...settled(5).slice(1)],
+            5
+          )
+          replyWithReport(
+            900,
+            platformReport({ release: 'v0.14.0', generatedAt: minutes('10') })
+          )
+          replyWithRuns(settled(6), 6)
+
+          const pageSeven = replyWithRuns(settled(7), 7)
+
+          await expect(
+            createReader().getLatestPlatformApply(params)
+          ).resolves.toMatchObject({ release: 'v0.14.0' })
+          expect(pageSeven.isDone()).toBe(false)
+        }, 60_000)
       })
     })
 

@@ -16,6 +16,10 @@ const RUNS_PAGE_SIZE = 30
 // applied cannot cost a GitHub read for every run the workflow ever had. Past
 // it the latest apply is taken as not found.
 const MAX_RUN_PAGES = 10
+// Once a report is found, this many more pages are looked through for a rerun
+// of an older run that reported later (the user's choice, 2 Dec 2026: one),
+// then the search stops: a rerun further back than that is not seen.
+const PAGES_AFTER_MATCH = 1
 // A report is written during its run, so it is never later than the run's last
 // update; the margin covers the runner's clock being ahead of GitHub's.
 const CLOCK_SKEW_MS = 60_000
@@ -110,24 +114,35 @@ async function latestReportOf(access, { runs, latest, ...target }) {
 }
 
 // The latest successful platform apply the runs hold a report of, page after
-// page up to `MAX_RUN_PAGES` or the first page that is not full.
+// page until the first page that is not full, the page after `PAGES_AFTER_MATCH`
+// past the first report found, or `MAX_RUN_PAGES`.
 async function latestPlatformApply(
   access,
   { repository, workflow, environment }
 ) {
   let latest = null
+  let matchedOn = null
   let lastPage = false
 
-  for (let page = 1; page <= MAX_RUN_PAGES && !lastPage; page++) {
+  for (let page = 1; page <= lastPageToRead(matchedOn) && !lastPage; page++) {
     const runs = await readRunsPage(access, { repository, workflow, page }) // NOSONAR
 
     const known = { runs, latest, repository, environment }
 
     latest = await latestReportOf(access, known) // NOSONAR
+    matchedOn ??= latest ? page : null
     lastPage = runs.length < RUNS_PAGE_SIZE
   }
 
   return latest && toApply(latest)
+}
+
+// Every page up to the cap while nothing is found, then only the few after the
+// page of the first report.
+function lastPageToRead(matchedOn) {
+  return matchedOn === null
+    ? MAX_RUN_PAGES
+    : Math.min(MAX_RUN_PAGES, matchedOn + PAGES_AFTER_MATCH)
 }
 
 // The run report is uploaded unzipped (`archive: false`), so the download is
@@ -274,10 +289,11 @@ export function createGithubRunReader({
      * `platform` run report for the environment (a run can be for another
      * environment or for the tenants state). The latest is the one whose
      * report is latest, not the newest created: a rerun of an older run
-     * reports later. So after the first is found, the later pages are still
-     * listed, but a run's report is read only when the run was updated after
-     * the best report found (a run cannot report after its last update, give
-     * or take clock skew). It stops when the runs are exhausted or
+     * reports later. So after the first is found, one more page of runs
+     * (`PAGES_AFTER_MATCH`) is listed, and a run's report is read only when
+     * the run was updated after the best report found (a run cannot report
+     * after its last update, give or take clock skew); a rerun of a run
+     * further back is not seen. It stops when the runs are exhausted or
      * `MAX_RUN_PAGES` pages have been read (then what was found, or null).
      * @param {{repository: string, workflow: string, environment: string}} params
      * @returns {Promise<{release: string, appliedSha: string, deployedAt: string, runUrl: string}|null>}
