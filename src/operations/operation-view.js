@@ -193,19 +193,41 @@ export function finishedAtOf(operation) {
   return operation.history?.at(-1)?.at ?? operation.updatedAt ?? null
 }
 
-// What a portal deployment of a platform pin chose.
+// What a portal deployment of a platform pin chose, and what its apply put in
+// the pin (`applied`, Q3 A). It is `replaced` when the apply put another
+// release in the pin than the one chosen: a later pin took its place before
+// the apply ran. A stored `applied` of null (the pin was read and could not
+// be) claims nothing: `applied` null, `replaced` false. An operation recorded
+// before the apply was read has no `applied` and sends neither field, so the
+// portal takes it as deployed (user, 2 Dec 19:07, A).
 function platformOf(operation) {
   if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
     return null
   }
 
   const { release, previousRelease, order, reason } = operation.pin
-
-  return {
+  const chosen = {
     release,
     previousRelease: previousRelease ?? null,
     order: order ?? null,
     reason: reason ?? null
+  }
+
+  if (operation.applied === undefined) {
+    return chosen
+  }
+
+  const applied = operation.applied
+    ? {
+        release: operation.applied.release,
+        settings: operation.applied.settings ?? null
+      }
+    : null
+
+  return {
+    ...chosen,
+    applied,
+    replaced: applied !== null && applied.release !== release
   }
 }
 
@@ -240,7 +262,7 @@ function failureTextOf(operation) {
  * principal, and no email.
  * @param {object} operation - the operation as stored
  * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
- * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, order: string, reason: string|null}|null}}
+ * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null}|null, replaced?: boolean}|null}}
  */
 export function toAdminOperationView(
   operation,

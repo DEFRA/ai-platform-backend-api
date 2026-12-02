@@ -1491,6 +1491,55 @@ describe('#admin platform routes', () => {
         'ready'
       ])
       expect(JSON.stringify(result)).not.toMatch(/@|email|entra:/i)
+      expect(result.operation.platform).not.toHaveProperty('applied')
+      expect(result.operation.platform).not.toHaveProperty('replaced')
+    })
+
+    test('sends applied null and replaced false for a deployment whose pin could not be read', async () => {
+      const operation = await seed({
+        state: 'deployed',
+        extra: { applied: null }
+      })
+
+      const { result } = await get(`/v1/admin/operations/${operation._id}`)
+
+      expect(result.operation.platform).toMatchObject({
+        applied: null,
+        replaced: false
+      })
+    })
+
+    test('says a deployment was replaced, naming the release the apply put in the pin', async () => {
+      const operation = await seed({
+        state: 'deployed',
+        pin: {
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null
+        },
+        extra: {
+          applied: {
+            release: 'v0.16.0',
+            settings: null,
+            operationId: 'external-1'
+          }
+        }
+      })
+
+      const { statusCode, result } = await get(
+        `/v1/admin/operations/${operation._id}`
+      )
+
+      expect(statusCode).toBe(200)
+      expect(result.operation.platform).toMatchObject({
+        release: 'v0.15.0',
+        applied: { release: 'v0.16.0', settings: null },
+        replaced: true
+      })
+      expect(JSON.stringify(result.operation.platform.applied)).not.toMatch(
+        /operationId|external-1/
+      )
     })
 
     test('answers a failed apply as retryable with its failure, run and reference', async () => {

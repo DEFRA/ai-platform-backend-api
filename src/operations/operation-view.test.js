@@ -538,6 +538,63 @@ describe('toAdminOperationView', () => {
     })
   })
 
+  describe('what the apply put in the pin (Q3 A)', () => {
+    function appliedThrough(applied) {
+      return toAdminOperationView(pinThrough(['deployed'], { applied }))
+        .platform
+    }
+
+    test('names what was applied and is not replaced when it is the release chosen', () => {
+      expect(
+        appliedThrough({
+          release: 'v0.15.0',
+          settings: 'b'.repeat(40),
+          operationId: 'op-1'
+        })
+      ).toMatchObject({
+        applied: { release: 'v0.15.0', settings: 'b'.repeat(40) },
+        replaced: false
+      })
+    })
+
+    test('is replaced, naming the release that was applied, when a later pin was', () => {
+      const platform = appliedThrough({
+        release: 'v0.16.0',
+        settings: null,
+        operationId: 'op-2'
+      })
+
+      expect(platform).toMatchObject({
+        release: 'v0.15.0',
+        applied: { release: 'v0.16.0', settings: null },
+        replaced: true
+      })
+      expect(Object.keys(platform.applied)).toEqual(['release', 'settings'])
+    })
+
+    test('sends neither applied nor replaced for an operation recorded before the apply was read', () => {
+      const platform = appliedThrough(undefined)
+
+      expect(platform).not.toHaveProperty('applied')
+      expect(platform).not.toHaveProperty('replaced')
+      expect(platform).toMatchObject({ release: 'v0.15.0' })
+    })
+
+    test('claims nothing when the apply was read and failed: applied null, not replaced', () => {
+      expect(appliedThrough(null)).toMatchObject({
+        applied: null,
+        replaced: false
+      })
+    })
+
+    test('has no settings for an applied pin stored without them', () => {
+      expect(appliedThrough({ release: 'v0.15.0' }).applied).toEqual({
+        release: 'v0.15.0',
+        settings: null
+      })
+    })
+  })
+
   test('has no requester name when the person is unknown, and is not retryable unless told', () => {
     const view = toAdminOperationView(pinThrough(['requested']))
 

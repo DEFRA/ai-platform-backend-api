@@ -70,6 +70,7 @@ describe('events-handler', () => {
   let controls
   let service
   let handler
+  let teamFileReader
   let teams = 0
 
   async function seed(state, overrides = {}) {
@@ -135,7 +136,8 @@ describe('events-handler', () => {
       verifier,
       corroborator,
       controls,
-      external
+      external,
+      teamFileReader
     })
   }
 
@@ -244,6 +246,7 @@ describe('events-handler', () => {
       record: vi.fn().mockResolvedValue({ outcome: 'recorded' }),
       recordBreakGlass: vi.fn().mockResolvedValue({ outcome: 'recorded' })
     }
+    teamFileReader = { getDocumentAt: vi.fn() }
     controls = createEnvironmentControls({ db, corroborator, logger })
     service = createOperationsService({
       db,
@@ -677,6 +680,211 @@ describe('events-handler', () => {
 
       expect(result.outcome).toBe('fill')
       expect((await stored()).state).toBe('timed-out')
+    })
+  })
+
+  describe('a deployed portal pin: what the apply put in the pin (Q3 A)', () => {
+    const PIN_PATH = 'environments/infradev/platform.json'
+    const APPLIED_SHA = 'a'.repeat(40)
+    const SETTINGS = 'b'.repeat(40)
+
+    function seedPin(overrides = {}) {
+      return seed('deploying', {
+        type: 'pin.write',
+        teamId: 'platform',
+        items: [],
+        target: {
+          repository: 'DEFRA/ai-platform-deployments',
+          team: 'platform',
+          path: PIN_PATH
+        },
+        pin: {
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null
+        },
+        gitops: { commitSha: SHA, applyRunId: APPLY_RUN },
+        ...overrides
+      })
+    }
+
+    function deployedPin(overrides = {}) {
+      return event('deployed', {
+        team: 'platform',
+        path: PIN_PATH,
+        repository: 'DEFRA/ai-platform-deployments',
+        appliedSha: APPLIED_SHA,
+        ...overrides
+      })
+    }
+
+    function pinAt(release, extra = {}) {
+      teamFileReader.getDocumentAt.mockResolvedValue({
+        document: {
+          release,
+          settings: SETTINGS,
+          operationId: 'op-later',
+          ...extra
+        }
+      })
+    }
+
+    test('reads the pin at the commit the apply reported and stores what it holds', async () => {
+      await seedPin()
+      pinAt('v0.15.0', { operationId: OP_ID })
+
+      const result = await handler.handle(deployedPin())
+
+      expect(result.outcome).toBe('advance')
+      expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(1)
+      expect(teamFileReader.getDocumentAt).toHaveBeenCalledWith({
+        path: PIN_PATH,
+        commitSha: APPLIED_SHA
+      })
+      expect((await stored()).applied).toEqual({
+        release: 'v0.15.0',
+        settings: SETTINGS,
+        operationId: OP_ID
+      })
+    })
+
+    test('stores the release of a later pin that replaced it before the apply ran', async () => {
+      await seedPin()
+      pinAt('v0.16.0')
+
+      await handler.handle(deployedPin())
+
+      const operation = await stored()
+
+      expect(operation.state).toBe('deployed')
+      expect(operation.applied).toEqual({
+        release: 'v0.16.0',
+        settings: SETTINGS,
+        operationId: 'op-later'
+      })
+      expect(operation.pin.release).toBe('v0.15.0')
+    })
+
+    test('stores no settings or operation for a pin that has none', async () => {
+      await seedPin()
+      teamFileReader.getDocumentAt.mockResolvedValue({
+        document: { release: 'v0.15.0' }
+      })
+
+      await handler.handle(deployedPin())
+
+      expect((await stored()).applied).toEqual({
+        release: 'v0.15.0',
+        settings: null,
+        operationId: null
+      })
+    })
+
+    test.each([
+      ['no file at that commit', { document: null }],
+      ['a file with no release', { document: { environment: 'infradev' } }],
+      ['a release that is not text', { document: { release: 15 } }]
+    ])(
+      'stores applied null when the read finds %s, and still verifies',
+      async (_, read) => {
+        await seedPin()
+        teamFileReader.getDocumentAt.mockResolvedValue(read)
+
+        const result = await handler.handle(deployedPin())
+
+        expect(result.outcome).toBe('advance')
+        expect((await stored()).state).toBe('deployed')
+        expect((await stored()).applied).toBeNull()
+        expect(verifier.verify).toHaveBeenCalledWith(OP_ID)
+      }
+    )
+
+    test('stores applied null when GitHub cannot be read, warns, and still verifies', async () => {
+      await seedPin()
+      teamFileReader.getDocumentAt.mockRejectedValue(
+        Object.assign(new Error('GitHub is down'), { status: 503 })
+      )
+
+      const result = await handler.handle(deployedPin())
+
+      expect(result.outcome).toBe('advance')
+      expect((await stored()).state).toBe('deployed')
+      expect((await stored()).applied).toBeNull()
+      expect(logger.warn).toHaveBeenCalledWith(
+        { operationId: OP_ID, message: 'GitHub is down' },
+        'The pin the apply put on the environment could not be read'
+      )
+      expect(verifier.verify).toHaveBeenCalledWith(OP_ID)
+    })
+
+    test('still verifies, and warns, when what it read cannot be stored', async () => {
+      await seedPin()
+      pinAt('v0.15.0')
+
+      const result = await build(racingDb(4, undefined, 1)).handle(
+        deployedPin()
+      )
+
+      expect(result.outcome).toBe('advance')
+      expect((await stored()).applied).toBeUndefined()
+      expect(logger.warn).toHaveBeenCalledWith(
+        { operationId: OP_ID, message: expect.any(String) },
+        'The pin the apply put on the environment could not be recorded'
+      )
+      expect(verifier.verify).toHaveBeenCalledWith(OP_ID)
+    })
+
+    test('does not read again for a redelivered event', async () => {
+      await seedPin()
+      pinAt('v0.15.0')
+      const message = deployedPin()
+
+      await handler.handle(message)
+      const again = await handler.handle(message)
+
+      expect(again).toEqual({ outcome: 'duplicate' })
+      expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(1)
+    })
+
+    test.each([
+      [
+        'a pin',
+        { release: 'v0.15.0', settings: null, operationId: null },
+        'v0.15.0'
+      ],
+      ['a failed read', null, null]
+    ])('keeps what it already stored: %s', async (_, applied, release) => {
+      await seedPin({ applied })
+      pinAt('v0.16.0')
+
+      await handler.handle(deployedPin())
+
+      expect((await stored()).applied?.release ?? null).toBe(release)
+    })
+
+    test('does not read for a team file, which is not a pin', async () => {
+      await seedDeploying()
+
+      await handler.handle(event('deployed'))
+
+      expect(teamFileReader.getDocumentAt).not.toHaveBeenCalled()
+      expect((await stored()).applied).toBeUndefined()
+    })
+
+    test('does not read for a pin that is not yet applied', async () => {
+      await seedPin({ state: 'committed' })
+
+      await handler.handle(
+        event('deploying', {
+          team: 'platform',
+          path: PIN_PATH,
+          repository: 'DEFRA/ai-platform-deployments',
+          runId: APPLY_RUN
+        })
+      )
+
+      expect(teamFileReader.getDocumentAt).not.toHaveBeenCalled()
     })
   })
 

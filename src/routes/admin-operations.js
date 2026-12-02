@@ -57,7 +57,7 @@ export const adminOperations = [
         resourceId: request.params.operationId.slice(0, MAX_ID_LENGTH)
       })),
       description:
-        'One change by its id (Platform Admin): `{operation: {id, type, environment, state, steps, failure, runUrl, retryable, requestedByName, createdAt, finishedAt, platform}}`, with `platform` `{release, previousRelease, order, reason}` for a portal deployment of a platform pin and null otherwise. 403 for a person who is not a Platform Admin; 404 `operation-not-found`.',
+        'One change by its id (Platform Admin): `{operation: {id, type, environment, state, steps, failure, runUrl, retryable, requestedByName, createdAt, finishedAt, platform}}`, with `platform` `{release, previousRelease, order, reason, applied, replaced}` for a portal deployment of a platform pin and null otherwise (`applied` is `{release, settings}`, what its apply put in the pin, or null when the pin could not be read; `replaced` is true when `applied.release` is not the release chosen; both are left out for a deployment recorded before the apply was read). 403 for a person who is not a Platform Admin; 404 `operation-not-found`.',
       validate: { params: operationParams }
     },
     handler: async (request, h) =>
