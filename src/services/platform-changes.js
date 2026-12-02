@@ -7,8 +7,10 @@ import { pinPathOf } from '#/common/helpers/pin-path.js'
 import {
   findBreakGlassCommits,
   findExternalPinOperations,
+  findExternalPinOperationsAtCommits,
   findPlatformPins
 } from '#/operations/operation-repository.js'
+import { rankOf } from '#/operations/operation-state-machine.js'
 import { finishedAtOf } from '#/operations/operation-view.js'
 import { ORDER } from '#/services/platform-order.js'
 
@@ -36,12 +38,13 @@ export const SOURCE = Object.freeze({
   BREAK_GLASS: 'break-glass'
 })
 
-// A break-glass commit that left the pin alone is read and dropped, so the
-// commits are read a page at a time until enough changed a pin.
-const BREAK_GLASS_PAGE = 20
-// The most pages read, so a long run of commits that left the pin alone
+// An operation that shows no change (a break-glass commit that left the pin
+// alone, a run whose pin names no release) is read and dropped, so the
+// operations are read a page at a time until enough show one.
+const PAGE = 20
+// The most pages read of a kind, so a long run of those that show nothing
 // cannot cost a GitHub read for each of them.
-const MAX_BREAK_GLASS_PAGES = 10
+const MAX_PAGES = 10
 const OPEN_LIMIT = 20
 const MAX_KEPT_READS = 500
 // GitHub answers that a commit or file is gone (404, 410) or cannot be
@@ -114,6 +117,26 @@ function externalChange(operation, source, { release, previousRelease }, open) {
 }
 
 const newestFirst = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+
+// Whether `other` is the same change as `operation` and further along: it
+// committed the same commit to the same pin, and its state ranks higher, or
+// ranks the same and it was recorded later.
+function supersedes(other, operation) {
+  if (
+    other._id === operation._id ||
+    other.target?.path !== operation.target.path ||
+    other.gitops?.commitSha !== operation.gitops.commitSha
+  ) {
+    return false
+  }
+
+  const ranked = (rankOf(other) ?? 0) - (rankOf(operation) ?? 0)
+
+  return ranked === 0
+    ? other.createdAt > operation.createdAt ||
+        (other.createdAt === operation.createdAt && other._id > operation._id)
+    : ranked > 0
+}
 
 /**
  * Creates the reader of the changes to the platform pins.
@@ -218,6 +241,34 @@ export function createPlatformChanges({
     return changes.filter(Boolean)
   }
 
+  // A submit and the apply of its commit are two runs the portal records as
+  // two operations (each keyed by its run), so the submit stays `committed`
+  // for good, in progress, beside the apply. They share the commit, so of the
+  // runs that committed the same commit to the same pin, only the one furthest
+  // along is the change (the later, of equals).
+  async function withoutSupersededRuns(operations) {
+    const committed = operations.filter(
+      ({ gitops }) => typeof gitops?.commitSha === 'string'
+    )
+
+    if (committed.length === 0) {
+      return operations
+    }
+
+    const same = await findExternalPinOperationsAtCommits(db, {
+      paths: committed.map(({ target }) => target.path),
+      commitShas: committed.map(({ gitops }) => gitops.commitSha)
+    })
+
+    return operations.filter(
+      (operation) => !same.some((other) => supersedes(other, operation))
+    )
+  }
+
+  async function openRunChanges(operations) {
+    return runChanges(await withoutSupersededRuns(operations), true)
+  }
+
   async function commitChanges(operations) {
     const changes = await Promise.all(
       operations.map(async (operation) => {
@@ -230,38 +281,72 @@ export function createPlatformChanges({
     return changes.filter(Boolean)
   }
 
-  // The newest `limit` break-glass commits that changed a pin, or all there
-  // are: one page after another, so a run of commits that left the pin alone
-  // cannot hide a change behind them, up to `MAX_BREAK_GLASS_PAGES` pages
-  // (then what was found, with a warning).
-  async function breakGlassChanges(environments, limit) {
+  // The newest `limit` changes of a kind, or all there are: one page of
+  // operations after another, so a run of operations that show no change (a
+  // commit that left the pin alone, a pin that names no release) cannot hide
+  // one behind them, up to `MAX_PAGES` pages (then what was found, with a
+  // warning).
+  async function pagedChanges({ findPage, toChanges, limit, kind, context }) {
     const changes = []
 
     for (let page = 0; changes.length < limit; page++) {
-      if (page === MAX_BREAK_GLASS_PAGES) {
+      if (page === MAX_PAGES) {
         logger.warn(
-          { environments, pages: MAX_BREAK_GLASS_PAGES },
-          'The break-glass commits read for the platform changes stopped at the page limit'
+          { ...context, pages: MAX_PAGES },
+          `The ${kind} read for the platform changes stopped at the page limit`
         )
         break
       }
 
-      const commits = await findBreakGlassCommits(db, {
-        environments,
-        repository,
-        limit: BREAK_GLASS_PAGE,
-        skip: page * BREAK_GLASS_PAGE
-      }) // NOSONAR
+      const operations = await findPage({ limit: PAGE, skip: page * PAGE }) // NOSONAR
 
-      changes.push(...(await commitChanges(commits))) // NOSONAR
+      changes.push(...(await toChanges(operations))) // NOSONAR
 
-      if (commits.length < BREAK_GLASS_PAGE) {
+      if (operations.length < PAGE) {
         break
       }
     }
 
     return changes
   }
+
+  const breakGlassChanges = (environments, limit) =>
+    pagedChanges({
+      findPage: (page) =>
+        findBreakGlassCommits(db, { environments, repository, ...page }),
+      toChanges: commitChanges,
+      limit,
+      kind: 'break-glass commits',
+      context: { environments }
+    })
+
+  const recentRunChanges = (environments, limit) =>
+    pagedChanges({
+      findPage: (page) =>
+        findExternalPinOperations(db, {
+          environments,
+          status: 'recent',
+          ...page
+        }),
+      toChanges: (operations) => runChanges(operations, false),
+      limit,
+      kind: 'runs',
+      context: { environments }
+    })
+
+  const openRunChangesOf = (environments) =>
+    pagedChanges({
+      findPage: (page) =>
+        findExternalPinOperations(db, {
+          environments,
+          status: 'open',
+          ...page
+        }),
+      toChanges: openRunChanges,
+      limit: OPEN_LIMIT,
+      kind: 'open runs',
+      context: { environments }
+    })
 
   return {
     /**
@@ -270,7 +355,8 @@ export function createPlatformChanges({
      * and not finished) and the most recent that ended, with a break-glass
      * commit that changed a pin always among the ended. Each is newest first,
      * with its `source` and, for a change the portal did not start, its
-     * release read from the pin at its commit. A read of GitHub that fails
+     * release read from the pin at its commit. A submit and the apply of its
+     * commit are one change, the apply. A read of GitHub that fails
      * throws, never a shorter list, except a pin that can never be read (it
      * is not JSON, or its commit is gone): that one change is left out.
      * @param {{environments: string[], limit: number}} params - `limit` is the most ended changes returned
@@ -285,16 +371,8 @@ export function createPlatformChanges({
             limit: OPEN_LIMIT
           }),
           findPlatformPins(db, { environments, status: 'recent', limit }),
-          findExternalPinOperations(db, {
-            environments,
-            status: 'open',
-            limit: OPEN_LIMIT
-          }).then((operations) => runChanges(operations, true)),
-          findExternalPinOperations(db, {
-            environments,
-            status: 'recent',
-            limit
-          }).then((operations) => runChanges(operations, false)),
+          openRunChangesOf(environments),
+          recentRunChanges(environments, limit),
           breakGlassChanges(environments, limit)
         ])
 

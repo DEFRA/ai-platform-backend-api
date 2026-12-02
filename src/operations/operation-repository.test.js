@@ -8,6 +8,7 @@ import {
   findByIdempotencyKey,
   findBreakGlassCommits,
   findExternalPinOperations,
+  findExternalPinOperationsAtCommits,
   findOperation,
   findOverdue,
   findPendingOutbox,
@@ -199,6 +200,7 @@ describe('#operation-repository', () => {
         idempotencyKeys: undefined,
         externalKey: `${REPO}:${id}`,
         state: 'deployed',
+        gitops: { commitSha: id.padEnd(40, '0') },
         target: {
           repository: REPO,
           path: 'environments/infradev/platform.json'
@@ -265,6 +267,56 @@ describe('#operation-repository', () => {
           limit: 1
         })
       ).toHaveLength(1)
+    })
+
+    test('leaves out the runs that have not committed, and pages through the rest', async () => {
+      await db
+        .collection('operations')
+        .insertMany([
+          run('r1', { createdAt: '2026-11-20T10:01:00Z' }),
+          run('r2', { createdAt: '2026-11-20T10:02:00Z' }),
+          run('r3', { gitops: {}, createdAt: '2026-11-20T10:03:00Z' }),
+          run('r4', { gitops: undefined, createdAt: '2026-11-20T10:04:00Z' }),
+          run('r5', { createdAt: '2026-11-20T10:05:00Z' })
+        ])
+
+      const page = async (skip) =>
+        (
+          await findExternalPinOperations(db, {
+            environments: ['infradev'],
+            status: 'recent',
+            limit: 2,
+            skip
+          })
+        ).map(({ _id }) => _id)
+
+      expect(await page(0)).toEqual(['r5', 'r2'])
+      expect(await page(2)).toEqual(['r1'])
+    })
+
+    test('finds the runs of the same pin that committed the same commits, whatever their state', async () => {
+      const at = (id) => id.padEnd(40, '0')
+
+      await db.collection('operations').insertMany([
+        run('submit', { state: 'committed', gitops: { commitSha: at('a') } }),
+        run('apply', { gitops: { commitSha: at('a') } }),
+        run('other-commit', { gitops: { commitSha: at('b') } }),
+        run('other-pin', {
+          target: { repository: REPO, path: 'environments/qa/platform.json' },
+          gitops: { commitSha: at('a') }
+        }),
+        run('not-external', {
+          externalKey: undefined,
+          gitops: { commitSha: at('a') }
+        })
+      ])
+
+      const found = await findExternalPinOperationsAtCommits(db, {
+        paths: ['environments/infradev/platform.json'],
+        commitShas: [at('a')]
+      })
+
+      expect(found.map(({ _id }) => _id).sort()).toEqual(['apply', 'submit'])
     })
 
     test('finds the break-glass commits of a repository for the environments asked for, newest first, with a commit', async () => {

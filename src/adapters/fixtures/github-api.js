@@ -118,3 +118,28 @@ export function runReport(overrides = {}) {
     ...overrides
   }
 }
+
+/**
+ * A `fetch` for a GitHub that never answers: the call settles only when the
+ * signal it is given aborts (a client timeout), so a timeout is proved with no
+ * timer to race and no socket for the HTTP mock to tear down mid-response
+ * (undici asserts on that). The signal may already have aborted when the
+ * request is made (a slow first call), or abort while it waits; either settles
+ * the call. Given no signal the call never settles, so a test of a timeout
+ * that was not set fails by timing out.
+ * @param {string|URL|Request} _url
+ * @param {{signal?: AbortSignal}} [options]
+ * @returns {Promise<never>}
+ */
+export function silentFetch(_url, { signal } = {}) {
+  return new Promise((_resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
+
+    signal?.addEventListener('abort', () => reject(signal.reason), {
+      once: true
+    })
+  })
+}

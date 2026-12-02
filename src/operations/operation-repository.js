@@ -222,34 +222,58 @@ export function findPlatformPins(db, { environments, status, limit = 10 }) {
 const EXTERNAL_OPEN_STATES = [REQUESTED, COMMITTED, DEPLOYING]
 
 // The cursors, so a test can ask the database how it reads them (`explain`).
+// A run that has not committed has no release to show, so is not found.
 export function externalPinOperationsCursor(
   db,
-  { environments, status, limit = 10 }
+  { environments, status, limit = 10, skip = 0 }
 ) {
   return operationsOf(db)
     .find({
       'target.path': { $in: environments.map(pinPathOf) },
       externalKey: { $type: 'string' },
+      'gitops.commitSha': { $type: 'string' },
       state:
         status === 'open'
           ? { $in: EXTERNAL_OPEN_STATES }
           : { $nin: EXTERNAL_OPEN_STATES }
     })
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(skip)
     .limit(limit)
 }
 
 /**
  * The runs the portal did not start that wrote an environment's platform pin
- * (a release `autoPin`, a manual submit), newest first: those still `open`
- * (their run has not finished) or ended (`recent`). An external operation
- * names the pin's path, so this finds them by it (the `target.path` index).
+ * (a release `autoPin`, a manual submit) and committed, newest first: those
+ * still `open` (their run has not finished) or ended (`recent`). An external
+ * operation names the pin's path, so this finds them by it (the
+ * `target.path` index). `skip` pages through them.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], status: 'open'|'recent', limit?: number}} params
+ * @param {{environments: string[], status: 'open'|'recent', limit?: number, skip?: number}} params
  * @returns {Promise<object[]>}
  */
 export function findExternalPinOperations(db, params) {
   return externalPinOperationsCursor(db, params).toArray()
+}
+
+/**
+ * The runs of any state that committed one of the commits to one of the pin
+ * paths. A submit and the apply of its commit are two runs, so two external
+ * operations (each keyed by its run), that share the commit; the caller picks
+ * out the pairs. Nothing is promised of what else comes back: match path and
+ * commit exactly.
+ * @param {import('mongodb').Db} db
+ * @param {{paths: string[], commitShas: string[]}} params
+ * @returns {Promise<object[]>}
+ */
+export function findExternalPinOperationsAtCommits(db, { paths, commitShas }) {
+  return operationsOf(db)
+    .find({
+      'target.path': { $in: paths },
+      externalKey: { $type: 'string' },
+      'gitops.commitSha': { $in: commitShas }
+    })
+    .toArray()
 }
 
 // The cursor, as above.

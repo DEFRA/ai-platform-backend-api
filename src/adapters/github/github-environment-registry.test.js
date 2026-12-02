@@ -1,5 +1,7 @@
 import nock from 'nock'
 
+import { silentFetch } from '#/adapters/fixtures/github-api.js'
+
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which
 // intercepts at the undici level, actually sees Octokit's requests.
@@ -151,16 +153,20 @@ describe('#createGithubEnvironmentRegistry', () => {
     })
   })
 
-  test('is refused as 502 upstream-unavailable on a delay past the timeout', async () => {
-    nock(GITHUB_API)
-      .get(REGISTRY_PATH)
-      .query(true)
-      .delay(500)
-      .reply(200, registryFile({ environments: [] }))
+  // GitHub never answers, so the call settles only when the registry's own
+  // timeout aborts it: no timer to race, and no HTTP mock cutting a response
+  // short (undici asserts on that and fails the run with an unhandled error).
+  test('is refused as 502 upstream-unavailable when GitHub never answers within the timeout', async () => {
+    const registry = createRegistry({
+      timeoutMs: 10,
+      createClient: () =>
+        new Octokit({
+          auth: 'fake-token',
+          request: { retries: 0, fetch: silentFetch }
+        })
+    })
 
-    await expect(
-      createRegistry({ timeoutMs: 100 }).getEnvironments()
-    ).rejects.toMatchObject({
+    await expect(registry.getEnvironments()).rejects.toMatchObject({
       isBoom: true,
       output: { statusCode: 502 },
       data: { code: 'upstream-unavailable' }

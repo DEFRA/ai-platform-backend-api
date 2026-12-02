@@ -1,7 +1,10 @@
 import { MongoClient } from 'mongodb'
 
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { exampleEvent } from '#/common/test-helpers/gitops-messages.js'
 import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { createExternalOperations } from '#/operations/external-operations.js'
+import { gitopsSettings } from '#/operations/gitops-settings.js'
 import {
   breakGlassCommitsCursor,
   createOperationIndexes,
@@ -312,6 +315,187 @@ describe('#createPlatformChanges', () => {
       await expect(list(10, ['infradev'])).resolves.toEqual({
         inProgress: [],
         recent: []
+      })
+    })
+
+    describe('behind newer runs that show nothing', () => {
+      const uncommitted = (count) =>
+        Array.from({ length: count }, () =>
+          run({ commitSha: null, state: 'checks-failed' })
+        )
+      const withNoRelease = (count) =>
+        Array.from({ length: count }, () => run({ release: null }))
+
+      test('is found behind more newer runs that never committed than one page holds', async () => {
+        const deployed = run({ release: 'v0.16.0' })
+
+        await arrange(deployed, ...uncommitted(45))
+
+        const { recent } = await list(10)
+
+        expect(recent.map(summary)).toEqual([['release', 'v0.16.0']])
+        expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(1)
+      })
+
+      test('is found behind more newer runs whose pin names no release than one page holds', async () => {
+        const deployed = run({ release: 'v0.16.0' })
+
+        await arrange(deployed, ...withNoRelease(45))
+
+        const { recent } = await list(10)
+
+        expect(recent.map(summary)).toEqual([['release', 'v0.16.0']])
+      })
+
+      test('fills the list from several pages, and reads no further than that', async () => {
+        await arrange(...Array.from({ length: 45 }, () => run()))
+
+        const { recent } = await list(2)
+
+        expect(recent).toHaveLength(2)
+        expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(20)
+      })
+
+      test('stops at 10 pages of runs, with what it found and a warning, never reading further', async () => {
+        const deployed = run({ release: 'v0.16.0' })
+        const logger = { warn: vi.fn() }
+
+        await arrange(deployed, ...withNoRelease(200))
+
+        const { recent } = await createPlatformChanges({
+          db,
+          teamFileReader,
+          repository: DEPLOYMENTS,
+          logger
+        }).list({ environments: ENVIRONMENTS, limit: 10 })
+
+        expect(recent).toEqual([])
+        expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(200)
+        expect(logger.warn).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('and the apply of its commit, which are two runs', () => {
+      const SUBMIT_RUN = 25000000001
+      const APPLY_RUN = 25000000010
+      const PLATFORM = pinPathOf('infradev')
+
+      // The two events the runs report, recorded as the handler records them:
+      // each run is its own operation, and both carry the commit.
+      async function record(...events) {
+        const external = createExternalOperations({
+          db,
+          corroborator: { corroborateRun: async () => ({ ok: true }) },
+          settings: gitopsSettings({}),
+          logger: { warn: vi.fn() }
+        })
+
+        for (const event of events) {
+          await external.record(event)
+        }
+      }
+
+      function reported(status, commitSha, overrides = {}) {
+        return exampleEvent(status, {
+          operationId: 'rel-v0-16-0-0000000001',
+          team: 'platform',
+          path: PLATFORM,
+          commitSha,
+          appliedSha: status === 'deployed' ? commitSha : undefined,
+          ...overrides
+        })
+      }
+
+      test('is one change in progress, not two, while the apply goes on', async () => {
+        const commitSha = sha()
+
+        pinAt(commitSha, { release: 'v0.16.0', previousRelease: 'v0.15.0' })
+        await arrange()
+        await record(
+          reported('committed', commitSha, { runId: SUBMIT_RUN }),
+          reported('deploying', commitSha, { runId: APPLY_RUN })
+        )
+
+        const { inProgress, recent } = await list()
+
+        expect(
+          inProgress.map((change) => [change.release, change.state])
+        ).toEqual([['v0.16.0', 'deploying']])
+        expect(recent).toEqual([])
+      })
+
+      test('is one change that ended, not an apply and a submit still in progress, once the apply has finished', async () => {
+        const commitSha = sha()
+
+        pinAt(commitSha, { release: 'v0.16.0', previousRelease: 'v0.15.0' })
+        await arrange()
+        await record(
+          reported('committed', commitSha, { runId: SUBMIT_RUN }),
+          reported('deploying', commitSha, { runId: APPLY_RUN }),
+          reported('deployed', commitSha, { runId: APPLY_RUN })
+        )
+
+        const { inProgress, recent } = await list()
+
+        expect(inProgress).toEqual([])
+        expect(recent.map((change) => [change.release, change.state])).toEqual([
+          ['v0.16.0', 'deployed']
+        ])
+      })
+
+      test('is one change that ended when its apply failed', async () => {
+        const commitSha = sha()
+
+        pinAt(commitSha, { release: 'v0.16.0', previousRelease: 'v0.15.0' })
+        await arrange()
+        await record(
+          reported('committed', commitSha, { runId: SUBMIT_RUN }),
+          reported('deploy-failed', commitSha, { runId: APPLY_RUN })
+        )
+
+        const { inProgress, recent } = await list()
+
+        expect(inProgress).toEqual([])
+        expect(recent.map((change) => change.state)).toEqual(['deploy-failed'])
+      })
+
+      test('stays in progress while only its submit has committed', async () => {
+        const commitSha = sha()
+
+        pinAt(commitSha, { release: 'v0.16.0', previousRelease: 'v0.15.0' })
+        await arrange()
+        await record(reported('committed', commitSha, { runId: SUBMIT_RUN }))
+
+        const { inProgress, recent } = await list()
+
+        expect(inProgress.map((change) => change.state)).toEqual(['committed'])
+        expect(recent).toEqual([])
+      })
+
+      test('is not joined with a run of another commit or another environment', async () => {
+        const submitted = sha()
+        const applied = sha()
+        const otherEnvironment = run({
+          environment: 'qa',
+          commitSha: submitted,
+          state: 'deployed'
+        })
+
+        pinAt(submitted, { release: 'v0.16.0', previousRelease: 'v0.15.0' })
+        pinAt(applied, { release: 'v0.17.0', previousRelease: 'v0.16.0' })
+        await arrange(otherEnvironment)
+        await record(
+          reported('committed', submitted, { runId: SUBMIT_RUN }),
+          reported('deployed', applied, { runId: APPLY_RUN })
+        )
+
+        const { inProgress, recent } = await list()
+
+        expect(inProgress.map((change) => change.release)).toEqual(['v0.16.0'])
+        expect(recent.map((change) => change.release).sort()).toEqual([
+          'v0.16.0',
+          'v0.17.0'
+        ])
       })
     })
   })

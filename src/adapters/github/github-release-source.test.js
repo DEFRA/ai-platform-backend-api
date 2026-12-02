@@ -1,5 +1,6 @@
 import nock from 'nock'
 
+import { silentFetch } from '#/adapters/fixtures/github-api.js'
 import { describeReleaseSourceContract } from '#/adapters/release-source-contract.js'
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which
@@ -112,18 +113,6 @@ function createSource(options = {}) {
 // call), or abort while it waits, and either settles the call. Given no
 // signal, the call never settles and the test times out.
 function createSourceOfSilentGithub(timeoutMs) {
-  const silentFetch = (_url, { signal }) =>
-    new Promise((_resolve, reject) => {
-      if (signal?.aborted) {
-        reject(signal.reason)
-        return
-      }
-
-      signal?.addEventListener('abort', () => reject(signal.reason), {
-        once: true
-      })
-    })
-
   return createSource({
     timeoutMs,
     createClient: () =>
