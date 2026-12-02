@@ -255,7 +255,7 @@ export function findExternalPinOperations(db, params) {
 // The cursor, as above.
 export function breakGlassCommitsCursor(
   db,
-  { environments, repository, limit = 20 }
+  { environments, repository, limit = 20, skip = 0 }
 ) {
   return operationsOf(db)
     .find({
@@ -265,15 +265,17 @@ export function breakGlassCommitsCursor(
       'gitops.commitSha': { $type: 'string' }
     })
     .sort({ createdAt: -1 })
+    .skip(skip)
     .limit(limit)
 }
 
 /**
  * An engineer's break-glass commits to a state repository, newest first, for
  * the environments given (the `break-glass` index). The commit names no file,
- * so whether one changed a platform pin is for the caller to read.
+ * so whether one changed a platform pin is for the caller to read. `skip`
+ * pages through them.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], repository: string, limit?: number}} params
+ * @param {{environments: string[], repository: string, limit?: number, skip?: number}} params
  * @returns {Promise<object[]>}
  */
 export function findBreakGlassCommits(db, params) {

@@ -300,6 +300,16 @@ describe('#operation-repository', () => {
           limit: 1
         })
       ).toHaveLength(1)
+      expect(
+        (
+          await findBreakGlassCommits(db, {
+            environments: ['infradev'],
+            repository: REPO,
+            limit: 1,
+            skip: 1
+          })
+        ).map(({ _id }) => _id)
+      ).toEqual(['c1'])
     })
 
     test('are served by an index on the pin path and commit time, and a partial one on break-glass by environment', async () => {

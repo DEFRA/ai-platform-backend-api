@@ -1,3 +1,5 @@
+import { MongoClient } from 'mongodb'
+
 import {
   auditedEnvironmentOf,
   deployPlatformRelease,
@@ -8,21 +10,31 @@ import {
 const ADMIN = { userId: 'admin-1', oid: 'oid-1', isPlatformAdmin: true }
 const PERSON = { userId: 'person-1', oid: 'oid-2', isPlatformAdmin: false }
 
-// The one collection the service writes to, in memory.
-function fakeDb() {
-  const rows = []
-
-  return {
-    rows,
-    collection: () => ({
-      insertOne: vi.fn(async (row) => {
-        rows.push(row)
-      })
-    })
-  }
-}
+const DATABASE = 'admin-platform-service-test'
 
 describe('#admin-platform-service', () => {
+  let client
+  let db
+
+  // The audit rows written so far, oldest first.
+  function auditRows() {
+    return db.collection('auditEvents').find().sort({ _id: 1 }).toArray()
+  }
+
+  beforeAll(async () => {
+    client = await MongoClient.connect(process.env.MONGO_URI)
+    db = client.db(DATABASE)
+  })
+
+  afterAll(async () => {
+    await client.db(DATABASE).dropDatabase()
+    await client.close()
+  })
+
+  beforeEach(async () => {
+    await db.collection('auditEvents').deleteMany({})
+  })
+
   describe('auditedEnvironmentOf', () => {
     test.each(['infradev', 'pre-prod', 'a'])('names %s', (name) => {
       expect(auditedEnvironmentOf(name)).toBe(name)
@@ -44,8 +56,6 @@ describe('#admin-platform-service', () => {
 
   describe('a refusal of a person who is not a Platform Admin', () => {
     test('audits the releases list with the platform as the resource when the environment is not a name', async () => {
-      const db = fakeDb()
-
       await expect(
         getPlatformReleases(
           db,
@@ -53,7 +63,7 @@ describe('#admin-platform-service', () => {
           { platform: {} }
         )
       ).rejects.toMatchObject({ output: { statusCode: 403 } })
-      expect(db.rows).toEqual([
+      expect(await auditRows()).toEqual([
         expect.objectContaining({
           action: 'access.denied',
           resource: 'platform',
@@ -63,8 +73,6 @@ describe('#admin-platform-service', () => {
     })
 
     test('audits a deployment with the platform pin as the resource and the platform as its id when the environment is not a name', async () => {
-      const db = fakeDb()
-
       await expect(
         deployPlatformRelease(
           db,
@@ -72,7 +80,7 @@ describe('#admin-platform-service', () => {
           {}
         )
       ).rejects.toMatchObject({ output: { statusCode: 403 } })
-      expect(db.rows).toEqual([
+      expect(await auditRows()).toEqual([
         expect.objectContaining({
           action: 'access.denied',
           resource: 'platform-pin',
@@ -117,8 +125,6 @@ describe('#admin-platform-service', () => {
     }
 
     test('names no previous release for the first pin of an environment, and is the operation’s own row', async () => {
-      const db = fakeDb()
-
       await deployPlatformRelease(
         db,
         {
@@ -130,8 +136,10 @@ describe('#admin-platform-service', () => {
         deps()
       )
 
-      expect(db.rows).toHaveLength(1)
-      expect(db.rows[0]).toMatchObject({
+      const rows = await auditRows()
+
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({
         _id: 'admin.platform.deploy:op-1',
         at: new Date('2026-11-20T10:00:00.000Z'),
         action: 'admin.platform.deploy',
@@ -139,11 +147,10 @@ describe('#admin-platform-service', () => {
         release: 'v0.1.0',
         order: 'in-order'
       })
-      expect(db.rows[0]).not.toHaveProperty('previousRelease')
+      expect(rows[0]).not.toHaveProperty('previousRelease')
     })
 
     test('lets a failure that has no code through as it is, with the code internal-error in the audit', async () => {
-      const db = fakeDb()
       const boom = new Error('the database is down')
 
       await expect(
@@ -165,7 +172,7 @@ describe('#admin-platform-service', () => {
           })
         )
       ).rejects.toBe(boom)
-      expect(db.rows).toEqual([
+      expect(await auditRows()).toEqual([
         expect.objectContaining({
           outcome: 'failure',
           code: 'internal-error',
@@ -176,8 +183,6 @@ describe('#admin-platform-service', () => {
     })
 
     test('records a malformed request as invalid-request, without the environment when it is not a name', async () => {
-      const db = fakeDb()
-
       await recordInvalidDeployRequest(db, {
         actor: ADMIN,
         environment: 'Not_A_Name'
@@ -187,7 +192,9 @@ describe('#admin-platform-service', () => {
         environment: 'qa'
       })
 
-      expect(db.rows).toEqual([
+      const rows = await auditRows()
+
+      expect(rows).toEqual([
         expect.objectContaining({
           outcome: 'failure',
           code: 'invalid-request',
@@ -200,7 +207,7 @@ describe('#admin-platform-service', () => {
           environment: 'qa'
         })
       ])
-      expect(db.rows[0]).not.toHaveProperty('environment')
+      expect(rows[0]).not.toHaveProperty('environment')
     })
   })
 })

@@ -119,7 +119,57 @@ describe('#findRunning', () => {
       path: 'environments/infradev/platform.json',
       commitSha: newest.gitops.commitSha
     })
-    expect(runReader.getLatestPlatformApply).not.toHaveBeenCalled()
+  })
+
+  describe('an apply that reports a different release than the newest pin operation', () => {
+    const applied = (deployedAt, release = 'v0.16.0') => ({
+      release,
+      appliedSha: 'c'.repeat(40),
+      deployedAt,
+      runUrl: 'https://github.com/DEFRA/ai-platform-deployments/actions/runs/9'
+    })
+
+    test('is what runs when it is later: an environment-wide apply writes no pin operation, so it is not recorded as one', async () => {
+      const older = operation({ release: 'v0.15.0' })
+
+      await arrange(older)
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        applied('2026-11-25T08:00:00.000Z')
+      )
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.16.0',
+        deployedAt: '2026-11-25T08:00:00.000Z'
+      })
+    })
+
+    test('is not what runs when it is older than the operation', async () => {
+      const newest = operation({ release: 'v0.15.0' })
+
+      await arrange(newest)
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        applied('2026-11-19T08:00:00.000Z')
+      )
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.15.0',
+        deployedAt: newest.history[1].at
+      })
+    })
+
+    test('leaves the operation standing when either has no time to compare', async () => {
+      await arrange(
+        operation({ release: 'v0.15.0', history: [], updatedAt: null })
+      )
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        applied('2026-11-25T08:00:00.000Z')
+      )
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.15.0',
+        deployedAt: null
+      })
+    })
   })
 
   test.each([

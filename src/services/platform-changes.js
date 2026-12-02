@@ -36,9 +36,9 @@ export const SOURCE = Object.freeze({
   BREAK_GLASS: 'break-glass'
 })
 
-// More than the tab shows, because a break-glass commit that left the pin
-// alone is read and dropped.
-const BREAK_GLASS_CANDIDATES = 20
+// A break-glass commit that left the pin alone is read and dropped, so the
+// commits are read a page at a time until enough changed a pin.
+const BREAK_GLASS_PAGE = 20
 const OPEN_LIMIT = 20
 const MAX_KEPT_READS = 500
 // GitHub answers that a commit or file is gone (404, 410) or cannot be
@@ -227,6 +227,30 @@ export function createPlatformChanges({
     return changes.filter(Boolean)
   }
 
+  // The newest `limit` break-glass commits that changed a pin, or all there
+  // are: one page after another, so a run of commits that left the pin alone
+  // cannot hide a change behind them.
+  async function breakGlassChanges(environments, limit) {
+    const changes = []
+
+    for (let skip = 0; changes.length < limit; skip += BREAK_GLASS_PAGE) {
+      const commits = await findBreakGlassCommits(db, {
+        environments,
+        repository,
+        limit: BREAK_GLASS_PAGE,
+        skip
+      }) // NOSONAR
+
+      changes.push(...(await commitChanges(commits))) // NOSONAR
+
+      if (commits.length < BREAK_GLASS_PAGE) {
+        break
+      }
+    }
+
+    return changes
+  }
+
   return {
     /**
      * The changes to the pins of the environments: those in progress (a
@@ -259,11 +283,7 @@ export function createPlatformChanges({
             status: 'recent',
             limit
           }).then((operations) => runChanges(operations, false)),
-          findBreakGlassCommits(db, {
-            environments,
-            repository,
-            limit: BREAK_GLASS_CANDIDATES
-          }).then(commitChanges)
+          breakGlassChanges(environments, limit)
         ])
 
       return {

@@ -79,12 +79,20 @@ async function fromRunReport({ runReader, repository }, environment) {
   return apply ? { release: apply.release, deployedAt: apply.deployedAt } : null
 }
 
+// A report of a later apply than the operation's. Without a time to compare
+// on either side, the recorded operation stands.
+function isLater(reported, recorded) {
+  return Date.parse(reported.deployedAt) > Date.parse(recorded.deployedAt)
+}
+
 /**
  * What an environment runs (D6), never the pin alone: the release in the pin
  * as the newest applied pin operation left it, portal or external, read at
- * that operation's commit; with no such operation recorded, the release the
- * latest successful platform apply reports. A pin that was committed but not
- * applied, or whose apply failed, is not what runs.
+ * that operation's commit, unless the latest successful platform apply
+ * reports a later apply (an environment-wide apply, run by an engineer or by
+ * the release, writes no pin operation); with no such operation recorded, the
+ * release that apply reports. A pin that was committed but not applied, or
+ * whose apply failed, is not what runs.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
  * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
@@ -94,8 +102,12 @@ async function fromRunReport({ runReader, repository }, environment) {
  * @returns {Promise<{release: string, deployedAt: string|null}|null>} null when nothing is known
  */
 export async function findRunning(deps, environment) {
-  return (
-    (await fromOperation(deps, environment)) ??
-    (await fromRunReport(deps, environment))
-  )
+  const [recorded, reported] = await Promise.all([
+    fromOperation(deps, environment),
+    fromRunReport(deps, environment)
+  ])
+
+  return recorded && reported && isLater(reported, recorded)
+    ? reported
+    : (recorded ?? reported)
 }

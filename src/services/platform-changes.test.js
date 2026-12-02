@@ -392,6 +392,56 @@ describe('#createPlatformChanges', () => {
       })
       expect(teamFileReader.getDocumentAt).not.toHaveBeenCalled()
     })
+
+    function commitsThatLeftThePinAlone(count) {
+      return Array.from({ length: count }, () => {
+        const commit = breakGlass()
+
+        pinAt(
+          commit.gitops.commitSha,
+          { release: 'v0.9.0' },
+          { release: 'v0.9.0' }
+        )
+
+        return commit
+      })
+    }
+
+    test('is found behind more newer commits that left the pin alone than one page holds', async () => {
+      const changed = breakGlass()
+
+      pinAt(
+        changed.gitops.commitSha,
+        { release: 'v0.9.0' },
+        { release: 'v0.15.0' }
+      )
+      await arrange(changed, ...commitsThatLeftThePinAlone(45))
+
+      const { recent } = await list(10)
+
+      expect(recent.map(summary)).toEqual([['break-glass', 'v0.9.0']])
+    })
+
+    test('reads no further than it takes to fill the list', async () => {
+      const changed = Array.from({ length: 45 }, () => {
+        const commit = breakGlass()
+
+        pinAt(
+          commit.gitops.commitSha,
+          { release: 'v0.9.0' },
+          { release: 'v0.15.0' }
+        )
+
+        return commit
+      })
+
+      await arrange(...changed)
+
+      const { recent } = await list(2)
+
+      expect(recent).toHaveLength(2)
+      expect(teamFileReader.getPreviousDocument).toHaveBeenCalledTimes(20)
+    })
   })
 
   test('lists every kind together, newest first, and only as many ended ones as asked', async () => {

@@ -206,10 +206,15 @@ describe('#createGithubRunReader', () => {
       environment: 'infradev'
     }
 
-    function replyWithRuns(ids) {
+    function replyWithRuns(ids, page = 1) {
       return nock(GITHUB_API)
         .get(WORKFLOW_RUNS)
-        .query({ status: 'success', branch: 'main', per_page: '10' })
+        .query({
+          status: 'success',
+          branch: 'main',
+          per_page: '30',
+          page: String(page)
+        })
         .reply(200, {
           total_count: ids.length,
           workflow_runs: ids.map((id) => apiRun({ id }))
@@ -282,6 +287,35 @@ describe('#createGithubRunReader', () => {
       ).resolves.toMatchObject({
         release: 'v0.12.0'
       })
+    })
+
+    test('goes on to the next page of runs when a whole page holds no report for the environment', async () => {
+      const newerRuns = Array.from({ length: 30 }, (_, index) => 130 - index)
+
+      replyWithRuns(newerRuns, 1)
+      nock(GITHUB_API)
+        .get(/\/actions\/runs\/1[0-3]\d\/artifacts$/)
+        .query(true)
+        .times(30)
+        .reply(200, github.artifactList([]))
+      replyWithRuns([5], 2)
+      replyWithReport(5, platformReport({ release: 'v0.12.0' }))
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toMatchObject({ release: 'v0.12.0' })
+    }, 20_000) // thirty-one answered requests in a row: ample under a loaded CI runner
+
+    test('stops at the first page that is not full and is null when no run reported', async () => {
+      replyWithRuns([30])
+      nock(GITHUB_API)
+        .get(`${DEPLOYMENTS}/actions/runs/30/artifacts`)
+        .query(true)
+        .reply(200, github.artifactList([]))
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toBeNull()
     })
 
     test.each([

@@ -106,6 +106,34 @@ function createSource(options = {}) {
   })
 }
 
+// A GitHub that never answers: the call settles only when the signal the
+// source gives it aborts, so the timeout is proved with no timer to race: the
+// signal may already have aborted when the request is made (a slow first
+// call), or abort while it waits, and either settles the call. Given no
+// signal, the call never settles and the test times out.
+function createSourceOfSilentGithub(timeoutMs) {
+  const silentFetch = (_url, { signal }) =>
+    new Promise((_resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason)
+        return
+      }
+
+      signal?.addEventListener('abort', () => reject(signal.reason), {
+        once: true
+      })
+    })
+
+  return createSource({
+    timeoutMs,
+    createClient: () =>
+      new Octokit({
+        auth: 'fake-token',
+        request: { retries: 0, fetch: silentFetch }
+      })
+  })
+}
+
 describeReleaseSourceContract('GitHub', () => createSource(), {
   arrange: () => {
     nock.cleanAll()
@@ -282,17 +310,14 @@ describe('#createGithubReleaseSource', () => {
       })
     }
   )
-  test('is refused as 502 upstream-unavailable when GitHub is slower than the timeout', async () => {
-    nock(GITHUB_API)
-      .get(RELEASES_PATH)
-      .query(true)
-      .delay(500)
-      .reply(200, PUBLISHED)
-    nock(GITHUB_API).get(TAGS_PATH).query(true).reply(200, TAGS)
-
+  test('is refused as 502 upstream-unavailable when GitHub never answers within the timeout', async () => {
     await expect(
-      createSource({ timeoutMs: 50 }).listReleases()
-    ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
+      createSourceOfSilentGithub(10).listReleases()
+    ).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 502 },
+      data: { code: 'upstream-unavailable' }
+    })
   })
 })
 
@@ -389,15 +414,14 @@ describe('#createGithubReleaseSource acceptsPinSchema', () => {
   test.each([
     ['a 5xx', (it) => it.reply(503, {})],
     ['a dropped connection', (it) => it.replyWithError('socket hang up')],
-    ['a rate limit', (it) => it.reply(429, {}, { 'retry-after': '60' })],
-    ['a delay past the timeout', (it) => it.delay(500).reply(200, {})]
+    ['a rate limit', (it) => it.reply(429, {}, { 'retry-after': '60' })]
   ])(
     'is refused as 502 upstream-unavailable, never a guess, on %s',
     async (_name, answer) => {
       answer(nock(GITHUB_API).get(SCHEMA_URL_PATH).query(true))
 
       await expect(
-        createSource({ timeoutMs: 100 }).acceptsPinSchema('v0.3.0', 2)
+        createSource().acceptsPinSchema('v0.3.0', 2)
       ).rejects.toMatchObject({
         isBoom: true,
         output: { statusCode: 502 },
@@ -405,6 +429,16 @@ describe('#createGithubReleaseSource acceptsPinSchema', () => {
       })
     }
   )
+
+  test('is refused as 502 upstream-unavailable, never a guess, when GitHub never answers within the timeout', async () => {
+    await expect(
+      createSourceOfSilentGithub(10).acceptsPinSchema('v0.3.0', 2)
+    ).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 502 },
+      data: { code: 'upstream-unavailable' }
+    })
+  })
 
   test.each(['main', 'v1.2', '../x', 'v0.1.0 ', undefined])(
     'refuses %s as a release before any request is made',
