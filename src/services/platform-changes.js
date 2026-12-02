@@ -39,6 +39,9 @@ export const SOURCE = Object.freeze({
 // A break-glass commit that left the pin alone is read and dropped, so the
 // commits are read a page at a time until enough changed a pin.
 const BREAK_GLASS_PAGE = 20
+// The most pages read, so a long run of commits that left the pin alone
+// cannot cost a GitHub read for each of them.
+const MAX_BREAK_GLASS_PAGES = 10
 const OPEN_LIMIT = 20
 const MAX_KEPT_READS = 500
 // GitHub answers that a commit or file is gone (404, 410) or cannot be
@@ -229,16 +232,25 @@ export function createPlatformChanges({
 
   // The newest `limit` break-glass commits that changed a pin, or all there
   // are: one page after another, so a run of commits that left the pin alone
-  // cannot hide a change behind them.
+  // cannot hide a change behind them, up to `MAX_BREAK_GLASS_PAGES` pages
+  // (then what was found, with a warning).
   async function breakGlassChanges(environments, limit) {
     const changes = []
 
-    for (let skip = 0; changes.length < limit; skip += BREAK_GLASS_PAGE) {
+    for (let page = 0; changes.length < limit; page++) {
+      if (page === MAX_BREAK_GLASS_PAGES) {
+        logger.warn(
+          { environments, pages: MAX_BREAK_GLASS_PAGES },
+          'The break-glass commits read for the platform changes stopped at the page limit'
+        )
+        break
+      }
+
       const commits = await findBreakGlassCommits(db, {
         environments,
         repository,
         limit: BREAK_GLASS_PAGE,
-        skip
+        skip: page * BREAK_GLASS_PAGE
       }) // NOSONAR
 
       changes.push(...(await commitChanges(commits))) // NOSONAR

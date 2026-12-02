@@ -13,6 +13,10 @@ const MAIN = 'main'
 // The successful runs of a workflow read at a time while looking for the
 // latest apply.
 const RUNS_PAGE_SIZE = 30
+// The most pages of runs looked through, so an environment that was never
+// applied cannot cost a GitHub read for every run the workflow ever had. Past
+// it the latest apply is taken as not found.
+const MAX_RUN_PAGES = 10
 // `base...head` with base the commit and head `main`: `ahead` means main has
 // commits the commit lacks, so the commit is an ancestor of main.
 const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
@@ -163,12 +167,13 @@ export function createGithubRunReader({
      * the successful runs of the workflow on `main`, newest first, a page at
      * a time, for the newest with a successful `platform` run report for the
      * environment (a run can be for another environment or for the tenants
-     * state), until one is found or the runs are exhausted.
+     * state), until one is found, the runs are exhausted or `MAX_RUN_PAGES`
+     * pages have been read (then null, as when none reported).
      * @param {{repository: string, workflow: string, environment: string}} params
      * @returns {Promise<{release: string, appliedSha: string, deployedAt: string, runUrl: string}|null>}
      */
     async getLatestPlatformApply({ repository, workflow, environment }) {
-      for (let page = 1; ; page++) {
+      for (let page = 1; page <= MAX_RUN_PAGES; page++) {
         const { workflow_runs: runs = [] } = await readOr(
           access,
           {},
@@ -205,6 +210,8 @@ export function createGithubRunReader({
           return null
         }
       }
+
+      return null
     },
 
     /**

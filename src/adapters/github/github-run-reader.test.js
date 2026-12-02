@@ -306,6 +306,28 @@ describe('#createGithubRunReader', () => {
       ).resolves.toMatchObject({ release: 'v0.12.0' })
     }, 20_000) // thirty-one answered requests in a row: ample under a loaded CI runner
 
+    test('stops at 10 pages of runs and is null, never reading a report behind them', async () => {
+      for (let page = 1; page <= 10; page++) {
+        replyWithRuns(
+          Array.from({ length: 30 }, (_, index) => page * 1000 + index),
+          page
+        )
+      }
+      nock(GITHUB_API)
+        .get(/\/actions\/runs\/\d+\/artifacts$/)
+        .query(true)
+        .times(300)
+        .reply(200, github.artifactList([]))
+      const beyondTheCap = replyWithRuns([5], 11)
+
+      replyWithReport(5, platformReport({ release: 'v0.12.0' }))
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toBeNull()
+      expect(beyondTheCap.isDone()).toBe(false)
+    }, 60_000) // three hundred and one answered requests in a row
+
     test('stops at the first page that is not full and is null when no run reported', async () => {
       replyWithRuns([30])
       nock(GITHUB_API)

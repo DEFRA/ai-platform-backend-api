@@ -422,6 +422,29 @@ describe('#createPlatformChanges', () => {
       expect(recent.map(summary)).toEqual([['break-glass', 'v0.9.0']])
     })
 
+    test('stops at 10 pages of break-glass commits, with what it found and a warning, never reading further', async () => {
+      const changed = breakGlass()
+
+      pinAt(
+        changed.gitops.commitSha,
+        { release: 'v0.9.0' },
+        { release: 'v0.15.0' }
+      )
+      await arrange(changed, ...commitsThatLeftThePinAlone(200))
+
+      const logger = { warn: vi.fn() }
+      const { recent } = await createPlatformChanges({
+        db,
+        teamFileReader,
+        repository: DEPLOYMENTS,
+        logger
+      }).list({ environments: ENVIRONMENTS, limit: 10 })
+
+      expect(recent).toEqual([])
+      expect(teamFileReader.getPreviousDocument).toHaveBeenCalledTimes(200)
+      expect(logger.warn).toHaveBeenCalledTimes(1)
+    })
+
     test('reads no further than it takes to fill the list', async () => {
       const changed = Array.from({ length: 45 }, () => {
         const commit = breakGlass()
