@@ -14,12 +14,18 @@ import {
   ENVIRONMENT_PARAM_PATTERN,
   getPlatform,
   getPlatformReleases,
+  getPlatformSettings,
   recordInvalidDeployRequest
 } from '#/services/admin-platform-service.js'
 
 // The most releases one list returns: what the frontend's Show more can ask
 // for. The service takes only a multiple of 6 (design F, choice Y).
 export const MAX_RELEASES_LIMIT = 600
+
+// The same for the settings list (D15): 6 to 600 in steps of 6.
+export const MAX_SETTINGS_LIMIT = 600
+const SETTINGS_PAGE = 6
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/
 
 const invalidRequest = failActionWithCode(
   'invalid-request',
@@ -61,6 +67,17 @@ const releasesQuery = Joi.object({
 
 const deployParams = Joi.object({
   environment: environmentParam.required()
+}).unknown(false)
+
+// `limit` 6 to 600 in steps of 6 and `include` one commit SHA, both checked
+// before any URL is built (D14, D15).
+const settingsQuery = Joi.object({
+  limit: Joi.number()
+    .integer()
+    .min(SETTINGS_PAGE)
+    .max(MAX_SETTINGS_LIMIT)
+    .multiple(SETTINGS_PAGE),
+  include: Joi.string().pattern(COMMIT_SHA_PATTERN)
 }).unknown(false)
 
 // The Platform deployments tab of the Platform Admin area (B24 P7a, design F).
@@ -108,6 +125,35 @@ export const adminPlatform = [
       )
   },
   {
+    method: 'GET',
+    path: '/v1/admin/platform/environments/{environment}/settings',
+    options: {
+      app: { access: ACCESS.platformAdmin },
+      ext: platformAdminFirst((request) => ({
+        resource: 'platform',
+        resourceId: auditedEnvironmentOf(request.params.environment)
+      })),
+      description: `The settings an environment may be deployed at (Platform Admin): \`{environment, pinned: {settings}, runs: {settings}, settings: [{sha, committedAt, title, current, runs}], hasMore}\`, the newest \`limit\` commits on \`main\` of \`ai-platform-environments\` that changed what the environment is built from (6 by default, a multiple of 6 up to ${MAX_SETTINGS_LIMIT}), newest first, with the pinned commit (\`current\`), the one that runs (\`runs\`) and an optional \`include\` (a 40-character lowercase hex SHA) when it is on \`main\`. No author. 400 \`invalid-request\`; 403 for a person who is not a Platform Admin; 404 \`environment-not-found\`; 502 \`upstream-unavailable\`.`,
+      validate: {
+        params: deployParams,
+        query: settingsQuery,
+        failAction: invalidRequest
+      }
+    },
+    handler: async (request, h) =>
+      h.response(
+        await getPlatformSettings(
+          request.db,
+          {
+            actor: request.auth.credentials,
+            environment: request.params.environment,
+            ...request.query
+          },
+          { platform: request.platform }
+        )
+      )
+  },
+  {
     method: 'POST',
     path: '/v1/admin/platform/environments/{environment}/deployments',
     options: {
@@ -117,7 +163,7 @@ export const adminPlatform = [
         resourceId: auditedEnvironmentOf(request.params.environment)
       })),
       description:
-        "Deploys a release to an environment (Platform Admin): commits the environment's platform pin with no pull request. Takes an Idempotency-Key and `{release: 'vX.Y.Z', reason?}`, a reason of 1 to 500 characters that a rollback or a release the environment before has not applied needs. 202 `{operation}` with a Location of the operation; a repeat of the key and request returns the same operation and audits nothing more. 400 `invalid-request`, `reason-required`, `reason-too-long`; 403 for a person who is not a Platform Admin; 404 `environment-not-found`, `release-not-found`; 409 `platform-deploy-in-progress`, `release-already-pinned`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`, and nothing is written.",
+        "Deploys a release and settings to an environment (Platform Admin): commits the environment's platform pin (always schema 2) with no pull request. Takes an Idempotency-Key and `{release: 'vX.Y.Z', settings: <40 lowercase hex, a commit on main of ai-platform-environments>, reason?}`, a reason of 1 to 500 characters that a rollback or a release the environment before has not applied needs (a settings-only change needs none). 202 `{operation}` with a Location of the operation; a repeat of the key and request returns the same operation and audits nothing more. 400 `invalid-request`, `reason-required`, `reason-too-long`; 403 for a person who is not a Platform Admin; 404 `environment-not-found`, `release-not-found`, `settings-not-found`; 409 `platform-deploy-in-progress`, `pin-unchanged`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`, and nothing is written.",
       validate: {
         headers: idempotentHeaders,
         params: deployParams,

@@ -158,7 +158,28 @@ async function namesFor(db, found) {
   return { people, subjects, teams }
 }
 
+// What a platform deployment chose and replaced, from the fields the audit
+// event holds (`recordAuditEvent` stores them only when known, D11): left off
+// every event that holds none of them.
+const PLATFORM_FIELDS = [
+  'release',
+  'previousRelease',
+  'settings',
+  'previousSettings',
+  'order'
+]
+
+function platformOf(doc) {
+  return PLATFORM_FIELDS.some((field) => doc[field])
+    ? Object.fromEntries(
+        PLATFORM_FIELDS.map((field) => [field, doc[field] ?? null])
+      )
+    : undefined
+}
+
 function eventView(doc, { people, subjects, teams }) {
+  const platform = platformOf(doc)
+
   return {
     id: doc._id.toString(),
     at: doc.at.toISOString(),
@@ -177,7 +198,8 @@ function eventView(doc, { people, subjects, teams }) {
     team: doc.teamId
       ? { id: doc.teamId, name: teams.get(doc.teamId) ?? null }
       : null,
-    environment: doc.environment ?? null
+    environment: doc.environment ?? null,
+    ...(platform && { platform })
   }
 }
 

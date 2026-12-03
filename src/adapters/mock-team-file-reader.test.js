@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb'
 
+import { FIXTURE_PIN_SETTINGS } from '#/adapters/fixtures/platform-fixtures.js'
 import {
   attachMockTeamFileDatabase,
   createMockTeamFileReader,
@@ -313,7 +314,7 @@ describe('#mockTeamFileReader with a database', () => {
   describe('the platform pin of a fresh local database', () => {
     const INFRADEV_PIN = 'environments/infradev/platform.json'
 
-    test('serves the fixture pin of Infradev (v0.14.0) while no pin was committed, with a blob sha', async () => {
+    test('serves the fixture pin of Infradev (v0.14.0, schema 2 at its settings) while no pin was committed, with a blob sha', async () => {
       await arrange()
 
       const { document, sha } = await reader.getCurrentDocument({
@@ -321,9 +322,11 @@ describe('#mockTeamFileReader with a database', () => {
       })
 
       expect(document).toMatchObject({
-        schemaVersion: 1,
+        schemaVersion: 2,
         environment: 'infradev',
-        release: 'v0.14.0'
+        release: 'v0.14.0',
+        settings: FIXTURE_PIN_SETTINGS.infradev,
+        previousSettings: null
       })
       expect(sha).toMatch(/^[0-9a-f]{40}$/)
     })

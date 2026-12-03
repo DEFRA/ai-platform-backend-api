@@ -466,6 +466,8 @@ describe('toAdminOperationView', () => {
   const PIN = {
     release: 'v0.15.0',
     previousRelease: 'v0.14.0',
+    settings: 'c'.repeat(40),
+    previousSettings: 'd'.repeat(40),
     order: 'rollback',
     reason: 'Back out the plan change'
   }
@@ -533,9 +535,31 @@ describe('toAdminOperationView', () => {
     ).toEqual({
       release: 'v1.0.0',
       previousRelease: null,
+      settings: null,
+      previousSettings: null,
       order: null,
       reason: null
     })
+  })
+
+  test('carries the settings chosen and the settings they replaced, and null for a pin recorded before settings were chosen (P7a), never a made-up value', () => {
+    const { platform } = toAdminOperationView(pinThrough(['requested']))
+    const { platform: before } = toAdminOperationView(
+      pinThrough(['requested'], {
+        pin: {
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null
+        }
+      })
+    )
+
+    expect(platform).toMatchObject({
+      settings: 'c'.repeat(40),
+      previousSettings: 'd'.repeat(40)
+    })
+    expect(before).toMatchObject({ settings: null, previousSettings: null })
   })
 
   describe('what the apply put in the pin (Q3 A)', () => {

@@ -80,18 +80,26 @@ function releaseOf(document) {
   return tagOf(document?.release)
 }
 
+// The settings commit a pin names: null for a schema 1 pin, which has none.
+function settingsOf(document) {
+  return tagOf(document?.settings)
+}
+
 function lastEventAt(operation) {
   return operation.history?.at(-1)?.at ?? operation.updatedAt ?? null
 }
 
 function portalChange(operation) {
-  const { release, previousRelease, order } = operation.pin
+  const { release, previousRelease, settings, previousSettings, order } =
+    operation.pin
 
   return {
     id: operation._id,
     environment: operation.environment,
     release,
     previousRelease,
+    settings: settings ?? null,
+    previousSettings: previousSettings ?? null,
     order,
     state: operation.state,
     source: SOURCE.PORTAL,
@@ -102,12 +110,19 @@ function portalChange(operation) {
 }
 
 // The portal records no requester for a change it did not start.
-function externalChange(operation, source, { release, previousRelease }, open) {
+function externalChange(
+  operation,
+  source,
+  { release, previousRelease, settings, previousSettings },
+  open
+) {
   return {
     id: operation._id,
     environment: operation.environment,
     release,
     previousRelease,
+    settings,
+    previousSettings,
     order: orderOf(release, previousRelease),
     state: operation.state,
     source,
@@ -200,7 +215,12 @@ function pinOfRun({ teamFileReader, once }, operation) {
     const release = releaseOf(document)
 
     return release
-      ? { release, previousRelease: tagOf(document.previousRelease) }
+      ? {
+          release,
+          previousRelease: tagOf(document.previousRelease),
+          settings: settingsOf(document),
+          previousSettings: tagOf(document.previousSettings)
+        }
       : null
   })
 }
@@ -218,7 +238,12 @@ function pinOfCommit({ teamFileReader, once }, operation) {
     const release = releaseOf(document)
 
     return release && !isDeepStrictEqual(document, before)
-      ? { release, previousRelease: releaseOf(before) }
+      ? {
+          release,
+          previousRelease: releaseOf(before),
+          settings: settingsOf(document),
+          previousSettings: settingsOf(before)
+        }
       : null
   })
 }

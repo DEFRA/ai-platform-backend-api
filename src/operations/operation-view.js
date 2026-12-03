@@ -205,10 +205,19 @@ function platformOf(operation) {
     return null
   }
 
-  const { release, previousRelease, order, reason } = operation.pin
+  const {
+    release,
+    previousRelease,
+    settings,
+    previousSettings,
+    order,
+    reason
+  } = operation.pin
   const chosen = {
     release,
     previousRelease: previousRelease ?? null,
+    settings: settings ?? null,
+    previousSettings: previousSettings ?? null,
     order: order ?? null,
     reason: reason ?? null
   }
@@ -262,7 +271,7 @@ function failureTextOf(operation) {
  * principal, and no email.
  * @param {object} operation - the operation as stored
  * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
- * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null}|null, replaced?: boolean}|null}}
+ * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null}|null, replaced?: boolean}|null}}
  */
 export function toAdminOperationView(
   operation,

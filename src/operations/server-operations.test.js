@@ -7,9 +7,13 @@ import {
 } from '#/adapters/mock-gitops-worker.js'
 import {
   fixtureEnvironmentRegistry,
-  fixtureReleaseSource
+  fixtureReleaseSource,
+  fixtureSettingsSource
 } from '#/adapters/fixture-platform-sources.js'
-import { FIXTURE_RELEASES } from '#/adapters/fixtures/platform-fixtures.js'
+import {
+  FIXTURE_PIN_SETTINGS,
+  FIXTURE_RELEASES
+} from '#/adapters/fixtures/platform-fixtures.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { exampleEvent, OID } from '#/common/test-helpers/gitops-messages.js'
 import { gitopsSettings } from '#/operations/gitops-settings.js'
@@ -325,6 +329,7 @@ describe('server-operations', () => {
 
     beforeEach(() => {
       registry.releaseSource = fixtureReleaseSource
+      registry.settingsSource = fixtureSettingsSource
       registry.environmentRegistry = fixtureEnvironmentRegistry
       platformOps = build()
     })
@@ -354,7 +359,7 @@ describe('server-operations', () => {
       await expect(
         platformOps.operations.requestPin({
           environment: 'infradev',
-          release: { tag: 'v0.14.0', sha: 'a'.repeat(40) },
+          release: { tag: 'v0.9.0', sha: 'a'.repeat(40) },
           order: 'in-order',
           pin: {
             release: 'v0.15.0',
@@ -376,6 +381,7 @@ describe('server-operations', () => {
 
     beforeEach(() => {
       registry.releaseSource = fixtureReleaseSource
+      registry.settingsSource = fixtureSettingsSource
       registry.environmentRegistry = fixtureEnvironmentRegistry
       registry.mockOutcomeOf = mockOutcomeOfPurpose
       platformOps = build()
@@ -414,10 +420,16 @@ describe('server-operations', () => {
 
       expect(environment.pinned).toMatchObject({
         release: 'v0.14.0',
-        schemaVersion: 1
+        schemaVersion: 2,
+        settings: FIXTURE_PIN_SETTINGS.infradev
       })
       expect(environment.runs).toEqual({
         release: 'v0.14.0',
+        settings: {
+          sha: FIXTURE_PIN_SETTINGS.infradev,
+          title: 'feat: let QA promote from Infradev',
+          committedAt: '2026-11-15T10:00:00.000Z'
+        },
         deployedAt: '2026-11-02T10:00:00.000Z'
       })
       expect(list.releases).toHaveLength(6)

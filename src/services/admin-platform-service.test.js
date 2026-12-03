@@ -91,6 +91,9 @@ describe('#admin-platform-service', () => {
   })
 
   describe('the audit of a deployment', () => {
+    const CHOSEN = 'a'.repeat(40)
+    const REPLACED = 'b'.repeat(40)
+
     function deps(overrides = {}) {
       return {
         platform: {
@@ -98,6 +101,7 @@ describe('#admin-platform-service', () => {
             environment: 'infradev',
             pin: null,
             release: { tag: 'v0.1.0', sha: 'a'.repeat(40) },
+            settings: CHOSEN,
             order: 'in-order',
             outOfOrder: false
           }))
@@ -114,6 +118,8 @@ describe('#admin-platform-service', () => {
               pin: {
                 release: 'v0.1.0',
                 previousRelease: null,
+                settings: CHOSEN,
+                previousSettings: null,
                 order: 'in-order',
                 reason: null
               }
@@ -124,17 +130,17 @@ describe('#admin-platform-service', () => {
       }
     }
 
+    function request(payload = { release: 'v0.1.0', settings: CHOSEN }) {
+      return {
+        actor: ADMIN,
+        environment: 'infradev',
+        payload,
+        idempotencyKey: 'key'
+      }
+    }
+
     test('names no previous release for the first pin of an environment, and is the operation’s own row', async () => {
-      await deployPlatformRelease(
-        db,
-        {
-          actor: ADMIN,
-          environment: 'infradev',
-          payload: { release: 'v0.1.0' },
-          idempotencyKey: 'key'
-        },
-        deps()
-      )
+      await deployPlatformRelease(db, request(), deps())
 
       const rows = await auditRows()
 
@@ -145,9 +151,144 @@ describe('#admin-platform-service', () => {
         action: 'admin.platform.deploy',
         outcome: 'success',
         release: 'v0.1.0',
+        settings: CHOSEN,
         order: 'in-order'
       })
       expect(rows[0]).not.toHaveProperty('previousRelease')
+      expect(rows[0]).not.toHaveProperty('previousSettings')
+    })
+
+    test('names the settings chosen and the settings they replaced on the success row', async () => {
+      const replaced = deps()
+
+      replaced.operations.requestPin.mockResolvedValue({
+        replay: false,
+        operation: {
+          _id: 'op-2',
+          state: 'requested',
+          environment: 'infradev',
+          createdAt: '2026-11-20T10:00:00.000Z',
+          pin: {
+            release: 'v0.1.0',
+            previousRelease: 'v0.0.9',
+            settings: CHOSEN,
+            previousSettings: REPLACED,
+            order: 'in-order',
+            reason: null
+          }
+        }
+      })
+
+      const { operation } = await deployPlatformRelease(db, request(), replaced)
+
+      expect(operation).toMatchObject({
+        settings: CHOSEN,
+        previousSettings: REPLACED
+      })
+      expect(await auditRows()).toEqual([
+        expect.objectContaining({
+          previousRelease: 'v0.0.9',
+          settings: CHOSEN,
+          previousSettings: REPLACED
+        })
+      ])
+    })
+
+    test('passes the settings chosen to the platform service and to the replay look-up', async () => {
+      const used = deps()
+
+      await deployPlatformRelease(db, request(), used)
+
+      expect(used.operations.findPinReplay).toHaveBeenCalledWith(
+        expect.objectContaining({ settings: CHOSEN })
+      )
+      expect(used.platform.resolveDeployment).toHaveBeenCalledWith({
+        environment: 'infradev',
+        release: 'v0.1.0',
+        settings: CHOSEN
+      })
+      expect(used.operations.requestPin).toHaveBeenCalledWith(
+        expect.objectContaining({ settings: CHOSEN })
+      )
+    })
+
+    test('audits a refusal with the settings that were asked for, and the settings the pin held once it is read', async () => {
+      const refused = deps()
+
+      refused.platform.resolveDeployment.mockResolvedValue({
+        environment: 'infradev',
+        pin: { release: 'v0.0.9', schemaVersion: 2, settings: REPLACED },
+        release: { tag: 'v0.1.0', sha: 'a'.repeat(40) },
+        settings: CHOSEN,
+        order: 'in-order',
+        outOfOrder: false
+      })
+      refused.operations.requestPin.mockRejectedValue(
+        Object.assign(new Error('x'), {
+          data: { code: 'pin-unchanged' },
+          isBoom: true
+        })
+      )
+
+      await expect(
+        deployPlatformRelease(db, request(), refused)
+      ).rejects.toThrow()
+      expect(await auditRows()).toEqual([
+        expect.objectContaining({
+          outcome: 'failure',
+          code: 'pin-unchanged',
+          release: 'v0.1.0',
+          previousRelease: 'v0.0.9',
+          settings: CHOSEN,
+          previousSettings: REPLACED
+        })
+      ])
+    })
+
+    test('audits settings that are not on main with the settings that were asked for', async () => {
+      const refused = deps()
+
+      refused.platform.resolveDeployment.mockRejectedValue(
+        Object.assign(new Error('x'), {
+          data: { code: 'settings-not-found' },
+          isBoom: true
+        })
+      )
+
+      await expect(
+        deployPlatformRelease(db, request(), refused)
+      ).rejects.toThrow()
+      expect(await auditRows()).toEqual([
+        expect.objectContaining({
+          code: 'settings-not-found',
+          release: 'v0.1.0',
+          settings: CHOSEN
+        })
+      ])
+    })
+
+    test.each([
+      ['no settings', { release: 'v0.1.0' }],
+      [
+        'settings that are not a commit SHA',
+        { release: 'v0.1.0', settings: 'main' }
+      ],
+      ['settings in capitals', { release: 'v0.1.0', settings: 'A'.repeat(40) }],
+      ['null settings', { release: 'v0.1.0', settings: null }],
+      ['an unknown field', { release: 'v0.1.0', settings: CHOSEN, extra: 1 }]
+    ])('is 400 invalid-request, audited, for %s', async (_name, payload) => {
+      const used = deps()
+
+      await expect(
+        deployPlatformRelease(db, request(payload), used)
+      ).rejects.toMatchObject({
+        output: { statusCode: 400 },
+        data: { code: 'invalid-request' }
+      })
+      expect(used.operations.requestPin).not.toHaveBeenCalled()
+      expect(await auditRows()).toEqual([
+        expect.objectContaining({ outcome: 'failure', code: 'invalid-request' })
+      ])
     })
 
     test('lets a failure that has no code through as it is, with the code internal-error in the audit', async () => {
@@ -156,12 +297,7 @@ describe('#admin-platform-service', () => {
       await expect(
         deployPlatformRelease(
           db,
-          {
-            actor: ADMIN,
-            environment: 'infradev',
-            payload: { release: 'v0.1.0' },
-            idempotencyKey: 'key'
-          },
+          request(),
           deps({
             operations: {
               findPinReplay: async () => null,
@@ -177,6 +313,7 @@ describe('#admin-platform-service', () => {
           outcome: 'failure',
           code: 'internal-error',
           release: 'v0.1.0',
+          settings: CHOSEN,
           order: 'in-order'
         })
       ])

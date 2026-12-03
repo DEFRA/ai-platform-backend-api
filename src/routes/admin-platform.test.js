@@ -4,9 +4,13 @@ import { ObjectId } from 'mongodb'
 
 import {
   fixtureEnvironmentRegistry,
-  fixtureReleaseSource
+  fixtureReleaseSource,
+  fixtureSettingsSource
 } from '#/adapters/fixture-platform-sources.js'
-import { FIXTURE_RELEASES } from '#/adapters/fixtures/platform-fixtures.js'
+import {
+  FIXTURE_RELEASES,
+  fixtureSettingsOf
+} from '#/adapters/fixtures/platform-fixtures.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { buildOperation } from '#/operations/operation-factory.js'
@@ -19,6 +23,10 @@ import {
 const ADMIN = 'platform-routes-admin'
 const PERSON = 'platform-routes-person'
 const USER_ID = new ObjectId().toHexString()
+// Two commits on main of the fixture settings: the one a deployment chooses
+// unless it says otherwise, and an older one.
+const CHOSEN = fixtureSettingsOf('infradev')[1].sha
+const OLDER = fixtureSettingsOf('infradev')[5].sha
 
 const sha = (tag) =>
   FIXTURE_RELEASES.find((release) => release.tag === tag)?.sha ?? blob(0)
@@ -225,7 +233,10 @@ describe('#admin platform routes', () => {
         'idempotency-key': randomUUID(),
         ...headers
       },
-      payload
+      // The settings are required: a payload that does not say otherwise
+      // chooses `CHOSEN`, a commit on main.
+      payload:
+        payload === undefined ? undefined : { settings: CHOSEN, ...payload }
     })
   }
 
@@ -241,6 +252,14 @@ describe('#admin platform routes', () => {
     })
   }
 
+  // Fourteen published releases, every one at or above the floor.
+  function stubManyReleases() {
+    vi.spyOn(fixtureReleaseSource, 'listReleases').mockResolvedValue(
+      manyReleases()
+    )
+    vi.spyOn(fixtureReleaseSource, 'acceptsPinSchema').mockResolvedValue(true)
+  }
+
   describe('GET /v1/admin/platform', () => {
     test('answers each configured environment with what it runs, what its pin names, what it promotes from and no open deployment', async () => {
       const { statusCode, result } = await get('/v1/admin/platform')
@@ -250,21 +269,77 @@ describe('#admin platform routes', () => {
         environments: [
           {
             name: 'infradev',
-            runs: { release: 'v0.14.0', deployedAt: expect.any(String) },
-            pinned: { release: 'v0.14.0' },
+            runs: {
+              release: 'v0.14.0',
+              settings: null,
+              deployedAt: expect.any(String)
+            },
+            pinned: { release: 'v0.14.0', schemaVersion: 1, settings: null },
             promotesFrom: null,
             openOperation: null
           },
           {
             name: 'qa',
-            runs: { release: 'v0.12.0', deployedAt: expect.any(String) },
-            pinned: { release: 'v0.12.0' },
+            runs: {
+              release: 'v0.12.0',
+              settings: null,
+              deployedAt: expect.any(String)
+            },
+            pinned: { release: 'v0.12.0', schemaVersion: 1, settings: null },
             promotesFrom: 'infradev',
             openOperation: null
           }
         ],
         inProgress: [],
         recent: []
+      })
+    })
+
+    test('shows the settings a schema 2 pin names and the settings the environment runs, with the title and date of that commit', async () => {
+      const [, , pinned] = fixtureSettingsOf('infradev')
+
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: pinned.sha,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+
+      const { result } = await get('/v1/admin/platform')
+
+      expect(result.environments[0]).toMatchObject({
+        pinned: { release: 'v0.14.0', schemaVersion: 2, settings: pinned.sha },
+        runs: {
+          release: 'v0.14.0',
+          settings: {
+            sha: pinned.sha,
+            title: pinned.title,
+            committedAt: pinned.committedAt
+          }
+        }
+      })
+    })
+
+    test('keeps the settings SHA with no title or date when the commit cannot be read', async () => {
+      const [, , pinned] = fixtureSettingsOf('infradev')
+
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: pinned.sha,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+      vi.spyOn(fixtureSettingsSource, 'getCommit').mockRejectedValue(
+        new Error('GitHub is down')
+      )
+
+      const { statusCode, result } = await get('/v1/admin/platform')
+
+      expect(statusCode).toBe(200)
+      expect(result.environments[0].runs.settings).toEqual({
+        sha: pinned.sha,
+        title: null,
+        committedAt: null
       })
     })
 
@@ -292,6 +367,8 @@ describe('#admin platform routes', () => {
           environment: 'infradev',
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: null,
+          previousSettings: null,
           order: 'in-order',
           state: 'deploying',
           source: 'portal',
@@ -349,6 +426,8 @@ describe('#admin platform routes', () => {
           environment: 'infradev',
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: null,
+          previousSettings: null,
           order: 'in-order',
           state: 'deployed',
           source: 'release',
@@ -559,10 +638,7 @@ describe('#admin platform routes', () => {
     })
 
     test('pages by limit: 6 by default, 12 when asked, a multiple of 6 up to 600, and says whether there are more', async () => {
-      vi.spyOn(fixtureReleaseSource, 'listReleases').mockResolvedValue(
-        manyReleases()
-      )
-
+      stubManyReleases()
       const first = await get(releasesUrl({ environment: 'infradev' }))
       const second = await get(
         releasesUrl({ environment: 'infradev', limit: '12' })
@@ -580,9 +656,8 @@ describe('#admin platform routes', () => {
     })
 
     test('always returns the current release, even when it is older than the page', async () => {
-      vi.spyOn(fixtureReleaseSource, 'listReleases').mockResolvedValue(
-        manyReleases()
-      )
+      stubManyReleases()
+
       await seedCommittedPin('infradev', 'v0.2.0', {
         committedAt: '2026-11-25T10:00:00.000Z',
         commit: 3
@@ -598,22 +673,30 @@ describe('#admin platform routes', () => {
       expect(result.hasMore).toBe(true)
     })
 
-    test('leaves out releases before the settings floor for an environment pinned at schema 2', async () => {
+    test('leaves out the releases before the settings floor whatever the schema of the pin: schema 1 and schema 2 alike', async () => {
+      // The fixture floor is v0.10.0: v0.9.0 and v0.8.0 are never offered.
+      const offered = FIXTURE_RELEASES.slice(0, 8).map(({ tag }) => tag)
+      const atSchema1 = await get(
+        releasesUrl({ environment: 'infradev', limit: '12' })
+      )
+
       await seedCommittedPin('infradev', 'v0.15.0', {
         schemaVersion: 2,
         committedAt: '2026-11-25T10:00:00.000Z',
         commit: 3
       })
 
-      const { result } = await get(
+      const atSchema2 = await get(
         releasesUrl({ environment: 'infradev', limit: '12' })
       )
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.16.0',
-        'v0.15.0'
-      ])
-      expect(result.pinned).toEqual({ release: 'v0.15.0', schemaVersion: 2 })
+      expect(atSchema1.result.releases.map(({ tag }) => tag)).toEqual(offered)
+      expect(atSchema1.result.hasMore).toBe(false)
+      expect(atSchema2.result.releases.map(({ tag }) => tag)).toEqual(offered)
+      expect(atSchema2.result.pinned).toEqual({
+        release: 'v0.15.0',
+        schemaVersion: 2
+      })
     })
 
     test.each([
@@ -725,6 +808,178 @@ describe('#admin platform routes', () => {
     })
   })
 
+  describe('GET /v1/admin/platform/environments/{environment}/settings', () => {
+    function settingsUrl(environment, query = {}) {
+      return `/v1/admin/platform/environments/${environment}/settings?${new URLSearchParams(query)}`
+    }
+
+    const commitsOf = (environment) =>
+      fixtureSettingsOf(environment).map(({ sha: id, committedAt, title }) => ({
+        sha: id,
+        committedAt,
+        title
+      }))
+
+    test('lists the 6 newest commits that changed Infradev’s settings, newest first, with the shape of the contract and no author', async () => {
+      const { statusCode, result } = await get(settingsUrl('infradev'))
+
+      expect(statusCode).toBe(200)
+      expect(result).toEqual({
+        environment: 'infradev',
+        pinned: { settings: null },
+        runs: { settings: null },
+        settings: commitsOf('infradev')
+          .slice(0, 6)
+          .map((commit) => ({ ...commit, current: false, runs: false })),
+        hasMore: true
+      })
+      expect(JSON.stringify(result)).not.toMatch(/author|email|committer/i)
+    })
+
+    test('lists another environment’s own commits, not Infradev’s folder', async () => {
+      const { result } = await get(settingsUrl('qa', { limit: '12' }))
+
+      expect(result.settings.map(({ sha: id }) => id)).toEqual(
+        commitsOf('qa').map(({ sha: id }) => id)
+      )
+      expect(result.hasMore).toBe(false)
+    })
+
+    test('pages by limit: 12 when asked, a multiple of 6 up to 600, and says whether there are more', async () => {
+      const twelve = await get(settingsUrl('infradev', { limit: '12' }))
+      const six = await get(settingsUrl('infradev', { limit: '6' }))
+
+      expect(twelve.result.settings).toHaveLength(12)
+      expect(twelve.result.hasMore).toBe(false)
+      expect(six.result.settings).toHaveLength(6)
+      expect(six.result.hasMore).toBe(true)
+    })
+
+    test('takes the largest limit the frontend asks for, 600, and refuses the next step above it', async () => {
+      const largest = await get(settingsUrl('infradev', { limit: '600' }))
+      const above = await get(settingsUrl('infradev', { limit: '606' }))
+
+      expect(largest.statusCode).toBe(200)
+      expect(above.statusCode).toBe(400)
+    })
+
+    test('marks the commit the pin holds current and lists it even when it is older than the page', async () => {
+      const older = commitsOf('infradev')[9]
+
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: older.sha,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+
+      const { result } = await get(settingsUrl('infradev'))
+
+      expect(result.pinned).toEqual({ settings: older.sha })
+      expect(result.runs).toEqual({ settings: older.sha })
+      expect(result.settings).toHaveLength(7)
+      expect(result.settings.at(-1)).toEqual({
+        ...older,
+        current: true,
+        runs: true
+      })
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('lists an include that is on main and outside the page, and leaves out one that is not on main', async () => {
+      const outside = commitsOf('infradev')[10]
+      const listed = await get(
+        settingsUrl('infradev', { include: outside.sha })
+      )
+      const absent = await get(
+        settingsUrl('infradev', { include: 'a'.repeat(40) })
+      )
+
+      expect(listed.result.settings.at(-1)).toEqual({
+        ...outside,
+        current: false,
+        runs: false
+      })
+      expect(listed.result.settings).toHaveLength(7)
+      expect(absent.statusCode).toBe(200)
+      expect(absent.result.settings).toHaveLength(6)
+    })
+
+    test.each([
+      ['a limit that is not a multiple of 6', { limit: '7' }],
+      ['a limit of 0', { limit: '0' }],
+      ['a negative limit', { limit: '-6' }],
+      ['a limit above 600', { limit: '606' }],
+      ['a limit that is not a number', { limit: 'six' }],
+      ['a fractional limit', { limit: '6.5' }],
+      ['an include that is a branch name', { include: 'main' }],
+      ['an include in capitals', { include: 'A'.repeat(40) }],
+      ['an include of 39 characters', { include: 'a'.repeat(39) }],
+      ['an include of 41 characters', { include: 'a'.repeat(41) }],
+      ['an include that looks like a path', { include: '../'.repeat(14) }],
+      ['an unknown parameter', { page: '2' }]
+    ])('is 400 invalid-request for %s', async (_name, query) => {
+      const { statusCode, result } = await get(settingsUrl('infradev', query))
+
+      expect(statusCode).toBe(400)
+      expect(result.code).toBe('invalid-request')
+    })
+
+    test('is 400 invalid-request for an environment that is not shaped like one', async () => {
+      const { statusCode, result } = await get(settingsUrl('Not_A_Name'))
+
+      expect(statusCode).toBe(400)
+      expect(result.code).toBe('invalid-request')
+    })
+
+    test('is 404 environment-not-found for an environment this portal does not deploy', async () => {
+      const { statusCode, result } = await get(settingsUrl('prod'))
+
+      expect(statusCode).toBe(404)
+      expect(result.code).toBe('environment-not-found')
+    })
+
+    test('is 502 upstream-unavailable when the settings cannot be read', async () => {
+      vi.spyOn(fixtureSettingsSource, 'listSettings').mockRejectedValue(
+        new Error('GitHub is down')
+      )
+
+      const { statusCode, result } = await get(settingsUrl('infradev'))
+
+      expect(statusCode).toBe(502)
+      expect(result.code).toBe('upstream-unavailable')
+    })
+
+    test('is 403 platform-admin-required with access.denied, not 400, for a person who is not a Platform Admin, naming an environment only when it is one', async () => {
+      const plain = await get(settingsUrl('infradev'), asPerson())
+      const bad = await get(
+        settingsUrl('infradev', { limit: '7', include: 'main' }),
+        asPerson()
+      )
+      const notAName = await get(settingsUrl('Not_A_Name'), asPerson())
+
+      expect(
+        [plain, bad, notAName].map(({ statusCode }) => statusCode)
+      ).toEqual([403, 403, 403])
+      expect(plain.result.code).toBe('platform-admin-required')
+      expect(
+        (await audits({ action: 'access.denied' })).map(
+          ({ resource, resourceId, code }) => [resource, resourceId, code]
+        )
+      ).toEqual([
+        ['platform', 'infradev', 'platform-admin-required'],
+        ['platform', 'infradev', 'platform-admin-required'],
+        ['platform', 'platform', 'platform-admin-required']
+      ])
+    })
+
+    test('is still 400 invalid-request for a Platform Admin who sends a malformed query', async () => {
+      const { statusCode } = await get(settingsUrl('infradev', { limit: '7' }))
+
+      expect(statusCode).toBe(400)
+    })
+  })
+
   describe('POST /v1/admin/platform/environments/{environment}/deployments', () => {
     test('accepts a newer release with 202, the operation and its Location, and records one audit event with no email', async () => {
       const { statusCode, result, headers } = await deploy('infradev', {
@@ -739,6 +994,8 @@ describe('#admin platform routes', () => {
           environment: 'infradev',
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: CHOSEN,
+          previousSettings: null,
           order: 'in-order'
         }
       })
@@ -757,16 +1014,20 @@ describe('#admin platform routes', () => {
         pin: {
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: CHOSEN,
+          previousSettings: null,
           order: 'in-order',
           reason: null
         }
       })
       expect(JSON.parse(pin.document)).toMatchObject({
-        schemaVersion: 1,
+        schemaVersion: 2,
         environment: 'infradev',
         release: 'v0.15.0',
         sha: sha('v0.15.0'),
         previousRelease: 'v0.14.0',
+        settings: CHOSEN,
+        previousSettings: null,
         operationId: result.operation.id
       })
 
@@ -780,6 +1041,7 @@ describe('#admin platform routes', () => {
           environment: 'infradev',
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: CHOSEN,
           order: 'in-order',
           reason: null,
           outcome: 'success',
@@ -803,16 +1065,18 @@ describe('#admin platform routes', () => {
       expect(await audits()).toHaveLength(1)
     })
 
-    test('answers a client retry of a deployment that has since gone through with its operation, not release-already-pinned', async () => {
+    test('answers a client retry of a deployment that has since gone through with its operation, not pin-unchanged', async () => {
       const key = { 'idempotency-key': randomUUID() }
       const first = await deploy('infradev', { release: 'v0.15.0' }, key)
 
-      // The pin on main now names v0.15.0, and the first request has ended.
+      // The pin on main now names v0.15.0 at the settings chosen, and the first request has ended.
       await operations().updateOne(
         { _id: first.result.operation.id },
         { $unset: { slot: '' } }
       )
       await seedCommittedPin('infradev', 'v0.15.0', {
+        schemaVersion: 2,
+        settings: CHOSEN,
         committedAt: '2026-11-25T10:00:00.000Z',
         commit: 9
       })
@@ -848,20 +1112,29 @@ describe('#admin platform routes', () => {
       ])
     })
 
-    test('refuses the release the pin already names with 409 release-already-pinned, writing nothing and auditing the failure', async () => {
+    test('refuses a deployment that changes neither the release nor the settings the pin names with 409 pin-unchanged, writing nothing and auditing the failure', async () => {
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: CHOSEN,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+
       const { statusCode, result } = await deploy('infradev', {
         release: 'v0.14.0'
       })
 
       expect(statusCode).toBe(409)
-      expect(result.code).toBe('release-already-pinned')
+      expect(result.code).toBe('pin-unchanged')
       expect(await portalPins()).toEqual([])
       expect(await audits()).toEqual([
         expect.objectContaining({
           outcome: 'failure',
-          code: 'release-already-pinned',
+          code: 'pin-unchanged',
           release: 'v0.14.0',
           previousRelease: 'v0.14.0',
+          settings: CHOSEN,
+          previousSettings: CHOSEN,
           order: 'in-order'
         })
       ])
@@ -1056,7 +1329,12 @@ describe('#admin platform routes', () => {
       ])
     })
 
-    test('refuses a release before the settings floor for an environment pinned at schema 2 with 409 release-before-settings-pin, writing nothing', async () => {
+    test('refuses a release before the settings floor whatever the schema of the pin: schema 2, and schema 1 with 409 release-before-settings-pin, writing nothing', async () => {
+      const atSchema1 = await deploy('infradev', {
+        release: 'v0.9.0',
+        reason: 'Back out'
+      })
+
       await seedCommittedPin('infradev', 'v0.15.0', {
         schemaVersion: 2,
         committedAt: '2026-11-25T10:00:00.000Z',
@@ -1064,10 +1342,12 @@ describe('#admin platform routes', () => {
       })
 
       const { statusCode, result } = await deploy('infradev', {
-        release: 'v0.14.0',
+        release: 'v0.9.0',
         reason: 'Back out'
       })
 
+      expect(atSchema1.statusCode).toBe(409)
+      expect(atSchema1.result.code).toBe('release-before-settings-pin')
       expect(statusCode).toBe(409)
       expect(result.code).toBe('release-before-settings-pin')
       expect(await portalPins()).toEqual([])
@@ -1075,12 +1355,19 @@ describe('#admin platform routes', () => {
         expect.objectContaining({
           outcome: 'failure',
           code: 'release-before-settings-pin',
-          release: 'v0.14.0'
+          release: 'v0.9.0',
+          settings: CHOSEN
+        }),
+        expect.objectContaining({
+          outcome: 'failure',
+          code: 'release-before-settings-pin',
+          release: 'v0.9.0',
+          settings: CHOSEN
         })
       ])
     })
 
-    test('writes the pin at schema 2 with the settings carried forward for an environment pinned at schema 2', async () => {
+    test('writes the pin at schema 2 with the settings chosen and the settings the pin held as previousSettings', async () => {
       await seedCommittedPin('infradev', 'v0.15.0', {
         schemaVersion: 2,
         settings: 'c'.repeat(40),
@@ -1088,16 +1375,176 @@ describe('#admin platform routes', () => {
         commit: 3
       })
 
-      const { statusCode } = await deploy('infradev', { release: 'v0.16.0' })
+      const { statusCode, result } = await deploy('infradev', {
+        release: 'v0.16.0'
+      })
       const [pin] = await portalPins()
 
       expect(statusCode).toBe(202)
+      expect(result.operation).toMatchObject({
+        settings: CHOSEN,
+        previousSettings: 'c'.repeat(40)
+      })
       expect(JSON.parse(pin.document)).toMatchObject({
         schemaVersion: 2,
         release: 'v0.16.0',
-        settings: 'c'.repeat(40),
+        settings: CHOSEN,
         previousSettings: 'c'.repeat(40)
       })
+      expect(await audits()).toEqual([
+        expect.objectContaining({
+          settings: CHOSEN,
+          previousSettings: 'c'.repeat(40)
+        })
+      ])
+    })
+
+    test('takes a settings-only change, the release the pin names with other settings, in order and with no reason, then refuses the same again with 409 pin-unchanged', async () => {
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: OLDER,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+
+      const accepted = await deploy('infradev', { release: 'v0.14.0' })
+
+      expect(accepted.statusCode).toBe(202)
+      expect(accepted.result.operation).toMatchObject({
+        release: 'v0.14.0',
+        previousRelease: 'v0.14.0',
+        settings: CHOSEN,
+        previousSettings: OLDER,
+        order: 'in-order'
+      })
+
+      await operations().updateOne(
+        { _id: accepted.result.operation.id },
+        { $unset: { slot: '' } }
+      )
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: CHOSEN,
+        committedAt: '2026-11-26T10:00:00.000Z',
+        commit: 4
+      })
+
+      const unchanged = await deploy('infradev', { release: 'v0.14.0' })
+
+      expect(unchanged.statusCode).toBe(409)
+      expect(unchanged.result.code).toBe('pin-unchanged')
+      expect(await portalPins()).toHaveLength(1)
+      expect((await audits()).at(-1)).toMatchObject({
+        outcome: 'failure',
+        code: 'pin-unchanged',
+        release: 'v0.14.0',
+        previousRelease: 'v0.14.0',
+        settings: CHOSEN,
+        previousSettings: CHOSEN,
+        order: 'in-order'
+      })
+    })
+
+    test('takes a settings-only change with no reason even over a pinned release the environment before has not applied', async () => {
+      // qa is pinned to v0.15.0 though infradev, its source, runs v0.14.0.
+      await seedCommittedPin('qa', 'v0.15.0', {
+        schemaVersion: 2,
+        settings: OLDER,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+
+      const { statusCode, result } = await deploy('qa', { release: 'v0.15.0' })
+
+      expect(statusCode).toBe(202)
+      expect(result.operation).toMatchObject({ order: 'in-order' })
+    })
+
+    test('is 404 settings-not-found for settings that are not on main, after the release is found, audited with the settings, writing nothing', async () => {
+      const missing = await deploy('infradev', {
+        release: 'v0.15.0',
+        settings: 'a'.repeat(40)
+      })
+      const noRelease = await deploy('infradev', {
+        release: 'v9.9.9',
+        settings: 'a'.repeat(40)
+      })
+
+      expect(missing.statusCode).toBe(404)
+      expect(missing.result.code).toBe('settings-not-found')
+      expect(noRelease.result.code).toBe('release-not-found')
+      expect(await portalPins()).toEqual([])
+      expect(await audits()).toEqual([
+        expect.objectContaining({
+          code: 'settings-not-found',
+          release: 'v0.15.0',
+          settings: 'a'.repeat(40)
+        }),
+        expect.objectContaining({ code: 'release-not-found' })
+      ])
+    })
+
+    test.each([
+      ['no settings', { release: 'v0.15.0', settings: undefined }],
+      [
+        'settings that are not a commit SHA',
+        { release: 'v0.15.0', settings: 'main' }
+      ],
+      [
+        'settings in capitals',
+        { release: 'v0.15.0', settings: 'A'.repeat(40) }
+      ],
+      [
+        'settings of 39 characters',
+        { release: 'v0.15.0', settings: 'a'.repeat(39) }
+      ],
+      ['settings that are not text', { release: 'v0.15.0', settings: 5 }]
+    ])(
+      'is 400 invalid-request for %s, before any URL is built, writing nothing',
+      async (_name, payload) => {
+        const isOnMain = vi.spyOn(fixtureSettingsSource, 'isOnMain')
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: '/v1/admin/platform/environments/infradev/deployments',
+          headers: { ...asAdmin(), 'idempotency-key': randomUUID() },
+          payload
+        })
+
+        expect(statusCode).toBe(400)
+        expect(result.code).toBe('invalid-request')
+        expect(isOnMain).not.toHaveBeenCalled()
+        expect(await portalPins()).toEqual([])
+      }
+    )
+
+    test('refuses the same key for other settings with 409 idempotency-key-reused', async () => {
+      const key = { 'idempotency-key': randomUUID() }
+
+      await deploy('infradev', { release: 'v0.15.0' }, key)
+
+      const { statusCode, result } = await deploy(
+        'infradev',
+        { release: 'v0.15.0', settings: OLDER },
+        key
+      )
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('idempotency-key-reused')
+      expect(await portalPins()).toHaveLength(1)
+    })
+
+    test('is 502 upstream-unavailable, writing nothing, when it cannot be told whether the settings are on main', async () => {
+      vi.spyOn(fixtureSettingsSource, 'isOnMain').mockRejectedValue(
+        new Error('GitHub is down')
+      )
+
+      const { statusCode, result } = await deploy('infradev', {
+        release: 'v0.15.0'
+      })
+
+      expect(statusCode).toBe(502)
+      expect(result.code).toBe('upstream-unavailable')
+      expect(await portalPins()).toEqual([])
     })
 
     test('is 502 upstream-unavailable, writing nothing and auditing the failure, when the releases cannot be read', async () => {
