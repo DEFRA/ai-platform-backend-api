@@ -827,12 +827,38 @@ describe('events-handler', () => {
       )
 
       expect(result.outcome).toBe('advance')
-      expect((await stored()).applied).toBeUndefined()
+      expect((await stored()).applied).toBeNull()
       expect(logger.warn).toHaveBeenCalledWith(
         { operationId: OP_ID, message: expect.any(String) },
         'The pin the apply put on the environment could not be recorded'
       )
       expect(verifier.verify).toHaveBeenCalledWith(OP_ID)
+    })
+
+    test('leaves applied null, not absent, when the process stops before the pin is recorded, and a redelivery does not read again (BR1-2)', async () => {
+      await seedPin()
+      teamFileReader.getDocumentAt.mockRejectedValue(
+        new Error('GitHub is down')
+      )
+      logger.warn.mockImplementationOnce(() => {
+        throw new Error('the process stopped')
+      })
+      const message = deployedPin()
+
+      await expect(handler.handle(message)).rejects.toThrow(
+        'the process stopped'
+      )
+
+      const stopped = await stored()
+
+      expect(stopped.state).toBe('deployed')
+      expect(stopped.applied).toBeNull()
+
+      const again = await handler.handle(message)
+
+      expect(again).toEqual({ outcome: 'duplicate' })
+      expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(1)
+      expect((await stored()).applied).toBeNull()
     })
 
     test('does not read again for a redelivered event', async () => {
@@ -847,20 +873,24 @@ describe('events-handler', () => {
       expect(teamFileReader.getDocumentAt).toHaveBeenCalledTimes(1)
     })
 
-    test.each([
-      [
-        'a pin',
-        { release: 'v0.15.0', settings: null, operationId: null },
-        'v0.15.0'
-      ],
-      ['a failed read', null, null]
-    ])('keeps what it already stored: %s', async (_, applied, release) => {
-      await seedPin({ applied })
+    test('keeps a pin it already stored', async () => {
+      await seedPin({
+        applied: { release: 'v0.15.0', settings: null, operationId: null }
+      })
       pinAt('v0.16.0')
 
       await handler.handle(deployedPin())
 
-      expect((await stored()).applied?.release ?? null).toBe(release)
+      expect((await stored()).applied.release).toBe('v0.15.0')
+    })
+
+    test('fills a null it already holds with what it reads', async () => {
+      await seedPin({ applied: null })
+      pinAt('v0.16.0')
+
+      await handler.handle(deployedPin())
+
+      expect((await stored()).applied.release).toBe('v0.16.0')
     })
 
     test('does not read for a team file, which is not a pin', async () => {
@@ -872,7 +902,7 @@ describe('events-handler', () => {
       expect((await stored()).applied).toBeUndefined()
     })
 
-    test('does not read for a pin that is not yet applied', async () => {
+    test('does not read, or mark applied, for a pin that is not yet applied', async () => {
       await seedPin({ state: 'committed' })
 
       await handler.handle(
@@ -885,6 +915,7 @@ describe('events-handler', () => {
       )
 
       expect(teamFileReader.getDocumentAt).not.toHaveBeenCalled()
+      expect((await stored()).applied).toBeUndefined()
     })
   })
 

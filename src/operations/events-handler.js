@@ -1,5 +1,5 @@
 import { validateEvent } from '#/contracts/message-validators.js'
-import { recordAppliedPin } from '#/operations/applied-pin.js'
+import { appliedUnreadOn, recordAppliedPin } from '#/operations/applied-pin.js'
 import { findOperation } from '#/operations/operation-repository.js'
 import {
   FAILURE_CODES,
@@ -366,7 +366,11 @@ async function advanceWrite({ ctx }, operation, decision, event) {
   return writeOperation(ctx, operation, {
     state: decision.state,
     facts: decision.facts,
-    set: { ...failureFields(decision.state, event), ...pending.set },
+    set: {
+      ...failureFields(decision.state, event),
+      ...pending.set,
+      ...appliedUnreadOn(operation, decision.state)
+    },
     unset: advanceUnset(operation, decision, pending),
     source: event.source,
     eventId: event.eventId,
