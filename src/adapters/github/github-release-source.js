@@ -1,0 +1,141 @@
+import { config } from '#/config.js'
+import { statusCodes } from '#/common/constants/status-codes.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { acceptsSchemaVersion } from '#/common/helpers/pin-schema.js'
+import { isReleaseTag } from '#/common/helpers/release-tag.js'
+import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
+import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
+
+// Read-only, down-scoped to the one repository: published releases and tags
+// are contents.
+export const RELEASE_READ_PERMISSIONS = { contents: 'read' }
+
+const PAGE_SIZE = 100
+const DEFAULT_TIMEOUT_MS = 5000
+const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
+
+function upstreamUnavailable() {
+  return boomWithCode(
+    Boom.badGateway,
+    'The releases could not be read',
+    'upstream-unavailable'
+  )
+}
+
+function parsePinSchema(file) {
+  try {
+    return JSON.parse(Buffer.from(file.content, file.encoding).toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
+async function readAllPages(read, route) {
+  const items = []
+
+  for (let page = 1; ; page++) {
+    const batch = await read(route, { per_page: PAGE_SIZE, page })
+
+    items.push(...batch)
+
+    if (batch.length < PAGE_SIZE) {
+      return items
+    }
+  }
+}
+
+/**
+ * Creates the GitHub-backed `ReleaseSource`: the published releases of
+ * `ai-platform-infra`, read with the read-only App client. A release is a
+ * `vX.Y.Z` tag that is neither a draft nor a pre-release; its commit is the
+ * one its tag points at. Every page of both lists is read, conditional on the
+ * ETag of the last response (a 304 costs no rate limit), and a read that
+ * fails or runs past the timeout is `502 upstream-unavailable`, never a
+ * shorter list. `acceptsPinSchema` reads one release's
+ * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked. The client is built lazily, so this is safe to construct with
+ * GitHub config unset.
+ * @param {object} [deps]
+ * @param {string} [deps.repo] - `owner/name`
+ * @param {typeof createGithubAppClient} [deps.createClient]
+ * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
+ * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
+ * @returns {import('#/adapters/release-source.js').ReleaseSource}
+ */
+export function createGithubReleaseSource({
+  repo = config.get('platform.releasesRepo'),
+  createClient = createGithubAppClient,
+  reader = createConditionalReader(),
+  timeoutMs = DEFAULT_TIMEOUT_MS
+} = {}) {
+  const [owner, name] = repo.split('/')
+  let client = null
+
+  function read(route, params) {
+    client ??= createClient({
+      repositoryNames: [name],
+      permissions: RELEASE_READ_PERMISSIONS
+    })
+
+    return reader.read(client, route, {
+      owner,
+      repo: name,
+      ...params,
+      request: { signal: AbortSignal.timeout(timeoutMs) }
+    })
+  }
+
+  return {
+    async listReleases() {
+      try {
+        const [releases, tags] = await Promise.all([
+          readAllPages(read, 'GET /repos/{owner}/{repo}/releases'),
+          readAllPages(read, 'GET /repos/{owner}/{repo}/tags')
+        ])
+        const shaOf = new Map(tags.map((tag) => [tag.name, tag.commit.sha]))
+
+        return releases
+          .filter(
+            (release) =>
+              !release.draft &&
+              !release.prerelease &&
+              release.published_at &&
+              isReleaseTag(release.tag_name) &&
+              shaOf.has(release.tag_name)
+          )
+          .map((release) => ({
+            tag: release.tag_name,
+            sha: shaOf.get(release.tag_name),
+            publishedAt: new Date(release.published_at).toISOString()
+          }))
+          .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+      } catch {
+        throw upstreamUnavailable()
+      }
+    },
+
+    async acceptsPinSchema(tag, schemaVersion) {
+      if (!isReleaseTag(tag)) {
+        throw new TypeError(`Not a release tag: ${String(tag)}`)
+      }
+
+      let file
+
+      try {
+        file = await read('GET /repos/{owner}/{repo}/contents/{+path}', {
+          path: PIN_SCHEMA_PATH,
+          ref: tag
+        })
+      } catch (error) {
+        // A release from before the pin schema existed has no such file: it
+        // accepts no schema version, which is an answer, not an outage.
+        if (error?.status === statusCodes.notFound) {
+          return false
+        }
+
+        throw upstreamUnavailable()
+      }
+
+      return acceptsSchemaVersion(parsePinSchema(file), schemaVersion)
+    }
+  }
+}

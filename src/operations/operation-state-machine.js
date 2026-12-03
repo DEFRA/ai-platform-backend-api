@@ -53,6 +53,11 @@ const RETRYABLE_CHECK_CODES = new Set([
   'commit-conflict'
 ])
 
+// A pin is never rebuilt: a stale revision means the pin moved (an
+// `autoPin` landed) and the admin chooses again, so it ends. A pause and a
+// commit conflict resubmit the pin as built (B24 One at a time).
+const PIN_RETRYABLE_CHECK_CODES = new Set(['paused', 'commit-conflict'])
+
 /**
  * The rank an operation has for the rank rule.
  * @param {{state: string, leftState?: string}} operation
@@ -63,14 +68,22 @@ export function rankOf({ state, leftState }) {
 }
 
 /**
- * Whether a `checks-failed` event's reason is one the backend resubmits.
+ * Whether a `checks-failed` event's reason is one the backend resubmits:
+ * `stale-revision`, `paused` and `commit-conflict`; for a pin, not
+ * `stale-revision`.
  * @param {{failureReason?: {code: string, retryable: boolean}}} event
+ * @param {{type?: string}} [operation]
  * @returns {boolean}
  */
-export function isRetryableRefusal(event) {
+export function isRetryableRefusal(event, operation) {
+  const codes =
+    operation?.type === OPERATION_TYPES.PIN
+      ? PIN_RETRYABLE_CHECK_CODES
+      : RETRYABLE_CHECK_CODES
+
   return (
     event.failureReason?.retryable === true &&
-    RETRYABLE_CHECK_CODES.has(event.failureReason.code)
+    codes.has(event.failureReason.code)
   )
 }
 
@@ -132,7 +145,7 @@ function decideChecksFailed(operation, event, facts) {
     return fill(operation, facts)
   }
 
-  return isRetryableRefusal(event)
+  return isRetryableRefusal(event, operation)
     ? { kind: 'hold', code: event.failureReason.code, facts }
     : advance(CHECKS_FAILED, facts)
 }
@@ -235,13 +248,14 @@ export function decideEvent(operation, event) {
  * What to do about a counted `deploy-failed` (plan 5): an attributable
  * failure at attempt 1 gets one fresh apply, at attempt 2 a revert of the
  * whole operation; a failure that is not the team's own alerts an engineer
- * and ends.
- * @param {{attempt: number}} operation
+ * and ends. A pin always ends (D4): its fresh apply is the admin's Try
+ * again, and a revert would be a deploy nobody asked for.
+ * @param {{attempt: number, type?: string}} operation
  * @param {{attributable?: boolean}} event
  * @returns {'retry-apply'|'revert'|'alert'}
  */
 export function failurePolicy(operation, event) {
-  if (!event.attributable) {
+  if (!event.attributable || operation.type === OPERATION_TYPES.PIN) {
     return 'alert'
   }
 

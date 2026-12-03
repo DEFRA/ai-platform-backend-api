@@ -1,7 +1,15 @@
 import { LockManager } from 'mongo-locks'
 import { MongoClient } from 'mongodb'
 
-import { createMockTransport } from '#/adapters/mock-gitops-worker.js'
+import {
+  createMockTransport,
+  mockOutcomeOfPurpose
+} from '#/adapters/mock-gitops-worker.js'
+import {
+  fixtureEnvironmentRegistry,
+  fixtureReleaseSource
+} from '#/adapters/fixture-platform-sources.js'
+import { FIXTURE_RELEASES } from '#/adapters/fixtures/platform-fixtures.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { exampleEvent, OID } from '#/common/test-helpers/gitops-messages.js'
 import { gitopsSettings } from '#/operations/gitops-settings.js'
@@ -124,6 +132,7 @@ describe('server-operations', () => {
       'external',
       'handler',
       'operations',
+      'platform',
       'relay',
       'start',
       'stop',
@@ -308,6 +317,154 @@ describe('server-operations', () => {
       await vi.advanceTimersByTimeAsync(25)
 
       expect(ops.relay.sweep).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('the platform sources (B24 P7a)', () => {
+    let platformOps
+
+    beforeEach(() => {
+      registry.releaseSource = fixtureReleaseSource
+      registry.environmentRegistry = fixtureEnvironmentRegistry
+      platformOps = build()
+    })
+
+    afterEach(async () => {
+      await platformOps.stop()
+    })
+
+    test('builds the platform service over the registry releases, registry and reader', async () => {
+      const result = await platformOps.platform.listReleases({
+        environment: 'infradev'
+      })
+
+      expect(result.environment).toBe('infradev')
+      // The first page: the 6 newest.
+      expect(result.releases.map(({ tag }) => tag)).toEqual(
+        FIXTURE_RELEASES.slice(0, 6).map(({ tag }) => tag)
+      )
+      expect(result.hasMore).toBe(true)
+      expect(result.promotesFrom).toBeNull()
+      await expect(platformOps.platform.listEnvironments()).resolves.toEqual([
+        expect.objectContaining({ name: 'infradev', promotesFrom: null })
+      ])
+    })
+
+    test('gives the operations service the release source, so a pin before the settings floor is refused', async () => {
+      await expect(
+        platformOps.operations.requestPin({
+          environment: 'infradev',
+          release: { tag: 'v0.14.0', sha: 'a'.repeat(40) },
+          order: 'in-order',
+          pin: {
+            release: 'v0.15.0',
+            schemaVersion: 2,
+            settings: null,
+            sha: 'b'.repeat(40)
+          },
+          actor: { oid: OID, userId: 'user-1' },
+          idempotencyKey: 'floor-key'
+        })
+      ).rejects.toMatchObject({
+        data: { code: 'release-before-settings-pin' }
+      })
+    })
+  })
+
+  describe('the mock path for a platform pin (B24 P7a)', () => {
+    let platformOps
+
+    beforeEach(() => {
+      registry.releaseSource = fixtureReleaseSource
+      registry.environmentRegistry = fixtureEnvironmentRegistry
+      registry.mockOutcomeOf = mockOutcomeOfPurpose
+      platformOps = build()
+    })
+
+    afterEach(async () => {
+      await platformOps.stop()
+    })
+
+    // A deployment of v0.15.0 to Infradev, as the route asks for it.
+    async function deployV015(reason) {
+      const pin = await platformOps.platform.getEnvironment('infradev')
+      const { operation } = await platformOps.operations.requestPin({
+        environment: 'infradev',
+        release: FIXTURE_RELEASES.find(({ tag }) => tag === 'v0.15.0'),
+        order: 'in-order',
+        reason,
+        pin: pin.pinned,
+        actor: { oid: OID, userId: 'user-1' },
+        idempotencyKey: `pin-${reason ?? 'plain'}`
+      })
+
+      await transport.worker.idle()
+
+      return findOperation(db, operation._id)
+    }
+
+    const infradev = async () =>
+      (await platformOps.platform.listEnvironments())[0]
+
+    test('a fresh database has Infradev pinned and running v0.14.0, with a release list of more than 6', async () => {
+      const environment = await infradev()
+      const list = await platformOps.platform.listReleases({
+        environment: 'infradev'
+      })
+
+      expect(environment.pinned).toMatchObject({
+        release: 'v0.14.0',
+        schemaVersion: 1
+      })
+      expect(environment.runs).toEqual({
+        release: 'v0.14.0',
+        deployedAt: '2026-11-02T10:00:00.000Z'
+      })
+      expect(list.releases).toHaveLength(6)
+      expect(list.hasMore).toBe(true)
+    })
+
+    test('plays a pin to active, after which Infradev is pinned and runs the new release', async () => {
+      const done = await deployV015()
+
+      expect(done.state).toBe('active')
+      expect(done.history.map(({ state }) => state)).toEqual([
+        'requested',
+        'committed',
+        'deploying',
+        'deployed',
+        'verified',
+        'active'
+      ])
+      expect(await infradev()).toMatchObject({
+        pinned: { release: 'v0.15.0' },
+        runs: { release: 'v0.15.0' }
+      })
+    })
+
+    test('[mock:checks-failed] in the reason ends in checks-failed, frees the environment and changes nothing it runs', async () => {
+      const done = await deployV015('Try it [mock:checks-failed]')
+
+      expect(done).toMatchObject({
+        state: 'checks-failed',
+        error: { code: 'operation-checks-failed' }
+      })
+      expect(done.slot).toBeUndefined()
+      expect(await infradev()).toMatchObject({
+        pinned: { release: 'v0.14.0' },
+        runs: { release: 'v0.14.0' }
+      })
+    })
+
+    test('[mock:deploy-failed] in the reason ends in deploy-failed and Infradev still runs v0.14.0', async () => {
+      const done = await deployV015('[mock:deploy-failed]')
+
+      expect(done).toMatchObject({
+        state: 'deploy-failed',
+        error: { code: 'operation-deploy-failed' }
+      })
+      expect(done.slot).toBeUndefined()
+      expect((await infradev()).runs.release).toBe('v0.14.0')
     })
   })
 

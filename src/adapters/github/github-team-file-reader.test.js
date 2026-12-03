@@ -209,6 +209,42 @@ describe('#createGithubTeamFileReader', () => {
     })
   })
 
+  describe('getDocumentAt', () => {
+    test('reads the pin file at the commit, from the deployments repository', async () => {
+      const document = { environment: 'infradev', release: 'v0.14.0' }
+      const scope = replyWithFile(
+        DEPLOYMENTS,
+        PIN_PATH,
+        { ref: COMMIT_SHA },
+        document
+      )
+
+      await expect(
+        createReader().getDocumentAt({ path: PIN_PATH, commitSha: COMMIT_SHA })
+      ).resolves.toEqual({ document })
+      expect(scope.isDone()).toBe(true)
+    })
+
+    test('returns a null document when the file is not there at the commit', async () => {
+      replyNotFound(DEPLOYMENTS, PIN_PATH, { ref: COMMIT_SHA })
+
+      await expect(
+        createReader().getDocumentAt({ path: PIN_PATH, commitSha: COMMIT_SHA })
+      ).resolves.toEqual({ document: null })
+    })
+
+    test('propagates a server error', async () => {
+      nock(GITHUB_API)
+        .get(`${DEPLOYMENTS}/contents/${PIN_PATH}`)
+        .query({ ref: COMMIT_SHA })
+        .reply(502, { message: 'Bad Gateway' })
+
+      await expect(
+        createReader().getDocumentAt({ path: PIN_PATH, commitSha: COMMIT_SHA })
+      ).rejects.toMatchObject({ status: 502 })
+    })
+  })
+
   describe('clients', () => {
     test('builds one read-only client per repository, lazily', async () => {
       const createClient = vi.fn(createGithubAppClient)

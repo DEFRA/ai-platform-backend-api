@@ -77,6 +77,25 @@ describe('#operations plugin', () => {
     expect(method()).toBe(server.app.operations.operations)
   })
 
+  test('exposes the platform service to requests as request.platform', () => {
+    register()
+
+    const [type, name, method, options] = server.decorate.mock.calls[1]
+
+    expect(type).toBe('request')
+    expect(name).toBe('platform')
+    expect(options).toEqual({ apply: true })
+    expect(method()).toBe(server.app.operations.platform)
+  })
+
+  test('hands the runtime the registry it is given, whose release source and environment registry feed the platform', () => {
+    registry.releaseSource = { listReleases: vi.fn() }
+    registry.environmentRegistry = { getEnvironments: vi.fn() }
+    register()
+
+    expect(createServerOperations.mock.lastCall[0].registry).toBe(registry)
+  })
+
   test('starts the runtime when the server starts', () => {
     register()
 

@@ -4,6 +4,7 @@ import {
   promoteWaiting,
   requestOperation
 } from '#/operations/operations-slots.js'
+import { requestPin, findPinReplay } from '#/operations/operations-pins.js'
 import {
   completeFollowUp,
   publishApply,
@@ -37,6 +38,8 @@ function bindTo(ctx, operationFn) {
  * @param {{publishOperation: (id: string) => Promise<number>}} deps.relay
  * @param {(operation: object) => Promise<{document: object, expectedRevision?: number, expectedBase?: string|null}>} deps.buildDocument - the whole document for an operation's items, from main now; throws a coded error for a request that cannot be built
  * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader
+ * @param {import('#/adapters/release-source.js').ReleaseSource} [deps.releaseSource] - read by `requestPin` for the release floor (D14)
+ * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null} [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; wired by the mock orchestrator only
  * @param {{isPaused: (environment: string) => Promise<boolean>}} deps.controls
  * @param {import('pino').Logger} [deps.logger]
  */
@@ -45,6 +48,8 @@ export function createOperationsService(deps) {
 
   return {
     request: bindTo(ctx, requestOperation),
+    requestPin: bindTo(ctx, requestPin),
+    findPinReplay: bindTo(ctx, findPinReplay),
     promoteWaiting: bindTo(ctx, promoteWaiting),
     finish: bindTo(ctx, finish),
     completeFollowUp: bindTo(ctx, completeFollowUp),

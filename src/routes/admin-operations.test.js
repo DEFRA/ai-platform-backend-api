@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto'
+
+import { buildOperation } from '#/operations/operation-factory.js'
 import {
   appAuth,
   authFor,
@@ -205,17 +208,175 @@ describe('#admin operations: retry and reconcile', () => {
     }
   )
 
-  test('does not reach an operation that is not a change to a team file', async () => {
-    const { operation } = await seeded('admin-ops-7', {
-      items: [LIMITS],
-      state: 'deploy-failed',
-      type: 'pin.write'
+  describe('a platform pin', () => {
+    const PIN_DOCUMENT = '{"release":"v0.15.0","schemaVersion":1}\n'
+    const BASE = 'b'.repeat(40)
+
+    // A portal pin of the environment, as `requestPin` leaves it. A pin that
+    // has ended holds no slot, so it has none unless `slot` is given.
+    async function seedPin(environment, overrides = {}) {
+      const operation = {
+        ...buildOperation({
+          type: 'pin.write',
+          state: 'deploy-failed',
+          teamId: 'platform',
+          environment,
+          target: {
+            repository: 'DEFRA/ai-platform-deployments',
+            team: 'platform',
+            path: `environments/${environment}/platform.json`
+          },
+          items: [],
+          idempotencyKeys: [randomUUID()],
+          requestedBy: 'entra:00000000-0000-4000-8000-000000000001',
+          pin: {
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            order: 'in-order',
+            reason: null
+          }
+        }),
+        document: PIN_DOCUMENT,
+        expectedBase: BASE,
+        ...overrides
+      }
+
+      await server.db.collection('operations').insertOne(operation)
+
+      return operation
+    }
+
+    // The sandbox is not a portal pin environment of another test here: each
+    // test names its own, as the slot index allows one pin per environment.
+    const environmentOf = (label) => `pin-${label}`
+
+    test('retry of a failed apply publishes a fresh apply, attempt + 1, and audits without a team', async () => {
+      const operation = await seedPin(environmentOf('failed'))
+
+      const { statusCode, result } = await call('retry', operation._id)
+      const stored = await storedOf(operation._id)
+
+      expect(statusCode).toBe(202)
+      expect(result.operation).toEqual({
+        id: operation._id,
+        state: 'deploying'
+      })
+      expect(stored).toMatchObject({
+        state: 'deploying',
+        attempt: 2,
+        slot: 'active',
+        document: PIN_DOCUMENT
+      })
+      expect(stored.outbox.map(({ type }) => type)).toEqual(['apply'])
+
+      const [audit] = await auditOf('admin.operation.retry', operation._id)
+
+      expect(audit).toMatchObject({
+        role: 'platform-admin',
+        environment: environmentOf('failed'),
+        outcome: 'success',
+        reason: 'deploy-failed -> deploying'
+      })
+      expect(audit).not.toHaveProperty('teamId')
     })
 
-    const { statusCode, result } = await call('retry', operation._id)
+    test('retry of a pin that timed out before it was committed submits the pin as built', async () => {
+      const operation = await seedPin(environmentOf('timed-out'), {
+        state: 'timed-out',
+        leftState: 'requested',
+        slot: 'active'
+      })
 
-    expect(statusCode).toBe(404)
-    expect(result.code).toBe('operation-not-found')
+      const { statusCode, result } = await call('retry', operation._id)
+      const stored = await storedOf(operation._id)
+
+      expect(statusCode).toBe(202)
+      expect(result.operation).toEqual({
+        id: operation._id,
+        state: 'requested'
+      })
+      expect(stored).toMatchObject({
+        document: PIN_DOCUMENT,
+        expectedBase: BASE
+      })
+      expect(stored.outbox.map(({ type }) => type)).toEqual(['submit'])
+    })
+
+    test('retry of a pin refused by its checks is 409 operation-not-retryable, changing nothing', async () => {
+      const operation = await seedPin(environmentOf('refused'), {
+        state: 'checks-failed',
+        error: { code: 'stale-revision' }
+      })
+
+      const { statusCode, result } = await call('retry', operation._id)
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('operation-not-retryable')
+      expect(await storedOf(operation._id)).toMatchObject({
+        state: 'checks-failed',
+        outbox: []
+      })
+      expect(await auditOf('admin.operation.retry', operation._id)).toEqual([])
+    })
+
+    test('retry while another pin holds the environment is 409 platform-deploy-in-progress, changing nothing', async () => {
+      const environment = environmentOf('busy')
+      const failed = await seedPin(environment)
+
+      await seedPin(environment, { state: 'deploying', slot: 'active' })
+
+      const { statusCode, result } = await call('retry', failed._id)
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('platform-deploy-in-progress')
+      expect(await storedOf(failed._id)).toMatchObject({
+        state: 'deploy-failed',
+        attempt: 1,
+        outbox: []
+      })
+      expect(await storedOf(failed._id)).not.toHaveProperty('slot')
+    })
+
+    test('reconcile publishes a reconcile for a pin and audits without a team', async () => {
+      const operation = await seedPin(environmentOf('reconcile'), {
+        state: 'deploying',
+        slot: 'active'
+      })
+
+      const { statusCode, result } = await call('reconcile', operation._id)
+      const [audit] = await auditOf('admin.operation.reconcile', operation._id)
+
+      expect(statusCode).toBe(202)
+      expect(result.operation.id).toBe(operation._id)
+      expect(
+        (await storedOf(operation._id)).outbox.map(({ type }) => type)
+      ).toEqual(['reconcile'])
+      expect(audit).toMatchObject({
+        environment: environmentOf('reconcile'),
+        outcome: 'success'
+      })
+      expect(audit).not.toHaveProperty('teamId')
+    })
+
+    test('a team file retry while another change holds the team file is still 409 team-file-busy', async () => {
+      const failed = await seeded('admin-ops-busy-team', {
+        items: [LIMITS],
+        state: 'deploy-failed'
+      })
+
+      await fixtures.seedOperation(failed.team, {
+        minute: 2,
+        environment: ENVIRONMENT,
+        items: [FEDERATION],
+        state: 'deploying',
+        slot: 'active'
+      })
+
+      const { statusCode, result } = await call('retry', failed.operation._id)
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('team-file-busy')
+    })
   })
 
   describe('the deployment read', () => {

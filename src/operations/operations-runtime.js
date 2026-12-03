@@ -21,6 +21,8 @@ import { createOutboxRelay } from '#/operations/outbox-relay.js'
  * @param {import('#/adapters/command-publisher.js').CommandPublisher} deps.publisher
  * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader
  * @param {object} deps.runReader - the GitHub run reader
+ * @param {import('#/adapters/release-source.js').ReleaseSource} [deps.releaseSource] - read by a pin for the release floor (B24 P7a, D14)
+ * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null} [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; the mock orchestrator's only
  * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
  * @param {(operation: object) => Promise<{document: object, expectedRevision?: number, expectedBase?: string|null}>} deps.buildDocument
  * @param {(operation: object) => Promise<void>} deps.grantCredentials
@@ -33,6 +35,8 @@ export function createOperationsRuntime({
   publisher,
   reader,
   runReader,
+  releaseSource,
+  mockOutcomeOf,
   verifier,
   buildDocument,
   grantCredentials
@@ -50,6 +54,8 @@ export function createOperationsRuntime({
     relay,
     buildDocument,
     reader,
+    releaseSource,
+    mockOutcomeOf,
     controls,
     logger
   })

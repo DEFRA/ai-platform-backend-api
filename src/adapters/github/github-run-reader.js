@@ -10,6 +10,19 @@ export const RUN_READ_PERMISSIONS = {
 }
 
 const MAIN = 'main'
+// The runs of a workflow read at a time while looking for the latest apply.
+const RUNS_PAGE_SIZE = 30
+// The most pages of runs looked through, so an environment that was never
+// applied cannot cost a GitHub read for every run the workflow ever had. Past
+// it the latest apply is taken as not found.
+const MAX_RUN_PAGES = 10
+// Once a report is found, this many more pages are looked through for a rerun
+// of an older run that reported later (the user's choice, 2 Dec 2026: one),
+// then the search stops: a rerun further back than that is not seen.
+const PAGES_AFTER_MATCH = 1
+// A report is written during its run, so it is never later than the run's last
+// update; the margin covers the runner's clock being ahead of GitHub's.
+const CLOCK_SKEW_MS = 60_000
 // `base...head` with base the commit and head `main`: `ahead` means main has
 // commits the commit lacks, so the commit is an ancestor of main.
 const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
@@ -17,6 +30,119 @@ const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
 function parseRepo(fullName) {
   const [owner, repo] = fullName.split('/')
   return { owner, repo }
+}
+
+function timeOf(value) {
+  const time = Date.parse(value)
+
+  return Number.isNaN(time) ? null : time
+}
+
+// Whether a run could hold a report later than the latest found: one last
+// updated before it (allowing for clock skew) cannot. A run that does not say
+// when it was updated might have been.
+function couldReportAfter(run, latest) {
+  const best = timeOf(latest?.generatedAt)
+  const updated = timeOf(run.updated_at)
+
+  return best === null || updated === null || updated + CLOCK_SKEW_MS >= best
+}
+
+// A report is later than the latest only when it is strictly later, so of two
+// at the same time the run created later stays. One with no time is later than
+// nothing but never than a report with one.
+function isLaterReport(report, latest) {
+  if (!latest) {
+    return true
+  }
+
+  const time = timeOf(report.generatedAt)
+  const best = timeOf(latest.generatedAt)
+
+  return time !== null && (best === null || time > best)
+}
+
+function toApply(report) {
+  return {
+    release: report.release,
+    appliedSha: report.appliedSha,
+    deployedAt: report.generatedAt,
+    runUrl: report.run.url
+  }
+}
+
+// One page of the completed runs of a workflow on `main`, newest created first.
+async function readRunsPage(access, { repository, workflow, page }) {
+  const { workflow_runs: runs = [] } = await readOr(
+    access,
+    {},
+    repository,
+    'GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs',
+    {
+      workflow_id: workflow,
+      status: 'completed',
+      branch: MAIN,
+      per_page: RUNS_PAGE_SIZE,
+      page
+    }
+  )
+
+  return runs
+}
+
+function isSuccessfulPlatformReport(report) {
+  return report?.state === 'platform' && report.outcome === 'success'
+}
+
+// The later of `latest` and the successful platform reports of the runs given.
+// Sequential on purpose: a report is read only for a run that could still
+// hold one later than the best found so far.
+async function latestReportOf(access, { runs, latest, ...target }) {
+  let best = latest
+
+  for (const run of runs) {
+    if (couldReportAfter(run, best)) {
+      const report = await readRunReport(access, { ...target, runId: run.id }) // NOSONAR
+
+      if (isSuccessfulPlatformReport(report) && isLaterReport(report, best)) {
+        best = report
+      }
+    }
+  }
+
+  return best
+}
+
+// The latest successful platform apply the runs hold a report of, page after
+// page until the first page that is not full, the page after `PAGES_AFTER_MATCH`
+// past the first report found, or `MAX_RUN_PAGES`.
+async function latestPlatformApply(
+  access,
+  { repository, workflow, environment }
+) {
+  let latest = null
+  let matchedOn = null
+  let lastPage = false
+
+  for (let page = 1; page <= lastPageToRead(matchedOn) && !lastPage; page++) {
+    const runs = await readRunsPage(access, { repository, workflow, page }) // NOSONAR
+
+    const known = { runs, latest, repository, environment }
+
+    latest = await latestReportOf(access, known) // NOSONAR
+    matchedOn ??= latest ? page : null
+    lastPage = runs.length < RUNS_PAGE_SIZE
+  }
+
+  return latest && toApply(latest)
+}
+
+// Every page up to the cap while nothing is found, then only the few after the
+// page of the first report.
+function lastPageToRead(matchedOn) {
+  return matchedOn === null
+    ? MAX_RUN_PAGES
+    : Math.min(MAX_RUN_PAGES, matchedOn + PAGES_AFTER_MATCH)
 }
 
 // The run report is uploaded unzipped (`archive: false`), so the download is
@@ -151,6 +277,29 @@ export function createGithubRunReader({
      */
     async getRunReport(params) {
       return readRunReport(access, params)
+    },
+
+    /**
+     * What the latest successful platform apply of an environment left: the
+     * release it applied, that release's commit, when, and the run (D6's
+     * fallback for an environment with no recorded operation). Looks through
+     * the completed runs of the workflow on `main`, newest created first, a
+     * page at a time, whatever their conclusion (a later job of the workflow
+     * can fail after the platform applied), for the runs with a successful
+     * `platform` run report for the environment (a run can be for another
+     * environment or for the tenants state). The latest is the one whose
+     * report is latest, not the newest created: a rerun of an older run
+     * reports later. So after the first is found, one more page of runs
+     * (`PAGES_AFTER_MATCH`) is listed, and a run's report is read only when
+     * the run was updated after the best report found (a run cannot report
+     * after its last update, give or take clock skew); a rerun of a run
+     * further back is not seen. It stops when the runs are exhausted or
+     * `MAX_RUN_PAGES` pages have been read (then what was found, or null).
+     * @param {{repository: string, workflow: string, environment: string}} params
+     * @returns {Promise<{release: string, appliedSha: string, deployedAt: string, runUrl: string}|null>}
+     */
+    async getLatestPlatformApply(params) {
+      return latestPlatformApply(access, params)
     },
 
     /**

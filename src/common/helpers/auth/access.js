@@ -177,6 +177,32 @@ export async function requirePlatformAdmin(
 }
 
 /**
+ * The route extension that refuses anyone who is not a Platform Admin before
+ * the request is validated (`onPostAuth`, which runs ahead of the header,
+ * path and query rules): a malformed request from someone who may not use the
+ * route is still `403` and `access.denied`, never a `400` that tells them
+ * about its shape. Spread into a route's `options.ext`. The service still
+ * checks, for a caller that is not a route.
+ * @param {(request: import('@hapi/hapi').Request) => {resource?: string, resourceId?: string}} [targetOf] - what the refusal is audited about, from the request as it was sent: it must not return text the caller invented without checking it
+ * @returns {{onPostAuth: {method: import('@hapi/hapi').Lifecycle.Method}}}
+ */
+export function platformAdminFirst(targetOf = () => ({})) {
+  return {
+    onPostAuth: {
+      async method(request, h) {
+        await requirePlatformAdmin(
+          request.db,
+          request.auth.credentials,
+          targetOf(request)
+        )
+
+        return h.continue
+      }
+    }
+  }
+}
+
+/**
  * A Platform Admin may not add themselves to a team (B31 "No self-add"): the
  * add would give them a team role they could then use as a member. Refused as
  * `403 self-add-refused`, audited, and nothing is written.

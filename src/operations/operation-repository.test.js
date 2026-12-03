@@ -6,9 +6,13 @@ import {
   compareAndSet,
   createOperationIndexes,
   findByIdempotencyKey,
+  findBreakGlassCommits,
+  findExternalPinOperations,
+  findExternalPinOperationsAtCommits,
   findOperation,
   findOverdue,
   findPendingOutbox,
+  findPlatformPins,
   findSlotHolder,
   findTeamOperation,
   findTeamOperations,
@@ -57,6 +61,328 @@ describe('#operation-repository', () => {
 
   beforeEach(async () => {
     await db.collection('operations').deleteMany({})
+  })
+
+  describe('the portal’s platform pins', () => {
+    const pin = {
+      release: 'v0.15.0',
+      previousRelease: 'v0.14.0',
+      order: 'in-order'
+    }
+
+    async function seed() {
+      const base = '2026-11-20T10:0'
+      const rows = [
+        newOperation({
+          _id: 'open-dev',
+          type: 'pin.write',
+          teamId: 'platform',
+          environment: 'infradev',
+          pin,
+          createdAt: `${base}5:00Z`
+        }),
+        newOperation({
+          _id: 'ended-dev',
+          type: 'pin.write',
+          teamId: 'platform',
+          environment: 'infradev',
+          pin,
+          slot: undefined,
+          idempotencyKeys: ['a'],
+          createdAt: `${base}1:00Z`
+        }),
+        newOperation({
+          _id: 'ended-qa',
+          type: 'pin.write',
+          teamId: 'platform',
+          environment: 'qa',
+          pin,
+          slot: undefined,
+          idempotencyKeys: ['b'],
+          createdAt: `${base}3:00Z`
+        }),
+        newOperation({
+          _id: 'ended-other-env',
+          type: 'pin.write',
+          teamId: 'platform',
+          environment: 'prod',
+          pin,
+          slot: undefined,
+          idempotencyKeys: ['c'],
+          createdAt: `${base}4:00Z`
+        }),
+        newOperation({
+          _id: 'external-pin',
+          type: 'external.autoPin',
+          teamId: 'infradev',
+          environment: 'infradev',
+          slot: undefined,
+          idempotencyKeys: undefined,
+          createdAt: `${base}6:00Z`
+        }),
+        newOperation({
+          _id: 'team-file',
+          environment: 'infradev',
+          slot: undefined,
+          idempotencyKeys: ['d'],
+          createdAt: `${base}7:00Z`
+        }),
+        newOperation({
+          _id: 'pin-without-details',
+          type: 'pin.write',
+          teamId: 'platform',
+          environment: 'qa',
+          slot: undefined,
+          idempotencyKeys: ['e'],
+          createdAt: `${base}8:00Z`
+        })
+      ]
+
+      await db.collection('operations').insertMany(rows)
+    }
+
+    test('finds the open ones, which hold the environment’s slot', async () => {
+      await seed()
+
+      const open = await findPlatformPins(db, {
+        environments: ['infradev', 'qa'],
+        status: 'open'
+      })
+
+      expect(open.map(({ _id }) => _id)).toEqual(['open-dev'])
+    })
+
+    test('finds the ended ones newest first in the environments asked for, leaving out external pins, team files and a pin with no details', async () => {
+      await seed()
+
+      const recent = await findPlatformPins(db, {
+        environments: ['infradev', 'qa'],
+        status: 'recent'
+      })
+
+      expect(recent.map(({ _id }) => _id)).toEqual(['ended-qa', 'ended-dev'])
+    })
+
+    test('stops at the limit', async () => {
+      await seed()
+
+      expect(
+        await findPlatformPins(db, {
+          environments: ['infradev', 'qa', 'prod'],
+          status: 'recent',
+          limit: 1
+        })
+      ).toHaveLength(1)
+    })
+
+    test('is served by a partial index on the newest first', async () => {
+      const indexes = await db.collection('operations').indexes()
+
+      expect(indexes).toContainEqual(
+        expect.objectContaining({
+          key: { createdAt: -1 },
+          partialFilterExpression: { type: 'pin.write' }
+        })
+      )
+    })
+  })
+
+  describe('the runs and commits that change a platform pin', () => {
+    const REPO = 'DEFRA/ai-platform-deployments'
+
+    function run(id, overrides = {}) {
+      return newOperation({
+        _id: id,
+        type: 'external.write',
+        teamId: 'platform',
+        environment: 'infradev',
+        slot: undefined,
+        idempotencyKeys: undefined,
+        externalKey: `${REPO}:${id}`,
+        state: 'deployed',
+        gitops: { commitSha: id.padEnd(40, '0') },
+        target: {
+          repository: REPO,
+          path: 'environments/infradev/platform.json'
+        },
+        ...overrides
+      })
+    }
+
+    function commit(id, overrides = {}) {
+      return newOperation({
+        _id: id,
+        type: 'break-glass',
+        teamId: 'infradev',
+        environment: 'infradev',
+        slot: undefined,
+        idempotencyKeys: undefined,
+        externalKey: `${REPO}:${id}`,
+        state: 'committed',
+        target: { repository: REPO, team: null, path: null },
+        gitops: { commitSha: id.padEnd(40, '0') },
+        ...overrides
+      })
+    }
+
+    test('finds the runs that wrote an environment’s pin, open while they run and recent once they end, newest first, and no other', async () => {
+      await db.collection('operations').insertMany([
+        run('r1', { state: 'deploying', createdAt: '2026-11-20T10:01:00Z' }),
+        run('r2', { createdAt: '2026-11-20T10:02:00Z' }),
+        run('r3', {
+          state: 'deploy-failed',
+          createdAt: '2026-11-20T10:03:00Z'
+        }),
+        run('r4', {
+          environment: 'qa',
+          target: { repository: REPO, path: 'environments/qa/platform.json' },
+          createdAt: '2026-11-20T10:04:00Z'
+        }),
+        run('r5', {
+          target: {
+            repository: REPO,
+            path: 'environments/infradev/alpha.json'
+          },
+          createdAt: '2026-11-20T10:05:00Z'
+        }),
+        run('r6', {
+          externalKey: undefined,
+          createdAt: '2026-11-20T10:06:00Z'
+        }),
+        newOperation({ _id: 'team-file', createdAt: '2026-11-20T10:07:00Z' })
+      ])
+
+      const find = (status, environments = ['infradev']) =>
+        findExternalPinOperations(db, { environments, status })
+
+      expect((await find('open')).map(({ _id }) => _id)).toEqual(['r1'])
+      expect((await find('recent')).map(({ _id }) => _id)).toEqual(['r3', 'r2'])
+      expect(
+        (await find('recent', ['infradev', 'qa'])).map(({ _id }) => _id)
+      ).toEqual(['r4', 'r3', 'r2'])
+      expect(
+        await findExternalPinOperations(db, {
+          environments: ['infradev', 'qa'],
+          status: 'recent',
+          limit: 1
+        })
+      ).toHaveLength(1)
+    })
+
+    test('leaves out the runs that have not committed, and pages through the rest', async () => {
+      await db
+        .collection('operations')
+        .insertMany([
+          run('r1', { createdAt: '2026-11-20T10:01:00Z' }),
+          run('r2', { createdAt: '2026-11-20T10:02:00Z' }),
+          run('r3', { gitops: {}, createdAt: '2026-11-20T10:03:00Z' }),
+          run('r4', { gitops: undefined, createdAt: '2026-11-20T10:04:00Z' }),
+          run('r5', { createdAt: '2026-11-20T10:05:00Z' })
+        ])
+
+      const page = async (skip) =>
+        (
+          await findExternalPinOperations(db, {
+            environments: ['infradev'],
+            status: 'recent',
+            limit: 2,
+            skip
+          })
+        ).map(({ _id }) => _id)
+
+      expect(await page(0)).toEqual(['r5', 'r2'])
+      expect(await page(2)).toEqual(['r1'])
+    })
+
+    test('finds the runs of the same pin that committed the same commits, whatever their state', async () => {
+      const at = (id) => id.padEnd(40, '0')
+
+      await db.collection('operations').insertMany([
+        run('submit', { state: 'committed', gitops: { commitSha: at('a') } }),
+        run('apply', { gitops: { commitSha: at('a') } }),
+        run('other-commit', { gitops: { commitSha: at('b') } }),
+        run('other-pin', {
+          target: { repository: REPO, path: 'environments/qa/platform.json' },
+          gitops: { commitSha: at('a') }
+        }),
+        run('not-external', {
+          externalKey: undefined,
+          gitops: { commitSha: at('a') }
+        })
+      ])
+
+      const found = await findExternalPinOperationsAtCommits(db, {
+        paths: ['environments/infradev/platform.json'],
+        commitShas: [at('a')]
+      })
+
+      expect(found.map(({ _id }) => _id).sort()).toEqual(['apply', 'submit'])
+    })
+
+    test('finds the break-glass commits of a repository for the environments asked for, newest first, with a commit', async () => {
+      await db.collection('operations').insertMany([
+        commit('c1', { createdAt: '2026-11-20T10:01:00Z' }),
+        commit('c2', { createdAt: '2026-11-20T10:02:00Z' }),
+        commit('c3', {
+          environment: 'qa',
+          createdAt: '2026-11-20T10:03:00Z'
+        }),
+        commit('c4', {
+          target: {
+            repository: 'DEFRA/ai-platform-tenants',
+            team: null,
+            path: null
+          },
+          createdAt: '2026-11-20T10:04:00Z'
+        }),
+        commit('c5', { gitops: {}, createdAt: '2026-11-20T10:05:00Z' }),
+        run('r1', { createdAt: '2026-11-20T10:06:00Z' })
+      ])
+
+      const found = await findBreakGlassCommits(db, {
+        environments: ['infradev'],
+        repository: REPO
+      })
+
+      expect(found.map(({ _id }) => _id)).toEqual(['c2', 'c1'])
+      expect(
+        await findBreakGlassCommits(db, {
+          environments: ['infradev', 'qa'],
+          repository: REPO,
+          limit: 1
+        })
+      ).toHaveLength(1)
+      expect(
+        (
+          await findBreakGlassCommits(db, {
+            environments: ['infradev'],
+            repository: REPO,
+            limit: 1,
+            skip: 1
+          })
+        ).map(({ _id }) => _id)
+      ).toEqual(['c1'])
+    })
+
+    test('are served by an index on the pin path and commit time, and a partial one on break-glass by environment', async () => {
+      const keys = (await db.collection('operations').indexes()).map(
+        ({ key, partialFilterExpression }) => ({ key, partialFilterExpression })
+      )
+
+      expect(keys).toContainEqual({
+        key: {
+          'target.path': 1,
+          'gitops.committedAt': -1,
+          createdAt: -1,
+          _id: -1
+        },
+        partialFilterExpression: undefined
+      })
+      expect(keys).toContainEqual({
+        key: { environment: 1, createdAt: -1 },
+        partialFilterExpression: { type: 'break-glass' }
+      })
+    })
   })
 
   describe('indexes', () => {

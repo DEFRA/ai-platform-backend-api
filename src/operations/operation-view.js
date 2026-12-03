@@ -10,11 +10,13 @@ import {
   runUrlOf
 } from '#/operations/operation-projection.js'
 import {
+  ACTIVE,
   CHECKS_FAILED,
   DEPLOY_FAILED,
   OPERATION_TYPES,
   QUEUED,
   RANK,
+  REMOVED,
   TIMED_OUT,
   rankOf
 } from '#/operations/operation-state-machine.js'
@@ -42,6 +44,8 @@ export const STEP_KEYS = STEPS.map(({ key }) => key)
 
 const LAST_STEP = STEPS.length - 1
 const FAILURE_STATES = new Set([CHECKS_FAILED, DEPLOY_FAILED, TIMED_OUT])
+const ENDED_STATES = new Set([...FAILURE_STATES, ACTIVE, REMOVED])
+const STALE_REVISION = 'stale-revision'
 const STEP_AFTER_DEPLOYING_FAILS = 2
 const STEP_AFTER_VERIFY_FAILS = 3
 const STEP_CHECKS = 1
@@ -158,6 +162,53 @@ function changeOf(item) {
   return { kind, change: item.change }
 }
 
+// The failure a Platform Admin is shown, or null: the step that failed, a
+// stable code (a refusal because the pin moved is `stale-revision`, its own
+// kind of refusal), the reason, the run to follow and the reference to quote.
+function failureOf(operation, view) {
+  if (!FAILURE_STATES.has(operation.state)) {
+    return null
+  }
+
+  const stale =
+    operation.state === CHECKS_FAILED &&
+    operation.error?.refusal === STALE_REVISION
+
+  return {
+    step: view.steps.find(({ status }) => status === 'failed')?.key ?? null,
+    code: stale ? STALE_REVISION : operation.state,
+    reason: view.failureReason,
+    runUrl: view.runUrl,
+    reference: view.supportReference
+  }
+}
+
+// When the operation ended: the time of its last event, or null while it is
+// open (it holds a slot) or has not reached an end.
+export function finishedAtOf(operation) {
+  if (operation.slot || !ENDED_STATES.has(operation.state)) {
+    return null
+  }
+
+  return operation.history?.at(-1)?.at ?? operation.updatedAt ?? null
+}
+
+// What a portal deployment of a platform pin chose.
+function platformOf(operation) {
+  if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
+    return null
+  }
+
+  const { release, previousRelease, order, reason } = operation.pin
+
+  return {
+    release,
+    previousRelease: previousRelease ?? null,
+    order: order ?? null,
+    reason: reason ?? null
+  }
+}
+
 function kindOf(operation) {
   if (operation.type === OPERATION_TYPES.REVERT) {
     return KIND_REVERT
@@ -178,6 +229,39 @@ function failureTextOf(operation) {
   const item = (operation.items ?? []).find(isModelItem) ?? { change: 'set' }
 
   return entryFailureReasonOf(operation, item)
+}
+
+/**
+ * An operation as a Platform Admin sees it (`GET /v1/admin/operations/{id}`,
+ * D9): the five steps, why it failed with the run and the reference to quote,
+ * whether Try again is accepted, who asked and when it ended, and, for a
+ * portal deployment of a platform pin, what it chose. Nothing here carries
+ * the document, the outbox, the trace identifiers or the requester's
+ * principal, and no email.
+ * @param {object} operation - the operation as stored
+ * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
+ * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, order: string, reason: string|null}|null}}
+ */
+export function toAdminOperationView(
+  operation,
+  { requesterName = null, retryable = false } = {}
+) {
+  const view = toOperationView(operation, { requesterName })
+
+  return {
+    id: view.id,
+    type: operation.type,
+    environment: view.environment,
+    state: view.state,
+    steps: view.steps,
+    failure: failureOf(operation, view),
+    runUrl: view.runUrl,
+    retryable,
+    requestedByName: requesterName,
+    createdAt: view.createdAt,
+    finishedAt: finishedAtOf(operation),
+    platform: platformOf(operation)
+  }
 }
 
 /**

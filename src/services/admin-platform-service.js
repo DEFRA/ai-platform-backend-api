@@ -1,0 +1,376 @@
+import Joi from 'joi'
+
+import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import {
+  PLATFORM_ADMIN_ROLE,
+  requirePlatformAdmin
+} from '#/common/helpers/auth/access.js'
+import { createLogger } from '#/common/helpers/logging/logger.js'
+import { isReleaseTag } from '#/common/helpers/release-tag.js'
+import { isDuplicateKey } from '#/operations/operation-repository.js'
+import { ORDER } from '#/services/platform-order.js'
+import { SOURCE } from '#/services/platform-changes.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
+import { requesterNamesOf } from '#/services/team-operations-service.js'
+
+// The Platform deployments tab of the Platform Admin area (B24 P7a, design F):
+// what each environment is on, the releases it may be deployed to, and the
+// deployment itself. Every function here requires the Platform Admin role
+// first (403 for anyone who is not one, audited as `access.denied`).
+// A deployment records `admin.platform.deploy` once, on success or refusal.
+
+const DEPLOY_ACTION = 'admin.platform.deploy'
+const PLATFORM_PIN = 'platform-pin'
+const PLATFORM_RESOURCE_ID = 'platform'
+const RECENT_LIMIT = 10
+const MAX_REASON_LENGTH = 500
+// The code of a failure that has none of its own (a database error, say).
+const INTERNAL_ERROR = 'internal-error'
+
+/** An environment name in a route's path or query, before it is known to be one this portal deploys to. */
+export const ENVIRONMENT_PARAM_PATTERN = /^[a-z0-9-]{1,40}$/
+
+const logger = createLogger()
+
+const reasonField = Joi.string().trim().max(MAX_REASON_LENGTH).allow('')
+
+// Anything but a release and an optional reason is not a deployment request.
+const deployPayload = Joi.object({
+  release: Joi.string().required(),
+  reason: reasonField
+}).unknown(false)
+
+function invalidRequest() {
+  return boomWithCode(
+    Boom.badRequest,
+    'The request is not valid',
+    'invalid-request'
+  )
+}
+
+function reasonTooLong() {
+  return boomWithCode(
+    Boom.badRequest,
+    'The reason must be 500 characters or fewer',
+    'reason-too-long'
+  )
+}
+
+// The release and reason a request asks for, checked before anything else is
+// read: a release is a `vX.Y.Z` tag, and a reason, when given, is text of at
+// most 500 characters once trimmed (nothing given, or only spaces, is none).
+// The reason is taken when it is valid, so a refusal can record it.
+function parsePayload(payload) {
+  const { error, value } = deployPayload.validate(payload, {
+    convert: true
+  })
+
+  if (error) {
+    const first = error.details[0]
+
+    throw first.path[0] === 'reason' && first.type === 'string.max'
+      ? reasonTooLong()
+      : invalidRequest()
+  }
+
+  if (!isReleaseTag(value.release)) {
+    throw invalidRequest()
+  }
+
+  return { release: value.release, reason: value.reason || undefined }
+}
+
+// A rollback or a release the environment before has not applied needs a
+// reason (design F Rules; AC2, AC3).
+function needsReason({ order, outOfOrder }) {
+  return order === ORDER.ROLLBACK || outOfOrder
+}
+
+// A change as the tab lists it: the change the platform service reads, with
+// the name of the person who asked (the portal's own deployments only; a run
+// the portal did not start has no person).
+function changeView({ requestedByUserId, ...change }, names) {
+  return {
+    ...change,
+    requestedByName: names.get(requestedByUserId) ?? null
+  }
+}
+
+function openOperationOf(change) {
+  return {
+    id: change.id,
+    release: change.release,
+    order: change.order,
+    state: change.state
+  }
+}
+
+function environmentView(environment, openByEnvironment) {
+  const open = openByEnvironment.get(environment.name)
+
+  return {
+    name: environment.name,
+    runs: environment.runs,
+    pinned: environment.pinned && { release: environment.pinned.release },
+    promotesFrom: environment.promotesFrom,
+    openOperation: open ? openOperationOf(open) : null
+  }
+}
+
+/**
+ * What the Platform deployments tab shows (`GET /v1/admin/platform`): every
+ * configured environment with what it runs, what its pin names and the
+ * environment it promotes from, the deployment open for it if any, the
+ * changes in progress and the 10 most recent ended ones. The changes are
+ * every change to a pin, each with its `source`: a `portal` deployment, a
+ * `release` (an `autoPin` or another run the portal did not start) or an
+ * engineer's `break-glass` commit. `openOperation` is the portal's own open
+ * deployment, the one that holds the environment's slot (a run the portal did
+ * not start holds none, and does not stop a deployment).
+ * @param {import('mongodb').Db} db
+ * @param {{actor: object}} params - `actor` is the token's credentials
+ * @param {{platform: ReturnType<typeof import('#/services/platform-service.js').createPlatformService>}} deps
+ * @returns {Promise<{environments: object[], inProgress: object[], recent: object[]}>}
+ * @throws {Error} 403 for a person who is not a Platform Admin; 502 `upstream-unavailable`
+ */
+export async function getPlatform(db, { actor }, { platform }) {
+  await requirePlatformAdmin(db, actor)
+
+  const [environments, changes] = await Promise.all([
+    platform.listEnvironments(),
+    platform.listChanges({ limit: RECENT_LIMIT })
+  ])
+  const names = await requesterNamesOf(db, [
+    ...changes.inProgress,
+    ...changes.recent
+  ])
+  const openByEnvironment = new Map(
+    changes.inProgress
+      .filter(({ source }) => source === SOURCE.PORTAL)
+      .map((change) => [change.environment, change])
+  )
+
+  return {
+    environments: environments.map((environment) =>
+      environmentView(environment, openByEnvironment)
+    ),
+    inProgress: changes.inProgress.map((change) => changeView(change, names)),
+    recent: changes.recent.map((change) => changeView(change, names))
+  }
+}
+
+/**
+ * The releases an environment may be deployed to
+ * (`GET /v1/admin/platform/releases`): the newest `limit` published releases
+ * and the pinned one, each with its `order` and `outOfOrder`, and `hasMore`.
+ * @param {import('mongodb').Db} db
+ * @param {{actor: object, environment: string, limit?: number}} params
+ * @param {{platform: ReturnType<typeof import('#/services/platform-service.js').createPlatformService>}} deps
+ * @returns {Promise<object>}
+ * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
+ */
+export async function getPlatformReleases(
+  db,
+  { actor, environment, limit },
+  { platform }
+) {
+  await requirePlatformAdmin(db, actor, {
+    resource: 'platform',
+    resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
+  })
+
+  return platform.listReleases({ environment, ...(limit && { limit }) })
+}
+
+function viewOfOperation(operation) {
+  const { release, previousRelease, order } = operation.pin
+
+  return {
+    id: operation._id,
+    state: operation.state,
+    environment: operation.environment,
+    release,
+    previousRelease,
+    order
+  }
+}
+
+// The audit row of a deployment request, whatever is known of it so far. The
+// environment is named only when it is shaped like one: on a request refused
+// as malformed it is the caller's text, which never reaches the audit log.
+function auditor(db, { actor, environment }) {
+  const named = auditedEnvironmentOf(environment)
+  const known = {}
+  const base = {
+    actor,
+    role: PLATFORM_ADMIN_ROLE,
+    action: DEPLOY_ACTION,
+    resource: PLATFORM_PIN,
+    resourceId: named ?? PLATFORM_RESOURCE_ID,
+    ...(named && { environment: named })
+  }
+
+  return {
+    know(facts) {
+      Object.assign(known, facts)
+    },
+
+    // A refusal, with whatever the request had shown of itself by then. The
+    // refusal is what the caller is told: an audit write that fails here is
+    // logged and never replaces it.
+    async recordFailure(error) {
+      try {
+        await recordAuditEvent(db, {
+          ...base,
+          ...known,
+          outcome: 'failure',
+          code: error?.data?.code ?? INTERNAL_ERROR
+        })
+      } catch (auditError) {
+        logger.error(
+          { err: auditError },
+          'A refused deployment request could not be audited'
+        )
+      }
+    },
+
+    // The deployment as it was accepted, written from the operation so a
+    // retry that finds the operation can write the row its first request did
+    // not (an audit that failed after the insert). One row for each
+    // operation: the id of the row is the operation's, so a second write
+    // is a duplicate and is left.
+    async recordSuccess(operation) {
+      const { release, previousRelease, order, reason } = operation.pin
+
+      try {
+        await recordAuditEvent(db, {
+          ...base,
+          eventId: `${DEPLOY_ACTION}:${operation._id}`,
+          at: new Date(operation.createdAt),
+          release,
+          previousRelease: previousRelease ?? undefined,
+          order,
+          reason,
+          outcome: 'success'
+        })
+      } catch (error) {
+        if (!isDuplicateKey(error)) {
+          throw error
+        }
+      }
+    }
+  }
+}
+
+/**
+ * The environment of a request as the audit log may name it: the text when it
+ * is shaped like an environment name, else nothing.
+ * @param {unknown} value
+ * @returns {string|undefined}
+ */
+export function auditedEnvironmentOf(value) {
+  return typeof value === 'string' && ENVIRONMENT_PARAM_PATTERN.test(value)
+    ? value
+    : undefined
+}
+
+async function deploy(
+  { platform, operations },
+  { environment, payload, actor, idempotencyKey, traceparent, cdpRequestId },
+  audit
+) {
+  const { release: tag, reason } = parsePayload(payload)
+
+  audit.know({ release: tag, reason })
+
+  // A repeat of a request already accepted is answered from the operation it
+  // made, before GitHub is read: the answer must not depend on GitHub being
+  // up, or on the release still being published.
+  const replayed = await operations.findPinReplay({
+    environment,
+    release: { tag },
+    reason,
+    idempotencyKey
+  })
+
+  if (replayed) {
+    return replayed
+  }
+
+  const resolved = await platform.resolveDeployment({
+    environment,
+    release: tag
+  })
+
+  audit.know({
+    previousRelease: resolved.pin?.release,
+    order: resolved.order
+  })
+
+  return operations.requestPin({
+    environment,
+    release: resolved.release,
+    order: resolved.order,
+    reason,
+    reasonRequired: needsReason(resolved),
+    pin: resolved.pin,
+    actor,
+    idempotencyKey,
+    traceparent,
+    cdpRequestId
+  })
+}
+
+/**
+ * Deploys a release to an environment (`POST
+ * /v1/admin/platform/environments/{environment}/deployments`): one `pin.write`
+ * operation that commits the environment's platform pin (D1). A rollback or a
+ * release the environment before has not applied needs a reason. A repeat of
+ * the Idempotency-Key and request returns the same operation, without reading
+ * GitHub, and records no second audit event; the release the pin already
+ * names, a deployment already open and a release before the settings floor
+ * are each `409`, with nothing written. Each request, refused or accepted,
+ * records `admin.platform.deploy`: the actor's claims only, never an email. A
+ * refusal is audited as a failure with its code (`internal-error` for an
+ * error with none), then rethrown. The success row is written after the
+ * operation is made, one for each operation: a repeat of a request whose row
+ * was not written (the audit failed) writes it then.
+ * @param {import('mongodb').Db} db
+ * @param {{actor: object, environment: string, payload: unknown, idempotencyKey: string, traceparent?: string, cdpRequestId?: string}} params - `payload` is the body as sent: `{release, reason?}`
+ * @param {{platform: object, operations: object}} deps - the platform service and the operations service
+ * @returns {Promise<{operation: {id: string, state: string, environment: string, release: string, previousRelease: string|null, order: string}}>}
+ * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`, `reason-required`, `reason-too-long`; 404 `environment-not-found`, `release-not-found`; 409 `platform-deploy-in-progress`, `release-already-pinned`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`
+ */
+export async function deployPlatformRelease(db, params, deps) {
+  const { actor, environment } = params
+
+  await requirePlatformAdmin(db, actor, {
+    resource: PLATFORM_PIN,
+    resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
+  })
+
+  const audit = auditor(db, { actor, environment })
+  let accepted
+
+  try {
+    accepted = await deploy(deps, params, audit)
+  } catch (error) {
+    await audit.recordFailure(error)
+
+    throw error
+  }
+
+  await audit.recordSuccess(accepted.operation)
+
+  return { operation: viewOfOperation(accepted.operation) }
+}
+
+/**
+ * Records a deployment request refused before the service ran, as a malformed
+ * header or environment (`admin.platform.deploy`, `failure`, `invalid-request`).
+ * @param {import('mongodb').Db} db
+ * @param {{actor: object, environment: unknown}} params - `environment` is the request's text; it is named in the audit log only when it is shaped like one
+ */
+export function recordInvalidDeployRequest(db, { actor, environment }) {
+  return auditor(db, { actor, environment }).recordFailure(invalidRequest())
+}

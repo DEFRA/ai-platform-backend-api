@@ -252,6 +252,52 @@ describe('#mockTeamFileReader with a database', () => {
     })
   })
 
+  describe('the file at a commit, for what a pin put on main', () => {
+    test('is the document of the operation that made the commit', async () => {
+      await arrange(
+        operation({
+          document: { revision: 1 },
+          gitops: { commitSha: '1'.repeat(40) }
+        }),
+        operation({
+          state: 'active',
+          document: { revision: 2 },
+          gitops: { commitSha: '2'.repeat(40) }
+        })
+      )
+
+      await expect(
+        reader.getDocumentAt({ path: PATH, commitSha: '1'.repeat(40) })
+      ).resolves.toEqual({ document: { revision: 1 } })
+      await expect(
+        reader.getDocumentAt({ path: PATH, commitSha: '2'.repeat(40) })
+      ).resolves.toEqual({ document: { revision: 2 } })
+    })
+
+    test('is null for a commit the mock did not make, one that deleted the file, or no database', async () => {
+      const removal = operation({
+        state: 'active',
+        gitops: { commitSha: '4'.repeat(40) }
+      })
+
+      delete removal.document
+
+      await arrange(removal)
+
+      await expect(
+        reader.getDocumentAt({ path: PATH, commitSha: 'f'.repeat(40) })
+      ).resolves.toEqual({ document: null })
+      await expect(
+        reader.getDocumentAt({ path: PATH, commitSha: '4'.repeat(40) })
+      ).resolves.toEqual({ document: null })
+      await expect(
+        createMockTeamFileReader({
+          getDatabase: () => null
+        }).getDocumentAt({ path: PATH, commitSha: '4'.repeat(40) })
+      ).resolves.toEqual({ document: null })
+    })
+  })
+
   test('still serves the research file before any operation', async () => {
     await arrange(
       operation({ target: { path: 'environments/sandbox/research.json' } })
@@ -262,6 +308,86 @@ describe('#mockTeamFileReader with a database', () => {
     })
 
     expect(document.environment).toBe('sandbox')
+  })
+
+  describe('the platform pin of a fresh local database', () => {
+    const INFRADEV_PIN = 'environments/infradev/platform.json'
+
+    test('serves the fixture pin of Infradev (v0.14.0) while no pin was committed, with a blob sha', async () => {
+      await arrange()
+
+      const { document, sha } = await reader.getCurrentDocument({
+        path: INFRADEV_PIN
+      })
+
+      expect(document).toMatchObject({
+        schemaVersion: 1,
+        environment: 'infradev',
+        release: 'v0.14.0'
+      })
+      expect(sha).toMatch(/^[0-9a-f]{40}$/)
+    })
+
+    test('serves the fixture pin of QA (v0.13.0), behind Infradev', async () => {
+      await arrange()
+
+      const { document } = await reader.getCurrentDocument({
+        path: 'environments/qa/platform.json'
+      })
+
+      expect(document).toMatchObject({ environment: 'qa', release: 'v0.13.0' })
+    })
+
+    test('serves the fixture pin with no database too', async () => {
+      const { document } = await createMockTeamFileReader({
+        getDatabase: () => null
+      }).getCurrentDocument({ path: INFRADEV_PIN })
+
+      expect(document.release).toBe('v0.14.0')
+    })
+
+    test('serves the pin the mock committed instead, once there is one', async () => {
+      await arrange(
+        operation({
+          target: { path: INFRADEV_PIN },
+          document: { schemaVersion: 1, release: 'v0.15.0' },
+          gitops: { commitSha: 'c'.repeat(40) }
+        })
+      )
+
+      await expect(
+        reader.getCurrentDocument({ path: INFRADEV_PIN })
+      ).resolves.toEqual({
+        document: { schemaVersion: 1, release: 'v0.15.0' },
+        sha: 'c'.repeat(40)
+      })
+    })
+
+    test('serves a pin that was refused by the checks as the fixture, never the refused one', async () => {
+      await arrange(
+        operation({
+          state: 'checks-failed',
+          target: { path: INFRADEV_PIN },
+          document: { schemaVersion: 1, release: 'v0.16.0' }
+        })
+      )
+
+      const { document } = await reader.getCurrentDocument({
+        path: INFRADEV_PIN
+      })
+
+      expect(document.release).toBe('v0.14.0')
+    })
+
+    test('serves no pin for an environment with no fixture', async () => {
+      await arrange()
+
+      await expect(
+        reader.getCurrentDocument({
+          path: 'environments/sandbox/platform.json'
+        })
+      ).resolves.toEqual({ document: null, sha: null })
+    })
   })
 
   test('the shared reader reads the database the mock transport attached, and nothing before one is', async () => {

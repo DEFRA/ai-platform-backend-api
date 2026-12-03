@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 
 import { config } from '#/config.js'
+import { fixtureApplyOf } from '#/adapters/fixtures/platform-fixtures.js'
 import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
 import { attachMockTeamFileDatabase } from '#/adapters/mock-team-file-reader.js'
 import { findOperation } from '#/operations/operation-repository.js'
@@ -92,7 +93,7 @@ function mockSha(operationId) {
 /**
  * A run reader over the runs the mock worker made up, so the corroborator
  * can check a mock failure like a real one.
- * @returns {{record: (run: object) => void, getRun: Function, getRunReport: Function, isOnMain: Function, getActorPermission: Function}}
+ * @returns {{record: (run: object) => void, getRun: Function, getRunReport: Function, isOnMain: Function, getActorPermission: Function, getLatestPlatformApply: Function}}
  */
 export function createMockRunReader() {
   const runs = new Map()
@@ -112,6 +113,12 @@ export function createMockRunReader() {
     },
     async getActorPermission() {
       return null
+    },
+    // What the fixture pin runs until the mock applies a pin of its own: that
+    // is read from the pin operations first (`platform-runs.js`), so this is
+    // only the fresh local database's baseline.
+    async getLatestPlatformApply({ environment }) {
+      return fixtureApplyOf(environment)
     }
   }
 }

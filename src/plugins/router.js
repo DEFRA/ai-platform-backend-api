@@ -12,6 +12,7 @@ import { teamClientSecrets } from '#/routes/team-client-secrets.js'
 import { teamStatusChanges } from '#/routes/team-status-changes.js'
 import { adminTeamDeployments } from '#/routes/admin-team-deployments.js'
 import { adminOperations } from '#/routes/admin-operations.js'
+import { adminPlatform } from '#/routes/admin-platform.js'
 import { adminTeams } from '#/routes/admin-teams.js'
 import { adminAudit } from '#/routes/admin-audit.js'
 import { maintenance } from '#/routes/maintenance.js'
@@ -37,6 +38,7 @@ export const router = {
           usage,
           adminTeamDeployments,
           adminOperations,
+          adminPlatform,
           adminTeams,
           adminAudit
         )

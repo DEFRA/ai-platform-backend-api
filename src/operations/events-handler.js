@@ -270,7 +270,10 @@ function failureFields(state, event) {
       error: {
         code: FAILURE_CODES.CHECKS_FAILED,
         message: event.failureReason.message,
-        retryable: false
+        retryable: false,
+        // The workflows' own code for the refusal (`stale-revision`, ...), so a
+        // reader can tell why a change was refused, not only that it was.
+        ...(event.failureReason.code && { refusal: event.failureReason.code })
       }
     }
   }
@@ -401,7 +404,7 @@ async function afterDeployFailed(deps, operation, event) {
       environment: operation.environment,
       alert: true
     },
-    'Unattributed tenants apply failure needs a platform engineer'
+    'An apply failure that is not retried needs a platform engineer'
   )
 
   return operations.finish(operation)

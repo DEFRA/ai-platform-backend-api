@@ -1,11 +1,11 @@
 import { statusCodes } from '#/common/constants/status-codes.js'
+import { isPinPath } from '#/common/helpers/pin-path.js'
 import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
 import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
 export const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }
 
-const PIN_PATH = /^environments\/[^/]+\/platform\.json$/
 const MAIN = 'main'
 
 function parseRepo(fullName) {
@@ -35,7 +35,7 @@ export function createGithubTeamFileReader({
   const clients = new Map()
 
   function target(path) {
-    const fullName = PIN_PATH.test(path) ? deploymentsRepo : tenantsRepo
+    const fullName = isPinPath(path) ? deploymentsRepo : tenantsRepo
 
     if (!clients.has(fullName)) {
       const { repo } = parseRepo(fullName)
@@ -77,6 +77,12 @@ export function createGithubTeamFileReader({
   return {
     async getCurrentDocument({ path }) {
       return readFile(path, MAIN)
+    },
+
+    async getDocumentAt({ path, commitSha }) {
+      const { document } = await readFile(path, commitSha)
+
+      return { document }
     },
 
     async getPreviousDocument({ path, commitSha }) {

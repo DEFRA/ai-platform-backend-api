@@ -27,6 +27,18 @@ export function describeTeamFileReaderContract(
       ])
     })
 
+    test('getDocumentAt returns a null document for a commit that holds no such file', async () => {
+      arrange()
+
+      const at = await createReader().getDocumentAt({
+        path,
+        commitSha: 'contract-commit-sha'
+      })
+
+      expect(at).toEqual({ document: null })
+      expect(Object.keys(at)).toEqual(['document'])
+    })
+
     test('getPreviousDocument returns a null document for a file that did not exist before the commit', async () => {
       arrange()
 

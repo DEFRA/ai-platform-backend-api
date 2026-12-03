@@ -74,6 +74,7 @@ export function buildOperation({
   traceparent = null,
   cdpRequestId = null,
   held,
+  pin,
   mockOutcome,
   now = new Date().toISOString()
 }) {
@@ -124,6 +125,11 @@ export function buildOperation({
 
   if (held) {
     operation.held = held
+  }
+
+  // What a portal deployment of the platform pin asked for (B24 P7a).
+  if (pin) {
+    operation.pin = pin
   }
 
   // Only the mock orchestrator sets this: the outcome its worker forces.

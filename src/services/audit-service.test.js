@@ -200,6 +200,40 @@ describe('#recordAuditEvent', () => {
     expect(neither).not.toHaveProperty('environment')
   })
 
+  test('records the release, the release before it and the order of a platform deployment when given, and none when not', async () => {
+    await recordAuditEvent(db, {
+      actor,
+      role: 'platform-admin',
+      action: 'admin.platform.deploy',
+      resource: 'platform-pin',
+      resourceId: 'audit-release',
+      outcome: 'success',
+      environment: 'infradev',
+      release: 'v0.15.0',
+      previousRelease: 'v0.14.0',
+      order: 'rollback'
+    })
+    await recordAuditEvent(db, {
+      actor,
+      action: 'team.create',
+      resource: 'team',
+      resourceId: 'audit-no-release',
+      outcome: 'success'
+    })
+
+    expect(await lastEvent('audit-release')).toMatchObject({
+      release: 'v0.15.0',
+      previousRelease: 'v0.14.0',
+      order: 'rollback'
+    })
+
+    const none = await lastEvent('audit-no-release')
+
+    expect(none).not.toHaveProperty('release')
+    expect(none).not.toHaveProperty('previousRelease')
+    expect(none).not.toHaveProperty('order')
+  })
+
   test('an explicit actorUserId wins over the actor', async () => {
     await recordAuditEvent(db, {
       actor,

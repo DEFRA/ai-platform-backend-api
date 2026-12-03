@@ -427,4 +427,20 @@ describe('mock-gitops-worker', () => {
     expect(await runReader.getRun({ runId: 1 })).toBeNull()
     expect(await runReader.getRunReport({ runId: 1 })).toBeNull()
   })
+
+  test('the run reader reports the fixture apply of an environment until the mock makes one, and none for another', async () => {
+    const read = (environment) =>
+      runReader.getLatestPlatformApply({
+        repository: 'DEFRA/ai-platform-deployments',
+        workflow: 'apply.yml',
+        environment
+      })
+
+    expect(await read('infradev')).toEqual({
+      release: 'v0.14.0',
+      deployedAt: '2026-11-02T10:00:00.000Z'
+    })
+    expect(await read('qa')).toMatchObject({ release: 'v0.13.0' })
+    expect(await read('sandbox')).toBeNull()
+  })
 })
