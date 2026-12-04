@@ -70,9 +70,11 @@ async function fromOperation({ db, teamFileReader }, environment) {
     return null
   }
 
+  // The commit the apply reported when it did: a later pin may have replaced
+  // this operation's before its apply, so the commit it wrote is not what ran.
   const { document } = await teamFileReader.getDocumentAt({
     path: pinPathOf(environment),
-    commitSha: operation.gitops.commitSha
+    commitSha: operation.gitops.appliedSha ?? operation.gitops.commitSha
   })
 
   return typeof document?.release === 'string'
@@ -109,7 +111,8 @@ function isLater(reported, recorded) {
 /**
  * What an environment runs (D6), never the pin alone: the release and
  * settings in the pin as the newest applied pin operation left it, portal or
- * external, read at that operation's commit, unless the latest successful
+ * external, read at the commit its apply reported (`appliedSha`), else at the
+ * commit it wrote, unless the latest successful
  * platform apply reports a later apply (an environment-wide apply, run by an
  * engineer or by the release, writes no pin operation); with no such
  * operation recorded, what that apply reports. A pin that was committed but

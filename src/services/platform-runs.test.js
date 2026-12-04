@@ -143,6 +143,63 @@ describe('#findRunning', () => {
     })
   })
 
+  describe('a pin replaced by a later pin before its apply (Copilot round 1, PRRT_kwDOUdT1Yc6_vCdk)', () => {
+    const APPLIED_SHA = 'a'.repeat(40)
+    const replaced = () => {
+      const committed = operation({
+        release: 'v0.14.0',
+        settings: 'v0.3.0',
+        settingsSha: 'd'.repeat(40)
+      })
+
+      documents.set(APPLIED_SHA, {
+        release: 'v0.15.0',
+        schemaVersion: 2,
+        settings: 'v0.4.0',
+        settingsSha: 'e'.repeat(40)
+      })
+      committed.gitops.appliedSha = APPLIED_SHA
+
+      return committed
+    }
+
+    test('is what the apply put in the environment: the pin is read at the applied commit, not the committed one', async () => {
+      const committed = replaced()
+
+      await arrange(committed)
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.15.0',
+        settings: { tag: 'v0.4.0', sha: 'e'.repeat(40) },
+        deployedAt: committed.history[1].at
+      })
+      expect(teamFileReader.getDocumentAt).toHaveBeenCalledWith({
+        path: 'environments/infradev/platform.json',
+        commitSha: APPLIED_SHA
+      })
+    })
+
+    test('stays the applied pin when the report of that same apply is no later than the deployed event', async () => {
+      const committed = replaced()
+
+      await arrange(committed)
+      runReader.getLatestPlatformApply.mockResolvedValue({
+        release: 'v0.15.0',
+        settings: 'v0.4.0',
+        settingsSha: 'e'.repeat(40),
+        appliedSha: APPLIED_SHA,
+        deployedAt: committed.history[1].at,
+        runUrl: 'https://github.com/x/y/actions/runs/9'
+      })
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.15.0',
+        settings: { tag: 'v0.4.0', sha: 'e'.repeat(40) },
+        deployedAt: committed.history[1].at
+      })
+    })
+  })
+
   describe('an apply that reports a different release than the newest pin operation', () => {
     const applied = (deployedAt, release = 'v0.16.0') => ({
       release,
