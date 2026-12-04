@@ -31,7 +31,7 @@ import { principalOf } from '#/services/user-service.js'
 // team and slot allows one open pin per environment and no waiting one (D2).
 // The pin is built whole when it is requested and submitted as built: a pin
 // that moved is not rebuilt (D3). From P7b every portal pin is schema 2 and
-// names the release and the settings commit chosen (D6).
+// names the release and the settings release (with its commit) chosen (D6).
 
 /** The `teamId` and GitOps `team` of every pin operation. */
 export const PLATFORM_TEAM = 'platform'
@@ -85,15 +85,21 @@ export function pinFingerprintOf({ environment, release, settings, reason }) {
 }
 
 /**
- * The pin document, always schema 2 (D6): the release and the `settings`
- * commit chosen, and the replaced pin's own `settings` as `previousSettings`
- * (null when the replaced pin is schema 1, which holds none, or there is
- * none). A new environment (no pin yet) gets a null `previousRelease`.
+ * The pin document, always schema 2 (D6): the release, the `settings` release
+ * (a tag) and `settingsSha` (its commit) chosen, and the replaced pin's own
+ * `settings` as `previousSettings` (null when the replaced pin is schema 1,
+ * which holds none, or there is none). A pin that keeps the replaced pin's
+ * `settings` keeps its `settingsSha` (the checks' ledger, D19): the caller
+ * passes the pin's own for that case. A new environment (no pin yet) gets a
+ * null `previousRelease`.
  * @param {{_id: string, environment: string, requestedBy: string, createdAt: string}} operation
- * @param {{release: {tag: string, sha: string}, settings: string, pin: {release: string, schemaVersion: number, settings?: string|null}|null}} params
+ * @param {{release: {tag: string, sha: string}, settings: string, settingsSha: string, pin: {release: string, schemaVersion: number, settings?: string|null}|null}} params
  * @returns {object}
  */
-export function buildPinDocument(operation, { release, settings, pin }) {
+export function buildPinDocument(
+  operation,
+  { release, settings, settingsSha, pin }
+) {
   return {
     schemaVersion: SETTINGS_PIN_SCHEMA,
     environment: operation.environment,
@@ -104,6 +110,7 @@ export function buildPinDocument(operation, { release, settings, pin }) {
     operationId: operation._id,
     requestedAt: operation.createdAt,
     settings,
+    settingsSha,
     previousSettings: pin?.settings ?? null
   }
 }
@@ -182,6 +189,7 @@ function newPinOperation(ctx, params, held) {
     environment,
     release,
     settings,
+    settingsSha,
     pin,
     order,
     reason,
@@ -214,6 +222,7 @@ function newPinOperation(ctx, params, held) {
       release: release.tag,
       previousRelease: pin?.release ?? null,
       settings,
+      settingsSha,
       previousSettings: pin?.settings ?? null,
       order,
       reason: reason ?? null
@@ -288,7 +297,7 @@ async function tryRequest(ctx, params, paused) {
  * release, settings, order and pin are the caller's reads
  * (`platform-service`); this reads nothing but the release's pin schema.
  * @param {object} ctx - the operations context, with the release source (`ctx.releaseSource`)
- * @param {{environment: string, release: {tag: string, sha: string}, settings: string, order: string, reason?: string, reasonRequired?: boolean, pin: {release: string, schemaVersion: number, settings?: string|null, sha: string}|null, actor: {oid: string, userId: string}, idempotencyKey: string, traceparent?: string|null, cdpRequestId?: string|null}} params - `settings` is the commit chosen (40 lowercase hex); `pin` is the pin on `main` as read (its blob `sha` is the `expectedBase`), or null for an environment with none
+ * @param {{environment: string, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, reason?: string, reasonRequired?: boolean, pin: {release: string, schemaVersion: number, settings?: string|null, settingsSha?: string|null, sha: string}|null, actor: {oid: string, userId: string}, idempotencyKey: string, traceparent?: string|null, cdpRequestId?: string|null}} params - `settings` is the settings release chosen (a `vX.Y.Z` tag) and `settingsSha` its commit (40 lowercase hex; the pin's own when the tag is the pin's `settings`); `pin` is the pin on `main` as read (its blob `sha` is the `expectedBase`), or null for an environment with none
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
 export async function requestPin(ctx, params) {

@@ -91,8 +91,9 @@ describe('#admin-platform-service', () => {
   })
 
   describe('the audit of a deployment', () => {
-    const CHOSEN = 'a'.repeat(40)
-    const REPLACED = 'b'.repeat(40)
+    const CHOSEN = 'v0.5.0'
+    const CHOSEN_SHA = 'd'.repeat(40)
+    const REPLACED = 'v0.4.0'
 
     function deps(overrides = {}) {
       return {
@@ -102,6 +103,7 @@ describe('#admin-platform-service', () => {
             pin: null,
             release: { tag: 'v0.1.0', sha: 'a'.repeat(40) },
             settings: CHOSEN,
+            settingsSha: CHOSEN_SHA,
             order: 'in-order',
             outOfOrder: false
           }))
@@ -119,6 +121,7 @@ describe('#admin-platform-service', () => {
                 release: 'v0.1.0',
                 previousRelease: null,
                 settings: CHOSEN,
+                settingsSha: CHOSEN_SHA,
                 previousSettings: null,
                 order: 'in-order',
                 reason: null
@@ -139,7 +142,7 @@ describe('#admin-platform-service', () => {
       }
     }
 
-    test('names no previous release for the first pin of an environment, and is the operation’s own row', async () => {
+    test('names no previous release for the first pin of an environment, and is the operation’s own row, with the settings tag and its commit', async () => {
       await deployPlatformRelease(db, request(), deps())
 
       const rows = await auditRows()
@@ -152,6 +155,7 @@ describe('#admin-platform-service', () => {
         outcome: 'success',
         release: 'v0.1.0',
         settings: CHOSEN,
+        settingsSha: CHOSEN_SHA,
         order: 'in-order'
       })
       expect(rows[0]).not.toHaveProperty('previousRelease')
@@ -172,6 +176,7 @@ describe('#admin-platform-service', () => {
             release: 'v0.1.0',
             previousRelease: 'v0.0.9',
             settings: CHOSEN,
+            settingsSha: CHOSEN_SHA,
             previousSettings: REPLACED,
             order: 'in-order',
             reason: null
@@ -183,18 +188,20 @@ describe('#admin-platform-service', () => {
 
       expect(operation).toMatchObject({
         settings: CHOSEN,
+        settingsSha: CHOSEN_SHA,
         previousSettings: REPLACED
       })
       expect(await auditRows()).toEqual([
         expect.objectContaining({
           previousRelease: 'v0.0.9',
           settings: CHOSEN,
+          settingsSha: CHOSEN_SHA,
           previousSettings: REPLACED
         })
       ])
     })
 
-    test('passes the settings chosen to the platform service and to the replay look-up', async () => {
+    test('passes the settings chosen to the platform service and to the replay look-up, and the commit it resolved to the pin request', async () => {
       const used = deps()
 
       await deployPlatformRelease(db, request(), used)
@@ -208,7 +215,7 @@ describe('#admin-platform-service', () => {
         settings: CHOSEN
       })
       expect(used.operations.requestPin).toHaveBeenCalledWith(
-        expect.objectContaining({ settings: CHOSEN })
+        expect.objectContaining({ settings: CHOSEN, settingsSha: CHOSEN_SHA })
       )
     })
 
@@ -220,6 +227,7 @@ describe('#admin-platform-service', () => {
         pin: { release: 'v0.0.9', schemaVersion: 2, settings: REPLACED },
         release: { tag: 'v0.1.0', sha: 'a'.repeat(40) },
         settings: CHOSEN,
+        settingsSha: CHOSEN_SHA,
         order: 'in-order',
         outOfOrder: false
       })
@@ -240,12 +248,13 @@ describe('#admin-platform-service', () => {
           release: 'v0.1.0',
           previousRelease: 'v0.0.9',
           settings: CHOSEN,
+          settingsSha: CHOSEN_SHA,
           previousSettings: REPLACED
         })
       ])
     })
 
-    test('audits settings that are not on main with the settings that were asked for', async () => {
+    test('audits a settings release that is not published, or not on main, with the settings that were asked for and no commit', async () => {
       const refused = deps()
 
       refused.platform.resolveDeployment.mockRejectedValue(
@@ -258,22 +267,34 @@ describe('#admin-platform-service', () => {
       await expect(
         deployPlatformRelease(db, request(), refused)
       ).rejects.toThrow()
-      expect(await auditRows()).toEqual([
+
+      const rows = await auditRows()
+
+      expect(rows).toEqual([
         expect.objectContaining({
           code: 'settings-not-found',
           release: 'v0.1.0',
           settings: CHOSEN
         })
       ])
+      expect(rows[0]).not.toHaveProperty('settingsSha')
     })
 
     test.each([
       ['no settings', { release: 'v0.1.0' }],
       [
-        'settings that are not a commit SHA',
+        'settings that are not a release tag',
         { release: 'v0.1.0', settings: 'main' }
       ],
-      ['settings in capitals', { release: 'v0.1.0', settings: 'A'.repeat(40) }],
+      [
+        'settings that are a commit SHA',
+        { release: 'v0.1.0', settings: 'a'.repeat(40) }
+      ],
+      [
+        'settings that are a pre-release tag',
+        { release: 'v0.1.0', settings: 'v0.5.0-rc.1' }
+      ],
+      ['settings in capitals', { release: 'v0.1.0', settings: 'V0.5.0' }],
       ['null settings', { release: 'v0.1.0', settings: null }],
       ['an unknown field', { release: 'v0.1.0', settings: CHOSEN, extra: 1 }]
     ])('is 400 invalid-request, audited, for %s', async (_name, payload) => {
@@ -286,6 +307,7 @@ describe('#admin-platform-service', () => {
         data: { code: 'invalid-request' }
       })
       expect(used.operations.requestPin).not.toHaveBeenCalled()
+      expect(used.platform.resolveDeployment).not.toHaveBeenCalled()
       expect(await auditRows()).toEqual([
         expect.objectContaining({ outcome: 'failure', code: 'invalid-request' })
       ])

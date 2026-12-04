@@ -22,9 +22,10 @@ function textOrNull(value) {
 
 /**
  * What a pin file holds, as `applied` records it, or null when the file is not
- * a pin (no file, or no release).
+ * a pin (no file, or no release): the release, the settings release (a tag)
+ * with its commit, and the operation that wrote it.
  * @param {object|null|undefined} document - the pin file
- * @returns {{release: string, settings: string|null, operationId: string|null}|null}
+ * @returns {{release: string, settings: string|null, settingsSha: string|null, operationId: string|null}|null}
  */
 export function appliedOf(document) {
   if (typeof document?.release !== 'string') {
@@ -34,6 +35,7 @@ export function appliedOf(document) {
   return {
     release: document.release,
     settings: textOrNull(document.settings),
+    settingsSha: textOrNull(document.settingsSha),
     operationId: textOrNull(document.operationId)
   }
 }

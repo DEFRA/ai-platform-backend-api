@@ -52,8 +52,18 @@ function deployedAtOf(operation) {
   return deployed?.at ?? operation.updatedAt ?? null
 }
 
-function settingsOf(document) {
-  return typeof document?.settings === 'string' ? document.settings : null
+function textOrNull(value) {
+  return typeof value === 'string' ? value : null
+}
+
+// The settings release a pin or a run report names: its tag with the commit it
+// read (null when none is named, so a missing commit never hides which
+// settings run), or null for a schema 1 pin and a report that predates
+// settings.
+function settingsOf(source) {
+  const tag = textOrNull(source?.settings)
+
+  return tag ? { tag, sha: textOrNull(source.settingsSha) } : null
 }
 
 async function fromOperation({ db, teamFileReader }, environment) {
@@ -99,28 +109,6 @@ function isLater(reported, recorded) {
   return Date.parse(reported.deployedAt) > Date.parse(recorded.deployedAt)
 }
 
-// The settings commit as the tab shows it: its SHA with its title and date. A
-// commit that cannot be read, or that is not there, keeps its SHA with no title
-// or date, so a failed read never hides which settings run.
-async function settingsCommitOf({ settingsSource, logger }, sha) {
-  try {
-    const commit = await settingsSource.getCommit(sha)
-
-    return {
-      sha,
-      title: commit?.title ?? null,
-      committedAt: commit?.committedAt ?? null
-    }
-  } catch (error) {
-    logger?.warn(
-      { err: error },
-      'The settings an environment runs were not read'
-    )
-
-    return { sha, title: null, committedAt: null }
-  }
-}
-
 /**
  * What an environment runs (D6), never the pin alone: the release and
  * settings in the pin as the newest applied pin operation left it, portal or
@@ -129,35 +117,25 @@ async function settingsCommitOf({ settingsSource, logger }, sha) {
  * engineer or by the release, writes no pin operation); with no such
  * operation recorded, what that apply reports. A pin that was committed but
  * not applied, or whose apply failed, is not what runs. The settings are the
- * commit's SHA with its title and date (`getCommit`; null title and date when
- * it cannot be read), or null for a schema 1 pin and a report that predates
- * settings.
+ * release tag with the commit the pin or the report names (`{tag, sha}`, the
+ * sha null when none is named), or null for a schema 1 pin and a report that
+ * predates settings; nothing is read of them, so a failed read of GitHub can
+ * never hide which settings run.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
  * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
  * @param {{getLatestPlatformApply: Function}} deps.runReader
  * @param {string} deps.repository - the deployments repository, `owner/name`
- * @param {import('#/adapters/settings-source.js').SettingsSource} deps.settingsSource
- * @param {{warn: Function}} [deps.logger]
  * @param {string} environment
- * @returns {Promise<{release: string, settings: {sha: string, title: string|null, committedAt: string|null}|null, deployedAt: string|null}|null>} null when nothing is known
+ * @returns {Promise<{release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null>} null when nothing is known
  */
 export async function findRunning(deps, environment) {
   const [recorded, reported] = await Promise.all([
     fromOperation(deps, environment),
     fromRunReport(deps, environment)
   ])
-  const running =
-    recorded && reported && isLater(reported, recorded)
-      ? reported
-      : (recorded ?? reported)
 
-  return (
-    running && {
-      ...running,
-      settings: running.settings
-        ? await settingsCommitOf(deps, running.settings)
-        : null
-    }
-  )
+  return recorded && reported && isLater(reported, recorded)
+    ? reported
+    : (recorded ?? reported)
 }

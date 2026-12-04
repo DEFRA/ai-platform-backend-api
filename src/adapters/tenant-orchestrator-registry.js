@@ -28,7 +28,7 @@ function noOutcome() {
  * @property {string} key - the orchestrator mode, `mock` or `sqs`
  * @property {import('#/adapters/team-file-reader.js').TeamFileReader} reader - how the team files are read
  * @property {import('#/adapters/release-source.js').ReleaseSource} [releaseSource] - where the platform releases come from (B24 P7a): the fixture in the mock, GitHub Releases otherwise
- * @property {import('#/adapters/settings-source.js').SettingsSource} [settingsSource] - where the settings commits come from (B24 P7b): the fixture in the mock, the commits on `main` of `ai-platform-environments` otherwise
+ * @property {import('#/adapters/release-source.js').SettingsSource} [settingsSource] - where the settings releases come from (B24 P7b): the fixture in the mock, the published releases of `ai-platform-environments` otherwise
  * @property {import('#/adapters/environment-registry.js').EnvironmentRegistry} [environmentRegistry] - where each environment's `promotesFrom` comes from: the fixture in the mock, `registry.json` otherwise
  * @property {(deps: {db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}) => {publisher: import('#/adapters/command-publisher.js').CommandPublisher, runReader: object, start: () => void, stop: () => Promise<void>}} createTransport - how commands go out and events come back
  * @property {(purpose: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOf - the outcome a request's purpose forces; always null outside the mock

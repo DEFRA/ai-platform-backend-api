@@ -45,118 +45,49 @@ export const FIXTURE_RELEASES = Object.freeze(
   )
 )
 
-// The commits on `main` of `ai-platform-environments` the mock serves, newest
-// first, with the path each changed (`scope`: the shared `global.tfvars.json`,
-// `registry.json`, or one environment's folder; none for a commit that changed
-// none of them, the head of `main`): twelve for Infradev and nine for QA, so a
-// local user sees Show more settings, and settings newer and older than the
-// pin. Dates are fixed, so a local database and the journey tests read the same.
-const SETTINGS_COMMITS = [
-  [null, '2026-11-25T08:00:00.000Z', 'docs: update the repository README'],
+// The published settings releases of `ai-platform-environments` the mock
+// serves (D16, D17: one version for the repository, release-please from
+// v0.1.0), newest first: twelve, so a local user sees Show more settings, with
+// Infradev's pin in the middle, so there are settings newer and older than it
+// to choose. The drafts and pre-releases a repository may also hold are not
+// listed: a source returns published releases only. Dates are fixed, so a
+// local database and the journey tests read the same.
+/** @type {readonly import('#/adapters/release-source.js').Release[]} */
+export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
   [
-    'infradev',
-    '2026-11-24T09:15:00.000Z',
-    'feat: raise the Infradev gpt-4o capacity to 80'
-  ],
-  [
-    'global',
-    '2026-11-22T16:40:00.000Z',
-    'feat: add the shared monitoring alert rules'
-  ],
-  [
-    'qa',
-    '2026-11-20T11:05:00.000Z',
-    'feat: add the embedding model to the QA environment'
-  ],
-  [
-    'infradev',
-    '2026-11-18T14:30:00.000Z',
-    'fix: route Infradev research traffic through the new subnet'
-  ],
-  [
-    'registry',
-    '2026-11-15T10:00:00.000Z',
-    'feat: let QA promote from Infradev'
-  ],
-  ['global', '2026-11-12T13:20:00.000Z', 'chore: standardise the cost tags'],
-  [
-    'infradev',
-    '2026-11-09T08:45:00.000Z',
-    'feat: turn on content filtering in Infradev'
-  ],
-  ['qa', '2026-11-05T15:10:00.000Z', 'chore: lower the QA quota to 20'],
-  [
-    'global',
-    '2026-11-02T10:30:00.000Z',
-    'chore: raise the monthly budget alert threshold'
-  ],
-  [
-    'infradev',
-    '2026-10-28T12:00:00.000Z',
-    'feat: add the gpt-4o-mini deployment to Infradev'
-  ],
-  ['registry', '2026-10-24T09:00:00.000Z', 'feat: register the QA environment'],
-  ['global', '2026-10-20T17:25:00.000Z', 'chore: pin the provider versions'],
-  [
-    'infradev',
-    '2026-10-15T11:40:00.000Z',
-    'feat: add the Infradev environment parameters'
-  ],
-  [
-    'global',
-    '2026-10-12T09:10:00.000Z',
-    'feat: add the first global parameters'
-  ]
-]
-
-/**
- * @typedef {object} FixtureSettingsCommit
- * @property {string} sha - 40 hex characters
- * @property {string} committedAt - ISO time
- * @property {string} title
- * @property {string|undefined} scope - `global`, `registry` or an environment name; none for a commit that changed none of those paths
- */
-
-/** @type {readonly FixtureSettingsCommit[]} */
-export const FIXTURE_SETTINGS = Object.freeze(
-  SETTINGS_COMMITS.map(([scope, committedAt, title]) =>
+    ['v0.12.0', '2026-11-24T09:15:00.000Z'],
+    ['v0.11.0', '2026-11-20T11:05:00.000Z'],
+    ['v0.10.0', '2026-11-15T10:00:00.000Z'],
+    ['v0.9.0', '2026-11-09T08:45:00.000Z'],
+    ['v0.8.0', '2026-11-05T15:10:00.000Z'],
+    ['v0.7.0', '2026-11-02T10:30:00.000Z'],
+    ['v0.6.0', '2026-10-28T12:00:00.000Z'],
+    ['v0.5.0', '2026-10-24T09:00:00.000Z'],
+    ['v0.4.0', '2026-10-20T17:25:00.000Z'],
+    ['v0.3.0', '2026-10-17T11:40:00.000Z'],
+    ['v0.2.0', '2026-10-14T14:30:00.000Z'],
+    ['v0.1.0', '2026-10-12T09:10:00.000Z']
+  ].map(([tag, publishedAt]) =>
     Object.freeze({
-      sha: shaOf(`ai-platform-environments ${title}`),
-      committedAt,
-      title,
-      ...(scope && { scope })
+      tag,
+      sha: shaOf(`ai-platform-environments ${tag}`),
+      publishedAt
     })
   )
 )
 
-// The settings each fixture environment holds in its pin: Infradev's is in the
-// middle of its list (three newer commits, eight older), QA's pin is schema 1
-// and holds none.
-const FIXTURE_PIN_SETTINGS_TITLES = Object.freeze({
-  infradev: 'feat: let QA promote from Infradev'
-})
+// The settings release each fixture environment holds in its pin: Infradev's
+// is the fourth newest (three newer, eight older); QA's pin is schema 1 and
+// holds none.
+/** The settings release tag each fixture environment's pin holds, or none. */
+export const FIXTURE_PIN_SETTINGS = Object.freeze({ infradev: 'v0.9.0' })
 
-/** The settings commit each fixture environment's pin holds, or none. */
-export const FIXTURE_PIN_SETTINGS = Object.freeze(
-  Object.fromEntries(
-    Object.entries(FIXTURE_PIN_SETTINGS_TITLES).map(([environment, title]) => [
-      environment,
-      FIXTURE_SETTINGS.find((commit) => commit.title === title).sha
-    ])
-  )
-)
+function settingsShaOf(environment) {
+  const tag = FIXTURE_PIN_SETTINGS[environment]
 
-/**
- * The fixture settings commits that changed what an environment is built
- * from: the shared paths and its own folder, newest first.
- * @param {string} environment
- * @returns {FixtureSettingsCommit[]}
- */
-export function fixtureSettingsOf(environment) {
-  return FIXTURE_SETTINGS.filter(
-    ({ scope }) =>
-      scope === 'global' || scope === 'registry' || scope === environment
-  )
+  return tag
+    ? FIXTURE_SETTINGS_RELEASES.find((release) => release.tag === tag).sha
+    : null
 }
 
 // What the mock reads as `main` and the last platform apply for a fresh local
@@ -172,9 +103,9 @@ const FIXTURE_PIN_TAGS = Object.freeze({
 
 /**
  * The platform pin the mock serves for an environment until the mock commits
- * one, and its blob SHA: Infradev's is schema 2 with the settings commit
- * `FIXTURE_PIN_SETTINGS` names, QA's is schema 1, as `main` holds a pin not
- * yet moved to schema 2.
+ * one, and its blob SHA: Infradev's is schema 2 with the settings release
+ * `FIXTURE_PIN_SETTINGS` names and its commit, QA's is schema 1, as `main`
+ * holds a pin not yet moved to schema 2.
  * @param {string} environment
  * @returns {{document: object, sha: string}|null} null for an environment with no fixture
  */
@@ -197,7 +128,11 @@ export function fixturePinOf(environment) {
       previousRelease: null,
       requestedBy: 'fixture',
       requestedAt: deployedAt,
-      ...(settings && { settings, previousSettings: null })
+      ...(settings && {
+        settings,
+        settingsSha: settingsShaOf(environment),
+        previousSettings: null
+      })
     },
     sha: sha(`${environment} pin ${tag}`)
   }
@@ -205,10 +140,11 @@ export function fixturePinOf(environment) {
 
 /**
  * The latest platform apply the mock reports for an environment until the
- * mock makes one: what the fixture pin runs, the settings commit it read
- * (null for a schema 1 pin) and when it was applied.
+ * mock makes one: what the fixture pin runs, the settings release it read and
+ * that release's commit (both null for a schema 1 pin) and when it was
+ * applied.
  * @param {string} environment
- * @returns {{release: string, settings: string|null, deployedAt: string}|null}
+ * @returns {{release: string, settings: string|null, settingsSha: string|null, deployedAt: string}|null}
  */
 export function fixtureApplyOf(environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
@@ -217,6 +153,7 @@ export function fixtureApplyOf(environment) {
     ? {
         release: entry[0],
         settings: FIXTURE_PIN_SETTINGS[environment] ?? null,
+        settingsSha: settingsShaOf(environment),
         deployedAt: entry[1]
       }
     : null

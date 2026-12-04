@@ -66,6 +66,8 @@ function toApply(report) {
   return {
     release: report.release,
     settings: typeof report.settings === 'string' ? report.settings : null,
+    settingsSha:
+      typeof report.settingsSha === 'string' ? report.settingsSha : null,
     appliedSha: report.appliedSha,
     deployedAt: report.generatedAt,
     runUrl: report.run.url
@@ -297,7 +299,7 @@ export function createGithubRunReader({
      * further back is not seen. It stops when the runs are exhausted or
      * `MAX_RUN_PAGES` pages have been read (then what was found, or null).
      * @param {{repository: string, workflow: string, environment: string}} params
-     * @returns {Promise<{release: string, settings: string|null, appliedSha: string, deployedAt: string, runUrl: string}|null>}
+     * @returns {Promise<{release: string, settings: string|null, settingsSha: string|null, appliedSha: string, deployedAt: string, runUrl: string}|null>}
      */
     async getLatestPlatformApply(params) {
       return latestPlatformApply(access, params)

@@ -34,15 +34,11 @@ const logger = createLogger()
 
 const reasonField = Joi.string().trim().max(MAX_REASON_LENGTH).allow('')
 
-// A settings commit as the portal names it: 40 lowercase hex characters,
-// checked before any URL is built (D14).
-const COMMIT_SHA = /^[0-9a-f]{40}$/
-
-// Anything but a release, the settings and an optional reason is not a
-// deployment request.
+// Anything but a release, the settings release and an optional reason is not a
+// deployment request. Both are `vX.Y.Z` tags, checked below.
 const deployPayload = Joi.object({
   release: Joi.string().required(),
-  settings: Joi.string().pattern(COMMIT_SHA).required(),
+  settings: Joi.string().required(),
   reason: reasonField
 }).unknown(false)
 
@@ -63,10 +59,10 @@ function reasonTooLong() {
 }
 
 // The release, settings and reason a request asks for, checked before
-// anything else is read: a release is a `vX.Y.Z` tag, the settings a commit
-// SHA, and a reason, when given, is text of at most 500 characters once
-// trimmed (nothing given, or only spaces, is none). The reason is taken when
-// it is valid, so a refusal can record it.
+// anything else is read: a release and the settings release are `vX.Y.Z` tags
+// (a commit SHA is not accepted for either), and a reason, when given, is text
+// of at most 500 characters once trimmed (nothing given, or only spaces, is
+// none). The reason is taken when it is valid, so a refusal can record it.
 function parsePayload(payload) {
   const { error, value } = deployPayload.validate(payload, {
     convert: true
@@ -80,7 +76,7 @@ function parsePayload(payload) {
       : invalidRequest()
   }
 
-  if (!isReleaseTag(value.release)) {
+  if (!isReleaseTag(value.release) || !isReleaseTag(value.settings)) {
     throw invalidRequest()
   }
 
@@ -107,10 +103,15 @@ function changeView({ requestedByUserId, ...change }, names) {
   }
 }
 
+// The deployment open for an environment, as the page needs it for the note on
+// the card: what it deploys and what it replaces, tags only (D24).
 function openOperationOf(change) {
   return {
     id: change.id,
     release: change.release,
+    previousRelease: change.previousRelease ?? null,
+    settings: change.settings ?? null,
+    previousSettings: change.previousSettings ?? null,
     order: change.order,
     state: change.state
   }
@@ -125,7 +126,8 @@ function environmentView(environment, openByEnvironment) {
     pinned: environment.pinned && {
       release: environment.pinned.release,
       schemaVersion: environment.pinned.schemaVersion,
-      settings: environment.pinned.settings ?? null
+      settings: environment.pinned.settings ?? null,
+      settingsSha: environment.pinned.settingsSha ?? null
     },
     promotesFrom: environment.promotesFrom,
     openOperation: open ? openOperationOf(open) : null
@@ -198,13 +200,13 @@ export async function getPlatformReleases(
 }
 
 /**
- * The settings commits an environment may be deployed at
+ * The settings releases an environment may be deployed at
  * (`GET /v1/admin/platform/environments/{environment}/settings`): the newest
- * `limit` commits on `main` of `ai-platform-environments` that changed what
- * the environment is built from, with the pinned commit, the one that runs
- * and an optional `include` that is on `main`, and `hasMore`. No author.
+ * `limit` published releases of `ai-platform-environments` by version, with
+ * the pinned release, the one that runs and an optional `include` that is
+ * published, and `hasMore`. No release notes, no author.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, environment: string, limit?: number, include?: string}} params
+ * @param {{actor: object, environment: string, limit?: number, include?: string}} params - `include` a `vX.Y.Z` settings release tag
  * @param {{platform: ReturnType<typeof import('#/services/platform-service.js').createPlatformService>}} deps
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
@@ -227,8 +229,14 @@ export async function getPlatformSettings(
 }
 
 function viewOfOperation(operation) {
-  const { release, previousRelease, settings, previousSettings, order } =
-    operation.pin
+  const {
+    release,
+    previousRelease,
+    settings,
+    settingsSha,
+    previousSettings,
+    order
+  } = operation.pin
 
   return {
     id: operation._id,
@@ -237,6 +245,7 @@ function viewOfOperation(operation) {
     release,
     previousRelease,
     settings: settings ?? null,
+    settingsSha: settingsSha ?? null,
     previousSettings: previousSettings ?? null,
     order
   }
@@ -291,6 +300,7 @@ function auditor(db, { actor, environment }) {
         release,
         previousRelease,
         settings,
+        settingsSha,
         previousSettings,
         order,
         reason
@@ -304,6 +314,7 @@ function auditor(db, { actor, environment }) {
           release,
           previousRelease: previousRelease ?? undefined,
           settings,
+          settingsSha,
           previousSettings: previousSettings ?? undefined,
           order,
           reason,
@@ -362,6 +373,7 @@ async function deploy(
 
   audit.know({
     previousRelease: resolved.pin?.release,
+    settingsSha: resolved.settingsSha,
     previousSettings: resolved.pin?.settings ?? undefined,
     order: resolved.order
   })
@@ -370,6 +382,7 @@ async function deploy(
     environment,
     release: resolved.release,
     settings: resolved.settings,
+    settingsSha: resolved.settingsSha,
     order: resolved.order,
     reason,
     reasonRequired: needsReason(resolved),
@@ -385,7 +398,7 @@ async function deploy(
  * Deploys a release and settings to an environment (`POST
  * /v1/admin/platform/environments/{environment}/deployments`): one `pin.write`
  * operation that commits the environment's platform pin (D1), always schema 2
- * with the settings commit chosen (D6). A rollback or a release the
+ * with the settings release chosen (a `vX.Y.Z` tag) and its commit (D6, D23). A rollback or a release the
  * environment before has not applied needs a reason; a settings-only change
  * does not (D7). A repeat of the Idempotency-Key and request returns the same
  * operation, without reading GitHub, and records no second audit event; a
@@ -398,9 +411,9 @@ async function deploy(
  * operation: a repeat of a request whose row was not written (the audit
  * failed) writes it then.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, environment: string, payload: unknown, idempotencyKey: string, traceparent?: string, cdpRequestId?: string}} params - `payload` is the body as sent: `{release, settings, reason?}`
+ * @param {{actor: object, environment: string, payload: unknown, idempotencyKey: string, traceparent?: string, cdpRequestId?: string}} params - `payload` is the body as sent: `{release, settings, reason?}`, both tags
  * @param {{platform: object, operations: object}} deps - the platform service and the operations service
- * @returns {Promise<{operation: {id: string, state: string, environment: string, release: string, previousRelease: string|null, settings: string|null, previousSettings: string|null, order: string}}>}
+ * @returns {Promise<{operation: {id: string, state: string, environment: string, release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string}}>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`, `reason-required`, `reason-too-long`; 404 `environment-not-found`, `release-not-found`, `settings-not-found`; 409 `platform-deploy-in-progress`, `pin-unchanged`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`
  */
 export async function deployPlatformRelease(db, params, deps) {

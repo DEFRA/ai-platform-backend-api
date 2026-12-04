@@ -261,18 +261,23 @@ describe('#createGithubRunReader', () => {
       })
     }
 
-    test('is the release, settings, commit, time and run of the newest successful platform apply that left a report for the environment', async () => {
+    test('is the release, settings tag and commit, applied commit, time and run of the newest successful platform apply that left a report for the environment', async () => {
       replyWithRuns([30, 20])
       replyWithReport(
         30,
-        platformReport({ release: 'v0.14.0', settings: 'd'.repeat(40) })
+        platformReport({
+          release: 'v0.14.0',
+          settings: 'v0.4.0',
+          settingsSha: 'd'.repeat(40)
+        })
       )
 
       await expect(
         createReader().getLatestPlatformApply(params)
       ).resolves.toEqual({
         release: 'v0.14.0',
-        settings: 'd'.repeat(40),
+        settings: 'v0.4.0',
+        settingsSha: 'd'.repeat(40),
         appliedSha: 'c'.repeat(40),
         deployedAt: '2026-11-20T09:30:00.000Z',
         runUrl:
@@ -280,13 +285,29 @@ describe('#createGithubRunReader', () => {
       })
     })
 
-    test('has null settings when the report predates them (the report carries none)', async () => {
+    test('has null settings and commit when the report predates them (the report carries none)', async () => {
       replyWithRuns([30])
       replyWithReport(30, platformReport({ release: 'v0.14.0' }))
 
       await expect(
         createReader().getLatestPlatformApply(params)
-      ).resolves.toMatchObject({ release: 'v0.14.0', settings: null })
+      ).resolves.toMatchObject({
+        release: 'v0.14.0',
+        settings: null,
+        settingsSha: null
+      })
+    })
+
+    test('has a null commit when the report names settings but no commit', async () => {
+      replyWithRuns([30])
+      replyWithReport(
+        30,
+        platformReport({ release: 'v0.14.0', settings: 'v0.4.0' })
+      )
+
+      await expect(
+        createReader().getLatestPlatformApply(params)
+      ).resolves.toMatchObject({ settings: 'v0.4.0', settingsSha: null })
     })
 
     test('passes over a run with no report for the environment (another environment applied), and a report of the tenants state or a failed outcome', async () => {

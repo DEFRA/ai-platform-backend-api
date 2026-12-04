@@ -466,8 +466,9 @@ describe('toAdminOperationView', () => {
   const PIN = {
     release: 'v0.15.0',
     previousRelease: 'v0.14.0',
-    settings: 'c'.repeat(40),
-    previousSettings: 'd'.repeat(40),
+    settings: 'v0.3.0',
+    settingsSha: 'c'.repeat(40),
+    previousSettings: 'v0.2.0',
     order: 'rollback',
     reason: 'Back out the plan change'
   }
@@ -536,13 +537,14 @@ describe('toAdminOperationView', () => {
       release: 'v1.0.0',
       previousRelease: null,
       settings: null,
+      settingsSha: null,
       previousSettings: null,
       order: null,
       reason: null
     })
   })
 
-  test('carries the settings chosen and the settings they replaced, and null for a pin recorded before settings were chosen (P7a), never a made-up value', () => {
+  test('carries the settings chosen with their commit and the settings they replaced, and null for a pin recorded before settings were chosen (P7a), never a made-up value', () => {
     const { platform } = toAdminOperationView(pinThrough(['requested']))
     const { platform: before } = toAdminOperationView(
       pinThrough(['requested'], {
@@ -556,10 +558,15 @@ describe('toAdminOperationView', () => {
     )
 
     expect(platform).toMatchObject({
-      settings: 'c'.repeat(40),
-      previousSettings: 'd'.repeat(40)
+      settings: 'v0.3.0',
+      settingsSha: 'c'.repeat(40),
+      previousSettings: 'v0.2.0'
     })
-    expect(before).toMatchObject({ settings: null, previousSettings: null })
+    expect(before).toMatchObject({
+      settings: null,
+      settingsSha: null,
+      previousSettings: null
+    })
   })
 
   describe('what the apply put in the pin (Q3 A)', () => {
@@ -568,15 +575,20 @@ describe('toAdminOperationView', () => {
         .platform
     }
 
-    test('names what was applied and is not replaced when it is the release chosen', () => {
+    test('names what was applied and is not replaced when it is the release, settings and commit chosen', () => {
       expect(
         appliedThrough({
           release: 'v0.15.0',
-          settings: 'b'.repeat(40),
+          settings: 'v0.3.0',
+          settingsSha: 'c'.repeat(40),
           operationId: 'op-1'
         })
       ).toMatchObject({
-        applied: { release: 'v0.15.0', settings: 'b'.repeat(40) },
+        applied: {
+          release: 'v0.15.0',
+          settings: 'v0.3.0',
+          settingsSha: 'c'.repeat(40)
+        },
         replaced: false
       })
     })
@@ -590,11 +602,41 @@ describe('toAdminOperationView', () => {
 
       expect(platform).toMatchObject({
         release: 'v0.15.0',
-        applied: { release: 'v0.16.0', settings: null },
+        applied: { release: 'v0.16.0', settings: null, settingsSha: null },
         replaced: true
       })
-      expect(Object.keys(platform.applied)).toEqual(['release', 'settings'])
+      expect(Object.keys(platform.applied)).toEqual([
+        'release',
+        'settings',
+        'settingsSha'
+      ])
     })
+
+    test.each([
+      [
+        'other settings under the release chosen',
+        { settings: 'v0.4.0', settingsSha: 'c'.repeat(40) }
+      ],
+      [
+        'another commit under the settings chosen',
+        { settings: 'v0.3.0', settingsSha: 'd'.repeat(40) }
+      ],
+      ['no settings at all', { settings: null, settingsSha: null }]
+    ])(
+      'is replaced when the release is the one chosen but the apply put in %s',
+      (_name, settings) => {
+        expect(
+          appliedThrough({
+            release: 'v0.15.0',
+            ...settings,
+            operationId: 'op-3'
+          })
+        ).toMatchObject({
+          applied: { release: 'v0.15.0', ...settings },
+          replaced: true
+        })
+      }
+    )
 
     test('sends neither applied nor replaced for an operation recorded before the apply was read', () => {
       const platform = appliedThrough(undefined)
@@ -611,10 +653,11 @@ describe('toAdminOperationView', () => {
       })
     })
 
-    test('has no settings for an applied pin stored without them', () => {
+    test('has no settings or commit for an applied pin stored without them', () => {
       expect(appliedThrough({ release: 'v0.15.0' }).applied).toEqual({
         release: 'v0.15.0',
-        settings: null
+        settings: null,
+        settingsSha: null
       })
     })
   })

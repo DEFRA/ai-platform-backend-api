@@ -686,7 +686,8 @@ describe('events-handler', () => {
   describe('a deployed portal pin: what the apply put in the pin (Q3 A)', () => {
     const PIN_PATH = 'environments/infradev/platform.json'
     const APPLIED_SHA = 'a'.repeat(40)
-    const SETTINGS = 'b'.repeat(40)
+    const SETTINGS = 'v0.3.0'
+    const SETTINGS_SHA = 'b'.repeat(40)
 
     function seedPin(overrides = {}) {
       return seed('deploying', {
@@ -724,6 +725,7 @@ describe('events-handler', () => {
         document: {
           release,
           settings: SETTINGS,
+          settingsSha: SETTINGS_SHA,
           operationId: 'op-later',
           ...extra
         }
@@ -745,6 +747,7 @@ describe('events-handler', () => {
       expect((await stored()).applied).toEqual({
         release: 'v0.15.0',
         settings: SETTINGS,
+        settingsSha: SETTINGS_SHA,
         operationId: OP_ID
       })
     })
@@ -761,12 +764,13 @@ describe('events-handler', () => {
       expect(operation.applied).toEqual({
         release: 'v0.16.0',
         settings: SETTINGS,
+        settingsSha: SETTINGS_SHA,
         operationId: 'op-later'
       })
       expect(operation.pin.release).toBe('v0.15.0')
     })
 
-    test('stores no settings or operation for a pin that has none', async () => {
+    test('stores no settings, commit or operation for a pin that has none', async () => {
       await seedPin()
       teamFileReader.getDocumentAt.mockResolvedValue({
         document: { release: 'v0.15.0' }
@@ -777,6 +781,7 @@ describe('events-handler', () => {
       expect((await stored()).applied).toEqual({
         release: 'v0.15.0',
         settings: null,
+        settingsSha: null,
         operationId: null
       })
     })
@@ -875,7 +880,12 @@ describe('events-handler', () => {
 
     test('keeps a pin it already stored', async () => {
       await seedPin({
-        applied: { release: 'v0.15.0', settings: null, operationId: null }
+        applied: {
+          release: 'v0.15.0',
+          settings: null,
+          settingsSha: null,
+          operationId: null
+        }
       })
       pinAt('v0.16.0')
 

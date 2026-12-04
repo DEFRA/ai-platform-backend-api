@@ -201,7 +201,7 @@ describe('#admin audit log read', () => {
       ])
     })
 
-    test('gives a platform deployment its platform block (release, previous release, settings, previous settings, order) and leaves it off every other event', async () => {
+    test('gives a platform deployment its platform block (release, previous release, settings tags, order; the settings commit is stored, not shown) and leaves it off every other event', async () => {
       await seed(
         {
           _id: 'deploy',
@@ -212,8 +212,9 @@ describe('#admin audit log read', () => {
           environment: 'infradev',
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
-          settings: 'a'.repeat(40),
-          previousSettings: 'b'.repeat(40),
+          settings: 'v0.3.0',
+          settingsSha: 'a'.repeat(40),
+          previousSettings: 'v0.2.0',
           order: 'in-order',
           minutes: 1
         },
@@ -226,7 +227,7 @@ describe('#admin audit log read', () => {
           environment: 'infradev',
           outcome: 'failure',
           code: 'settings-not-found',
-          settings: 'c'.repeat(40),
+          settings: 'v0.9.0',
           minutes: 2
         },
         { _id: 'other', role: null, actorUserId: 'someone', minutes: 3 }
@@ -240,18 +241,19 @@ describe('#admin audit log read', () => {
       expect(byId.deploy.platform).toEqual({
         release: 'v0.15.0',
         previousRelease: 'v0.14.0',
-        settings: 'a'.repeat(40),
-        previousSettings: 'b'.repeat(40),
+        settings: 'v0.3.0',
+        previousSettings: 'v0.2.0',
         order: 'in-order'
       })
       expect(byId.refused.platform).toEqual({
         release: null,
         previousRelease: null,
-        settings: 'c'.repeat(40),
+        settings: 'v0.9.0',
         previousSettings: null,
         order: null
       })
       expect(byId.other).not.toHaveProperty('platform')
+      expect(JSON.stringify(result)).not.toContain('a'.repeat(40))
     })
 
     test('gives null names for a person who is no longer known and a team that no longer exists', async () => {

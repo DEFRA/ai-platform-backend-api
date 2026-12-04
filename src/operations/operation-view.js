@@ -195,11 +195,12 @@ export function finishedAtOf(operation) {
 
 // What a portal deployment of a platform pin chose, and what its apply put in
 // the pin (`applied`, Q3 A). It is `replaced` when the apply put another
-// release in the pin than the one chosen: a later pin took its place before
-// the apply ran. A stored `applied` of null (the pin was read and could not
-// be) claims nothing: `applied` null, `replaced` false. An operation recorded
-// before the apply was read has no `applied` and sends neither field, so the
-// portal takes it as deployed (user, 2 Dec 19:07, A).
+// release, other settings or another settings commit in the pin than the ones
+// chosen: a later pin took its place before the apply ran. A stored `applied`
+// of null (the pin was read and could not be) claims nothing: `applied` null,
+// `replaced` false. An operation recorded before the apply was read has no
+// `applied` and sends neither field, so the portal takes it as deployed (user,
+// 2 Dec 19:07, A).
 function platformOf(operation) {
   if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
     return null
@@ -209,6 +210,7 @@ function platformOf(operation) {
     release,
     previousRelease,
     settings,
+    settingsSha,
     previousSettings,
     order,
     reason
@@ -217,6 +219,7 @@ function platformOf(operation) {
     release,
     previousRelease: previousRelease ?? null,
     settings: settings ?? null,
+    settingsSha: settingsSha ?? null,
     previousSettings: previousSettings ?? null,
     order: order ?? null,
     reason: reason ?? null
@@ -229,14 +232,19 @@ function platformOf(operation) {
   const applied = operation.applied
     ? {
         release: operation.applied.release,
-        settings: operation.applied.settings ?? null
+        settings: operation.applied.settings ?? null,
+        settingsSha: operation.applied.settingsSha ?? null
       }
     : null
 
   return {
     ...chosen,
     applied,
-    replaced: applied !== null && applied.release !== release
+    replaced:
+      applied !== null &&
+      (applied.release !== chosen.release ||
+        applied.settings !== chosen.settings ||
+        applied.settingsSha !== chosen.settingsSha)
   }
 }
 
@@ -271,7 +279,7 @@ function failureTextOf(operation) {
  * principal, and no email.
  * @param {object} operation - the operation as stored
  * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
- * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null}|null, replaced?: boolean}|null}}
+ * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null, settingsSha: string|null}|null, replaced?: boolean}|null}}
  */
 export function toAdminOperationView(
   operation,

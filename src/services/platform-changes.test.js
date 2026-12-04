@@ -17,8 +17,8 @@ const DATABASE = 'platform-changes-test'
 const DEPLOYMENTS = 'DEFRA/ai-platform-deployments'
 const TENANTS = 'DEFRA/ai-platform-tenants'
 const ENVIRONMENTS = ['infradev', 'qa']
-const SETTINGS = 'a'.repeat(40)
-const PREVIOUS_SETTINGS = 'b'.repeat(40)
+const SETTINGS = 'v0.3.0'
+const PREVIOUS_SETTINGS = 'v0.2.0'
 
 describe('#createPlatformChanges', () => {
   let client
@@ -111,7 +111,12 @@ describe('#createPlatformChanges', () => {
       pinAt(commitSha, {
         release,
         previousRelease,
-        ...(settings && { schemaVersion: 2, settings, previousSettings })
+        ...(settings && {
+          schemaVersion: 2,
+          settings,
+          settingsSha: 'f'.repeat(40),
+          previousSettings
+        })
       })
     }
 
@@ -248,7 +253,7 @@ describe('#createPlatformChanges', () => {
       })
     })
 
-    test('carries the settings of a schema 2 pin and the ones it replaced, and null for a pin recorded before settings', async () => {
+    test('carries the settings tags of a schema 2 pin and the ones it replaced, never their commit, and null for a pin recorded before settings', async () => {
       const withSettings = run({
         release: 'v0.16.0',
         settings: SETTINGS,
@@ -265,6 +270,7 @@ describe('#createPlatformChanges', () => {
         settings: SETTINGS,
         previousSettings: PREVIOUS_SETTINGS
       })
+      expect(byId.get(withSettings._id)).not.toHaveProperty('settingsSha')
       expect(byId.get(older._id)).toMatchObject({
         settings: null,
         previousSettings: null

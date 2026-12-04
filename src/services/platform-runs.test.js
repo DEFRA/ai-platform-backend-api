@@ -20,8 +20,6 @@ describe('#findRunning', () => {
   let documents
   let teamFileReader
   let runReader
-  let settingsSource
-  let logger
   function nextMinute() {
     clock += 60000
 
@@ -30,7 +28,12 @@ describe('#findRunning', () => {
 
   // A pin operation as the operations hold it. `release` is what the pin on
   // `main` holds at its commit (the service reads it from there).
-  function operation({ release = 'v0.14.0', settings, ...overrides } = {}) {
+  function operation({
+    release = 'v0.14.0',
+    settings,
+    settingsSha,
+    ...overrides
+  } = {}) {
     const createdAt = nextMinute()
     const commitSha = uuidv7().replaceAll('-', '').padEnd(40, '0').slice(0, 40)
 
@@ -38,7 +41,14 @@ describe('#findRunning', () => {
       commitSha,
       release === null
         ? null
-        : { release, ...(settings && { schemaVersion: 2, settings }) }
+        : {
+            release,
+            ...(settings && {
+              schemaVersion: 2,
+              settings,
+              ...(settingsSha && { settingsSha })
+            })
+          }
     )
 
     return {
@@ -72,9 +82,7 @@ describe('#findRunning', () => {
         db,
         teamFileReader,
         runReader,
-        repository: REPOSITORY,
-        settingsSource,
-        logger
+        repository: REPOSITORY
       },
       ENVIRONMENT
     )
@@ -92,14 +100,6 @@ describe('#findRunning', () => {
 
   beforeEach(() => {
     documents = new Map()
-    logger = { warn: vi.fn() }
-    settingsSource = {
-      getCommit: vi.fn(async (sha) => ({
-        sha,
-        committedAt: '2026-11-10T09:00:00.000Z',
-        title: `settings ${sha.slice(0, 4)}`
-      }))
-    }
     teamFileReader = {
       getDocumentAt: vi.fn(async ({ path, commitSha }) => ({
         document:
@@ -319,30 +319,38 @@ describe('#findRunning', () => {
     await expect(running()).rejects.toThrow('GitHub is down')
   })
 
-  describe('the settings an environment runs (T19)', () => {
-    const SETTINGS = 'e'.repeat(40)
-    const REPORTED = 'f'.repeat(40)
-    const read = (sha) => ({
-      sha,
-      title: `settings ${sha.slice(0, 4)}`,
-      committedAt: '2026-11-10T09:00:00.000Z'
+  describe('the settings an environment runs (T19, T33)', () => {
+    const TAG = 'v0.4.0'
+    const TAG_SHA = 'e'.repeat(40)
+    const REPORTED = 'v0.5.0'
+    const REPORTED_SHA = 'f'.repeat(40)
+    const reportOf = (extra) => ({
+      release: 'v0.16.0',
+      appliedSha: 'c'.repeat(40),
+      deployedAt: '2026-11-25T08:00:00.000Z',
+      runUrl: 'https://github.com/x/y/actions/runs/9',
+      ...extra
     })
 
-    test('are the settings in a schema 2 pin at the commit of the newest applied operation, with the title and date of that commit', async () => {
-      await arrange(operation({ release: 'v0.15.0', settings: SETTINGS }))
+    test('are the tag and commit in a schema 2 pin at the commit of the newest applied operation, read from nowhere else', async () => {
+      await arrange(
+        operation({
+          release: 'v0.15.0',
+          settings: TAG,
+          settingsSha: TAG_SHA
+        })
+      )
 
       await expect(running()).resolves.toMatchObject({
         release: 'v0.15.0',
-        settings: read(SETTINGS)
+        settings: { tag: TAG, sha: TAG_SHA }
       })
-      expect(settingsSource.getCommit).toHaveBeenCalledWith(SETTINGS)
     })
 
-    test('are null for a schema 1 pin, and no commit is read', async () => {
+    test('are null for a schema 1 pin', async () => {
       await arrange(operation({ release: 'v0.15.0' }))
 
       await expect(running()).resolves.toMatchObject({ settings: null })
-      expect(settingsSource.getCommit).not.toHaveBeenCalled()
     })
 
     test('are null for a schema 2 pin whose settings are null', async () => {
@@ -356,30 +364,25 @@ describe('#findRunning', () => {
       await expect(running()).resolves.toMatchObject({ settings: null })
     })
 
-    test('are the settings of the later apply report when it is later, with its commit read', async () => {
-      await arrange(operation({ release: 'v0.15.0', settings: SETTINGS }))
-      runReader.getLatestPlatformApply.mockResolvedValue({
-        release: 'v0.16.0',
-        settings: REPORTED,
-        appliedSha: 'c'.repeat(40),
-        deployedAt: '2026-11-25T08:00:00.000Z',
-        runUrl: 'https://github.com/x/y/actions/runs/9'
-      })
+    test('are the tag and commit of the later apply report when it is later', async () => {
+      await arrange(
+        operation({ release: 'v0.15.0', settings: TAG, settingsSha: TAG_SHA })
+      )
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        reportOf({ settings: REPORTED, settingsSha: REPORTED_SHA })
+      )
 
       await expect(running()).resolves.toEqual({
         release: 'v0.16.0',
-        settings: read(REPORTED),
+        settings: { tag: REPORTED, sha: REPORTED_SHA },
         deployedAt: '2026-11-25T08:00:00.000Z'
       })
     })
 
     test('are null from a report that predates settings (it carries none)', async () => {
-      runReader.getLatestPlatformApply.mockResolvedValue({
-        release: 'v0.14.0',
-        appliedSha: 'c'.repeat(40),
-        deployedAt: '2026-11-19T08:00:00.000Z',
-        runUrl: 'https://github.com/x/y/actions/runs/9'
-      })
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        reportOf({ release: 'v0.14.0' })
+      )
       await arrange()
 
       await expect(running()).resolves.toMatchObject({
@@ -388,46 +391,40 @@ describe('#findRunning', () => {
       })
     })
 
-    test('are the report’s settings when no operation is recorded', async () => {
-      runReader.getLatestPlatformApply.mockResolvedValue({
-        release: 'v0.14.0',
-        settings: REPORTED,
-        appliedSha: 'c'.repeat(40),
-        deployedAt: '2026-11-19T08:00:00.000Z',
-        runUrl: 'https://github.com/x/y/actions/runs/9'
-      })
+    test('are the report’s tag and commit when no operation is recorded', async () => {
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        reportOf({ settings: REPORTED, settingsSha: REPORTED_SHA })
+      )
       await arrange()
 
       await expect(running()).resolves.toMatchObject({
-        settings: read(REPORTED)
+        settings: { tag: REPORTED, sha: REPORTED_SHA }
       })
     })
 
     test.each([
       [
-        'a failed read',
-        () => settingsSource.getCommit.mockRejectedValue(new Error('down'))
+        'a pin',
+        () => arrange(operation({ release: 'v0.15.0', settings: TAG }))
       ],
-      ['no such commit', () => settingsSource.getCommit.mockResolvedValue(null)]
+      [
+        'a report',
+        async () => {
+          runReader.getLatestPlatformApply.mockResolvedValue(
+            reportOf({ settings: TAG })
+          )
+          await arrange()
+        }
+      ]
     ])(
-      'keep the SHA with no title or date, and the release, when the commit read is %s',
-      async (_name, fail) => {
-        await arrange(operation({ release: 'v0.15.0', settings: SETTINGS }))
-        fail()
+      'keep the tag with a null commit when %s names no commit, so which settings run is never hidden',
+      async (_name, setup) => {
+        await setup()
 
         await expect(running()).resolves.toMatchObject({
-          release: 'v0.15.0',
-          settings: { sha: SETTINGS, title: null, committedAt: null }
+          settings: { tag: TAG, sha: null }
         })
       }
     )
-
-    test('log, without the commit text, a commit that could not be read', async () => {
-      await arrange(operation({ release: 'v0.15.0', settings: SETTINGS }))
-      settingsSource.getCommit.mockRejectedValue(new Error('down'))
-      await running()
-
-      expect(logger.warn).toHaveBeenCalledTimes(1)
-    })
   })
 })

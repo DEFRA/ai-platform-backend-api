@@ -2,6 +2,7 @@ import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
 import { isOutOfOrder, ORDER, orderOf } from '#/services/platform-order.js'
 import { createPlatformChanges } from '#/services/platform-changes.js'
 import { findRunning as readRunning } from '#/services/platform-runs.js'
@@ -9,14 +10,11 @@ import { findRunning as readRunning } from '#/services/platform-runs.js'
 /** Releases are offered this many at a time (design F, choice Y). */
 export const RELEASE_PAGE_SIZE = 6
 
-/** Settings commits are offered this many at a time, as releases are (design F, choice X). */
+/** Settings releases are offered this many at a time, as releases are (design F, choice X). */
 export const SETTINGS_PAGE_SIZE = RELEASE_PAGE_SIZE
 
 // Pin schemas read at once while looking for the floor.
 const FLOOR_BATCH = 6
-
-// A settings commit as the route and the POST name it: 40 lowercase hex.
-const COMMIT_SHA = /^[0-9a-f]{40}$/
 
 function notFound() {
   return boomWithCode(
@@ -53,7 +51,8 @@ function orderingOf(environment, tag) {
 }
 
 // The pin as the page needs it, or null for no file or a file that names no
-// release. The blob SHA is the `expectedBase` of the next write.
+// release. The blob SHA is the `expectedBase` of the next write. A schema 2 pin
+// names its settings release (a tag) and that release's commit.
 function toPin({ document, sha }) {
   if (typeof document?.release !== 'string') {
     return null
@@ -63,7 +62,8 @@ function toPin({ document, sha }) {
     release: document.release,
     schemaVersion: document.schemaVersion,
     ...(document.schemaVersion === SETTINGS_PIN_SCHEMA && {
-      settings: document.settings ?? null
+      settings: document.settings ?? null,
+      settingsSha: document.settingsSha ?? null
     }),
     sha
   }
@@ -254,110 +254,100 @@ async function listReleases(
 function invalidInclude() {
   return boomWithCode(
     Boom.badRequest,
-    'include must be a commit SHA of 40 lowercase hexadecimal characters',
+    'include must be a settings release tag, vX.Y.Z',
     'invalid-request'
   )
 }
 
-// A commit as the list shows it: when and what it did, never who, and no date
-// or title when the commit could not be read.
-function settingsView(commit, { pinned, running }) {
+// The release as the list shows it: the tag, its commit, when it was
+// published (null for one no longer published: the pin's and the run's are
+// listed whatever the source says), and whether the pin and the run name it.
+function settingsView(release, { pinned, running }) {
   return {
-    sha: commit.sha,
-    committedAt: commit.committedAt ?? null,
-    title: commit.title ?? null,
-    current: commit.sha === pinned,
-    runs: commit.sha === running
+    tag: release.tag,
+    sha: release.sha,
+    publishedAt: release.publishedAt ?? null,
+    current: release.tag === pinned,
+    runs: release.tag === running
   }
 }
 
-// Newest first; a commit with no date last.
-function newestSettingsFirst(a, b) {
-  return (
-    (Date.parse(b.committedAt) || Number.NEGATIVE_INFINITY) -
-      (Date.parse(a.committedAt) || Number.NEGATIVE_INFINITY) || 0
-  )
+// Newest first by version (D23), so v0.10.0 follows v0.9.0 whatever order the
+// source lists them in.
+function newestVersionFirst(a, b) {
+  return compareReleases(b.tag, a.tag)
 }
 
-// The pinned commit, read by its SHA when it is not in the page; it is
-// always offered (it is what the environment is on), so one that cannot be
-// found stays, with no title or date.
-async function pinnedBeside(settingsSource, sha) {
-  return (
-    (await settingsSource.getCommit(sha)) ?? {
-      sha,
-      committedAt: null,
-      title: null
-    }
-  )
+// A release the environment is on but the source does not list (it is no
+// longer published): kept, with the commit the pin or the run holds, so a
+// release that is on an environment is never hidden.
+function heldRelease(tag, sha) {
+  return { tag, sha, publishedAt: null }
 }
 
-// The commit the environment runs, as `findRunning` read it.
-function runningBeside({ sha, committedAt, title }) {
-  return { sha, committedAt: committedAt ?? null, title: title ?? null }
-}
-
-// A requested commit, only when it is on `main` (D8, D14): else it is left
-// out, and its commit is not read.
-async function includedBeside(settingsSource, sha) {
-  return (await settingsSource.isOnMain(sha))
-    ? settingsSource.getCommit(sha)
-    : null
-}
-
-// The newest `limit` commits, and beside them the pinned commit, the one that
-// runs and the one asked for with `include`, each once and only when not
-// already in the page (D9, D14).
-async function offeredSettings({ settingsSource }, environment, params) {
-  const { commits, hasMore } = await settingsSource.listSettings(
-    environment.name,
-    params.limit
-  )
-  const pinned = environment.pinned?.settings ?? null
-  const running = environment.runs?.settings ?? null
-  const listed = new Set(commits.map(({ sha }) => sha))
+// The releases beside the page, each once (D23): the pinned one and the one
+// that runs, always, from the source when it lists them and else as held, and
+// an `include`, only when the source lists it.
+function settingsBeside({ byTag, listed }, environment, include) {
+  const pinned = environment.pinned
+  const running = environment.runs?.settings
+  const wanted = [
+    pinned?.settings &&
+      (byTag.get(pinned.settings) ??
+        heldRelease(pinned.settings, pinned.settingsSha ?? null)),
+    running &&
+      (byTag.get(running.tag) ?? heldRelease(running.tag, running.sha)),
+    include && byTag.get(include)
+  ].filter((release) => release && isReleaseTag(release.tag))
   const beside = []
 
-  async function offer(sha, read) {
-    if (!sha || listed.has(sha)) {
-      return
-    }
-
-    listed.add(sha)
-
-    const commit = await read()
-
-    if (commit) {
-      beside.push(commit)
+  for (const release of wanted) {
+    if (!listed.has(release.tag)) {
+      listed.add(release.tag)
+      beside.push(release)
     }
   }
 
-  await offer(pinned, () => pinnedBeside(settingsSource, pinned))
-  await offer(running?.sha, () => runningBeside(running))
-  await offer(params.include, () =>
-    includedBeside(settingsSource, params.include)
-  )
+  return beside
+}
 
-  const marks = { pinned, running: running?.sha ?? null }
+// The newest `limit` releases by version, and beside them the pinned one, the
+// one that runs and the one asked for with `include`, each once. `hasMore` is
+// whether any release follows the page that is not listed anyway.
+async function offeredSettings({ settingsSource }, environment, params) {
+  const releases = (await settingsSource.listReleases()).sort(
+    newestVersionFirst
+  )
+  const page = releases.slice(0, params.limit)
+  const listed = new Set(page.map(({ tag }) => tag))
+  const byTag = new Map(releases.map((release) => [release.tag, release]))
+  const beside = settingsBeside({ byTag, listed }, environment, params.include)
+  const marks = {
+    pinned: environment.pinned?.settings ?? null,
+    running: environment.runs?.settings?.tag ?? null
+  }
 
   return {
-    settings: [...commits, ...beside]
-      .sort(newestSettingsFirst)
-      .map((commit) => settingsView(commit, marks)),
-    hasMore
+    settings: [...page, ...beside]
+      .sort(newestVersionFirst)
+      .map((release) => settingsView(release, marks)),
+    hasMore: releases
+      .slice(params.limit)
+      .some(({ tag }) => !beside.some((offered) => offered.tag === tag))
   }
 }
 
 /**
- * The settings commits offered for an environment (D9, D14, D15): the newest
- * `limit` commits on `main` of `ai-platform-environments` that changed what
- * the environment is built from, newest first, with the commit its pin holds
- * (`current`), the one it runs (`runs`) and an optional `include` that is on
- * `main`, whether or not they are among the newest; `hasMore` says whether
- * more commits follow the page. No author is returned.
+ * The settings releases offered for an environment (D23, D15): the newest
+ * `limit` published releases of `ai-platform-environments` by version, newest
+ * first, with the release its pin holds (`current`), the one it runs (`runs`)
+ * and an optional `include` that is published, whether or not they are among
+ * the newest; `hasMore` says whether more releases follow the page. The
+ * pinned and running releases are always listed, with `publishedAt` null when
+ * the source no longer lists them. No release notes and no author.
  * @param {object} deps
- * @param {{environment: string, limit?: number, include?: string}} params - `limit` a positive multiple of 6; `include` a 40-character lowercase hex SHA
- * @returns {Promise<{environment: string, pinned: {settings: string|null}, runs: {settings: string|null}, settings: Array<{sha: string, committedAt: string|null, title: string|null, current: boolean, runs: boolean}>, hasMore: boolean}>}
+ * @param {{environment: string, limit?: number, include?: string}} params - `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
+ * @returns {Promise<{environment: string, pinned: {settings: string|null, settingsSha: string|null}, runs: {settings: string, settingsSha: string|null}|null, settings: Array<{tag: string, sha: string, publishedAt: string|null, current: boolean, runs: boolean}>, hasMore: boolean}>}
  * @throws {Error} 400 `invalid-request`, 404 `environment-not-found`, 502 `upstream-unavailable`
  */
 async function listSettings(
@@ -368,30 +358,65 @@ async function listSettings(
     throw invalidLimit()
   }
 
-  if (include !== undefined && !COMMIT_SHA.test(include)) {
+  if (include !== undefined && !isReleaseTag(include)) {
     throw invalidInclude()
   }
 
   const environment = await getEnvironment(deps, name)
+  const running = environment.runs?.settings
 
   return upstream(deps.logger, async () => ({
     environment: name,
-    pinned: { settings: environment.pinned?.settings ?? null },
-    runs: { settings: environment.runs?.settings?.sha ?? null },
+    pinned: {
+      settings: environment.pinned?.settings ?? null,
+      settingsSha: environment.pinned?.settingsSha ?? null
+    },
+    runs: running
+      ? { settings: running.tag, settingsSha: running.sha ?? null }
+      : null,
     ...(await offeredSettings(deps, environment, { limit, include }))
   }))
+}
+
+// The commit of the settings release a deployment names (D23). When the tag
+// is the settings the pin already names, the pin's own commit stands, with no
+// read: what the environment is on is not asked about again. Else the tag must
+// be a published release (`settings-not-found`) whose commit is on `main`
+// (`settings-not-found`, D20).
+async function resolveSettings({ settingsSource }, environment, tag) {
+  const { pinned } = environment
+
+  if (pinned?.settings === tag && typeof pinned.settingsSha === 'string') {
+    return pinned.settingsSha
+  }
+
+  const found = (await settingsSource.listReleases()).find(
+    (release) => release.tag === tag
+  )
+
+  if (!found || !(await settingsSource.isOnMain(found.sha))) {
+    throw boomWithCode(
+      Boom.notFound,
+      'No such settings release on main',
+      'settings-not-found'
+    )
+  }
+
+  return found.sha
 }
 
 /**
  * What a deployment of `release` at `settings` to the environment needs (T4,
  * P7b): the pin as read (its blob SHA is the next write's base), the published
- * release's tag and commit, the settings commit (which must be on `main`, D8),
- * and the `order` and `outOfOrder` (D7). The release may be any published one,
- * however far down the list. A settings-only change, the release the pin
- * already names, is in order and never out of order: it asks for no reason.
+ * release's tag and commit, the settings release (a published release whose
+ * commit is on `main`, D20, D23) with its commit, and the `order` and
+ * `outOfOrder` (D7). The release may be any published one, however far down
+ * the list. A settings-only change, the release the pin already names, is in
+ * order and never out of order: it asks for no reason. Settings that are the
+ * pin's own keep the pin's commit, read from nowhere.
  * @param {object} deps
- * @param {{environment: string, release: string, settings: string}} params
- * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, order: string, outOfOrder: boolean, promotesFrom: string|null}>}
+ * @param {{environment: string, release: string, settings: string}} params - `settings` a `vX.Y.Z` release tag
+ * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, outOfOrder: boolean, promotesFrom: string|null}>}
  * @throws {Error} 404 `environment-not-found`, `release-not-found`, `settings-not-found`, 502 `upstream-unavailable`
  */
 async function resolveDeployment(
@@ -409,19 +434,14 @@ async function resolveDeployment(
       throw boomWithCode(Boom.notFound, 'No such release', 'release-not-found')
     }
 
-    if (!(await deps.settingsSource.isOnMain(settings))) {
-      throw boomWithCode(
-        Boom.notFound,
-        'No such settings commit on main',
-        'settings-not-found'
-      )
-    }
+    const settingsSha = await resolveSettings(deps, environment, settings)
 
     return {
       environment: name,
       pin: environment.pinned,
       release: { tag: found.tag, sha: found.sha },
       settings,
+      settingsSha,
       ...(tag === environment.pinned?.release
         ? { order: ORDER.IN_ORDER, outOfOrder: false }
         : orderingOf(environment, found.tag)),
@@ -434,7 +454,7 @@ async function resolveDeployment(
  * Every configured environment with its pin on `main`, what it runs, the
  * environment it promotes from and what that one runs.
  * @param {object} deps
- * @returns {Promise<Array<{name: string, pinned: {release: string, schemaVersion: number, settings?: string|null, sha: string}|null, runs: {release: string, deployedAt: string|null}|null, promotesFrom: string|null, sourceRunning: string|null}>>}
+ * @returns {Promise<Array<{name: string, pinned: {release: string, schemaVersion: number, settings?: string|null, settingsSha?: string|null, sha: string}|null, runs: {release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null, promotesFrom: string|null, sourceRunning: string|null}>>}
  */
 function listEnvironments(deps) {
   return upstream(deps.logger, async () => {
@@ -459,7 +479,7 @@ function listEnvironments(deps) {
  * @param {import('mongodb').Db} deps.db
  * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
  * @param {import('#/adapters/release-source.js').ReleaseSource} deps.releaseSource
- * @param {import('#/adapters/settings-source.js').SettingsSource} deps.settingsSource
+ * @param {import('#/adapters/release-source.js').SettingsSource} deps.settingsSource
  * @param {import('#/adapters/environment-registry.js').EnvironmentRegistry} deps.environmentRegistry
  * @param {object} deps.runReader - the GitHub run reader (`getLatestPlatformApply`)
  * @param {{repositories: {deployments: string}, environments: string[]}} deps.settings - the GitOps settings: the deployments repository and the configured environments (D8)
@@ -490,9 +510,7 @@ export function createPlatformService({
       db,
       teamFileReader,
       runReader,
-      repository,
-      settingsSource,
-      logger
+      repository
     }
   }
   const changes = createPlatformChanges({

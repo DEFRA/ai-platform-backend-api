@@ -80,7 +80,8 @@ function releaseOf(document) {
   return tagOf(document?.release)
 }
 
-// The settings commit a pin names: null for a schema 1 pin, which has none.
+// The settings release (a tag) a pin names: null for a schema 1 pin, which has
+// none.
 function settingsOf(document) {
   return tagOf(document?.settings)
 }

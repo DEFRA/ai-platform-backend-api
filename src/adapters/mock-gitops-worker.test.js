@@ -1,6 +1,9 @@
 import { MongoClient } from 'mongodb'
 
-import { FIXTURE_PIN_SETTINGS } from '#/adapters/fixtures/platform-fixtures.js'
+import {
+  FIXTURE_PIN_SETTINGS,
+  FIXTURE_SETTINGS_RELEASES
+} from '#/adapters/fixtures/platform-fixtures.js'
 import {
   createMockGitopsWorker,
   createMockRunReader,
@@ -440,11 +443,15 @@ describe('mock-gitops-worker', () => {
     expect(await read('infradev')).toEqual({
       release: 'v0.14.0',
       settings: FIXTURE_PIN_SETTINGS.infradev,
+      settingsSha: FIXTURE_SETTINGS_RELEASES.find(
+        ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
+      ).sha,
       deployedAt: '2026-11-02T10:00:00.000Z'
     })
     expect(await read('qa')).toMatchObject({
       release: 'v0.13.0',
-      settings: null
+      settings: null,
+      settingsSha: null
     })
     expect(await read('sandbox')).toBeNull()
   })

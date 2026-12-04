@@ -1,6 +1,9 @@
 import { MongoClient } from 'mongodb'
 
-import { FIXTURE_PIN_SETTINGS } from '#/adapters/fixtures/platform-fixtures.js'
+import {
+  FIXTURE_PIN_SETTINGS,
+  FIXTURE_SETTINGS_RELEASES
+} from '#/adapters/fixtures/platform-fixtures.js'
 import {
   attachMockTeamFileDatabase,
   createMockTeamFileReader,
@@ -326,6 +329,9 @@ describe('#mockTeamFileReader with a database', () => {
         environment: 'infradev',
         release: 'v0.14.0',
         settings: FIXTURE_PIN_SETTINGS.infradev,
+        settingsSha: FIXTURE_SETTINGS_RELEASES.find(
+          ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
+        ).sha,
         previousSettings: null
       })
       expect(sha).toMatch(/^[0-9a-f]{40}$/)

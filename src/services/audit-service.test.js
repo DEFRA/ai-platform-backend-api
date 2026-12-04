@@ -200,7 +200,7 @@ describe('#recordAuditEvent', () => {
     expect(neither).not.toHaveProperty('environment')
   })
 
-  test('records the release, the release before it, the settings, the settings before them and the order of a platform deployment when given, and none when not', async () => {
+  test('records the release, the release before it, the settings tag and its commit, the settings before them and the order of a platform deployment when given, and none when not', async () => {
     await recordAuditEvent(db, {
       actor,
       role: 'platform-admin',
@@ -211,8 +211,9 @@ describe('#recordAuditEvent', () => {
       environment: 'infradev',
       release: 'v0.15.0',
       previousRelease: 'v0.14.0',
-      settings: 'a'.repeat(40),
-      previousSettings: 'b'.repeat(40),
+      settings: 'v0.3.0',
+      settingsSha: 'a'.repeat(40),
+      previousSettings: 'v0.2.0',
       order: 'rollback'
     })
     await recordAuditEvent(db, {
@@ -226,8 +227,9 @@ describe('#recordAuditEvent', () => {
     expect(await lastEvent('audit-release')).toMatchObject({
       release: 'v0.15.0',
       previousRelease: 'v0.14.0',
-      settings: 'a'.repeat(40),
-      previousSettings: 'b'.repeat(40),
+      settings: 'v0.3.0',
+      settingsSha: 'a'.repeat(40),
+      previousSettings: 'v0.2.0',
       order: 'rollback'
     })
 
@@ -236,6 +238,7 @@ describe('#recordAuditEvent', () => {
     expect(none).not.toHaveProperty('release')
     expect(none).not.toHaveProperty('previousRelease')
     expect(none).not.toHaveProperty('settings')
+    expect(none).not.toHaveProperty('settingsSha')
     expect(none).not.toHaveProperty('previousSettings')
     expect(none).not.toHaveProperty('order')
   })

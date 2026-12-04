@@ -5,94 +5,61 @@ import {
 } from '#/adapters/fixture-platform-sources.js'
 import {
   FIXTURE_PIN_SETTINGS,
-  FIXTURE_SETTINGS,
-  fixtureSettingsOf
+  FIXTURE_SETTINGS_RELEASES
 } from '#/adapters/fixtures/platform-fixtures.js'
 import { describeReleaseSourceContract } from '#/adapters/release-source-contract.js'
-import { describeSettingsSourceContract } from '#/adapters/settings-source-contract.js'
 
 describeReleaseSourceContract('fixture', () => createFixtureReleaseSource())
-describeSettingsSourceContract('fixture', () => createFixtureSettingsSource())
+describeReleaseSourceContract(
+  'settings, fixture',
+  () => createFixtureSettingsSource(),
+  { withPinSchema: false, withOnMain: true }
+)
 
 describe('#fixture settings source', () => {
-  test('lists, for an environment, the commits that changed the shared paths and its own folder, and not another environment’s', async () => {
-    const source = createFixtureSettingsSource()
-    const { commits: infradev } = await source.listSettings('infradev', 600)
-    const { commits: qa } = await source.listSettings('qa', 600)
-    const only = (scope) =>
-      FIXTURE_SETTINGS.filter((commit) => commit.scope === scope).map(
-        ({ sha }) => sha
-      )
+  test('lists the published settings releases of the repository, v0.12.0 to v0.1.0, with the commit of each', async () => {
+    const releases = await createFixtureSettingsSource().listReleases()
 
-    expect(infradev.map(({ sha }) => sha)).toEqual(
-      expect.arrayContaining(only('infradev'))
-    )
-    expect(infradev.map(({ sha }) => sha)).not.toEqual(
-      expect.arrayContaining(only('qa'))
-    )
-    expect(qa.map(({ sha }) => sha)).toEqual(expect.arrayContaining(only('qa')))
-    expect(infradev.length).toBeGreaterThan(6)
-    expect(qa.length).toBeGreaterThan(0)
+    expect(releases).toEqual(FIXTURE_SETTINGS_RELEASES)
+    expect(releases[0].tag).toBe('v0.12.0')
+    expect(releases.at(-1).tag).toBe('v0.1.0')
   })
 
-  test('offers Infradev’s pinned commit with commits newer and older than it, past the first page of 6', async () => {
-    const { commits } = await createFixtureSettingsSource().listSettings(
-      'infradev',
-      600
-    )
-    const at = commits.findIndex(
-      ({ sha }) => sha === FIXTURE_PIN_SETTINGS.infradev
+  test('offers Infradev’s pinned release with releases newer and older than it, past the first page of 6', async () => {
+    const releases = await createFixtureSettingsSource().listReleases()
+    const at = releases.findIndex(
+      ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
     )
 
     expect(at).toBeGreaterThan(0)
-    expect(at).toBeLessThan(commits.length - 1)
-    expect(commits.length).toBeGreaterThan(6)
+    expect(at).toBeLessThan(releases.length - 1)
+    expect(releases.length).toBeGreaterThan(6)
   })
 
-  test('lists only the shared commits for an environment with no folder of its own', async () => {
-    const { commits, hasMore } =
-      await createFixtureSettingsSource().listSettings('sandbox', 600)
-    const shared = FIXTURE_SETTINGS.filter(({ scope }) =>
-      ['global', 'registry'].includes(scope)
-    ).map(({ sha }) => sha)
-
-    expect(commits.map(({ sha }) => sha)).toEqual(shared)
-    expect(hasMore).toBe(false)
-  })
-
-  test('reads, and puts on main, a commit that changed none of the paths (the head of main, Q4 A)', async () => {
+  test('has a commit on main for every release and for none that is not a release', async () => {
     const source = createFixtureSettingsSource()
-    const head = FIXTURE_SETTINGS.find(({ scope }) => !scope)
-    const { commits } = await source.listSettings('infradev', 600)
 
-    expect(commits.some(({ sha }) => sha === head.sha)).toBe(false)
-    await expect(source.getCommit(head.sha)).resolves.toEqual({
-      sha: head.sha,
-      committedAt: head.committedAt,
-      title: head.title
-    })
-    await expect(source.isOnMain(head.sha)).resolves.toBe(true)
+    for (const { sha } of FIXTURE_SETTINGS_RELEASES) {
+      await expect(source.isOnMain(sha)).resolves.toBe(true)
+    }
+
+    await expect(source.isOnMain('e'.repeat(40))).resolves.toBe(false)
   })
 
-  test('a commit of a fixture environment is listed for it', () => {
-    expect(
-      fixtureSettingsOf('qa').every(({ scope }) =>
-        ['global', 'registry', 'qa'].includes(scope)
-      )
-    ).toBe(true)
+  test('is a release source with no pin schema to read', () => {
+    expect(Object.keys(createFixtureSettingsSource()).sort()).toEqual([
+      'isOnMain',
+      'listReleases'
+    ])
   })
 
   test('hands out copies, so a caller cannot change the fixture', async () => {
     const source = createFixtureSettingsSource()
-    const first = (await source.listSettings('infradev', 6)).commits[0]
-    const title = first.title
+    const [first] = await source.listReleases()
 
-    first.title = 'changed'
+    first.tag = 'v9.9.9'
 
-    expect((await source.listSettings('infradev', 6)).commits[0].title).toBe(
-      title
-    )
-    expect((await source.getCommit(first.sha)).title).toBe(title)
+    expect((await source.listReleases())[0].tag).toBe('v0.12.0')
   })
 })
 
