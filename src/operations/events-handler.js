@@ -615,7 +615,10 @@ async function handleForOperation(deps, event, operation) {
     return handleCancelledRevert(deps, event, operation)
   }
 
-  if (await isSupersededPin(deps, operation, event)) {
+  if (
+    decideEvent(operation, event).kind === 'advance' &&
+    (await isSupersededPin(deps, operation, event))
+  ) {
     return { outcome: 'ignore', reason: 'superseded' }
   }
 
