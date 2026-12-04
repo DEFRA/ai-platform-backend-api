@@ -203,6 +203,15 @@ describe('#operation-state-machine', () => {
       )
     })
 
+    test('does not replace the run of a failed pin, whose retry moves it to deploying first', () => {
+      const current = operation('deploy-failed', {
+        type: 'pin.write',
+        gitops: { applyRunId: 25000000005 }
+      })
+
+      expect(decideEvent(current, exampleEvent('deploying')).kind).toBe('fill')
+    })
+
     test('an older or the same run only fills', () => {
       const current = operation('deploying', {
         gitops: { applyRunId: 25000000010 }
