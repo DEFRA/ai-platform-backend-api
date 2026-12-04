@@ -575,7 +575,13 @@ async function isOvertakenPin(db, operation, event) {
     operation.type === OPERATION_TYPES.PIN &&
     operation.state === DEPLOY_FAILED &&
     ['deploying', DEPLOYED].includes(event.status) &&
-    (await hasLaterCommit(db, operation))
+    (await hasLaterCommit(db, {
+      ...operation,
+      gitops: {
+        ...operation.gitops,
+        committedAt: operation.gitops?.committedAt ?? event.committedAt
+      }
+    }))
   )
 }
 
