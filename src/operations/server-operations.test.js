@@ -7,9 +7,14 @@ import {
 } from '#/adapters/mock-gitops-worker.js'
 import {
   fixtureEnvironmentRegistry,
-  fixtureReleaseSource
+  fixtureReleaseSource,
+  fixtureSettingsSource
 } from '#/adapters/fixture-platform-sources.js'
-import { FIXTURE_RELEASES } from '#/adapters/fixtures/platform-fixtures.js'
+import {
+  FIXTURE_PIN_SETTINGS,
+  FIXTURE_RELEASES,
+  FIXTURE_SETTINGS_RELEASES
+} from '#/adapters/fixtures/platform-fixtures.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { exampleEvent, OID } from '#/common/test-helpers/gitops-messages.js'
 import { gitopsSettings } from '#/operations/gitops-settings.js'
@@ -20,6 +25,12 @@ import {
 import { createServerOperations } from '#/operations/server-operations.js'
 
 const DATABASE = 'server-operations-test'
+// The settings release Infradev's fixture pin holds, and another one a
+// deployment chooses.
+const PINNED_SETTINGS = FIXTURE_SETTINGS_RELEASES.find(
+  ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
+)
+const CHOSEN_SETTINGS = FIXTURE_SETTINGS_RELEASES[0]
 const TARGET = {
   repository: 'DEFRA/ai-platform-tenants',
   team: 'alpha',
@@ -325,6 +336,7 @@ describe('server-operations', () => {
 
     beforeEach(() => {
       registry.releaseSource = fixtureReleaseSource
+      registry.settingsSource = fixtureSettingsSource
       registry.environmentRegistry = fixtureEnvironmentRegistry
       platformOps = build()
     })
@@ -354,12 +366,15 @@ describe('server-operations', () => {
       await expect(
         platformOps.operations.requestPin({
           environment: 'infradev',
-          release: { tag: 'v0.14.0', sha: 'a'.repeat(40) },
+          release: { tag: 'v0.9.0', sha: 'a'.repeat(40) },
+          settings: 'v0.5.0',
+          settingsSha: 'c'.repeat(40),
           order: 'in-order',
           pin: {
             release: 'v0.15.0',
             schemaVersion: 2,
             settings: null,
+            settingsSha: null,
             sha: 'b'.repeat(40)
           },
           actor: { oid: OID, userId: 'user-1' },
@@ -376,6 +391,7 @@ describe('server-operations', () => {
 
     beforeEach(() => {
       registry.releaseSource = fixtureReleaseSource
+      registry.settingsSource = fixtureSettingsSource
       registry.environmentRegistry = fixtureEnvironmentRegistry
       registry.mockOutcomeOf = mockOutcomeOfPurpose
       platformOps = build()
@@ -391,6 +407,8 @@ describe('server-operations', () => {
       const { operation } = await platformOps.operations.requestPin({
         environment: 'infradev',
         release: FIXTURE_RELEASES.find(({ tag }) => tag === 'v0.15.0'),
+        settings: CHOSEN_SETTINGS.tag,
+        settingsSha: CHOSEN_SETTINGS.sha,
         order: 'in-order',
         reason,
         pin: pin.pinned,
@@ -414,17 +432,23 @@ describe('server-operations', () => {
 
       expect(environment.pinned).toMatchObject({
         release: 'v0.14.0',
-        schemaVersion: 1
+        schemaVersion: 2,
+        settings: FIXTURE_PIN_SETTINGS.infradev,
+        settingsSha: PINNED_SETTINGS.sha
       })
       expect(environment.runs).toEqual({
         release: 'v0.14.0',
+        settings: {
+          tag: FIXTURE_PIN_SETTINGS.infradev,
+          sha: PINNED_SETTINGS.sha
+        },
         deployedAt: '2026-11-02T10:00:00.000Z'
       })
       expect(list.releases).toHaveLength(6)
       expect(list.hasMore).toBe(true)
     })
 
-    test('plays a pin to active, after which Infradev is pinned and runs the new release', async () => {
+    test('plays a pin to active, after which Infradev is pinned and runs the new release and the settings chosen', async () => {
       const done = await deployV015()
 
       expect(done.state).toBe('active')
@@ -437,8 +461,15 @@ describe('server-operations', () => {
         'active'
       ])
       expect(await infradev()).toMatchObject({
-        pinned: { release: 'v0.15.0' },
-        runs: { release: 'v0.15.0' }
+        pinned: {
+          release: 'v0.15.0',
+          settings: CHOSEN_SETTINGS.tag,
+          settingsSha: CHOSEN_SETTINGS.sha
+        },
+        runs: {
+          release: 'v0.15.0',
+          settings: { tag: CHOSEN_SETTINGS.tag, sha: CHOSEN_SETTINGS.sha }
+        }
       })
     })
 

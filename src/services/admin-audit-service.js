@@ -158,7 +158,34 @@ async function namesFor(db, found) {
   return { people, subjects, teams }
 }
 
+// What a platform deployment chose and replaced, from the fields the audit
+// event holds (`recordAuditEvent` stores them only when known, D11): left off
+// every event that holds none of them. The replaced release and settings are
+// left out of the view when the event does not hold them (a refusal recorded
+// before the pin was read, or an event stored before they were recorded), so
+// the page never says "none" of a pin it never saw; a stored null stays null.
+const PLATFORM_FIELDS = [
+  'release',
+  'previousRelease',
+  'settings',
+  'previousSettings',
+  'order'
+]
+const PREVIOUS_FIELDS = new Set(['previousRelease', 'previousSettings'])
+
+function platformOf(doc) {
+  return PLATFORM_FIELDS.some((field) => doc[field])
+    ? Object.fromEntries(
+        PLATFORM_FIELDS.filter(
+          (field) => !PREVIOUS_FIELDS.has(field) || doc[field] !== undefined
+        ).map((field) => [field, doc[field] ?? null])
+      )
+    : undefined
+}
+
 function eventView(doc, { people, subjects, teams }) {
+  const platform = platformOf(doc)
+
   return {
     id: doc._id.toString(),
     at: doc.at.toISOString(),
@@ -177,7 +204,8 @@ function eventView(doc, { people, subjects, teams }) {
     team: doc.teamId
       ? { id: doc.teamId, name: teams.get(doc.teamId) ?? null }
       : null,
-    environment: doc.environment ?? null
+    environment: doc.environment ?? null,
+    ...(platform && { platform })
   }
 }
 

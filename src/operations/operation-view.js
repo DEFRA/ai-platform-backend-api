@@ -193,20 +193,70 @@ export function finishedAtOf(operation) {
   return operation.history?.at(-1)?.at ?? operation.updatedAt ?? null
 }
 
-// What a portal deployment of a platform pin chose.
+// What a portal deployment of a platform pin chose, and what its apply put in
+// the pin (`applied`, Q3 A). It is `replaced` when the apply put another
+// release, other settings or another settings commit in the pin than the ones
+// chosen: a later pin took its place before the apply ran. A stored `applied`
+// of null (the pin was read and could not be) claims nothing: `applied` null,
+// `replaced` false. An operation recorded before the apply was read has no
+// `applied` and sends neither field, so the portal takes it as deployed (user,
+// 2 Dec 19:07, A).
+function chosenOf(pin) {
+  const {
+    release,
+    previousRelease,
+    settings,
+    settingsSha,
+    previousSettings,
+    order,
+    reason
+  } = pin
+
+  return {
+    release,
+    previousRelease: previousRelease ?? null,
+    settings: settings ?? null,
+    settingsSha: settingsSha ?? null,
+    previousSettings: previousSettings ?? null,
+    order: order ?? null,
+    reason: reason ?? null
+  }
+}
+
+// What the apply put in the pin, as stored, or null when it could not be read.
+function appliedViewOf(stored) {
+  return stored
+    ? {
+        release: stored.release,
+        settings: stored.settings ?? null,
+        settingsSha: stored.settingsSha ?? null
+      }
+    : null
+}
+
+const REPLACEABLE_KEYS = ['release', 'settings', 'settingsSha']
+
+function isReplaced(applied, chosen) {
+  return (
+    applied !== null &&
+    REPLACEABLE_KEYS.some((key) => applied[key] !== chosen[key])
+  )
+}
+
 function platformOf(operation) {
   if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
     return null
   }
 
-  const { release, previousRelease, order, reason } = operation.pin
+  const chosen = chosenOf(operation.pin)
 
-  return {
-    release,
-    previousRelease: previousRelease ?? null,
-    order: order ?? null,
-    reason: reason ?? null
+  if (operation.applied === undefined) {
+    return chosen
   }
+
+  const applied = appliedViewOf(operation.applied)
+
+  return { ...chosen, applied, replaced: isReplaced(applied, chosen) }
 }
 
 function kindOf(operation) {
@@ -240,7 +290,7 @@ function failureTextOf(operation) {
  * principal, and no email.
  * @param {object} operation - the operation as stored
  * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
- * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, order: string, reason: string|null}|null}}
+ * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null, settingsSha: string|null}|null, replaced?: boolean}|null}}
  */
 export function toAdminOperationView(
   operation,

@@ -11,8 +11,45 @@ import { createConditionalReader } from '#/adapters/github/github-conditional-re
 export const RELEASE_READ_PERMISSIONS = { contents: 'read' }
 
 const PAGE_SIZE = 100
-const DEFAULT_TIMEOUT_MS = 5000
+export const DEFAULT_TIMEOUT_MS = 5000
 const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
+
+/**
+ * Creates the one read the GitHub sources of a repository share: a call to
+ * `route` with the repository filled in, made with a read-only App client down
+ * to the repository (built on first use, so this is safe with GitHub config
+ * unset), conditional on the ETag of the last response, and aborted after
+ * `timeoutMs`.
+ * @param {object} deps
+ * @param {string} deps.repo - `owner/name`
+ * @param {typeof createGithubAppClient} deps.createClient
+ * @param {ReturnType<typeof createConditionalReader>} deps.reader
+ * @param {number} [deps.timeoutMs]
+ * @returns {(route: string, params?: object) => Promise<any>}
+ */
+export function createRepoRead({
+  repo,
+  createClient,
+  reader,
+  timeoutMs = DEFAULT_TIMEOUT_MS
+}) {
+  const [owner, name] = repo.split('/')
+  let client = null
+
+  return function read(route, params) {
+    client ??= createClient({
+      repositoryNames: [name],
+      permissions: RELEASE_READ_PERMISSIONS
+    })
+
+    return reader.read(client, route, {
+      owner,
+      repo: name,
+      ...params,
+      request: { signal: AbortSignal.timeout(timeoutMs) }
+    })
+  }
+}
 
 function upstreamUnavailable() {
   return boomWithCode(
@@ -67,22 +104,7 @@ export function createGithubReleaseSource({
   reader = createConditionalReader(),
   timeoutMs = DEFAULT_TIMEOUT_MS
 } = {}) {
-  const [owner, name] = repo.split('/')
-  let client = null
-
-  function read(route, params) {
-    client ??= createClient({
-      repositoryNames: [name],
-      permissions: RELEASE_READ_PERMISSIONS
-    })
-
-    return reader.read(client, route, {
-      owner,
-      repo: name,
-      ...params,
-      request: { signal: AbortSignal.timeout(timeoutMs) }
-    })
-  }
+  const read = createRepoRead({ repo, createClient, reader, timeoutMs })
 
   return {
     async listReleases() {

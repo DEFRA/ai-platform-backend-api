@@ -1,6 +1,10 @@
 import { MongoClient } from 'mongodb'
 
 import {
+  FIXTURE_PIN_SETTINGS,
+  FIXTURE_SETTINGS_RELEASES
+} from '#/adapters/fixtures/platform-fixtures.js'
+import {
   attachMockTeamFileDatabase,
   createMockTeamFileReader,
   mockTeamFileReader
@@ -274,6 +278,40 @@ describe('#mockTeamFileReader with a database', () => {
       ).resolves.toEqual({ document: { revision: 2 } })
     })
 
+    test('is the document at the commit an apply reported, which is the commit of the operation that made it: a pin replaced before its apply reads the pin that replaced it', async () => {
+      await arrange(
+        operation({
+          state: 'deployed',
+          document: { revision: 1 },
+          gitops: { commitSha: '1'.repeat(40), appliedSha: '2'.repeat(40) }
+        }),
+        operation({
+          state: 'active',
+          document: { revision: 2 },
+          gitops: { commitSha: '2'.repeat(40), appliedSha: '2'.repeat(40) }
+        })
+      )
+
+      const [replaced, replacing] = await db
+        .collection('operations')
+        .find({})
+        .sort({ createdAt: 1 })
+        .toArray()
+
+      await expect(
+        reader.getDocumentAt({
+          path: PATH,
+          commitSha: replaced.gitops.appliedSha
+        })
+      ).resolves.toEqual({ document: { revision: 2 } })
+      await expect(
+        reader.getDocumentAt({
+          path: PATH,
+          commitSha: replacing.gitops.appliedSha
+        })
+      ).resolves.toEqual({ document: { revision: 2 } })
+    })
+
     test('is null for a commit the mock did not make, one that deleted the file, or no database', async () => {
       const removal = operation({
         state: 'active',
@@ -313,7 +351,7 @@ describe('#mockTeamFileReader with a database', () => {
   describe('the platform pin of a fresh local database', () => {
     const INFRADEV_PIN = 'environments/infradev/platform.json'
 
-    test('serves the fixture pin of Infradev (v0.14.0) while no pin was committed, with a blob sha', async () => {
+    test('serves the fixture pin of Infradev (v0.14.0, schema 2 at its settings) while no pin was committed, with a blob sha', async () => {
       await arrange()
 
       const { document, sha } = await reader.getCurrentDocument({
@@ -321,9 +359,14 @@ describe('#mockTeamFileReader with a database', () => {
       })
 
       expect(document).toMatchObject({
-        schemaVersion: 1,
+        schemaVersion: 2,
         environment: 'infradev',
-        release: 'v0.14.0'
+        release: 'v0.14.0',
+        settings: FIXTURE_PIN_SETTINGS.infradev,
+        settingsSha: FIXTURE_SETTINGS_RELEASES.find(
+          ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
+        ).sha,
+        previousSettings: null
       })
       expect(sha).toMatch(/^[0-9a-f]{40}$/)
     })

@@ -28,17 +28,21 @@ const PIN_PATH = 'environments/infradev/platform.json'
 const BLOB_SHA = 'b'.repeat(40)
 const TAG_SHA = 'a'.repeat(40)
 const SETTINGS_SHA = 'c'.repeat(40)
+const OLD_SETTINGS = 'v0.4.0'
 const HELD_MS = 1800000
 const REQUESTED_MS = 600000
 const ACTOR = { oid: OID, userId: 'user-1' }
 const TRACEPARENT = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'
 const CDP_REQUEST = '3f2b8d1c-6a4e-4c7b-9d2a-1e5f0a7b8c9d'
 const RELEASE = { tag: 'v0.15.0', sha: TAG_SHA }
+const NEW_SETTINGS = 'v0.5.0'
+const NEW_SETTINGS_SHA = 'd'.repeat(40)
 const PIN_1 = { release: 'v0.14.0', schemaVersion: 1, sha: BLOB_SHA }
 const PIN_2 = {
   release: 'v0.14.0',
   schemaVersion: 2,
-  settings: SETTINGS_SHA,
+  settings: OLD_SETTINGS,
+  settingsSha: SETTINGS_SHA,
   sha: BLOB_SHA
 }
 const STALE = {
@@ -77,6 +81,8 @@ describe('operations-pins', () => {
     return {
       environment: 'infradev',
       release: RELEASE,
+      settings: NEW_SETTINGS,
+      settingsSha: NEW_SETTINGS_SHA,
       order: 'in-order',
       reason: undefined,
       pin: PIN_1,
@@ -155,57 +161,106 @@ describe('operations-pins', () => {
       createdAt: '2026-11-27T12:00:00.000Z'
     }
 
-    test('writes every field of pin schema 1 over a schema 1 pin', () => {
+    const PIN_DOCUMENT = {
+      schemaVersion: 2,
+      environment: 'infradev',
+      release: 'v0.15.0',
+      sha: TAG_SHA,
+      previousRelease: 'v0.14.0',
+      requestedBy: `entra:${OID}`,
+      operationId: 'op-7f3c9a1e',
+      requestedAt: '2026-11-27T12:00:00.000Z'
+    }
+
+    test('writes schema 2 over a schema 2 pin: the chosen settings with their commit, and the replaced pin’s settings tag as previousSettings', () => {
       expect(
-        buildPinDocument(operation, { release: RELEASE, pin: PIN_1 })
+        buildPinDocument(operation, {
+          release: RELEASE,
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          pin: PIN_2
+        })
       ).toEqual({
-        schemaVersion: 1,
-        environment: 'infradev',
-        release: 'v0.15.0',
-        sha: TAG_SHA,
-        previousRelease: 'v0.14.0',
-        requestedBy: `entra:${OID}`,
-        operationId: 'op-7f3c9a1e',
-        requestedAt: '2026-11-27T12:00:00.000Z'
+        ...PIN_DOCUMENT,
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: OLD_SETTINGS
       })
     })
 
-    test('carries the current settings into settings and previousSettings over a schema 2 pin', () => {
+    test('writes schema 2 over a schema 1 pin with a null previousSettings, a schema 1 pin having none', () => {
       expect(
-        buildPinDocument(operation, { release: RELEASE, pin: PIN_2 })
+        buildPinDocument(operation, {
+          release: RELEASE,
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          pin: PIN_1
+        })
       ).toEqual({
-        schemaVersion: 2,
-        environment: 'infradev',
-        release: 'v0.15.0',
-        sha: TAG_SHA,
-        previousRelease: 'v0.14.0',
-        requestedBy: `entra:${OID}`,
-        operationId: 'op-7f3c9a1e',
-        requestedAt: '2026-11-27T12:00:00.000Z',
-        settings: SETTINGS_SHA,
-        previousSettings: SETTINGS_SHA
-      })
-    })
-
-    test('carries a null settings forward unchanged', () => {
-      const document = buildPinDocument(operation, {
-        release: RELEASE,
-        pin: { ...PIN_2, settings: undefined }
-      })
-
-      expect(document).toMatchObject({
-        schemaVersion: 2,
-        settings: null,
+        ...PIN_DOCUMENT,
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
         previousSettings: null
       })
     })
 
-    test('writes schema 1 with no previous release for an environment with no pin', () => {
+    test('writes the first pin of an environment at schema 2 with no previous release or settings', () => {
       expect(
-        buildPinDocument(operation, { release: RELEASE, pin: null })
-      ).toEqual(
-        expect.objectContaining({ schemaVersion: 1, previousRelease: null })
-      )
+        buildPinDocument(operation, {
+          release: RELEASE,
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          pin: null
+        })
+      ).toEqual({
+        ...PIN_DOCUMENT,
+        previousRelease: null,
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: null
+      })
+    })
+
+    test('writes a null previousSettings over a schema 2 pin whose settings are null', () => {
+      expect(
+        buildPinDocument(operation, {
+          release: RELEASE,
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          pin: { ...PIN_2, settings: null }
+        })
+      ).toMatchObject({ settings: NEW_SETTINGS, previousSettings: null })
+    })
+
+    test('keeps the settings of a settings-only change on the release the pin names', () => {
+      expect(
+        buildPinDocument(operation, {
+          release: { tag: 'v0.14.0', sha: TAG_SHA },
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          pin: PIN_2
+        })
+      ).toMatchObject({
+        release: 'v0.14.0',
+        previousRelease: 'v0.14.0',
+        settings: NEW_SETTINGS,
+        previousSettings: OLD_SETTINGS
+      })
+    })
+
+    test('carries the pin’s own commit when the settings are the pin’s own (the ledger keeps the SHA of an unchanged settings)', () => {
+      expect(
+        buildPinDocument(operation, {
+          release: RELEASE,
+          settings: OLD_SETTINGS,
+          settingsSha: SETTINGS_SHA,
+          pin: PIN_2
+        })
+      ).toMatchObject({
+        settings: OLD_SETTINGS,
+        settingsSha: SETTINGS_SHA,
+        previousSettings: OLD_SETTINGS
+      })
     })
   })
 
@@ -233,6 +288,9 @@ describe('operations-pins', () => {
         pin: {
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          previousSettings: null,
           order: 'in-order',
           reason: null
         },
@@ -255,14 +313,17 @@ describe('operations-pins', () => {
 
       expect(written.document).toBe(canonicalJson(document))
       expect(document).toEqual({
-        schemaVersion: 1,
+        schemaVersion: 2,
         environment: 'infradev',
         release: 'v0.15.0',
         sha: TAG_SHA,
         previousRelease: 'v0.14.0',
         requestedBy: `entra:${OID}`,
         operationId: written._id,
-        requestedAt: written.createdAt
+        requestedAt: written.createdAt,
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: null
       })
       expect(written.pin.reason).toBe('Planned upgrade')
     })
@@ -333,61 +394,98 @@ describe('operations-pins', () => {
       })
     })
 
-    test('writes a pin over a schema 1 pin at schema 1', async () => {
+    test('writes schema 2 over a schema 1 pin, with the chosen settings and commit and a null previousSettings (schema 1 has none)', async () => {
       const written = await requestAndRead({ pin: PIN_1 })
 
-      expect(JSON.parse(written.document)).toMatchObject({ schemaVersion: 1 })
-      expect(JSON.parse(written.document)).not.toHaveProperty('settings')
-      expect(releaseSource.acceptsPinSchema).not.toHaveBeenCalled()
+      expect(JSON.parse(written.document)).toMatchObject({
+        schemaVersion: 2,
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: null
+      })
+      expect(written.pin).toMatchObject({
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: null
+      })
     })
 
-    test('writes a pin over a schema 2 pin at schema 2, with the settings unchanged in settings and previousSettings', async () => {
+    test('writes schema 2 over a schema 2 pin, with the replaced pin’s settings as previousSettings', async () => {
       const written = await requestAndRead({ pin: PIN_2 })
 
       expect(JSON.parse(written.document)).toMatchObject({
         schemaVersion: 2,
         previousRelease: 'v0.14.0',
-        settings: SETTINGS_SHA,
-        previousSettings: SETTINGS_SHA
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: OLD_SETTINGS
+      })
+      expect(written.pin).toMatchObject({
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: OLD_SETTINGS
       })
       expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith('v0.15.0', 2)
     })
 
-    test('writes the first pin of an environment with a null base and previous release', async () => {
+    test('carries the pin’s commit into the document and the operation when the settings chosen are the pin’s own', async () => {
+      const written = await requestAndRead({
+        pin: PIN_2,
+        settings: OLD_SETTINGS,
+        settingsSha: SETTINGS_SHA
+      })
+
+      expect(JSON.parse(written.document)).toMatchObject({
+        settings: OLD_SETTINGS,
+        settingsSha: SETTINGS_SHA,
+        previousSettings: OLD_SETTINGS
+      })
+      expect(written.pin).toMatchObject({
+        settings: OLD_SETTINGS,
+        settingsSha: SETTINGS_SHA
+      })
+    })
+
+    test('writes the first pin of an environment at schema 2, with a null base, previous release and previous settings', async () => {
       const written = await requestAndRead({ pin: null })
 
       expect(written.expectedBase).toBeNull()
       expect(written.pin.previousRelease).toBeNull()
+      expect(written.pin.previousSettings).toBeNull()
       expect(JSON.parse(written.document)).toMatchObject({
-        schemaVersion: 1,
-        previousRelease: null
+        schemaVersion: 2,
+        previousRelease: null,
+        settings: NEW_SETTINGS,
+        previousSettings: null
       })
     })
   })
 
-  describe('the release floor', () => {
-    test('refuses a release before the floor for a schema 2 pin, writing and publishing nothing', async () => {
-      releaseSource.acceptsPinSchema.mockResolvedValue(false)
+  describe('the release floor, whatever the schema of the pin (D6)', () => {
+    test.each([
+      ['a schema 2 pin', PIN_2],
+      ['a schema 1 pin', PIN_1],
+      ['no pin', null]
+    ])(
+      'refuses a release before the floor for %s, writing and publishing nothing',
+      async (_name, pin) => {
+        releaseSource.acceptsPinSchema.mockResolvedValue(false)
 
-      await expect(
-        service.requestPin(params({ pin: PIN_2 }))
-      ).rejects.toMatchObject({
-        isBoom: true,
-        output: { statusCode: 409 },
-        data: { code: 'release-before-settings-pin' }
-      })
-      expect(await countOperations()).toBe(0)
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-    })
-
-    test('does not ask the release at a schema 1 pin, which accepts any release', async () => {
-      releaseSource.acceptsPinSchema.mockResolvedValue(false)
-
-      const { operation } = await service.requestPin(params({ pin: PIN_1 }))
-
-      expect(operation.state).toBe('requested')
-      expect(releaseSource.acceptsPinSchema).not.toHaveBeenCalled()
-    })
+        await expect(service.requestPin(params({ pin }))).rejects.toMatchObject(
+          {
+            isBoom: true,
+            output: { statusCode: 409 },
+            data: { code: 'release-before-settings-pin' }
+          }
+        )
+        expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith(
+          'v0.15.0',
+          2
+        )
+        expect(await countOperations()).toBe(0)
+        expect(relay.publishOperation).not.toHaveBeenCalled()
+      }
+    )
 
     test('writes nothing when the release source cannot be read', async () => {
       releaseSource.acceptsPinSchema.mockRejectedValue(
@@ -404,28 +502,84 @@ describe('operations-pins', () => {
   })
 
   describe('the refusals after a replay is looked for', () => {
-    test('refuses the release the pin already names with 409 release-already-pinned, writing nothing', async () => {
+    test('refuses a deployment that changes neither the release nor the settings with 409 pin-unchanged, writing nothing', async () => {
       await expect(
         service.requestPin(
-          params({ release: { tag: 'v0.14.0', sha: TAG_SHA } })
+          params({
+            release: { tag: 'v0.14.0', sha: TAG_SHA },
+            settings: OLD_SETTINGS,
+            settingsSha: SETTINGS_SHA,
+            pin: PIN_2
+          })
         )
       ).rejects.toMatchObject({
         isBoom: true,
         output: { statusCode: 409 },
-        data: { code: 'release-already-pinned' }
+        data: { code: 'pin-unchanged' }
       })
       expect(await countOperations()).toBe(0)
       expect(relay.publishOperation).not.toHaveBeenCalled()
     })
 
-    test('answers a retry of a deployment that has since gone through with its operation, not release-already-pinned', async () => {
+    test('no longer answers release-already-pinned: the same release with other settings is a deployment', async () => {
+      const { operation } = await service.requestPin(
+        params({
+          release: { tag: 'v0.14.0', sha: TAG_SHA },
+          settings: NEW_SETTINGS,
+          pin: PIN_2
+        })
+      )
+
+      expect(operation.pin).toMatchObject({
+        release: 'v0.14.0',
+        previousRelease: 'v0.14.0',
+        settings: NEW_SETTINGS,
+        previousSettings: OLD_SETTINGS
+      })
+    })
+
+    test('takes another release with the same settings', async () => {
+      const { operation } = await service.requestPin(
+        params({
+          settings: OLD_SETTINGS,
+          settingsSha: SETTINGS_SHA,
+          pin: PIN_2
+        })
+      )
+
+      expect(operation.pin).toMatchObject({
+        release: 'v0.15.0',
+        settings: OLD_SETTINGS,
+        settingsSha: SETTINGS_SHA,
+        previousSettings: OLD_SETTINGS
+      })
+    })
+
+    test('takes the pin’s release over a schema 1 pin, which holds no settings to be unchanged', async () => {
+      const { operation } = await service.requestPin(
+        params({ release: { tag: 'v0.14.0', sha: TAG_SHA }, pin: PIN_1 })
+      )
+
+      expect(operation.pin).toMatchObject({
+        release: 'v0.14.0',
+        settings: NEW_SETTINGS,
+        previousSettings: null
+      })
+    })
+
+    test('answers a retry of a deployment that has since gone through with its operation, not pin-unchanged', async () => {
       const request = params()
       const first = await service.requestPin(request)
 
-      // The pin on main now names the release the first request chose.
+      // The pin on main now names the release and settings the first request chose.
       const second = await service.requestPin({
         ...request,
-        pin: { ...PIN_1, release: RELEASE.tag }
+        pin: {
+          ...PIN_2,
+          release: RELEASE.tag,
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA
+        }
       })
 
       expect(second.replay).toBe(true)
@@ -456,6 +610,9 @@ describe('operations-pins', () => {
       expect(operation.pin).toEqual({
         release: 'v0.15.0',
         previousRelease: 'v0.14.0',
+        settings: NEW_SETTINGS,
+        settingsSha: NEW_SETTINGS_SHA,
+        previousSettings: null,
         order: 'rollback',
         reason: 'Rolling back'
       })
@@ -581,6 +738,7 @@ describe('operations-pins', () => {
       const asked = {
         environment: request.environment,
         release: { tag: request.release.tag },
+        settings: request.settings,
         reason: request.reason,
         idempotencyKey: request.idempotencyKey
       }
@@ -594,6 +752,9 @@ describe('operations-pins', () => {
       ).resolves.toBeNull()
       await expect(
         service.findPinReplay({ ...asked, reason: 'Another reason' })
+      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
+      await expect(
+        service.findPinReplay({ ...asked, settings: OLD_SETTINGS })
       ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
       expect(await countOperations()).toBe(1)
     })
@@ -625,6 +786,7 @@ describe('operations-pins', () => {
 
     test.each([
       ['another release', { release: { tag: 'v0.16.0', sha: TAG_SHA } }],
+      ['other settings', { settings: OLD_SETTINGS }],
       ['another reason', { reason: 'Something else' }],
       ['another environment', { environment: 'prod' }]
     ])('is refused for %s', async (_, change) => {

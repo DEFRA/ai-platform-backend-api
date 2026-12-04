@@ -85,6 +85,10 @@ const ROUTES = [
   ['GET /v1/admin/platform', ACCESS.platformAdmin],
   ['GET /v1/admin/platform/releases', ACCESS.platformAdmin],
   [
+    'GET /v1/admin/platform/environments/{environment}/settings',
+    ACCESS.platformAdmin
+  ],
+  [
     'POST /v1/admin/platform/environments/{environment}/deployments',
     ACCESS.platformAdmin
   ],

@@ -7,7 +7,8 @@ import {
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import {
   fixtureEnvironmentRegistry,
-  fixtureReleaseSource
+  fixtureReleaseSource,
+  fixtureSettingsSource
 } from '#/adapters/fixture-platform-sources.js'
 import {
   mockOutcomeOfName,
@@ -39,16 +40,18 @@ describe('#createTenantOrchestratorRegistry', () => {
     expect(registry.createTransport).toBe(sqs.createTransport)
   })
 
-  test('provides the platform sources of the configured mode: the release source and the environment registry', () => {
+  test('provides the platform sources of the configured mode: the release source, the settings source and the environment registry', () => {
     const withSources = {
       [MOCK_ORCHESTRATOR]: {
         ...mock,
         releaseSource: { id: 'fixture-releases' },
+        settingsSource: { id: 'fixture-settings' },
         environmentRegistry: { id: 'fixture-registry' }
       },
       [SQS_ORCHESTRATOR]: {
         ...sqs,
         releaseSource: { id: 'github-releases' },
+        settingsSource: { id: 'github-settings' },
         environmentRegistry: { id: 'github-registry' }
       }
     }
@@ -64,8 +67,10 @@ describe('#createTenantOrchestratorRegistry', () => {
     )
 
     expect(live.releaseSource.id).toBe('github-releases')
+    expect(live.settingsSource.id).toBe('github-settings')
     expect(live.environmentRegistry.id).toBe('github-registry')
     expect(staged.releaseSource.id).toBe('fixture-releases')
+    expect(staged.settingsSource.id).toBe('fixture-settings')
     expect(staged.environmentRegistry.id).toBe('fixture-registry')
   })
 
@@ -138,6 +143,9 @@ describe('#tenantOrchestratorRegistry', () => {
     expect(tenantOrchestratorRegistry.key).toBe('mock')
     expect(tenantOrchestratorRegistry.reader).toBe(mockTeamFileReader)
     expect(tenantOrchestratorRegistry.releaseSource).toBe(fixtureReleaseSource)
+    expect(tenantOrchestratorRegistry.settingsSource).toBe(
+      fixtureSettingsSource
+    )
     expect(tenantOrchestratorRegistry.environmentRegistry).toBe(
       fixtureEnvironmentRegistry
     )
