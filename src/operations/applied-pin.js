@@ -3,6 +3,7 @@ import {
   OPERATION_TYPES
 } from '#/operations/operation-state-machine.js'
 import { writeWithRetry } from '#/operations/operation-writer.js'
+import { textOrNull } from '#/common/helpers/text-or-null.js'
 
 // What the apply put in the pin (B24 P7a, thread `-D2hc`, Q3 A). A portal pin
 // replaced by a later pin before its apply still gets `deployed`: the apply
@@ -15,10 +16,6 @@ import { writeWithRetry } from '#/operations/operation-writer.js'
 // the `deployed` write until the pin is read (and for good when it cannot be:
 // no file, not a pin, or GitHub failed), and an object once it was: the view
 // tells the three apart.
-
-function textOrNull(value) {
-  return typeof value === 'string' ? value : null
-}
 
 /**
  * What a pin file holds, as `applied` records it, or null when the file is not

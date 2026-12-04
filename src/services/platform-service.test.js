@@ -644,6 +644,54 @@ describe('#createPlatformService', () => {
       expect(settingsSource.isOnMain).not.toHaveBeenCalled()
     })
 
+    test.each([
+      ['release-not-found', { release: 'v9.9.9', settings: CHOSEN }],
+      ['settings-not-found', { release: 'v0.11.0', settings: 'v0.99.0' }]
+    ])(
+      'hands the pin it read to onPinRead before it refuses with %s, so the refusal can name what the pin held',
+      async (code, asked) => {
+        pins.qa = pin('v0.10.0', {
+          schemaVersion: 2,
+          settings: 'v0.4.0',
+          settingsSha: sha(1004)
+        })
+
+        const onPinRead = vi.fn()
+
+        await expect(
+          service.resolveDeployment(
+            { environment: 'qa', ...asked },
+            { onPinRead }
+          )
+        ).rejects.toMatchObject({ data: { code } })
+        expect(onPinRead).toHaveBeenCalledTimes(1)
+        expect(onPinRead).toHaveBeenCalledWith(
+          expect.objectContaining({ release: 'v0.10.0', settings: 'v0.4.0' })
+        )
+      }
+    )
+
+    test('hands over a null pin for an environment with none, and never calls onPinRead for an environment that is not configured', async () => {
+      pins.infradev = { document: null, sha: null }
+
+      const onPinRead = vi.fn()
+
+      await service.resolveDeployment(
+        { environment: 'infradev', release: 'v0.1.0', settings: CHOSEN },
+        { onPinRead }
+      )
+      expect(onPinRead).toHaveBeenCalledWith(null)
+
+      onPinRead.mockClear()
+      await expect(
+        service.resolveDeployment(
+          { environment: 'prod', release: 'v0.1.0', settings: CHOSEN },
+          { onPinRead }
+        )
+      ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
+      expect(onPinRead).not.toHaveBeenCalled()
+    })
+
     describe('when the tag is the settings the pin already names', () => {
       function pinnedAt(n, extra = {}) {
         pins.qa = pin('v0.10.0', {
@@ -1314,10 +1362,55 @@ describe('#createPlatformService', () => {
       expect(settingsSource.isOnMain).not.toHaveBeenCalled()
     })
 
-    test('leaves out an include that is not published', async () => {
-      const { settings } = await list({ include: 'v0.99.0' })
+    test('leaves out an include that is not published: the answer is the one with no include, and the same call with a published include lists it', async () => {
+      const plain = await list()
+      const unpublished = await list({ include: 'v0.99.0' })
+      const published = await list({ include: settingsTag(4) })
 
-      expect(settings).toHaveLength(6)
+      expect(unpublished).toEqual(plain)
+      expect(tagsOf(unpublished)).not.toContain('v0.99.0')
+      expect(unpublished.hasMore).toBe(true)
+      expect(tagsOf(published)).toEqual([...tagsOf(plain), settingsTag(4)])
+    })
+
+    test('hasMore is false when the only release past the page is the include, which is listed beside it', async () => {
+      settingsSource.listReleases.mockResolvedValue(
+        SETTINGS_RELEASES.slice(0, 7)
+      )
+
+      const { settings, hasMore } = await list({ include: settingsTag(8) })
+
+      expect(tagsOf({ settings })).toHaveLength(7)
+      expect(settings.at(-1).tag).toBe(settingsTag(8))
+      expect(hasMore).toBe(false)
+    })
+
+    test('hasMore is false when the only release past the page is the one that runs, which is listed beside it', async () => {
+      settingsSource.listReleases.mockResolvedValue(
+        SETTINGS_RELEASES.slice(0, 7)
+      )
+      running.infradev = {
+        release: 'v0.12.0',
+        settings: runsSettings(8),
+        deployedAt: null
+      }
+
+      const { settings, hasMore } = await list()
+
+      expect(settings).toHaveLength(7)
+      expect(settings.at(-1)).toMatchObject({ tag: settingsTag(8), runs: true })
+      expect(hasMore).toBe(false)
+    })
+
+    test('hasMore stays true when a release past the page is listed beside it and another follows', async () => {
+      settingsSource.listReleases.mockResolvedValue(
+        SETTINGS_RELEASES.slice(0, 8)
+      )
+
+      const { settings, hasMore } = await list({ include: settingsTag(8) })
+
+      expect(settings).toHaveLength(7)
+      expect(hasMore).toBe(true)
     })
 
     test('lists an include that is already in the page or is the pinned release once', async () => {

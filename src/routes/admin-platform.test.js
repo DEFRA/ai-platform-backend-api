@@ -1371,8 +1371,37 @@ describe('#admin platform routes', () => {
         expect.objectContaining({
           outcome: 'failure',
           code: 'release-not-found',
-          release: 'v9.9.9'
+          release: 'v9.9.9',
+          previousRelease: 'v0.14.0'
         })
+      ])
+    })
+
+    test('audits a refusal from resolving the deployment with the release and settings the pin held, not only with what was asked for (AC17)', async () => {
+      await seedCommittedPin('infradev', 'v0.15.0', {
+        schemaVersion: 2,
+        settings: OLDER,
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+      vi.spyOn(fixtureSettingsSource, 'isOnMain').mockResolvedValueOnce(false)
+
+      await deploy('infradev', { release: 'v0.16.0', settings: 'v0.99.0' })
+      await deploy('infradev', { release: 'v0.16.0' })
+      await deploy('infradev', { release: 'v9.9.9' })
+      await deploy('infradev', { release: 'v0.9.0', reason: 'Back out' })
+
+      expect(
+        (await audits()).map(({ code, previousRelease, previousSettings }) => [
+          code,
+          previousRelease,
+          previousSettings
+        ])
+      ).toEqual([
+        ['settings-not-found', 'v0.15.0', OLDER],
+        ['settings-not-found', 'v0.15.0', OLDER],
+        ['release-not-found', 'v0.15.0', OLDER],
+        ['release-before-settings-pin', 'v0.15.0', OLDER]
       ])
     })
 
@@ -1403,12 +1432,14 @@ describe('#admin platform routes', () => {
           outcome: 'failure',
           code: 'release-before-settings-pin',
           release: 'v0.9.0',
+          previousRelease: 'v0.14.0',
           settings: CHOSEN
         }),
         expect.objectContaining({
           outcome: 'failure',
           code: 'release-before-settings-pin',
           release: 'v0.9.0',
+          previousRelease: 'v0.15.0',
           settings: CHOSEN
         })
       ])
@@ -1572,14 +1603,19 @@ describe('#admin platform routes', () => {
         expect.objectContaining({
           code: 'settings-not-found',
           release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
           settings: 'v0.99.0'
         }),
         expect.objectContaining({
           code: 'settings-not-found',
           release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
           settings: CHOSEN
         }),
-        expect.objectContaining({ code: 'release-not-found' })
+        expect.objectContaining({
+          code: 'release-not-found',
+          previousRelease: 'v0.14.0'
+        })
       ])
       expect(events[0]).not.toHaveProperty('settingsSha')
     })

@@ -413,17 +413,23 @@ async function resolveSettings({ settingsSource }, environment, tag) {
  * `outOfOrder` (D7). The release may be any published one, however far down
  * the list. A settings-only change, the release the pin already names, is in
  * order and never out of order: it asks for no reason. Settings that are the
- * pin's own keep the pin's commit, read from nowhere.
+ * pin's own keep the pin's commit, read from nowhere. `onPinRead`, when given,
+ * is called with the pin as soon as the environment is read, before anything
+ * can refuse, so a caller can record what the pin held with a refusal.
  * @param {object} deps
  * @param {{environment: string, release: string, settings: string}} params - `settings` a `vX.Y.Z` release tag
+ * @param {{onPinRead?: (pin: object|null) => void}} [hooks]
  * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, outOfOrder: boolean, promotesFrom: string|null}>}
  * @throws {Error} 404 `environment-not-found`, `release-not-found`, `settings-not-found`, 502 `upstream-unavailable`
  */
 async function resolveDeployment(
   deps,
-  { environment: name, release: tag, settings }
+  { environment: name, release: tag, settings },
+  { onPinRead } = {}
 ) {
   const environment = await getEnvironment(deps, name)
+
+  onPinRead?.(environment.pinned)
 
   return upstream(deps.logger, async () => {
     const found = (await deps.releaseSource.listReleases()).find(
@@ -534,7 +540,8 @@ export function createPlatformService({
     listReleases: (params) => listReleases(deps, params),
 
     listSettings: (params) => listSettings(deps, params),
-    resolveDeployment: (params) => resolveDeployment(deps, params),
+    resolveDeployment: (params, hooks) =>
+      resolveDeployment(deps, params, hooks),
 
     /**
      * The changes to the configured environments' pins: those in progress and

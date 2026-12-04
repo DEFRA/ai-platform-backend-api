@@ -209,11 +209,14 @@ describe('#admin-platform-service', () => {
       expect(used.operations.findPinReplay).toHaveBeenCalledWith(
         expect.objectContaining({ settings: CHOSEN })
       )
-      expect(used.platform.resolveDeployment).toHaveBeenCalledWith({
-        environment: 'infradev',
-        release: 'v0.1.0',
-        settings: CHOSEN
-      })
+      expect(used.platform.resolveDeployment).toHaveBeenCalledWith(
+        {
+          environment: 'infradev',
+          release: 'v0.1.0',
+          settings: CHOSEN
+        },
+        { onPinRead: expect.any(Function) }
+      )
       expect(used.operations.requestPin).toHaveBeenCalledWith(
         expect.objectContaining({ settings: CHOSEN, settingsSha: CHOSEN_SHA })
       )
@@ -222,15 +225,21 @@ describe('#admin-platform-service', () => {
     test('audits a refusal with the settings that were asked for, and the settings the pin held once it is read', async () => {
       const refused = deps()
 
-      refused.platform.resolveDeployment.mockResolvedValue({
-        environment: 'infradev',
-        pin: { release: 'v0.0.9', schemaVersion: 2, settings: REPLACED },
-        release: { tag: 'v0.1.0', sha: 'a'.repeat(40) },
-        settings: CHOSEN,
-        settingsSha: CHOSEN_SHA,
-        order: 'in-order',
-        outOfOrder: false
-      })
+      refused.platform.resolveDeployment.mockImplementation(
+        async (_params, { onPinRead }) => {
+          onPinRead({ release: 'v0.0.9', schemaVersion: 2, settings: REPLACED })
+
+          return {
+            environment: 'infradev',
+            pin: { release: 'v0.0.9', schemaVersion: 2, settings: REPLACED },
+            release: { tag: 'v0.1.0', sha: 'a'.repeat(40) },
+            settings: CHOSEN,
+            settingsSha: CHOSEN_SHA,
+            order: 'in-order',
+            outOfOrder: false
+          }
+        }
+      )
       refused.operations.requestPin.mockRejectedValue(
         Object.assign(new Error('x'), {
           data: { code: 'pin-unchanged' },
@@ -254,14 +263,18 @@ describe('#admin-platform-service', () => {
       ])
     })
 
-    test('audits a settings release that is not published, or not on main, with the settings that were asked for and no commit', async () => {
+    test('audits a settings release that is not published, or not on main, with the settings that were asked for, the pin the environment held and no commit', async () => {
       const refused = deps()
 
-      refused.platform.resolveDeployment.mockRejectedValue(
-        Object.assign(new Error('x'), {
-          data: { code: 'settings-not-found' },
-          isBoom: true
-        })
+      refused.platform.resolveDeployment.mockImplementation(
+        async (_params, { onPinRead }) => {
+          onPinRead({ release: 'v0.0.9', schemaVersion: 2, settings: REPLACED })
+
+          throw Object.assign(new Error('x'), {
+            data: { code: 'settings-not-found' },
+            isBoom: true
+          })
+        }
       )
 
       await expect(
@@ -274,7 +287,9 @@ describe('#admin-platform-service', () => {
         expect.objectContaining({
           code: 'settings-not-found',
           release: 'v0.1.0',
-          settings: CHOSEN
+          previousRelease: 'v0.0.9',
+          settings: CHOSEN,
+          previousSettings: REPLACED
         })
       ])
       expect(rows[0]).not.toHaveProperty('settingsSha')

@@ -4,13 +4,13 @@ import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
 import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
 import {
-  RELEASE_READ_PERMISSIONS,
-  createGithubReleaseSource
+  DEFAULT_TIMEOUT_MS,
+  createGithubReleaseSource,
+  createRepoRead
 } from '#/adapters/github/github-release-source.js'
 
 const MAIN = 'main'
 const SHA = /^[0-9a-f]{40}$/
-const DEFAULT_TIMEOUT_MS = 5000
 // `base...head` with base the commit and head `main`: `ahead` means main has
 // commits the commit lacks, so the commit is an ancestor of main (D20).
 const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
@@ -83,7 +83,6 @@ export function createGithubSettingsSource({
   reader = createConditionalReader(),
   timeoutMs = DEFAULT_TIMEOUT_MS
 } = {}) {
-  const [owner, name] = repo.split('/')
   let client = null
 
   // The one client for the list and the compare: the same repository and the
@@ -94,28 +93,9 @@ export function createGithubSettingsSource({
     return client
   }
 
-  const { listReleases } = createGithubReleaseSource({
-    repo,
-    createClient: sharedClient,
-    reader,
-    timeoutMs
-  })
-
-  function read(route, params) {
-    return reader.read(
-      sharedClient({
-        repositoryNames: [name],
-        permissions: RELEASE_READ_PERMISSIONS
-      }),
-      route,
-      {
-        owner,
-        repo: name,
-        ...params,
-        request: { signal: AbortSignal.timeout(timeoutMs) }
-      }
-    )
-  }
+  const shared = { repo, createClient: sharedClient, reader, timeoutMs }
+  const { listReleases } = createGithubReleaseSource(shared)
+  const read = createRepoRead(shared)
 
   return {
     listReleases,

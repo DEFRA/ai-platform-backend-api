@@ -4,6 +4,7 @@ import { statusCodes } from '#/common/constants/status-codes.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { textOrNull } from '#/common/helpers/text-or-null.js'
 import {
   findBreakGlassCommits,
   findExternalPinOperations,
@@ -72,18 +73,14 @@ function orderOf(release, previousRelease) {
     : ORDER.IN_ORDER
 }
 
-function tagOf(value) {
-  return typeof value === 'string' ? value : null
-}
-
 function releaseOf(document) {
-  return tagOf(document?.release)
+  return textOrNull(document?.release)
 }
 
 // The settings release (a tag) a pin names: null for a schema 1 pin, which has
 // none.
 function settingsOf(document) {
-  return tagOf(document?.settings)
+  return textOrNull(document?.settings)
 }
 
 function lastEventAt(operation) {
@@ -218,9 +215,9 @@ function pinOfRun({ teamFileReader, once }, operation) {
     return release
       ? {
           release,
-          previousRelease: tagOf(document.previousRelease),
+          previousRelease: textOrNull(document.previousRelease),
           settings: settingsOf(document),
-          previousSettings: tagOf(document.previousSettings)
+          previousSettings: textOrNull(document.previousSettings)
         }
       : null
   })

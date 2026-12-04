@@ -1,4 +1,5 @@
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { textOrNull } from '#/common/helpers/text-or-null.js'
 import {
   NEWEST_COMMIT_FIRST,
   operationsOf
@@ -50,10 +51,6 @@ function deployedAtOf(operation) {
   )
 
   return deployed?.at ?? operation.updatedAt ?? null
-}
-
-function textOrNull(value) {
-  return typeof value === 'string' ? value : null
 }
 
 // The settings release a pin or a run report names: its tag with the commit it

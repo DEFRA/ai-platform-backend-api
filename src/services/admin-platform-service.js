@@ -365,18 +365,21 @@ async function deploy(
     return replayed
   }
 
-  const resolved = await platform.resolveDeployment({
-    environment,
-    release: tag,
-    settings
-  })
+  // The pin the environment held is audited as soon as it is read, so a
+  // refusal from resolving the deployment names it too (AC17); `resolved.pin`
+  // is the same pin.
+  const resolved = await platform.resolveDeployment(
+    { environment, release: tag, settings },
+    {
+      onPinRead: (pin) =>
+        audit.know({
+          previousRelease: pin?.release,
+          previousSettings: pin?.settings ?? undefined
+        })
+    }
+  )
 
-  audit.know({
-    previousRelease: resolved.pin?.release,
-    settingsSha: resolved.settingsSha,
-    previousSettings: resolved.pin?.settings ?? undefined,
-    order: resolved.order
-  })
+  audit.know({ settingsSha: resolved.settingsSha, order: resolved.order })
 
   return operations.requestPin({
     environment,
