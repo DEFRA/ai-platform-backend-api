@@ -247,13 +247,72 @@ describe('#admin audit log read', () => {
       })
       expect(byId.refused.platform).toEqual({
         release: null,
-        previousRelease: null,
         settings: 'v0.9.0',
-        previousSettings: null,
         order: null
       })
       expect(byId.other).not.toHaveProperty('platform')
       expect(JSON.stringify(result)).not.toContain('a'.repeat(40))
+    })
+
+    test('leaves previousRelease and previousSettings out when the event does not hold them, and keeps null only when null was stored (BR4-1)', async () => {
+      await seed(
+        {
+          _id: 'absent',
+          role: 'platform-admin',
+          action: 'admin.platform.deploy',
+          resource: 'platform-pin',
+          outcome: 'failure',
+          code: 'idempotency-key-reused',
+          release: 'v0.15.0',
+          settings: 'v0.3.0',
+          minutes: 1
+        },
+        {
+          _id: 'null',
+          role: 'platform-admin',
+          action: 'admin.platform.deploy',
+          resource: 'platform-pin',
+          release: 'v0.15.0',
+          previousRelease: null,
+          settings: 'v0.3.0',
+          previousSettings: null,
+          order: 'in-order',
+          minutes: 2
+        },
+        {
+          _id: 'value',
+          role: 'platform-admin',
+          action: 'admin.platform.deploy',
+          resource: 'platform-pin',
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          settings: 'v0.3.0',
+          previousSettings: 'v0.2.0',
+          order: 'in-order',
+          minutes: 3
+        }
+      )
+
+      const { result } = await get()
+      const byId = Object.fromEntries(
+        result.events.map((event) => [event.id, event.platform])
+      )
+
+      expect(byId.absent).toEqual({
+        release: 'v0.15.0',
+        settings: 'v0.3.0',
+        order: null
+      })
+      expect(byId.absent).not.toHaveProperty('previousRelease')
+      expect(byId.absent).not.toHaveProperty('previousSettings')
+      expect(byId.null).toMatchObject({
+        previousRelease: null,
+        previousSettings: null
+      })
+      expect(byId.value).toMatchObject({
+        previousRelease: 'v0.14.0',
+        previousSettings: 'v0.2.0'
+      })
     })
 
     test('gives null names for a person who is no longer known and a team that no longer exists', async () => {
