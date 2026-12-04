@@ -1305,6 +1305,92 @@ describe('events-handler', () => {
     })
   })
 
+  describe('a failed pin that a later pin has overtaken', () => {
+    const PIN_TARGET = {
+      repository: 'DEFRA/ai-platform-tenants',
+      team: 'alpha',
+      path: 'environments/infradev/alpha.json'
+    }
+    const FAILED_AT = '2026-12-03T13:46:15Z'
+    const NEWER_AT = '2026-12-04T09:41:16Z'
+
+    function seedPin(overrides) {
+      return insertOperation(db, {
+        ...buildOperation({
+          type: 'pin.write',
+          state: 'active',
+          teamId: 'platform',
+          environment: 'infradev',
+          target: PIN_TARGET,
+          items: [],
+          requestedBy: `entra:${OID}`
+        }),
+        ...overrides
+      })
+    }
+
+    async function seedFailedPin() {
+      await seed('deploy-failed', {
+        type: 'pin.write',
+        teamId: 'platform',
+        items: [],
+        slot: 'active',
+        gitops: {
+          commitSha: SHA,
+          committedAt: FAILED_AT,
+          applyRunId: APPLY_RUN
+        },
+        error: {
+          code: 'operation-deploy-failed',
+          message: 'm',
+          retryable: false
+        },
+        lastFailure: { runId: APPLY_RUN, runAttempt: 1 }
+      })
+      await db
+        .collection('operations')
+        .updateOne({ _id: OP_ID }, { $unset: { slot: '' } })
+    }
+
+    function seedNewerPin(committedAt = NEWER_AT) {
+      return seedPin({
+        _id: 'op-newer-pin',
+        gitops: { commitSha: 'b'.repeat(40), committedAt }
+      })
+    }
+
+    test.each(['deploying', 'deployed'])(
+      'leaves it failed on the later pin’s %s event',
+      async (status) => {
+        await seedFailedPin()
+        await seedNewerPin()
+
+        const result = await handler.handle(
+          event(status, { runId: RETRY_RUN, committedAt: FAILED_AT })
+        )
+
+        expect(result).toEqual({ outcome: 'ignore', reason: 'superseded' })
+        expect(await stored()).toMatchObject({
+          state: 'deploy-failed',
+          gitops: { applyRunId: APPLY_RUN }
+        })
+        expect(verifier.verify).not.toHaveBeenCalled()
+      }
+    )
+
+    test('still recovers when no later pin was committed', async () => {
+      await seedFailedPin()
+      await seedNewerPin(FAILED_AT)
+
+      const result = await handler.handle(
+        event('deployed', { runId: RETRY_RUN, committedAt: FAILED_AT })
+      )
+
+      expect(result.outcome).toBe('advance')
+      expect((await stored()).state).toBe('deployed')
+    })
+  })
+
   describe('a deployed event after a failure', () => {
     test('replaces deploy-failed, clearing the failure and verifying', async () => {
       await seed('deploy-failed', {

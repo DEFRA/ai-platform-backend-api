@@ -627,6 +627,105 @@ describe('operation-writer', () => {
         expect(await auditEvents()).toEqual([])
       })
 
+      describe('for a platform pin', () => {
+        function seedPin(overrides = {}) {
+          return seedOperation({
+            type: 'pin.write',
+            teamId: 'platform',
+            items: [],
+            target: {
+              repository: 'DEFRA/ai-platform-deployments',
+              team: 'platform',
+              path: 'environments/infradev/platform.json'
+            },
+            pin: {
+              release: 'v0.14.0',
+              previousRelease: 'v0.15.0',
+              order: 'rollback',
+              reason: 'test rollback'
+            },
+            state: 'deploying',
+            ...overrides
+          })
+        }
+
+        test.each(['checks-failed', 'deploy-failed', 'timed-out'])(
+          'records the failure of the pin, as the backend, for the state %s',
+          async (state) => {
+            const operation = await seedPin()
+
+            await writeOperation(ctx(), operation, { state })
+
+            expect(await auditEvents()).toEqual([
+              expect.objectContaining({
+                actorUserId: SYSTEM_ACTOR,
+                role: 'system',
+                action: 'platformPin.transition',
+                resource: 'platform-pin',
+                resourceId: 'infradev',
+                environment: 'infradev',
+                release: 'v0.14.0',
+                previousRelease: 'v0.15.0',
+                order: 'rollback',
+                outcome: 'failure',
+                code: state,
+                reason: `deploying -> ${state}`
+              })
+            ])
+          }
+        )
+
+        test('records that the pin was deployed', async () => {
+          const operation = await seedPin()
+
+          await writeOperation(ctx(), operation, { state: 'deployed' })
+
+          expect(await auditEvents()).toEqual([
+            expect.objectContaining({
+              action: 'platformPin.transition',
+              outcome: 'success',
+              code: 'deployed'
+            })
+          ])
+        })
+
+        test.each(['committed', 'deploying', 'verified', 'active'])(
+          'records nothing for the step to %s',
+          async (state) => {
+            const operation = await seedPin({ state: 'requested' })
+
+            await writeOperation(ctx(), operation, { state })
+
+            expect(await auditEvents()).toEqual([])
+          }
+        )
+
+        test('logs an audit write that fails and keeps the transition', async () => {
+          const operation = await seedPin()
+          const logger = { warn: vi.fn(), error: vi.fn() }
+          const failing = {
+            collection: (name) =>
+              name === 'auditEvents'
+                ? {
+                    insertOne: () => Promise.reject(new Error('audit is down'))
+                  }
+                : db.collection(name)
+          }
+
+          const written = await writeOperation(
+            ctx({ db: failing, logger }),
+            operation,
+            { state: 'deploy-failed' }
+          )
+
+          expect(written.state).toBe('deploy-failed')
+          expect(logger.warn).toHaveBeenCalledWith(
+            { operationId: operation._id, message: 'audit is down' },
+            'The operation transition could not be audited'
+          )
+        })
+      })
+
       describe('when the audit write fails', () => {
         function failingAuditDb() {
           return {

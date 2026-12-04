@@ -1,5 +1,8 @@
 import { validateEvent } from '#/contracts/message-validators.js'
-import { findOperation } from '#/operations/operation-repository.js'
+import {
+  findOperation,
+  hasLaterCommit
+} from '#/operations/operation-repository.js'
 import {
   FAILURE_CODES,
   projectOperation
@@ -563,6 +566,19 @@ function handleCancelledRevert({ ctx }, event, operation) {
   return { outcome: 'dropped', reason: 'revert-cancelled' }
 }
 
+// A failed pin is one value that a later pin has overwritten. An apply that
+// covers both commits reports the old one as applying and applied, but its
+// release never ran, so the failure stands; it is the admin's Try again (which
+// moves it back to `deploying` first) that can recover it.
+async function isOvertakenPin(db, operation, event) {
+  return (
+    operation.type === OPERATION_TYPES.PIN &&
+    operation.state === DEPLOY_FAILED &&
+    ['deploying', DEPLOYED].includes(event.status) &&
+    (await hasLaterCommit(db, operation))
+  )
+}
+
 async function handleEvent(deps, raw) {
   const { ctx, external } = deps
   const { valid, errors } = validateEvent(raw)
@@ -604,6 +620,10 @@ async function handleEvent(deps, raw) {
 
   if (isCancelledRevert(operation)) {
     return handleCancelledRevert(deps, event, operation)
+  }
+
+  if (await isOvertakenPin(ctx.db, operation, event)) {
+    return { outcome: 'ignore', reason: 'superseded' }
   }
 
   return handleOperationEvent(deps, event, operation)
