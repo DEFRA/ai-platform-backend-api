@@ -314,7 +314,7 @@ export function findExternalPinOperations(db, params) {
 /**
  * Whether a later commit than the operation's has been recorded for its file.
  * @param {import('mongodb').Db} db
- * @param {{_id: string, target: {path: string}, gitops?: {committedAt?: string}}} operation
+ * @param {{_id: string, target: {repository: string, path: string}, gitops?: {committedAt?: string}}} operation
  * @returns {Promise<boolean>}
  */
 export async function hasLaterCommit(db, operation) {
@@ -327,6 +327,7 @@ export async function hasLaterCommit(db, operation) {
   const later = await operationsOf(db).findOne(
     {
       _id: { $ne: operation._id },
+      'target.repository': operation.target.repository,
       'target.path': operation.target.path,
       'gitops.commitSha': { $type: 'string' },
       'gitops.committedAt': { $gt: committedAt }
