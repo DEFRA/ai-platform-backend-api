@@ -209,34 +209,38 @@ describe('#admin operations: retry and reconcile', () => {
   )
 
   describe('a platform pin', () => {
-    const PIN_DOCUMENT = '{"release":"v0.15.0","schemaVersion":1}\n'
+    // The pin file a portal pin commits: it names the operation that wrote it,
+    // so a failed pin is the one on `main` unless a later pin was committed.
+    const pinDocumentOf = (operationId) =>
+      `${JSON.stringify({ operationId, release: 'v0.15.0', schemaVersion: 1 })}\n`
     const BASE = 'b'.repeat(40)
 
     // A portal pin of the environment, as `requestPin` leaves it. A pin that
     // has ended holds no slot, so it has none unless `slot` is given.
     async function seedPin(environment, overrides = {}) {
+      const built = buildOperation({
+        type: 'pin.write',
+        state: 'deploy-failed',
+        teamId: 'platform',
+        environment,
+        target: {
+          repository: 'DEFRA/ai-platform-deployments',
+          team: 'platform',
+          path: `environments/${environment}/platform.json`
+        },
+        items: [],
+        idempotencyKeys: [randomUUID()],
+        requestedBy: 'entra:00000000-0000-4000-8000-000000000001',
+        pin: {
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null
+        }
+      })
       const operation = {
-        ...buildOperation({
-          type: 'pin.write',
-          state: 'deploy-failed',
-          teamId: 'platform',
-          environment,
-          target: {
-            repository: 'DEFRA/ai-platform-deployments',
-            team: 'platform',
-            path: `environments/${environment}/platform.json`
-          },
-          items: [],
-          idempotencyKeys: [randomUUID()],
-          requestedBy: 'entra:00000000-0000-4000-8000-000000000001',
-          pin: {
-            release: 'v0.15.0',
-            previousRelease: 'v0.14.0',
-            order: 'in-order',
-            reason: null
-          }
-        }),
-        document: PIN_DOCUMENT,
+        ...built,
+        document: pinDocumentOf(built._id),
         expectedBase: BASE,
         ...overrides
       }
@@ -265,7 +269,7 @@ describe('#admin operations: retry and reconcile', () => {
         state: 'deploying',
         attempt: 2,
         slot: 'active',
-        document: PIN_DOCUMENT
+        document: operation.document
       })
       expect(stored.outbox.map(({ type }) => type)).toEqual(['apply'])
 
@@ -296,7 +300,7 @@ describe('#admin operations: retry and reconcile', () => {
         state: 'requested'
       })
       expect(stored).toMatchObject({
-        document: PIN_DOCUMENT,
+        document: operation.document,
         expectedBase: BASE
       })
       expect(stored.outbox.map(({ type }) => type)).toEqual(['submit'])
@@ -323,7 +327,8 @@ describe('#admin operations: retry and reconcile', () => {
       const environment = environmentOf('busy')
       const failed = await seedPin(environment)
 
-      await seedPin(environment, { state: 'deploying', slot: 'active' })
+      // Accepted but not committed yet, so the failed pin is still the one on main.
+      await seedPin(environment, { state: 'requested', slot: 'active' })
 
       const { statusCode, result } = await call('retry', failed._id)
 
@@ -335,6 +340,23 @@ describe('#admin operations: retry and reconcile', () => {
         outbox: []
       })
       expect(await storedOf(failed._id)).not.toHaveProperty('slot')
+    })
+
+    test('retry of a failed pin that a later pin has overtaken is 409 deployment-not-retryable, changing nothing', async () => {
+      const environment = environmentOf('overtaken')
+      const failed = await seedPin(environment)
+
+      await seedPin(environment, { state: 'deploying', slot: 'active' })
+
+      const { statusCode, result } = await call('retry', failed._id)
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('deployment-not-retryable')
+      expect(await storedOf(failed._id)).toMatchObject({
+        state: 'deploy-failed',
+        attempt: 1,
+        outbox: []
+      })
     })
 
     test('reconcile publishes a reconcile for a pin and audits without a team', async () => {
