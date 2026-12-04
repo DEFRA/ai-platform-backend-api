@@ -3,7 +3,8 @@ import { isReleaseTag } from '#/common/helpers/release-tag.js'
 const SHA = /^[0-9a-f]{40}$/
 // What `arrange` makes the backing store hold, at least.
 const MIN_RELEASES = 3
-const UNKNOWN_SHA = 'f'.repeat(40)
+const SHA_LENGTH = 40
+const UNKNOWN_SHA = 'f'.repeat(SHA_LENGTH)
 
 /**
  * Shared `ReleaseSource` contract suite, run against every implementation

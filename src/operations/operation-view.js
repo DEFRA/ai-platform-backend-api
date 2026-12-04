@@ -201,11 +201,7 @@ export function finishedAtOf(operation) {
 // `replaced` false. An operation recorded before the apply was read has no
 // `applied` and sends neither field, so the portal takes it as deployed (user,
 // 2 Dec 19:07, A).
-function platformOf(operation) {
-  if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
-    return null
-  }
-
+function chosenOf(pin) {
   const {
     release,
     previousRelease,
@@ -214,8 +210,9 @@ function platformOf(operation) {
     previousSettings,
     order,
     reason
-  } = operation.pin
-  const chosen = {
+  } = pin
+
+  return {
     release,
     previousRelease: previousRelease ?? null,
     settings: settings ?? null,
@@ -224,28 +221,42 @@ function platformOf(operation) {
     order: order ?? null,
     reason: reason ?? null
   }
+}
+
+// What the apply put in the pin, as stored, or null when it could not be read.
+function appliedViewOf(stored) {
+  return stored
+    ? {
+        release: stored.release,
+        settings: stored.settings ?? null,
+        settingsSha: stored.settingsSha ?? null
+      }
+    : null
+}
+
+const REPLACEABLE_KEYS = ['release', 'settings', 'settingsSha']
+
+function isReplaced(applied, chosen) {
+  return (
+    applied !== null &&
+    REPLACEABLE_KEYS.some((key) => applied[key] !== chosen[key])
+  )
+}
+
+function platformOf(operation) {
+  if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
+    return null
+  }
+
+  const chosen = chosenOf(operation.pin)
 
   if (operation.applied === undefined) {
     return chosen
   }
 
-  const applied = operation.applied
-    ? {
-        release: operation.applied.release,
-        settings: operation.applied.settings ?? null,
-        settingsSha: operation.applied.settingsSha ?? null
-      }
-    : null
+  const applied = appliedViewOf(operation.applied)
 
-  return {
-    ...chosen,
-    applied,
-    replaced:
-      applied !== null &&
-      (applied.release !== chosen.release ||
-        applied.settings !== chosen.settings ||
-        applied.settingsSha !== chosen.settingsSha)
-  }
+  return { ...chosen, applied, replaced: isReplaced(applied, chosen) }
 }
 
 function kindOf(operation) {

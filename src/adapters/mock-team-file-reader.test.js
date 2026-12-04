@@ -278,6 +278,40 @@ describe('#mockTeamFileReader with a database', () => {
       ).resolves.toEqual({ document: { revision: 2 } })
     })
 
+    test('is the document at the commit an apply reported, which is the commit of the operation that made it: a pin replaced before its apply reads the pin that replaced it', async () => {
+      await arrange(
+        operation({
+          state: 'deployed',
+          document: { revision: 1 },
+          gitops: { commitSha: '1'.repeat(40), appliedSha: '2'.repeat(40) }
+        }),
+        operation({
+          state: 'active',
+          document: { revision: 2 },
+          gitops: { commitSha: '2'.repeat(40), appliedSha: '2'.repeat(40) }
+        })
+      )
+
+      const [replaced, replacing] = await db
+        .collection('operations')
+        .find({})
+        .sort({ createdAt: 1 })
+        .toArray()
+
+      await expect(
+        reader.getDocumentAt({
+          path: PATH,
+          commitSha: replaced.gitops.appliedSha
+        })
+      ).resolves.toEqual({ document: { revision: 2 } })
+      await expect(
+        reader.getDocumentAt({
+          path: PATH,
+          commitSha: replacing.gitops.appliedSha
+        })
+      ).resolves.toEqual({ document: { revision: 2 } })
+    })
+
     test('is null for a commit the mock did not make, one that deleted the file, or no database', async () => {
       const removal = operation({
         state: 'active',
