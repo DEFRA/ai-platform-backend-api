@@ -1306,7 +1306,29 @@ describe('#createPlatformService', () => {
       })
     })
 
-    test('lists the release that runs with the commit it read and no date when it is no longer published', async () => {
+    test('does not list the release that runs when it is no longer published and is not the pin’s: the POST would refuse it with settings-not-found', async () => {
+      running.infradev = {
+        release: 'v0.12.0',
+        settings: { tag: 'v0.98.0', sha: 'd'.repeat(40) },
+        deployedAt: null
+      }
+
+      const result = await list()
+
+      expect(tagsOf(result)).not.toContain('v0.98.0')
+      expect(result.settings.some(({ runs }) => runs)).toBe(false)
+      expect(result.runs).toEqual({
+        settings: 'v0.98.0',
+        settingsSha: 'd'.repeat(40)
+      })
+    })
+
+    test('lists the pin’s unpublished settings as current, with its commit and no date, even when the run reports other unpublished settings', async () => {
+      pins.infradev = pin('v0.12.0', {
+        schemaVersion: 2,
+        settings: 'v0.99.0',
+        settingsSha: 'c'.repeat(40)
+      })
       running.infradev = {
         release: 'v0.12.0',
         settings: { tag: 'v0.98.0', sha: 'd'.repeat(40) },
@@ -1315,13 +1337,42 @@ describe('#createPlatformService', () => {
 
       const { settings } = await list()
 
-      expect(settings[0]).toEqual({
-        tag: 'v0.98.0',
-        sha: 'd'.repeat(40),
-        publishedAt: null,
-        current: false,
-        runs: true
+      expect(
+        settings.filter(({ publishedAt }) => publishedAt === null)
+      ).toEqual([
+        {
+          tag: 'v0.99.0',
+          sha: 'c'.repeat(40),
+          publishedAt: null,
+          current: true,
+          runs: false
+        }
+      ])
+    })
+
+    test('lists the pin’s unpublished settings once, marked as running too, when the run reports the same tag', async () => {
+      pins.infradev = pin('v0.12.0', {
+        schemaVersion: 2,
+        settings: 'v0.99.0',
+        settingsSha: 'c'.repeat(40)
       })
+      running.infradev = {
+        release: 'v0.12.0',
+        settings: { tag: 'v0.99.0', sha: 'c'.repeat(40) },
+        deployedAt: null
+      }
+
+      const { settings } = await list()
+
+      expect(settings.filter(({ tag }) => tag === 'v0.99.0')).toEqual([
+        {
+          tag: 'v0.99.0',
+          sha: 'c'.repeat(40),
+          publishedAt: null,
+          current: true,
+          runs: true
+        }
+      ])
     })
 
     test('lists a release that is both pinned and running once, marked both', async () => {

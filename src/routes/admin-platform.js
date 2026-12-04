@@ -133,7 +133,7 @@ export const adminPlatform = [
         resource: 'platform',
         resourceId: auditedEnvironmentOf(request.params.environment)
       })),
-      description: `The settings an environment may be deployed at (Platform Admin): \`{environment, pinned: {settings, settingsSha}, runs: {settings, settingsSha}|null, settings: [{tag, sha, publishedAt, current, runs}], hasMore}\`, the newest \`limit\` published releases of \`ai-platform-environments\` (6 by default, a multiple of 6 up to ${MAX_SETTINGS_LIMIT}) by version, newest first, with the pinned release (\`current\`), the one that runs (\`runs\`) and an optional \`include\` (a \`vX.Y.Z\` release tag) when it is published. No release notes, no author. 400 \`invalid-request\`; 403 for a person who is not a Platform Admin; 404 \`environment-not-found\`; 502 \`upstream-unavailable\`.`,
+      description: `The settings an environment may be deployed at (Platform Admin): \`{environment, pinned: {settings, settingsSha}, runs: {settings, settingsSha}|null, settings: [{tag, sha, publishedAt, current, runs}], hasMore}\`, the newest \`limit\` published releases of \`ai-platform-environments\` (6 by default, a multiple of 6 up to ${MAX_SETTINGS_LIMIT}) by version, newest first, with the pinned release (\`current\`, listed even when no longer published, with \`publishedAt\` null and the pin's commit), the one that runs (\`runs\`, only when published) and an optional \`include\` (a \`vX.Y.Z\` release tag) when it is published. No release notes, no author. 400 \`invalid-request\`; 403 for a person who is not a Platform Admin; 404 \`environment-not-found\`; 502 \`upstream-unavailable\`.`,
       validate: {
         params: deployParams,
         query: settingsQuery,

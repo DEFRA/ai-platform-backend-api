@@ -260,8 +260,8 @@ function invalidInclude() {
 }
 
 // The release as the list shows it: the tag, its commit, when it was
-// published (null for one no longer published: the pin's and the run's are
-// listed whatever the source says), and whether the pin and the run name it.
+// published (null for the pin's own settings when no longer published: they
+// are listed whatever the source says), and whether the pin and the run name it.
 function settingsView(release, { pinned, running }) {
   return {
     tag: release.tag,
@@ -278,16 +278,18 @@ function newestVersionFirst(a, b) {
   return compareReleases(b.tag, a.tag)
 }
 
-// A release the environment is on but the source does not list (it is no
-// longer published): kept, with the commit the pin or the run holds, so a
-// release that is on an environment is never hidden.
+// A release the pin names but the source does not list (it is no longer
+// published): kept, with the commit the pin holds, so the settings an
+// environment is pinned to are never hidden, and a deployment of them is
+// accepted without a read (`resolveSettings`). No other unpublished tag is
+// held: a deployment of one is refused (`settings-not-found`).
 function heldRelease(tag, sha) {
   return { tag, sha, publishedAt: null }
 }
 
-// The releases beside the page, each once (D23): the pinned one and the one
-// that runs, always, from the source when it lists them and else as held, and
-// an `include`, only when the source lists it.
+// The releases beside the page, each once (D23): the pinned one, always, from
+// the source when it lists it and else as held; the one that runs and an
+// `include`, only when the source lists them.
 function settingsBeside({ byTag, listed }, environment, include) {
   const pinned = environment.pinned
   const running = environment.runs?.settings
@@ -295,8 +297,7 @@ function settingsBeside({ byTag, listed }, environment, include) {
     pinned?.settings &&
       (byTag.get(pinned.settings) ??
         heldRelease(pinned.settings, pinned.settingsSha ?? null)),
-    running &&
-      (byTag.get(running.tag) ?? heldRelease(running.tag, running.sha)),
+    running && byTag.get(running.tag),
     include && byTag.get(include)
   ].filter((release) => release && isReleaseTag(release.tag))
   const beside = []
@@ -343,8 +344,11 @@ async function offeredSettings({ settingsSource }, environment, params) {
  * first, with the release its pin holds (`current`), the one it runs (`runs`)
  * and an optional `include` that is published, whether or not they are among
  * the newest; `hasMore` says whether more releases follow the page. The
- * pinned and running releases are always listed, with `publishedAt` null when
- * the source no longer lists them. No release notes and no author.
+ * pin's own settings are always listed, with `publishedAt` null and the
+ * pin's commit when the source no longer lists them (a deployment of them is
+ * accepted); the release it runs and an `include` are listed only when
+ * published, as a deployment of any other unpublished tag is refused. No
+ * release notes and no author.
  * @param {object} deps
  * @param {{environment: string, limit?: number, include?: string}} params - `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
  * @returns {Promise<{environment: string, pinned: {settings: string|null, settingsSha: string|null}, runs: {settings: string, settingsSha: string|null}|null, settings: Array<{tag: string, sha: string, publishedAt: string|null, current: boolean, runs: boolean}>, hasMore: boolean}>}
