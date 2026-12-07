@@ -68,6 +68,7 @@ describe('events-handler', () => {
   let verifier
   let external
   let controls
+  let reader
   let service
   let handler
   let teamFileReader
@@ -133,6 +134,7 @@ describe('events-handler', () => {
     return createEventsHandler({
       ctx: { db: database, settings, logger },
       operations,
+      reader,
       verifier,
       corroborator,
       controls,
@@ -242,6 +244,7 @@ describe('events-handler', () => {
       })
     }
     verifier = { verify: vi.fn().mockResolvedValue(null) }
+    reader = { getDocumentAt: vi.fn().mockResolvedValue({ document: null }) }
     external = {
       record: vi.fn().mockResolvedValue({ outcome: 'recorded' }),
       recordBreakGlass: vi.fn().mockResolvedValue({ outcome: 'recorded' })
@@ -1551,6 +1554,174 @@ describe('events-handler', () => {
         expect.objectContaining({ operationId: childId, alert: true }),
         'A revert failed to apply and needs a platform engineer'
       )
+    })
+  })
+
+  describe('a deployed event for a failed pin', () => {
+    const PIN_PATH = 'environments/infradev/platform.json'
+    const APPLIED_SHA = 'b'.repeat(40)
+
+    // The pin file at the commit the apply ran on, as the reader returns it.
+    function pinAppliedNames(operationId) {
+      reader.getDocumentAt.mockResolvedValue({
+        document: { environment: 'infradev', operationId, release: 'v0.15.0' }
+      })
+    }
+
+    async function seedFailedPin(overrides = {}) {
+      await seed('deploy-failed', {
+        type: 'pin.write',
+        teamId: 'platform',
+        items: [],
+        target: {
+          repository: 'DEFRA/ai-platform-deployments',
+          team: 'platform',
+          path: PIN_PATH
+        },
+        gitops: {
+          commitSha: SHA,
+          committedAt: '2026-12-03T13:46:15Z',
+          applyRunId: APPLY_RUN
+        },
+        error: {
+          code: 'operation-deploy-failed',
+          message: 'm',
+          retryable: false
+        },
+        lastFailure: { runId: APPLY_RUN, runAttempt: 1 },
+        ...overrides
+      })
+      await db
+        .collection('operations')
+        .updateOne({ _id: OP_ID }, { $unset: { slot: '' } })
+    }
+
+    function deployed(overrides = {}) {
+      return event('deployed', {
+        runId: RETRY_RUN,
+        team: 'platform',
+        path: PIN_PATH,
+        repository: 'DEFRA/ai-platform-deployments',
+        appliedSha: APPLIED_SHA,
+        ...overrides
+      })
+    }
+
+    test('leaves it failed when the pin the apply ran names another operation', async () => {
+      await seedFailedPin()
+      pinAppliedNames('op-later-pin')
+
+      const result = await handler.handle(deployed())
+
+      expect(result).toEqual({ outcome: 'ignore', reason: 'superseded' })
+      expect(reader.getDocumentAt).toHaveBeenCalledWith({
+        path: PIN_PATH,
+        commitSha: APPLIED_SHA
+      })
+      expect(await stored()).toMatchObject({
+        state: 'deploy-failed',
+        gitops: { applyRunId: APPLY_RUN }
+      })
+      expect(verifier.verify).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['has no operation', { environment: 'infradev', release: 'v0.15.0' }],
+      ['is not there', null]
+    ])(
+      'leaves it failed when the pin the apply ran %s',
+      async (_name, document) => {
+        await seedFailedPin()
+        reader.getDocumentAt.mockResolvedValue({ document })
+
+        const result = await handler.handle(deployed())
+
+        expect(result).toEqual({ outcome: 'ignore', reason: 'superseded' })
+        expect((await stored()).state).toBe('deploy-failed')
+      }
+    )
+
+    test('recovers when the pin the apply ran is its own, even though a later pin has been committed since', async () => {
+      await seedFailedPin()
+      await insertOperation(db, {
+        ...buildOperation({
+          type: 'pin.write',
+          state: 'committed',
+          teamId: 'platform',
+          environment: 'infradev',
+          target: {
+            repository: 'DEFRA/ai-platform-deployments',
+            team: 'platform',
+            path: PIN_PATH
+          },
+          items: [],
+          requestedBy: `entra:${OID}`
+        }),
+        _id: 'op-later-pin',
+        gitops: {
+          commitSha: 'c'.repeat(40),
+          committedAt: '2026-12-04T09:41:16Z'
+        }
+      })
+      pinAppliedNames(OP_ID)
+
+      const result = await handler.handle(deployed())
+
+      expect(result.outcome).toBe('advance')
+      expect((await stored()).state).toBe('deployed')
+      expect(verifier.verify).toHaveBeenCalledWith(OP_ID)
+    })
+
+    test('is retried, not guessed, when the pin cannot be read', async () => {
+      await seedFailedPin()
+      reader.getDocumentAt.mockRejectedValue(new Error('GitHub is down'))
+
+      await expect(handler.handle(deployed())).rejects.toThrow('GitHub is down')
+
+      expect((await stored()).state).toBe('deploy-failed')
+    })
+
+    test('reads nothing for a failed team file, which a later apply does recover', async () => {
+      await seed('deploy-failed', {
+        gitops: { commitSha: SHA, applyRunId: APPLY_RUN }
+      })
+
+      const result = await handler.handle(
+        event('deployed', { runId: RETRY_RUN })
+      )
+
+      expect(result.outcome).toBe('advance')
+      expect(reader.getDocumentAt).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('a deploying event for a failed pin', () => {
+    test('does not point it at the later run', async () => {
+      await seed('deploy-failed', {
+        type: 'pin.write',
+        teamId: 'platform',
+        items: [],
+        target: {
+          repository: 'DEFRA/ai-platform-deployments',
+          team: 'platform',
+          path: 'environments/infradev/platform.json'
+        },
+        gitops: { commitSha: SHA, applyRunId: APPLY_RUN }
+      })
+
+      await handler.handle(
+        event('deploying', {
+          runId: RETRY_RUN,
+          team: 'platform',
+          path: 'environments/infradev/platform.json',
+          repository: 'DEFRA/ai-platform-deployments'
+        })
+      )
+
+      expect(await stored()).toMatchObject({
+        state: 'deploy-failed',
+        gitops: { applyRunId: APPLY_RUN }
+      })
     })
   })
 

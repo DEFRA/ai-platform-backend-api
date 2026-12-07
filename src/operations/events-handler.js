@@ -21,6 +21,7 @@ import {
   writeOperation,
   writeWithRetry
 } from '#/operations/operation-writer.js'
+import { isSupersededPin } from '#/operations/superseded-pin.js'
 
 const MAX_TRIES = 4
 
@@ -44,6 +45,7 @@ class TransientError extends Error {}
  * @param {object} deps
  * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
  * @param {object} deps.operations - the operations service
+ * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader - reads the pin an apply ran, to tell a failed pin it did not run
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  * @param {{corroborateFailure: Function}} deps.corroborator
  * @param {{apply: Function, get: Function}} deps.controls
@@ -573,11 +575,10 @@ function handleCancelledRevert({ ctx }, event, operation) {
 }
 
 async function handleEvent(deps, raw) {
-  const { ctx, external } = deps
   const { valid, errors } = validateEvent(raw)
 
   if (!valid) {
-    ctx.logger?.warn(
+    deps.ctx.logger?.warn(
       { eventId: raw?.eventId, errors },
       'An invalid event was dropped'
     )
@@ -585,7 +586,13 @@ async function handleEvent(deps, raw) {
     return { outcome: 'dropped', reason: 'invalid' }
   }
 
-  const event = raw
+  return routeEvent(deps, raw)
+}
+
+// Events that are not about one operation of the portal go to the module that
+// records them; the rest to the operation they name.
+async function routeEvent(deps, event) {
+  const { ctx, external } = deps
 
   if (!ctx.settings.environments.includes(event.environment)) {
     return drop(deps, event, 'unknown-environment')
@@ -603,16 +610,25 @@ async function handleEvent(deps, raw) {
     ? await findOperation(ctx.db, event.operationId)
     : null
 
-  if (!operation || operation.externalKey) {
-    return external.record(event)
-  }
+  return !operation || operation.externalKey
+    ? external.record(event)
+    : handleForOperation(deps, event, operation)
+}
 
+async function handleForOperation(deps, event, operation) {
   if (!targetMatches(operation, event)) {
     return drop(deps, event, 'target-differs')
   }
 
   if (isCancelledRevert(operation)) {
     return handleCancelledRevert(deps, event, operation)
+  }
+
+  if (
+    decideEvent(operation, event).kind === 'advance' &&
+    (await isSupersededPin(deps, operation, event))
+  ) {
+    return { outcome: 'ignore', reason: 'superseded' }
   }
 
   return handleOperationEvent(deps, event, operation)

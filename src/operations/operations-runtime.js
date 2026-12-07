@@ -74,6 +74,7 @@ export function createOperationsRuntime({
   const handler = createEventsHandler({
     ctx,
     operations,
+    reader,
     verifier: operationVerifier,
     corroborator,
     controls,

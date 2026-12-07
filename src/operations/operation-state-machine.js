@@ -194,7 +194,12 @@ function decideDeploying(operation, event, facts) {
   }
 
   const recorded = operation.gitops?.applyRunId
-  const inFlight = rank === RANK[DEPLOYING] || operation.state === DEPLOY_FAILED
+  // A failed pin is never retried in place: its retry moves it to `deploying`
+  // first, so a later run's `deploying` is another pin's apply, which
+  // covered this one's commit without applying it.
+  const retriedInPlace =
+    operation.state === DEPLOY_FAILED && operation.type !== OPERATION_TYPES.PIN
+  const inFlight = rank === RANK[DEPLOYING] || retriedInPlace
 
   // Applies are serialised per environment, so a later run is the one now
   // applying this operation's commit.

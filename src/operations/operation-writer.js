@@ -6,12 +6,19 @@ import {
   FAILURE_CODES,
   projectOperation
 } from '#/operations/operation-projection.js'
-import { deadlineFor, TIMED_OUT } from '#/operations/operation-state-machine.js'
+import {
+  DEPLOYED,
+  deadlineFor,
+  OPERATION_TYPES,
+  TIMED_OUT
+} from '#/operations/operation-state-machine.js'
 import { isModelItem } from '#/operations/operation-items.js'
 import {
   failureLogFields,
   supportReferenceOf
 } from '#/operations/support-reference.js'
+import { systemActor } from '#/common/helpers/auth/system-actor.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
 import { auditDeployment } from '#/services/team-deployment-entries.js'
 
 // The one way an operation changes after it is created: compare-and-set on
@@ -19,6 +26,9 @@ import { auditDeployment } from '#/services/team-deployment-entries.js'
 // per transition per item. The state machine decides; this persists.
 
 const FAILED = new Set(['checks-failed', 'deploy-failed', TIMED_OUT])
+const PIN_AUDITED = new Set([...FAILED, DEPLOYED])
+const PIN_TRANSITION_ACTION = 'platformPin.transition'
+const PIN_RESOURCE = 'platform-pin'
 
 function dotted(prefix, facts) {
   return Object.fromEntries(
@@ -162,8 +172,46 @@ function logFailure({ logger }, before, written) {
 }
 // One audit event per model item, like the single-model operations before it.
 // A limits change has no deployment entry to audit against; its request is
-// audited when it is made.
-async function auditTransition({ db, logger }, before, written, change) {
+// audited when it is made. A platform pin has no items: it is audited as a
+// whole, once it has failed or deployed, because its request is audited as
+// accepted and never changes (`admin.platform.deploy`).
+async function auditTransition(ctx, before, written, change) {
+  if (written.type === OPERATION_TYPES.PIN) {
+    return auditPinTransition(ctx, before, written)
+  }
+
+  return auditItemTransitions(ctx, before, written, change)
+}
+
+async function auditPinTransition({ db, logger }, before, written) {
+  if (!PIN_AUDITED.has(written.state) || !written.pin) {
+    return
+  }
+
+  try {
+    await recordAuditEvent(db, {
+      actor: systemActor,
+      action: PIN_TRANSITION_ACTION,
+      resource: PIN_RESOURCE,
+      resourceId: written.environment,
+      environment: written.environment,
+      release: written.pin.release,
+      previousRelease: written.pin.previousRelease ?? undefined,
+      order: written.pin.order,
+      outcome: FAILED.has(written.state) ? 'failure' : 'success',
+      code: written.state,
+      reason: `${before.state} -> ${written.state}`
+    })
+  } catch (error) {
+    // Diagnostics: a failed audit write never undoes the transition.
+    logger?.warn(
+      { operationId: written._id, message: error.message },
+      'The operation transition could not be audited'
+    )
+  }
+}
+
+async function auditItemTransitions({ db, logger }, before, written, change) {
   const failed = FAILED.has(written.state)
 
   await Promise.all(
