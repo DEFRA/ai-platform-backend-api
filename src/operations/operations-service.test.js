@@ -1662,6 +1662,51 @@ describe('operations-service', () => {
       ])
     })
 
+    test('refuses to retry a failed pin after a later failed pin overwrote it', async () => {
+      const target = {
+        repository: 'DEFRA/ai-platform-deployments',
+        team: 'platform',
+        path: 'environments/infradev/platform.json'
+      }
+      const first = await seed('deploy-failed', {
+        type: 'pin.write',
+        teamId: 'platform',
+        target,
+        pin: { release: 'A' }
+      })
+      await db
+        .collection('operations')
+        .updateOne({ _id: first._id }, { $unset: { slot: '' } })
+      const second = await seed('deploy-failed', {
+        type: 'pin.write',
+        teamId: 'platform',
+        target,
+        pin: { release: 'B' }
+      })
+      await db
+        .collection('operations')
+        .updateOne({ _id: second._id }, { $unset: { slot: '' } })
+      const getCurrentDocument = vi.fn().mockResolvedValue({
+        document: { operationId: second._id }
+      })
+      service = create({ reader: { getCurrentDocument } })
+
+      await expect(
+        service.retry(await stored(first._id))
+      ).rejects.toMatchObject({
+        output: { statusCode: 409 },
+        data: { code: 'deployment-not-retryable' },
+        message: 'A superseded pin cannot be retried'
+      })
+
+      expect(getCurrentDocument).toHaveBeenCalledWith({ path: target.path })
+      expect(await stored(first._id)).toMatchObject({
+        state: 'deploy-failed',
+        outbox: first.outbox
+      })
+      expect((await stored(first._id)).slot).toBeUndefined()
+    })
+
     test('resumes a timed-out operation from the state it left, with an apply after commit', async () => {
       const operation = await seed('timed-out', {
         leftState: 'deploying',

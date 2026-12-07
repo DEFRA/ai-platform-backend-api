@@ -314,6 +314,27 @@ function assertRetryable(operation) {
   }
 }
 
+async function assertPinNotSuperseded({ reader }, operation) {
+  if (
+    operation.type !== OPERATION_TYPES.PIN ||
+    operation.state !== DEPLOY_FAILED
+  ) {
+    return
+  }
+
+  const { document } = await reader.getCurrentDocument({
+    path: operation.target.path
+  })
+
+  if (document?.operationId !== operation._id) {
+    throw boomWithCode(
+      Boom.conflict,
+      'A superseded pin cannot be retried',
+      'deployment-not-retryable'
+    )
+  }
+}
+
 /**
  * A Platform Admin retry, by state (plan 5): a failed apply gets a fresh
  * apply (attempt + 1, the verification count starting again); a
@@ -328,6 +349,7 @@ export async function retry(ctx, operation) {
     operation.state === TIMED_OUT ? operation.leftState : operation.state
 
   assertRetryable(operation)
+  await assertPinNotSuperseded(ctx, operation)
 
   const held = await reacquireSlot(ctx, operation)
 
