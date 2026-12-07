@@ -20,7 +20,6 @@ describe('#findRunning', () => {
   let documents
   let teamFileReader
   let runReader
-
   function nextMinute() {
     clock += 60000
 
@@ -29,11 +28,28 @@ describe('#findRunning', () => {
 
   // A pin operation as the operations hold it. `release` is what the pin on
   // `main` holds at its commit (the service reads it from there).
-  function operation({ release = 'v0.14.0', ...overrides } = {}) {
+  function operation({
+    release = 'v0.14.0',
+    settings,
+    settingsSha,
+    ...overrides
+  } = {}) {
     const createdAt = nextMinute()
     const commitSha = uuidv7().replaceAll('-', '').padEnd(40, '0').slice(0, 40)
 
-    documents.set(commitSha, release === null ? null : { release })
+    documents.set(
+      commitSha,
+      release === null
+        ? null
+        : {
+            release,
+            ...(settings && {
+              schemaVersion: 2,
+              settings,
+              ...(settingsSha && { settingsSha })
+            })
+          }
+    )
 
     return {
       _id: uuidv7(),
@@ -62,7 +78,12 @@ describe('#findRunning', () => {
 
   function running() {
     return findRunning(
-      { db, teamFileReader, runReader, repository: REPOSITORY },
+      {
+        db,
+        teamFileReader,
+        runReader,
+        repository: REPOSITORY
+      },
       ENVIRONMENT
     )
   }
@@ -113,11 +134,69 @@ describe('#findRunning', () => {
 
     await expect(running()).resolves.toEqual({
       release: 'v0.15.0',
+      settings: null,
       deployedAt: newest.history[1].at
     })
     expect(teamFileReader.getDocumentAt).toHaveBeenCalledWith({
       path: 'environments/infradev/platform.json',
       commitSha: newest.gitops.commitSha
+    })
+  })
+
+  describe('a pin replaced by a later pin before its apply (Copilot round 1, PRRT_kwDOUdT1Yc6_vCdk)', () => {
+    const APPLIED_SHA = 'a'.repeat(40)
+    const replaced = () => {
+      const committed = operation({
+        release: 'v0.14.0',
+        settings: 'v0.3.0',
+        settingsSha: 'd'.repeat(40)
+      })
+
+      documents.set(APPLIED_SHA, {
+        release: 'v0.15.0',
+        schemaVersion: 2,
+        settings: 'v0.4.0',
+        settingsSha: 'e'.repeat(40)
+      })
+      committed.gitops.appliedSha = APPLIED_SHA
+
+      return committed
+    }
+
+    test('is what the apply put in the environment: the pin is read at the applied commit, not the committed one', async () => {
+      const committed = replaced()
+
+      await arrange(committed)
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.15.0',
+        settings: { tag: 'v0.4.0', sha: 'e'.repeat(40) },
+        deployedAt: committed.history[1].at
+      })
+      expect(teamFileReader.getDocumentAt).toHaveBeenCalledWith({
+        path: 'environments/infradev/platform.json',
+        commitSha: APPLIED_SHA
+      })
+    })
+
+    test('stays the applied pin when the report of that same apply is no later than the deployed event', async () => {
+      const committed = replaced()
+
+      await arrange(committed)
+      runReader.getLatestPlatformApply.mockResolvedValue({
+        release: 'v0.15.0',
+        settings: 'v0.4.0',
+        settingsSha: 'e'.repeat(40),
+        appliedSha: APPLIED_SHA,
+        deployedAt: committed.history[1].at,
+        runUrl: 'https://github.com/x/y/actions/runs/9'
+      })
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.15.0',
+        settings: { tag: 'v0.4.0', sha: 'e'.repeat(40) },
+        deployedAt: committed.history[1].at
+      })
     })
   })
 
@@ -139,6 +218,7 @@ describe('#findRunning', () => {
 
       await expect(running()).resolves.toEqual({
         release: 'v0.16.0',
+        settings: null,
         deployedAt: '2026-11-25T08:00:00.000Z'
       })
     })
@@ -153,6 +233,7 @@ describe('#findRunning', () => {
 
       await expect(running()).resolves.toEqual({
         release: 'v0.15.0',
+        settings: null,
         deployedAt: newest.history[1].at
       })
     })
@@ -167,6 +248,7 @@ describe('#findRunning', () => {
 
       await expect(running()).resolves.toEqual({
         release: 'v0.15.0',
+        settings: null,
         deployedAt: null
       })
     })
@@ -243,6 +325,7 @@ describe('#findRunning', () => {
 
     await expect(running()).resolves.toEqual({
       release: 'v0.14.0',
+      settings: null,
       deployedAt: applied.updatedAt
     })
   })
@@ -258,6 +341,7 @@ describe('#findRunning', () => {
 
     await expect(running()).resolves.toEqual({
       release: 'v0.14.0',
+      settings: null,
       deployedAt: '2026-11-19T08:00:00.000Z'
     })
     expect(runReader.getLatestPlatformApply).toHaveBeenCalledWith({
@@ -290,5 +374,114 @@ describe('#findRunning', () => {
     teamFileReader.getDocumentAt.mockRejectedValue(new Error('GitHub is down'))
 
     await expect(running()).rejects.toThrow('GitHub is down')
+  })
+
+  describe('the settings an environment runs (T19, T33)', () => {
+    const TAG = 'v0.4.0'
+    const TAG_SHA = 'e'.repeat(40)
+    const REPORTED = 'v0.5.0'
+    const REPORTED_SHA = 'f'.repeat(40)
+    const reportOf = (extra) => ({
+      release: 'v0.16.0',
+      appliedSha: 'c'.repeat(40),
+      deployedAt: '2026-11-25T08:00:00.000Z',
+      runUrl: 'https://github.com/x/y/actions/runs/9',
+      ...extra
+    })
+
+    test('are the tag and commit in a schema 2 pin at the commit of the newest applied operation, read from nowhere else', async () => {
+      await arrange(
+        operation({
+          release: 'v0.15.0',
+          settings: TAG,
+          settingsSha: TAG_SHA
+        })
+      )
+
+      await expect(running()).resolves.toMatchObject({
+        release: 'v0.15.0',
+        settings: { tag: TAG, sha: TAG_SHA }
+      })
+    })
+
+    test('are null for a schema 1 pin', async () => {
+      await arrange(operation({ release: 'v0.15.0' }))
+
+      await expect(running()).resolves.toMatchObject({ settings: null })
+    })
+
+    test('are null for a schema 2 pin whose settings are null', async () => {
+      await arrange(operation({ release: 'v0.15.0' }))
+      documents.set([...documents.keys()][0], {
+        release: 'v0.15.0',
+        schemaVersion: 2,
+        settings: null
+      })
+
+      await expect(running()).resolves.toMatchObject({ settings: null })
+    })
+
+    test('are the tag and commit of the later apply report when it is later', async () => {
+      await arrange(
+        operation({ release: 'v0.15.0', settings: TAG, settingsSha: TAG_SHA })
+      )
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        reportOf({ settings: REPORTED, settingsSha: REPORTED_SHA })
+      )
+
+      await expect(running()).resolves.toEqual({
+        release: 'v0.16.0',
+        settings: { tag: REPORTED, sha: REPORTED_SHA },
+        deployedAt: '2026-11-25T08:00:00.000Z'
+      })
+    })
+
+    test('are null from a report that predates settings (it carries none)', async () => {
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        reportOf({ release: 'v0.14.0' })
+      )
+      await arrange()
+
+      await expect(running()).resolves.toMatchObject({
+        release: 'v0.14.0',
+        settings: null
+      })
+    })
+
+    test('are the report’s tag and commit when no operation is recorded', async () => {
+      runReader.getLatestPlatformApply.mockResolvedValue(
+        reportOf({ settings: REPORTED, settingsSha: REPORTED_SHA })
+      )
+      await arrange()
+
+      await expect(running()).resolves.toMatchObject({
+        settings: { tag: REPORTED, sha: REPORTED_SHA }
+      })
+    })
+
+    test.each([
+      [
+        'a pin',
+        () => arrange(operation({ release: 'v0.15.0', settings: TAG }))
+      ],
+      [
+        'a report',
+        async () => {
+          runReader.getLatestPlatformApply.mockResolvedValue(
+            reportOf({ settings: TAG })
+          )
+          await arrange()
+        }
+      ]
+    ])(
+      'keep the tag with a null commit when %s names no commit, so which settings run is never hidden',
+      async (_name, setup) => {
+        await setup()
+
+        await expect(running()).resolves.toMatchObject({
+          settings: { tag: TAG, sha: null }
+        })
+      }
+    )
   })
 })

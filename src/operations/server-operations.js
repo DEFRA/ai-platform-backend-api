@@ -63,7 +63,7 @@ function createSweeps(logger) {
  * @param {import('mongodb').Db} deps.db
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {import('pino').Logger} [deps.logger]
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry - its `releaseSource` and `environmentRegistry` feed the platform service
+ * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry - its `releaseSource`, `settingsSource` and `environmentRegistry` feed the platform service
  * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
  * @param {Function} deps.buildDocument
  * @param {Function} deps.grantCredentials
@@ -104,6 +104,7 @@ export function createServerOperations({
     db,
     teamFileReader: registry.reader,
     releaseSource: registry.releaseSource,
+    settingsSource: registry.settingsSource,
     environmentRegistry: registry.environmentRegistry,
     runReader: transport.runReader,
     settings,

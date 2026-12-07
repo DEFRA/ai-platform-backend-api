@@ -4,6 +4,7 @@ import { statusCodes } from '#/common/constants/status-codes.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { textOrNull } from '#/common/helpers/text-or-null.js'
 import {
   findBreakGlassCommits,
   findExternalPinOperations,
@@ -72,12 +73,14 @@ function orderOf(release, previousRelease) {
     : ORDER.IN_ORDER
 }
 
-function tagOf(value) {
-  return typeof value === 'string' ? value : null
+function releaseOf(document) {
+  return textOrNull(document?.release)
 }
 
-function releaseOf(document) {
-  return tagOf(document?.release)
+// The settings release (a tag) a pin names: null for a schema 1 pin, which has
+// none.
+function settingsOf(document) {
+  return textOrNull(document?.settings)
 }
 
 function lastEventAt(operation) {
@@ -85,13 +88,16 @@ function lastEventAt(operation) {
 }
 
 function portalChange(operation) {
-  const { release, previousRelease, order } = operation.pin
+  const { release, previousRelease, settings, previousSettings, order } =
+    operation.pin
 
   return {
     id: operation._id,
     environment: operation.environment,
     release,
     previousRelease,
+    settings: settings ?? null,
+    previousSettings: previousSettings ?? null,
     order,
     state: operation.state,
     source: SOURCE.PORTAL,
@@ -102,12 +108,19 @@ function portalChange(operation) {
 }
 
 // The portal records no requester for a change it did not start.
-function externalChange(operation, source, { release, previousRelease }, open) {
+function externalChange(
+  operation,
+  source,
+  { release, previousRelease, settings, previousSettings },
+  open
+) {
   return {
     id: operation._id,
     environment: operation.environment,
     release,
     previousRelease,
+    settings,
+    previousSettings,
     order: orderOf(release, previousRelease),
     state: operation.state,
     source,
@@ -200,7 +213,12 @@ function pinOfRun({ teamFileReader, once }, operation) {
     const release = releaseOf(document)
 
     return release
-      ? { release, previousRelease: tagOf(document.previousRelease) }
+      ? {
+          release,
+          previousRelease: textOrNull(document.previousRelease),
+          settings: settingsOf(document),
+          previousSettings: textOrNull(document.previousSettings)
+        }
       : null
   })
 }
@@ -218,7 +236,12 @@ function pinOfCommit({ teamFileReader, once }, operation) {
     const release = releaseOf(document)
 
     return release && !isDeepStrictEqual(document, before)
-      ? { release, previousRelease: releaseOf(before) }
+      ? {
+          release,
+          previousRelease: releaseOf(before),
+          settings: settingsOf(document),
+          previousSettings: settingsOf(before)
+        }
       : null
   })
 }

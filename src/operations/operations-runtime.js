@@ -78,7 +78,8 @@ export function createOperationsRuntime({
     verifier: operationVerifier,
     corroborator,
     controls,
-    external
+    external,
+    teamFileReader: reader
   })
   const sweeper = createDeadlineSweeper({
     ctx,

@@ -1,4 +1,5 @@
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { textOrNull } from '#/common/helpers/text-or-null.js'
 import {
   NEWEST_COMMIT_FIRST,
   operationsOf
@@ -52,6 +53,16 @@ function deployedAtOf(operation) {
   return deployed?.at ?? operation.updatedAt ?? null
 }
 
+// The settings release a pin or a run report names: its tag with the commit it
+// read (null when none is named, so a missing commit never hides which
+// settings run), or null for a schema 1 pin and a report that predates
+// settings.
+function settingsOf(source) {
+  const tag = textOrNull(source?.settings)
+
+  return tag ? { tag, sha: textOrNull(source.settingsSha) } : null
+}
+
 async function fromOperation({ db, teamFileReader }, environment) {
   const operation = await appliedPinOperation(db, environment)
 
@@ -59,13 +70,19 @@ async function fromOperation({ db, teamFileReader }, environment) {
     return null
   }
 
+  // The commit the apply reported when it did: a later pin may have replaced
+  // this operation's before its apply, so the commit it wrote is not what ran.
   const { document } = await teamFileReader.getDocumentAt({
     path: pinPathOf(environment),
-    commitSha: operation.gitops.commitSha
+    commitSha: operation.gitops.appliedSha ?? operation.gitops.commitSha
   })
 
   return typeof document?.release === 'string'
-    ? { release: document.release, deployedAt: deployedAtOf(operation) }
+    ? {
+        release: document.release,
+        settings: settingsOf(document),
+        deployedAt: deployedAtOf(operation)
+      }
     : null
 }
 
@@ -76,7 +93,13 @@ async function fromRunReport({ runReader, repository }, environment) {
     environment
   })
 
-  return apply ? { release: apply.release, deployedAt: apply.deployedAt } : null
+  return apply
+    ? {
+        release: apply.release,
+        settings: settingsOf(apply),
+        deployedAt: apply.deployedAt
+      }
+    : null
 }
 
 // A report of a later apply than the operation's. Without a time to compare
@@ -86,20 +109,25 @@ function isLater(reported, recorded) {
 }
 
 /**
- * What an environment runs (D6), never the pin alone: the release in the pin
- * as the newest applied pin operation left it, portal or external, read at
- * that operation's commit, unless the latest successful platform apply
- * reports a later apply (an environment-wide apply, run by an engineer or by
- * the release, writes no pin operation); with no such operation recorded, the
- * release that apply reports. A pin that was committed but not applied, or
- * whose apply failed, is not what runs.
+ * What an environment runs (D6), never the pin alone: the release and
+ * settings in the pin as the newest applied pin operation left it, portal or
+ * external, read at the commit its apply reported (`appliedSha`), else at the
+ * commit it wrote, unless the latest successful
+ * platform apply reports a later apply (an environment-wide apply, run by an
+ * engineer or by the release, writes no pin operation); with no such
+ * operation recorded, what that apply reports. A pin that was committed but
+ * not applied, or whose apply failed, is not what runs. The settings are the
+ * release tag with the commit the pin or the report names (`{tag, sha}`, the
+ * sha null when none is named), or null for a schema 1 pin and a report that
+ * predates settings; nothing is read of them, so a failed read of GitHub can
+ * never hide which settings run.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
  * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
  * @param {{getLatestPlatformApply: Function}} deps.runReader
  * @param {string} deps.repository - the deployments repository, `owner/name`
  * @param {string} environment
- * @returns {Promise<{release: string, deployedAt: string|null}|null>} null when nothing is known
+ * @returns {Promise<{release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null>} null when nothing is known
  */
 export async function findRunning(deps, environment) {
   const [recorded, reported] = await Promise.all([

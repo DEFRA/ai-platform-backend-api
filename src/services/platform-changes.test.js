@@ -17,6 +17,8 @@ const DATABASE = 'platform-changes-test'
 const DEPLOYMENTS = 'DEFRA/ai-platform-deployments'
 const TENANTS = 'DEFRA/ai-platform-tenants'
 const ENVIRONMENTS = ['infradev', 'qa']
+const SETTINGS = 'v0.3.0'
+const PREVIOUS_SETTINGS = 'v0.2.0'
 
 describe('#createPlatformChanges', () => {
   let client
@@ -68,6 +70,8 @@ describe('#createPlatformChanges', () => {
       pin: {
         release,
         previousRelease: 'v0.14.0',
+        settings: SETTINGS,
+        previousSettings: PREVIOUS_SETTINGS,
         order: 'in-order',
         reason: null
       },
@@ -81,6 +85,8 @@ describe('#createPlatformChanges', () => {
   function run({
     release = 'v0.16.0',
     previousRelease = 'v0.15.0',
+    settings,
+    previousSettings = null,
     environment = 'infradev',
     commitSha = sha(),
     state = 'deployed',
@@ -102,7 +108,16 @@ describe('#createPlatformChanges', () => {
     })
 
     if (commitSha) {
-      pinAt(commitSha, { release, previousRelease })
+      pinAt(commitSha, {
+        release,
+        previousRelease,
+        ...(settings && {
+          schemaVersion: 2,
+          settings,
+          settingsSha: 'f'.repeat(40),
+          previousSettings
+        })
+      })
     }
 
     return operation
@@ -187,6 +202,8 @@ describe('#createPlatformChanges', () => {
           environment: 'infradev',
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
+          settings: SETTINGS,
+          previousSettings: PREVIOUS_SETTINGS,
           order: 'in-order',
           state: 'deploying',
           source: SOURCE.PORTAL,
@@ -220,6 +237,8 @@ describe('#createPlatformChanges', () => {
           environment: 'infradev',
           release: 'v0.16.0',
           previousRelease: 'v0.15.0',
+          settings: null,
+          previousSettings: null,
           order: 'in-order',
           state: 'deployed',
           source: SOURCE.RELEASE,
@@ -231,6 +250,30 @@ describe('#createPlatformChanges', () => {
       expect(teamFileReader.getDocumentAt).toHaveBeenCalledWith({
         path: 'environments/infradev/platform.json',
         commitSha: autoPin.gitops.commitSha
+      })
+    })
+
+    test('carries the settings tags of a schema 2 pin and the ones it replaced, never their commit, and null for a pin recorded before settings', async () => {
+      const withSettings = run({
+        release: 'v0.16.0',
+        settings: SETTINGS,
+        previousSettings: PREVIOUS_SETTINGS
+      })
+      const older = run({ release: 'v0.15.0', previousRelease: 'v0.14.0' })
+
+      await arrange(withSettings, older)
+
+      const { recent } = await list()
+      const byId = new Map(recent.map((change) => [change.id, change]))
+
+      expect(byId.get(withSettings._id)).toMatchObject({
+        settings: SETTINGS,
+        previousSettings: PREVIOUS_SETTINGS
+      })
+      expect(byId.get(withSettings._id)).not.toHaveProperty('settingsSha')
+      expect(byId.get(older._id)).toMatchObject({
+        settings: null,
+        previousSettings: null
       })
     })
 
@@ -587,6 +630,8 @@ describe('#createPlatformChanges', () => {
           environment: 'infradev',
           release: 'v0.9.0',
           previousRelease: 'v0.15.0',
+          settings: null,
+          previousSettings: null,
           order: 'rollback',
           state: 'committed',
           source: SOURCE.BREAK_GLASS,
@@ -598,6 +643,28 @@ describe('#createPlatformChanges', () => {
       expect(teamFileReader.getPreviousDocument).toHaveBeenCalledWith({
         path: 'environments/infradev/platform.json',
         commitSha: commit.gitops.commitSha
+      })
+    })
+
+    test('carries the settings in the pin at the commit, and the settings the pin before it held as the previous', async () => {
+      const commit = breakGlass()
+
+      pinAt(
+        commit.gitops.commitSha,
+        { release: 'v0.9.0', schemaVersion: 2, settings: SETTINGS },
+        {
+          release: 'v0.9.0',
+          schemaVersion: 2,
+          settings: PREVIOUS_SETTINGS
+        }
+      )
+      await arrange(commit)
+
+      const { recent } = await list()
+
+      expect(recent[0]).toMatchObject({
+        settings: SETTINGS,
+        previousSettings: PREVIOUS_SETTINGS
       })
     })
 

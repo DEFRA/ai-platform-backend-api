@@ -1,4 +1,5 @@
 import { validateEvent } from '#/contracts/message-validators.js'
+import { appliedUnreadOn, recordAppliedPin } from '#/operations/applied-pin.js'
 import { findOperation } from '#/operations/operation-repository.js'
 import {
   FAILURE_CODES,
@@ -49,6 +50,7 @@ class TransientError extends Error {}
  * @param {{corroborateFailure: Function}} deps.corroborator
  * @param {{apply: Function, get: Function}} deps.controls
  * @param {{record: Function, recordBreakGlass: Function}} deps.external
+ * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader - read for the pin a portal pin's apply put in the environment (`applied`)
  */
 export function createEventsHandler(deps) {
   return {
@@ -366,7 +368,11 @@ async function advanceWrite({ ctx }, operation, decision, event) {
   return writeOperation(ctx, operation, {
     state: decision.state,
     facts: decision.facts,
-    set: { ...failureFields(decision.state, event), ...pending.set },
+    set: {
+      ...failureFields(decision.state, event),
+      ...pending.set,
+      ...appliedUnreadOn(operation, decision.state)
+    },
     unset: advanceUnset(operation, decision, pending),
     source: event.source,
     eventId: event.eventId,
@@ -414,7 +420,9 @@ async function afterDeployFailed(deps, operation, event) {
 
 // A parent that recovers cancels a revert not yet committed; only one that
 // was committed needs an engineer to check the file.
-async function afterDeployed({ ctx, operations, verifier }, written, decision) {
+async function afterDeployed(deps, written, decision) {
+  const { ctx, operations, verifier } = deps
+
   if (decision.recovered && written.revertId) {
     const revert = await operations.settleRecoveredRevert(written)
 
@@ -426,6 +434,7 @@ async function afterDeployed({ ctx, operations, verifier }, written, decision) {
     }
   }
 
+  await recordAppliedPin(deps, written)
   await verifier.verify(written._id)
 }
 

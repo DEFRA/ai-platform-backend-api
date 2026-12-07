@@ -466,6 +466,9 @@ describe('toAdminOperationView', () => {
   const PIN = {
     release: 'v0.15.0',
     previousRelease: 'v0.14.0',
+    settings: 'v0.3.0',
+    settingsSha: 'c'.repeat(40),
+    previousSettings: 'v0.2.0',
     order: 'rollback',
     reason: 'Back out the plan change'
   }
@@ -533,8 +536,129 @@ describe('toAdminOperationView', () => {
     ).toEqual({
       release: 'v1.0.0',
       previousRelease: null,
+      settings: null,
+      settingsSha: null,
+      previousSettings: null,
       order: null,
       reason: null
+    })
+  })
+
+  test('carries the settings chosen with their commit and the settings they replaced, and null for a pin recorded before settings were chosen (P7a), never a made-up value', () => {
+    const { platform } = toAdminOperationView(pinThrough(['requested']))
+    const { platform: before } = toAdminOperationView(
+      pinThrough(['requested'], {
+        pin: {
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null
+        }
+      })
+    )
+
+    expect(platform).toMatchObject({
+      settings: 'v0.3.0',
+      settingsSha: 'c'.repeat(40),
+      previousSettings: 'v0.2.0'
+    })
+    expect(before).toMatchObject({
+      settings: null,
+      settingsSha: null,
+      previousSettings: null
+    })
+  })
+
+  describe('what the apply put in the pin (Q3 A)', () => {
+    function appliedThrough(applied) {
+      return toAdminOperationView(pinThrough(['deployed'], { applied }))
+        .platform
+    }
+
+    test('names what was applied and is not replaced when it is the release, settings and commit chosen', () => {
+      expect(
+        appliedThrough({
+          release: 'v0.15.0',
+          settings: 'v0.3.0',
+          settingsSha: 'c'.repeat(40),
+          operationId: 'op-1'
+        })
+      ).toMatchObject({
+        applied: {
+          release: 'v0.15.0',
+          settings: 'v0.3.0',
+          settingsSha: 'c'.repeat(40)
+        },
+        replaced: false
+      })
+    })
+
+    test('is replaced, naming the release that was applied, when a later pin was', () => {
+      const platform = appliedThrough({
+        release: 'v0.16.0',
+        settings: null,
+        operationId: 'op-2'
+      })
+
+      expect(platform).toMatchObject({
+        release: 'v0.15.0',
+        applied: { release: 'v0.16.0', settings: null, settingsSha: null },
+        replaced: true
+      })
+      expect(Object.keys(platform.applied)).toEqual([
+        'release',
+        'settings',
+        'settingsSha'
+      ])
+    })
+
+    test.each([
+      [
+        'other settings under the release chosen',
+        { settings: 'v0.4.0', settingsSha: 'c'.repeat(40) }
+      ],
+      [
+        'another commit under the settings chosen',
+        { settings: 'v0.3.0', settingsSha: 'd'.repeat(40) }
+      ],
+      ['no settings at all', { settings: null, settingsSha: null }]
+    ])(
+      'is replaced when the release is the one chosen but the apply put in %s',
+      (_name, settings) => {
+        expect(
+          appliedThrough({
+            release: 'v0.15.0',
+            ...settings,
+            operationId: 'op-3'
+          })
+        ).toMatchObject({
+          applied: { release: 'v0.15.0', ...settings },
+          replaced: true
+        })
+      }
+    )
+
+    test('sends neither applied nor replaced for an operation recorded before the apply was read', () => {
+      const platform = appliedThrough(undefined)
+
+      expect(platform).not.toHaveProperty('applied')
+      expect(platform).not.toHaveProperty('replaced')
+      expect(platform).toMatchObject({ release: 'v0.15.0' })
+    })
+
+    test('claims nothing when the apply was read and failed: applied null, not replaced', () => {
+      expect(appliedThrough(null)).toMatchObject({
+        applied: null,
+        replaced: false
+      })
+    })
+
+    test('has no settings or commit for an applied pin stored without them', () => {
+      expect(appliedThrough({ release: 'v0.15.0' }).applied).toEqual({
+        release: 'v0.15.0',
+        settings: null,
+        settingsSha: null
+      })
     })
   })
 
