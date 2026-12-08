@@ -79,11 +79,11 @@ export const credentials = [
     path: '/v1/credentials',
     options: { app: { access: ACCESS.user } },
     handler: async (request, h) => {
-      const items = await listCredentials(request.db, {
+      const { items, renewalCap } = await listCredentials(request.db, {
         actor: request.auth.credentials
       })
 
-      return h.response({ items })
+      return h.response({ items, renewalCap })
     }
   },
   {

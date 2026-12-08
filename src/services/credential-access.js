@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb'
+import { config } from '#/config.js'
 
 import { Boom } from '#/common/helpers/boom-with-code.js'
 import {
@@ -16,9 +17,11 @@ import { presentCredential } from '#/services/credential-presenter.js'
 
 /**
  * Lists a user's own credentials plus any shared team credentials for teams
- * they're an active member of (never includes secrets), applying lazy expiry.
+ * they're an active member of (never includes secrets), applying lazy expiry,
+ * with the Research tier's renewal cap so a client need not hold its own copy.
  * @param {import('mongodb').Db} db
  * @param {{actor: {userId: string}}} params
+ * @returns {Promise<{items: object[], renewalCap: number}>}
  */
 export async function listCredentials(db, { actor }) {
   const { userId } = actor
@@ -34,7 +37,10 @@ export async function listCredentials(db, { actor }) {
 
   const items = await credentialsCollection(db).find(query).toArray()
 
-  return Promise.all(items.map((item) => presentCredential(db, item)))
+  return {
+    items: await Promise.all(items.map((item) => presentCredential(db, item))),
+    renewalCap: config.get('research.renewalCap')
+  }
 }
 
 async function findCredentialById(db, id) {
