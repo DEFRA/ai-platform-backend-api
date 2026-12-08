@@ -268,7 +268,7 @@ Every route except `GET /health` and `POST /maintenance/expire-credentials` (whi
 `x-maintenance-token`) needs `Authorization: Bearer {Entra access token}` and answers `401`
 `{ "code": "invalid-token" }` with a `WWW-Authenticate` header otherwise. An `x-user-id` header is
 ignored. The token is the one the portal's frontend obtained for the signed-in person (or, for the
-two catalogue reads `GET /v1/models` and `GET /v1/models/{slug}` only, for the frontend itself). It is
+two catalogue reads `GET /v1/models` and `GET /v1/models/{slug}`, and `GET /v1/limits/research`, only, for the frontend itself). It is
 validated before any handler runs (design E `#portal` in `ai-platform-discovery-docs`): an `RS256` signature from the tenant's published keys (fetched when the server starts, which
 refuses to start if it cannot), then issuer, `tid`, audience, `ver` 2.0, `azp` (the frontend's client ID),
 `azpacr` not 0, times with 60 seconds' skew and at most 2 hours between `iat` and `exp`, and the token
@@ -293,6 +293,28 @@ Admin. Expiry audit records written before this change name the credential's own
 this change they name `app:ai-platform-backend`, so query them by `resourceId`, not by actor (4 November 2026).
 In tests, `src/common/test-helpers/portal-token.js` signs tokens with a throwaway key and serves its JWKS
 through `nock`.
+
+### Business limits
+
+The backend owns every business limit the portal shows or checks (`src/common/limits.js`); the routes enforce them and the
+portal validates client-side from the same values. `GET /v1/limits` (any signed-in person) returns them, and
+`GET /v1/limits/research` returns only `{ credentialDays }` and also takes the frontend's app-only token, so pages shown
+before sign-in can say how long a personal key lasts. `GET /v1/credentials` returns `{ items, renewalCap }`. A team named
+`new` is given the slug `new-2`, because `/teams/new` is the create page. Limits are read from configuration when the
+server starts, so a change needs a restart; nothing is stored in MongoDB.
+
+| Variable                       | Default            | Limit                                                   |
+| :----------------------------- | :----------------- | :------------------------------------------------------ |
+| `LIMITS_TEAM_NAME_MAX`         | `60`               | Longest team name                                       |
+| `LIMITS_TEAM_DESCRIPTION_MAX`  | `500`              | Longest team description                                |
+| `LIMITS_SERVICE_CODE_PATTERN`  | `^[A-Za-z0-9]{3}$` | Service code shape (case-insensitive, stored uppercase) |
+| `LIMITS_REASON_MAX`            | `500`              | Longest reason for an admin or credential action        |
+| `LIMITS_PURPOSE_MAX`           | `500`              | Longest purpose for a personal key                      |
+| `LIMITS_SEARCH_MIN`            | `2`                | Fewest characters in a search                           |
+| `LIMITS_SEARCH_MAX`            | `100`              | Most characters in a search                             |
+| `LIMITS_MODELS_PER_REQUEST`    | `20`               | Most models in one request                              |
+| `RESEARCH_CREDENTIAL_TTL_DAYS` | `7`                | Days a personal key lasts (`credentialDays`)            |
+| `RESEARCH_RENEWAL_CAP`         | `3`                | Renewals a personal key allows (`renewalCap`)           |
 
 ### People and identity
 
