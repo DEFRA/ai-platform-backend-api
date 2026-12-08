@@ -58,3 +58,38 @@ export function orderOf({ release, running, promotesFrom, sourceRunning }) {
     ? ORDER.OUT_OF_ORDER
     : ORDER.IN_ORDER
 }
+
+/**
+ * The order of deploying `settings` over the settings the pin names (design F
+ * Rules, Rollback): `rollback` when they are earlier by version, `in-order`
+ * otherwise. Settings are per environment, so they are never out of order. A
+ * pin with no settings (schema 1) or whose settings are not a release tag has
+ * nothing to be earlier than.
+ * @param {object} input
+ * @param {string} input.settings - a `vX.Y.Z` settings release tag
+ * @param {string|null|undefined} input.pinned - the settings the pin names, or null
+ * @returns {'in-order'|'rollback'}
+ */
+export function settingsOrderOf({ settings, pinned }) {
+  return isReleaseTag(settings) &&
+    isReleaseTag(pinned) &&
+    compareReleases(settings, pinned) < 0
+    ? ORDER.ROLLBACK
+    : ORDER.IN_ORDER
+}
+
+/**
+ * The settings order of a change a pin recorded: its `settings` against the
+ * `previousSettings` it replaced, told when read and never stored. Null for a
+ * pin that names no settings (recorded before settings were chosen), where
+ * nothing can be said.
+ * @param {object} change
+ * @param {string|null|undefined} change.settings
+ * @param {string|null|undefined} change.previousSettings
+ * @returns {'in-order'|'rollback'|null}
+ */
+export function settingsOrderOfChange({ settings, previousSettings }) {
+  return settings
+    ? settingsOrderOf({ settings, pinned: previousSettings })
+    : null
+}

@@ -63,7 +63,7 @@ function pinUnchanged() {
 function reasonRequired() {
   return boomWithCode(
     Boom.badRequest,
-    'A reason is required to roll back or to deploy out of order',
+    'A reason is required to roll back, to roll settings back or to deploy out of order',
     'reason-required'
   )
 }
@@ -288,7 +288,7 @@ async function tryRequest(ctx, params, paused) {
  * environment is paused). A repeat of the Idempotency-Key and request returns
  * the same operation with `replay: true`; the key for another request is `409
  * idempotency-key-reused`. A deployment that needs a reason (`reasonRequired`,
- * a rollback or one out of order) and has none is `400 reason-required`, and
+ * a rollback, earlier settings or one out of order) and has none is `400 reason-required`, and
  * one that changes neither the release nor the settings the pin names is `409
  * pin-unchanged`, both checked after the replay. A release before the floor
  * is refused whatever the schema of the pin it replaces (`409

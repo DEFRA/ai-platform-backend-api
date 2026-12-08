@@ -205,6 +205,7 @@ describe('#createPlatformChanges', () => {
           settings: SETTINGS,
           previousSettings: PREVIOUS_SETTINGS,
           order: 'in-order',
+          settingsOrder: 'in-order',
           state: 'deploying',
           source: SOURCE.PORTAL,
           requestedByUserId: 'user-1',
@@ -240,6 +241,7 @@ describe('#createPlatformChanges', () => {
           settings: null,
           previousSettings: null,
           order: 'in-order',
+          settingsOrder: null,
           state: 'deployed',
           source: SOURCE.RELEASE,
           requestedByUserId: undefined,
@@ -633,6 +635,7 @@ describe('#createPlatformChanges', () => {
           settings: null,
           previousSettings: null,
           order: 'rollback',
+          settingsOrder: null,
           state: 'committed',
           source: SOURCE.BREAK_GLASS,
           requestedByUserId: undefined,
@@ -664,7 +667,26 @@ describe('#createPlatformChanges', () => {
 
       expect(recent[0]).toMatchObject({
         settings: SETTINGS,
-        previousSettings: PREVIOUS_SETTINGS
+        previousSettings: PREVIOUS_SETTINGS,
+        settingsOrder: 'in-order'
+      })
+    })
+
+    test('is a settings rollback when the pin at the commit holds earlier settings than the pin before it', async () => {
+      const commit = breakGlass()
+
+      pinAt(
+        commit.gitops.commitSha,
+        { release: 'v0.9.0', schemaVersion: 2, settings: PREVIOUS_SETTINGS },
+        { release: 'v0.9.0', schemaVersion: 2, settings: SETTINGS }
+      )
+      await arrange(commit)
+
+      const { recent } = await list()
+
+      expect(recent[0]).toMatchObject({
+        order: 'in-order',
+        settingsOrder: 'rollback'
       })
     })
 

@@ -1,4 +1,47 @@
-import { isOutOfOrder, orderOf, ORDER } from '#/services/platform-order.js'
+import {
+  isOutOfOrder,
+  orderOf,
+  ORDER,
+  settingsOrderOf,
+  settingsOrderOfChange
+} from '#/services/platform-order.js'
+
+describe('#settingsOrderOf', () => {
+  test.each([
+    // [name, settings, pinned, expected]
+    ['earlier than the pin', 'v0.5.0', 'v0.7.0', 'rollback'],
+    ['compared by version, not by text', 'v0.9.0', 'v0.10.0', 'rollback'],
+    ['newer than the pin', 'v0.8.0', 'v0.7.0', 'in-order'],
+    ['the pin itself', 'v0.7.0', 'v0.7.0', 'in-order'],
+    ['a pin with no settings (schema 1)', 'v0.1.0', null, 'in-order'],
+    ['a pin whose settings are not a tag', 'v0.1.0', 'a'.repeat(40), 'in-order']
+  ])('%s', (_name, settings, pinned, expected) => {
+    expect(settingsOrderOf({ settings, pinned })).toBe(expected)
+  })
+
+  test('is never out of order: settings have no promotesFrom', () => {
+    expect(settingsOrderOf({ settings: 'v9.0.0', pinned: 'v0.1.0' })).toBe(
+      ORDER.IN_ORDER
+    )
+  })
+})
+
+describe('#settingsOrderOfChange', () => {
+  test.each([
+    ['earlier settings than the ones replaced', 'v0.2.0', 'v0.3.0', 'rollback'],
+    ['newer settings', 'v0.3.0', 'v0.2.0', 'in-order'],
+    ['no settings replaced', 'v0.3.0', null, 'in-order'],
+    [
+      'a pin recorded before settings were chosen: none, not made up',
+      null,
+      null,
+      null
+    ],
+    ['no settings but some replaced: none', null, 'v0.2.0', null]
+  ])('%s', (_name, settings, previousSettings, expected) => {
+    expect(settingsOrderOfChange({ settings, previousSettings })).toBe(expected)
+  })
+})
 
 describe('#isOutOfOrder', () => {
   test.each([

@@ -87,10 +87,12 @@ function parsePayload(payload) {
   }
 }
 
-// A rollback or a release the environment before has not applied needs a
-// reason (design F Rules; AC2, AC3).
-function needsReason({ order, outOfOrder }) {
-  return order === ORDER.ROLLBACK || outOfOrder
+// A rollback, a release the environment before has not applied, or settings
+// earlier than the pin's needs a reason (design F Rules; AC2, AC3).
+function needsReason({ order, outOfOrder, settingsOrder }) {
+  return (
+    order === ORDER.ROLLBACK || outOfOrder || settingsOrder === ORDER.ROLLBACK
+  )
 }
 
 // A change as the tab lists it: the change the platform service reads, with
@@ -402,8 +404,8 @@ async function deploy(
  * /v1/admin/platform/environments/{environment}/deployments`): one `pin.write`
  * operation that commits the environment's platform pin (D1), always schema 2
  * with the settings release chosen (a `vX.Y.Z` tag) and its commit (D6, D23). A rollback or a release the
- * environment before has not applied needs a reason; a settings-only change
- * does not (D7). A repeat of the Idempotency-Key and request returns the same
+ * environment before has not applied needs a reason, and so do settings earlier than the
+ * pin's; newer or unchanged settings do not (D7, design F). A repeat of the Idempotency-Key and request returns the same
  * operation, without reading GitHub, and records no second audit event; a
  * change of neither release nor settings, a deployment already open and a
  * release before the settings floor are each `409`, with nothing written.

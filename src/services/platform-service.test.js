@@ -598,9 +598,47 @@ describe('#createPlatformService', () => {
         settingsSha: sha(1005),
         order: 'in-order',
         outOfOrder: false,
+        settingsOrder: 'in-order',
         promotesFrom: 'infradev'
       })
       expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1005))
+    })
+
+    test.each([
+      ['earlier than the pin’s settings', 5, 'rollback'],
+      ['the pin’s own settings', 7, 'in-order'],
+      ['newer than the pin’s settings', 9, 'in-order']
+    ])(
+      'says settingsOrder for settings %s, whatever the release (design F, Rollback)',
+      async (_name, chosen, expected) => {
+        pins.qa = pin('v0.10.0', {
+          schemaVersion: 2,
+          settings: settingsTag(7),
+          settingsSha: sha(1007)
+        })
+
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.10.0',
+            settings: settingsTag(chosen)
+          })
+        ).resolves.toMatchObject({
+          order: 'in-order',
+          outOfOrder: false,
+          settingsOrder: expected
+        })
+      }
+    )
+
+    test('says in-order settings when the pin holds none (schema 1)', async () => {
+      await expect(
+        service.resolveDeployment({
+          environment: 'qa',
+          release: 'v0.11.0',
+          settings: settingsTag(1)
+        })
+      ).resolves.toMatchObject({ settingsOrder: 'in-order' })
     })
 
     test('is 404 settings-not-found for a settings release that is not published, after the release is found, asking nothing about main', async () => {
@@ -1150,6 +1188,7 @@ describe('#createPlatformService', () => {
       })
       expect(Object.keys(result.settings[0]).sort()).toEqual([
         'current',
+        'order',
         'publishedAt',
         'runs',
         'sha',
@@ -1158,8 +1197,32 @@ describe('#createPlatformService', () => {
       expect(result.settings[0]).toEqual({
         ...SETTINGS_RELEASES[0],
         current: false,
-        runs: false
+        runs: false,
+        order: 'in-order'
       })
+    })
+
+    test('marks a release earlier than the pin’s settings a rollback and the pin’s own and newer ones in order, by version', async () => {
+      atSettings(10)
+
+      const { settings } = await list({ limit: 18 })
+
+      expect(
+        settings.map(({ tag, order }) => [tag, order]).slice(3, 6)
+      ).toEqual([
+        [settingsTag(11), 'in-order'],
+        [settingsTag(10), 'in-order'],
+        [settingsTag(9), 'rollback']
+      ])
+      expect(settings.filter(({ order }) => order === 'rollback')).toHaveLength(
+        9
+      )
+    })
+
+    test('marks every release in order when the pin holds no settings', async () => {
+      const { settings } = await list()
+
+      expect(settings.every(({ order }) => order === 'in-order')).toBe(true)
     })
 
     test('lists the 6 newest by version by default, and says there are more, reading the source once and asking nothing about main', async () => {
@@ -1252,7 +1315,8 @@ describe('#createPlatformService', () => {
       expect(settings.at(-1)).toEqual({
         ...settingsRelease(3),
         current: true,
-        runs: false
+        runs: false,
+        order: 'in-order'
       })
       expect(hasMore).toBe(true)
     })
@@ -1271,7 +1335,8 @@ describe('#createPlatformService', () => {
         sha: 'c'.repeat(40),
         publishedAt: null,
         current: true,
-        runs: false
+        runs: false,
+        order: 'in-order'
       })
     })
 
@@ -1302,7 +1367,8 @@ describe('#createPlatformService', () => {
       expect(settings.at(-1)).toEqual({
         ...settingsRelease(2),
         current: false,
-        runs: true
+        runs: true,
+        order: 'rollback'
       })
     })
 
@@ -1345,7 +1411,8 @@ describe('#createPlatformService', () => {
           sha: 'c'.repeat(40),
           publishedAt: null,
           current: true,
-          runs: false
+          runs: false,
+          order: 'in-order'
         }
       ])
     })
@@ -1370,7 +1437,8 @@ describe('#createPlatformService', () => {
           sha: 'c'.repeat(40),
           publishedAt: null,
           current: true,
-          runs: true
+          runs: true,
+          order: 'in-order'
         }
       ])
     })
@@ -1386,7 +1454,7 @@ describe('#createPlatformService', () => {
       const { settings } = await list()
 
       expect(settings.filter(({ tag }) => tag === settingsTag(2))).toEqual([
-        { ...settingsRelease(2), current: true, runs: true }
+        { ...settingsRelease(2), current: true, runs: true, order: 'in-order' }
       ])
     })
 
