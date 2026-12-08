@@ -34,4 +34,18 @@ describe('#getLimits', () => {
 
     expect(getLimits().research).toEqual({ credentialDays: 14, renewalCap: 5 })
   })
+
+  test('takes every other limit from the limits configuration', async () => {
+    vi.resetModules()
+    vi.stubEnv('LIMITS_TEAM_NAME_MAX', '40')
+    vi.stubEnv('LIMITS_SEARCH_MIN', '3')
+    vi.stubEnv('LIMITS_MODELS_PER_REQUEST', '10')
+
+    const { getLimits: fresh } = await import('#/common/limits.js')
+    vi.unstubAllEnvs()
+
+    expect(fresh().team.nameMax).toBe(40)
+    expect(fresh().search.min).toBe(3)
+    expect(fresh().modelsPerRequest).toBe(10)
+  })
 })
