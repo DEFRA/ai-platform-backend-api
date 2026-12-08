@@ -2,6 +2,7 @@ import { health } from '#/routes/health.js'
 import { models } from '#/routes/models.js'
 import { users } from '#/routes/users.js'
 import { credentials } from '#/routes/credentials.js'
+import { limits } from '#/routes/limits.js'
 import { teams } from '#/routes/teams.js'
 import { teamDeployments } from '#/routes/team-deployments.js'
 import { teamOperations } from '#/routes/team-operations.js'
@@ -27,6 +28,7 @@ export const router = {
           models,
           users,
           credentials,
+          limits,
           teams,
           teamDeployments,
           teamOperations,

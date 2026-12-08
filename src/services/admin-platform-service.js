@@ -12,6 +12,7 @@ import { ORDER } from '#/services/platform-order.js'
 import { SOURCE } from '#/services/platform-changes.js'
 import { recordAuditEvent } from '#/services/audit-service.js'
 import { requesterNamesOf } from '#/services/team-operations-service.js'
+import { REASON_MAX } from '#/common/limits.js'
 
 // The Platform deployments tab of the Platform Admin area (B24 P7a, design F):
 // what each environment is on, the releases it may be deployed to, and the
@@ -23,7 +24,6 @@ const DEPLOY_ACTION = 'admin.platform.deploy'
 const PLATFORM_PIN = 'platform-pin'
 const PLATFORM_RESOURCE_ID = 'platform'
 const RECENT_LIMIT = 10
-const MAX_REASON_LENGTH = 500
 // The code of a failure that has none of its own (a database error, say).
 const INTERNAL_ERROR = 'internal-error'
 
@@ -32,7 +32,7 @@ export const ENVIRONMENT_PARAM_PATTERN = /^[a-z0-9-]{1,40}$/
 
 const logger = createLogger()
 
-const reasonField = Joi.string().trim().max(MAX_REASON_LENGTH).allow('')
+const reasonField = Joi.string().trim().max(REASON_MAX).allow('')
 
 // Anything but a release, the settings release and an optional reason is not a
 // deployment request. Both are `vX.Y.Z` tags, checked below.

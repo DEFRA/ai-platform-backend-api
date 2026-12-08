@@ -3,6 +3,7 @@ import Joi from 'joi'
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import { failActionWithCode } from '#/common/helpers/fail-action.js'
+import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
 import { listAdminTeams, findAdminTeam } from '#/services/admin-team-service.js'
 import { disableTeam, enableTeam } from '#/services/admin-team-lifecycle.js'
 import {
@@ -20,8 +21,6 @@ import { reasonField, reasonFailAction } from '#/routes/admin-reason.js'
 
 // What a Platform Admin types to find a team: the same bounds as a person
 // search, so one rule for what a search box takes.
-const MIN_SEARCH_LENGTH = 2
-const MAX_SEARCH_LENGTH = 100
 const MAX_ID_LENGTH = 100
 
 const invalidQuery = failActionWithCode(
@@ -44,7 +43,7 @@ const memberIdParam = Joi.object({
 }).unknown(false)
 
 const listQuery = Joi.object({
-  search: Joi.string().trim().min(MIN_SEARCH_LENGTH).max(MAX_SEARCH_LENGTH),
+  search: Joi.string().trim().min(SEARCH_MIN).max(SEARCH_MAX),
   status: Joi.string().valid(...Object.values(TEAM_STATUS)),
   page: Joi.number().integer().min(1)
 }).unknown(false)

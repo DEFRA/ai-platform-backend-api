@@ -31,12 +31,6 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const REQUEST_ACTION = 'teamDeployment.request'
 
 /**
- * The most models one request can ask for: a team file holds 20 deployments
- * (`team.schema.json`).
- */
-export const MAX_MODELS_PER_REQUEST = 20
-
-/**
  * The environments this portal instance may deploy a team's models to
  * (`teamDeployment.environments`, D1): a schema-valid environment outside
  * the list is refused as `environment-not-available`, so adding one is a

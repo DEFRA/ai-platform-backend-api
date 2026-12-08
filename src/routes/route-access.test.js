@@ -17,6 +17,7 @@ const ROUTES = [
   ['POST /v1/credentials/{id}/rotate', ACCESS.credentialOwnerOrTeamAdmin],
   ['DELETE /v1/credentials/{id}', ACCESS.credentialOwnerOrTeamAdmin],
   ['POST /v1/credentials/{id}/reveal', ACCESS.credentialOwnerOrTeamAdmin],
+  ['GET /v1/limits', ACCESS.user],
   ['POST /v1/teams', ACCESS.user],
   ['GET /v1/teams', ACCESS.user],
   ['GET /v1/teams/{id}', ACCESS.teamMember],

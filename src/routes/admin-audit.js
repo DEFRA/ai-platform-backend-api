@@ -2,12 +2,11 @@ import Joi from 'joi'
 
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import { failActionWithCode } from '#/common/helpers/fail-action.js'
+import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
 import { ACTOR_TYPES, listAuditEvents } from '#/services/admin-audit-service.js'
 
 // What a Platform Admin types into the filters: the same bounds as a person
 // search for a name, and a plain action code (`team.removeMember`).
-const MIN_PERSON_LENGTH = 2
-const MAX_PERSON_LENGTH = 100
 const MAX_TEAM_LENGTH = 100
 const MAX_ACTION_LENGTH = 64
 const ENVIRONMENT_PATTERN = /^[a-z0-9-]{1,40}$/
@@ -21,7 +20,7 @@ const invalidQuery = failActionWithCode(
 const listQuery = Joi.object({
   team: Joi.string().min(1).max(MAX_TEAM_LENGTH),
   environment: Joi.string().pattern(ENVIRONMENT_PATTERN),
-  person: Joi.string().trim().min(MIN_PERSON_LENGTH).max(MAX_PERSON_LENGTH),
+  person: Joi.string().trim().min(SEARCH_MIN).max(SEARCH_MAX),
   action: Joi.string().max(MAX_ACTION_LENGTH).pattern(ACTION_PATTERN),
   actorType: Joi.string().valid(...ACTOR_TYPES),
   from: Joi.date().iso(),

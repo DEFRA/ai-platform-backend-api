@@ -1,10 +1,9 @@
 import Joi from 'joi'
 
 import { entraIdField } from '#/common/helpers/entra-id.js'
+import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
 
 // What an Admin types to find a person in the directory.
-const MIN_SEARCH_LENGTH = 2
-const MAX_SEARCH_LENGTH = 100
 
 /** The roles a member can hold, always stated on an add. */
 export const memberRoleField = Joi.string().valid('admin', 'user')
@@ -16,11 +15,7 @@ export const idempotentHeaders = Joi.object({
 
 /** The body of a directory search a team's members can be added from. */
 export const personSearchPayload = Joi.object({
-  search: Joi.string()
-    .trim()
-    .min(MIN_SEARCH_LENGTH)
-    .max(MAX_SEARCH_LENGTH)
-    .required()
+  search: Joi.string().trim().min(SEARCH_MIN).max(SEARCH_MAX).required()
 }).unknown(false)
 
 /** The body of an add: the person by Entra object ID, and their role. */
