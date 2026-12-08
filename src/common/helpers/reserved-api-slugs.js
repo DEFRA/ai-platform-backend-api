@@ -14,3 +14,17 @@ const NON_TEAM_API_IDS = ['research']
 export function isReservedApiSlug(slug) {
   return [...NON_TEAM_API_IDS, config.get('apim.researchApiId')].includes(slug)
 }
+
+// Portal addresses under `/teams/` that a team's own page, `/teams/{slug}`,
+// would otherwise shadow: `/teams/new` is the create-team page.
+const PORTAL_TEAM_ADDRESSES = ['new']
+
+/**
+ * Whether a team may not take this slug: the id of a gateway API no team
+ * owns, or a portal address a team page would clash with.
+ * @param {string} slug
+ * @returns {boolean}
+ */
+export function isReservedTeamSlug(slug) {
+  return isReservedApiSlug(slug) || PORTAL_TEAM_ADDRESSES.includes(slug)
+}
