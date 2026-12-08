@@ -33,5 +33,21 @@ export const limits = [
       response: { schema: limitsResponse }
     },
     handler: (_request, h) => h.response(getLimits())
+  },
+  {
+    method: 'GET',
+    path: '/v1/limits/research',
+    options: {
+      app: { access: ACCESS.catalogue },
+      description:
+        'How many days a personal research key lasts, for the pages shown before sign-in (the frontend app-only token, or any signed-in person).',
+      response: {
+        schema: Joi.object({
+          credentialDays: Joi.number().integer().required()
+        })
+      }
+    },
+    handler: (_request, h) =>
+      h.response({ credentialDays: getLimits().research.credentialDays })
   }
 ]

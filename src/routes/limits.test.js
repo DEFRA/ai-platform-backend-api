@@ -1,4 +1,8 @@
-import { withTestUsers } from '#/common/test-helpers/portal-token.js'
+import {
+  appAuth,
+  authFor,
+  withTestUsers
+} from '#/common/test-helpers/portal-token.js'
 
 describe('#limits routes', () => {
   let server
@@ -45,5 +49,50 @@ describe('#limits routes', () => {
       modelsPerRequest: 20,
       research: { credentialDays: 7, renewalCap: 3 }
     })
+  })
+
+  describe('GET /v1/limits/research (before sign-in)', () => {
+    test('gives only the key lifetime to the frontend app-only token', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/v1/limits/research',
+        headers: appAuth()
+      })
+
+      expect(statusCode).toBe(200)
+      expect(result).toEqual({ credentialDays: 7 })
+    })
+
+    test('gives it to a signed-in person too', async () => {
+      withTestUsers(server)
+
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/v1/limits/research',
+        headers: authFor('limits-user')
+      })
+
+      expect(statusCode).toBe(200)
+    })
+
+    test('refuses a request with no token', async () => {
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/v1/limits/research'
+      })
+
+      expect(statusCode).toBe(401)
+    })
+  })
+
+  test('the app-only token cannot read the full limits', async () => {
+    const { statusCode } = await server.inject({
+      method: 'GET',
+      url: '/v1/limits',
+      headers: appAuth()
+    })
+
+    expect(statusCode).toBeGreaterThanOrEqual(401)
+    expect(statusCode).toBeLessThan(500)
   })
 })
