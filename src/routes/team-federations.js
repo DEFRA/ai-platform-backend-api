@@ -145,7 +145,9 @@ const teamFederations = [
   },
   {
     method: 'PATCH',
-    path: '/v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
+    path:
+      '/v1/teams/{teamId}/environments/{environment}/federations/' +
+      '{federationId}',
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
@@ -180,7 +182,9 @@ const teamFederations = [
   },
   {
     method: 'DELETE',
-    path: '/v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
+    path:
+      '/v1/teams/{teamId}/environments/{environment}/federations/' +
+      '{federationId}',
     options: {
       app: { access: ACCESS.teamAdmin },
       description:

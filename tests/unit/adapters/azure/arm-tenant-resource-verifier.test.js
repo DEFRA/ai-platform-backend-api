@@ -21,11 +21,17 @@ const { createArmTenantResourceVerifier, collectResourceIds } =
 const ARM_BASE_URL = 'https://management.azure.com'
 const SUBSCRIPTION = '00000000-0000-0000-0000-000000000000'
 const RESOURCE_GROUP = 'rg-placeholder'
-const SCOPE = `/subscriptions/${SUBSCRIPTION}/resourceGroups/${RESOURCE_GROUP}/providers`
-const ACCOUNT_ID = `${SCOPE}/Microsoft.CognitiveServices/accounts/aif-placeholder`
+const SCOPE =
+  '/subscriptions/' +
+  `${SUBSCRIPTION}/resourceGroups/${RESOURCE_GROUP}/providers`
+const ACCOUNT_ID =
+  `${SCOPE}/` + 'Microsoft.CognitiveServices/' + 'accounts/aif-placeholder'
 const PROJECT_ID = `${ACCOUNT_ID}/projects/aip-alpha`
 const DEPLOYMENT_ID = `${ACCOUNT_ID}/deployments/alpha-gpt-5-nano`
-const API_ID = `${SCOPE}/Microsoft.ApiManagement/service/apim-placeholder/apis/alpha`
+const API_ID =
+  `${SCOPE}/Microsoft.ApiManagement/` +
+  'service/apim-placeholder/apis/' +
+  'alpha'
 
 // The shape of one team's `outputs.teams.value[slug]` in a run report: IDs
 // alongside names and non-ARM identifiers the verifier must ignore.
@@ -71,7 +77,7 @@ describe('the ARM tenant resource verifier', () => {
   })
 
   test(
-    'verifies a team whose every ' + 'resource exists and has ' + 'succeeded',
+    'verifies a team whose every resource exists and has succeeded',
     async () => {
       replyWithState(PROJECT_ID, '2025-06-01', 'Succeeded')
       replyWithState(DEPLOYMENT_ID, '2025-06-01', 'Succeeded')
@@ -133,7 +139,7 @@ describe('the ARM tenant resource verifier', () => {
   })
 
   test(
-    'refuses a resource outside the ' + 'environment without calling ARM',
+    'refuses a resource outside the environment without calling ARM',
     async () => {
       const outside = nock(ARM_BASE_URL).get(/.*/).reply(200, {})
 
@@ -141,7 +147,10 @@ describe('the ARM tenant resource verifier', () => {
         environment: 'infradev',
         resources: teamOutputs({
           api: {
-            id: `/subscriptions/${SUBSCRIPTION}/resourceGroups/rg-other/providers/Microsoft.ApiManagement/service/apim-other/apis/alpha`
+            id:
+              '/subscriptions/' +
+              `${SUBSCRIPTION}/resourceGroups/rg-other/providers/` +
+              'Microsoft.ApiManagement/service/apim-other/apis/alpha'
           }
         })
       })

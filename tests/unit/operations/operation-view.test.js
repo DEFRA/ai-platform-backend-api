@@ -224,7 +224,7 @@ describe('toOperationView', () => {
     })
 
     test(
-      'fails the deployed step when the ' + 'resources could not be confirmed',
+      'fails the deployed step when the resources could not be confirmed',
       () => {
         const view = toOperationView(
           operationThrough(
@@ -518,7 +518,7 @@ describe('toOperationView', () => {
   )
 
   test(
-    'an operation holding no items ' + 'is a model change with no ' + 'changes',
+    'an operation holding no items is a model change with no changes',
     () => {
       const none = toOperationView(
         operationThrough(['requested'], { items: [] })
@@ -834,7 +834,7 @@ describe('toAdminOperationView', () => {
   )
 
   test(
-    'falls back to the update time for ' + 'an ended operation with no history',
+    'falls back to the update time for an ended operation with no history',
     () => {
       const { slot: _slot, ...ended } = pinThrough(['active'], {
         history: undefined,
@@ -923,7 +923,7 @@ describe('toAdminOperationView', () => {
   )
 
   test(
-    'holds no document, outbox, trace ' + 'identifier or requester principal',
+    'holds no document, outbox, trace identifier or requester principal',
     () => {
       const view = toAdminOperationView(
         pinThrough(['requested'], {

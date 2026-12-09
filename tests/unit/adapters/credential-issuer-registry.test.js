@@ -1,4 +1,6 @@
-import { createCredentialIssuerRegistry } from '../../../src/adapters/credential-issuer-registry.js'
+import {
+  createCredentialIssuerRegistry
+} from '../../../src/adapters/credential-issuer-registry.js'
 
 describe('the credential issuer registry', () => {
   const mockIssuer = { id: 'mock-issuer' }
@@ -103,7 +105,7 @@ describe('the credential issuer registry', () => {
   )
 
   test(
-    'forModel throws a coded error ' + 'for a gateway that is not ' + 'enabled',
+    'forModel throws a coded error for a gateway that is not enabled',
     () => {
       const registry = createCredentialIssuerRegistry(issuersByKey, 'live')
 

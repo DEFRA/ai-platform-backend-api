@@ -664,7 +664,7 @@ describe('projectOperation', () => {
   })
 
   test(
-    'withdraws a removed model from ' + 'the gateway and stamps removedAt',
+    'withdraws a removed model from the gateway and stamps removedAt',
     async () => {
       await seed(
         [entry('entry-1', 'gpt-4o', { status: 'active' })],
@@ -821,7 +821,7 @@ describe('projectOperation', () => {
     })
 
     test(
-      'does nothing for an item ' + 'whose entry is not in the ' + 'document',
+      'does nothing for an item whose entry is not in the document',
       async () => {
         await seed([entry('entry-1', 'gpt-4o')])
         const before = await read()
@@ -838,7 +838,7 @@ describe('projectOperation', () => {
     )
 
     test(
-      'projects the entries it knows ' + 'and skips the ones it does not',
+      'projects the entries it knows and skips the ones it does not',
       async () => {
         await seed([entry('entry-1', 'gpt-4o')])
 

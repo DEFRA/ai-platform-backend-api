@@ -503,7 +503,8 @@ async function handleOperationEvent (deps, event, first) {
       // A redelivery repairs what the first delivery did not finish: the
       // projection, and the follow-up persisted with the transition (the
       // freeing of the file, or the retry of an apply).
-      await projectOperation(db, operation) // NOSONAR: sequential compare-and-set retry
+      // Sequential compare-and-set retry.
+      await projectOperation(db, operation) // NOSONAR
 
       if (operation.followUp) {
         await deps.operations.completeFollowUp(operation)
@@ -534,7 +535,8 @@ async function handleOperationEvent (deps, event, first) {
       return { outcome: decision.kind, operationId: written._id }
     }
 
-    operation = await findOperation(db, operation._id) // NOSONAR: sequential compare-and-set retry
+    // Sequential compare-and-set retry.
+    operation = await findOperation(db, operation._id) // NOSONAR
   }
 
   throw new TransientError(`Operation ${operation._id} kept moving`)

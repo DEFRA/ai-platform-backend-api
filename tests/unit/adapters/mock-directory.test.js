@@ -54,7 +54,7 @@ describe('the mock directory seeds', () => {
 
 describe('the mock directory matching', () => {
   test(
-    'finds the journey person by ' + 'name, in any word order and ' + 'case',
+    'finds the journey person by name, in any word order and case',
     async () => {
       for (const query of ['journey', 'Journey Test', 'member journey']) {
         const found = await mockDirectory.searchPeople({ query })
@@ -121,7 +121,7 @@ describe('the mock directory matching', () => {
   })
 
   test(
-    'throws directory-unavailable ' + 'when MongoDB searchPeople ' + 'fails',
+    'throws directory-unavailable when MongoDB searchPeople fails',
     async () => {
       const failingDb = {
         collection: () => ({
@@ -153,7 +153,7 @@ describe('the mock directory matching', () => {
   )
 
   test(
-    'throws directory-unavailable ' + 'when MongoDB getPerson fails',
+    'throws directory-unavailable when MongoDB getPerson fails',
     async () => {
       const failingDb = {
         collection: () => ({

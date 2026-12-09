@@ -227,7 +227,8 @@ describe('admin operations: retry and reconcile', () => {
     // The pin file a portal pin commits: it names the operation that wrote it,
     // so a failed pin is the one on `main` unless a later pin was committed.
     const pinDocumentOf = (operationId) =>
-      `${JSON.stringify({ operationId, release: 'v0.15.0', schemaVersion: 1 })}\n`
+      JSON.stringify({ operationId, release: 'v0.15.0', schemaVersion: 1 }) +
+      '\n'
     const BASE = 'b'.repeat(40)
 
     // A portal pin of the environment, as `requestPin` leaves it. A pin that

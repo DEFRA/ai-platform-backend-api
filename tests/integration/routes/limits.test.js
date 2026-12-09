@@ -49,7 +49,7 @@ describe('limits routes', () => {
 
   describe('GET /v1/limits/research (before sign-in)', () => {
     test(
-      'gives only the key lifetime ' + 'to the frontend app-only ' + 'token',
+      'gives only the key lifetime to the frontend app-only token',
       async () => {
         const { statusCode, result } = await server.inject({
           method: 'GET',

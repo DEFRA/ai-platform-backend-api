@@ -10,7 +10,9 @@ import {
   FIXTURE_RELEASES,
   FIXTURE_SETTINGS_RELEASES
 } from '../../../src/adapters/fixtures/platform-fixtures.js'
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import {
   Boom,
   boomWithCode
@@ -855,7 +857,7 @@ describe('admin platform routes', () => {
     )
 
     test(
-      'is 502 upstream-unavailable ' + 'when the releases cannot be ' + 'read',
+      'is 502 upstream-unavailable when the releases cannot be read',
       async () => {
         vi.spyOn(fixtureReleaseSource, 'listReleases').mockRejectedValue(
           new Error('GitHub is down')
@@ -881,7 +883,8 @@ describe('admin platform routes', () => {
         )
         const none = await get('/v1/admin/platform/releases', asPerson())
         const many = await get(
-          '/v1/admin/platform/releases?environment=infradev&environment=qa&limit=zero',
+          '/v1/admin/platform/releases?environment=infradev&environment=' +
+            'qa&limit=zero',
           asPerson()
         )
 
@@ -937,7 +940,10 @@ describe('admin platform routes', () => {
 
   describe('GET /v1/admin/platform/environments/{environment}/settings', () => {
     function settingsUrl (environment, query = {}) {
-      return `/v1/admin/platform/environments/${environment}/settings?${new URLSearchParams(query)}`
+      return (
+        '/v1/admin/platform/environments/' +
+        `${environment}/settings?${new URLSearchParams(query)}`
+      )
     }
 
     const releaseOf = ({ tag, sha: id, publishedAt }) => ({
@@ -1204,7 +1210,7 @@ describe('admin platform routes', () => {
   })
 
   describe(
-    'POST ' + '/v1/admin/platform/environments/{environment}/deployments',
+    'POST /v1/admin/platform/environments/{environment}/deployments',
     () => {
       test(
         'accepts a newer release with 202, the operation and its Location, ' +
@@ -1562,7 +1568,7 @@ describe('admin platform routes', () => {
       })
 
       test(
-        'is 400 invalid-request for an ' + 'environment that is not a name',
+        'is 400 invalid-request for an environment that is not a name',
         async () => {
           const { statusCode, result } = await deploy('Not_A_Name', {
             release: 'v0.15.0'
@@ -1848,7 +1854,7 @@ describe('admin platform routes', () => {
       )
 
       describe(
-        'earlier settings, a settings ' + 'rollback (design F, Rollback)',
+        'earlier settings, a settings rollback (design F, Rollback)',
         () => {
           beforeEach(async () => {
             await seedCommittedPin('infradev', 'v0.14.0', {
@@ -2300,7 +2306,7 @@ describe('admin platform routes', () => {
       )
 
       test(
-        'refuses the key for another ' + 'release before GitHub is read',
+        'refuses the key for another release before GitHub is read',
         async () => {
           const key = { 'idempotency-key': randomUUID() }
 

@@ -1,11 +1,15 @@
-import { mockCredentialIssuer } from '../../../src/adapters/mock-credential-issuer.js'
-import { describeCredentialIssuerContract } from '../../fixtures/credential-issuer-contract.js'
+import {
+  mockCredentialIssuer
+} from '../../../src/adapters/mock-credential-issuer.js'
+import {
+  describeCredentialIssuerContract
+} from '../../fixtures/credential-issuer-contract.js'
 
 describeCredentialIssuerContract('mock', () => mockCredentialIssuer)
 
 describe('mockCredentialIssuer', () => {
   test(
-    'issue throws for a userId with ' + 'the forced-failure test prefix',
+    'issue throws for a userId with the forced-failure test prefix',
     async () => {
       await expect(
         mockCredentialIssuer.issue({

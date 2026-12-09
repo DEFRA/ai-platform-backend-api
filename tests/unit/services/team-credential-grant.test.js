@@ -144,7 +144,7 @@ describe('team-credential-grant', () => {
     })
 
     test(
-      'creates the credential for real, ' + 'once, however often it is called',
+      'creates the credential for real, once, however often it is called',
       async () => {
         const entry = activating()
         const doc = await insertDocument(entry)
@@ -287,7 +287,7 @@ describe('team-credential-grant', () => {
     )
 
     test(
-      'reports a secret not written ' + 'to the vault even on a retry',
+      'reports a secret not written to the vault even on a retry',
       async () => {
         const entry = activating()
         const doc = await insertDocument(entry)
@@ -507,7 +507,7 @@ describe('team-credential-grant', () => {
     )
 
     test(
-      'waits 30 seconds between ' + 'attempts at a credential by ' + 'default',
+      'waits 30 seconds between attempts at a credential by default',
       async () => {
         const doc = await insertDocument(activeEntry())
         const ensureCredential = vi.fn(async () => ({ created: false }))
@@ -560,7 +560,7 @@ describe('team-credential-grant', () => {
     )
 
     test(
-      'makes the credential for the ' + 'team’s newest active ' + 'deployment',
+      'makes the credential for the team’s newest active deployment',
       async () => {
         const older = activeEntry({
           requestedBy: 'requester-old',
@@ -688,7 +688,7 @@ describe('team-credential-grant', () => {
     )
 
     test(
-      'grants nothing for an ' + 'operation that only removes ' + 'models',
+      'grants nothing for an operation that only removes models',
       async () => {
         const entry = deploymentEntry({ activatedAt: justNow() })
         const doc = await insertDocument(entry)
@@ -704,7 +704,7 @@ describe('team-credential-grant', () => {
     )
 
     test(
-      'grants nothing when the team ' + 'document or the entries are ' + 'gone',
+      'grants nothing when the team document or the entries are gone',
       async () => {
         const entry = deploymentEntry()
         const doc = await insertDocument(entry)

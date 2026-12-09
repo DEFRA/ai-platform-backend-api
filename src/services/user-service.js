@@ -58,7 +58,10 @@ async function upsertUser (db, { oid, tid, email, displayName, actor }) {
  * @param {{oid: string, tid: string, email: string, displayName: string}}
  *   params
  */
-async function ensurePersonFromDirectory (db, { oid, tid, email, displayName }) {
+async function ensurePersonFromDirectory (
+  db,
+  { oid, tid, email, displayName }
+) {
   const users = db.collection('users')
   const now = new Date().toISOString()
 

@@ -108,7 +108,11 @@ export function runReport (overrides = {}) {
         value: {
           alpha: {
             project: {
-              id: '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-placeholder/providers/Microsoft.CognitiveServices/accounts/aif-placeholder/projects/aip-alpha'
+              id:
+                '/subscriptions/00000000-0000-0000-0000-000000000000/' +
+                'resourceGroups/rg-placeholder/providers/' +
+                'Microsoft.CognitiveServices/accounts/aif-placeholder/' +
+                'projects/aip-alpha'
             }
           }
         }

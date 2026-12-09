@@ -66,7 +66,11 @@ function credentialsBlockLockName (teamId, environment) {
  * @param {() => Promise<T>} work
  * @returns {Promise<T>}
  */
-async function withCredentialsBlockLock (locker, { teamId, environment }, work) {
+async function withCredentialsBlockLock (
+  locker,
+  { teamId, environment },
+  work
+) {
   const lock = await acquireLockWithRetry(
     locker,
     credentialsBlockLockName(teamId, environment)
@@ -140,7 +144,10 @@ async function blockCredentials (
  *   target
  * @returns {Promise<{changed: boolean}>}
  */
-async function unblockCredentials (db, { teamId, environment, pendingAuditId }) {
+async function unblockCredentials (
+  db,
+  { teamId, environment, pendingAuditId }
+) {
   const { modifiedCount } = await db.collection(COLLECTION).updateOne(
     { teamId, environment, adminBlocked: true },
     {

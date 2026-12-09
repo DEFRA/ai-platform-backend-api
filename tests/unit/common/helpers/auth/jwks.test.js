@@ -69,7 +69,7 @@ describe('fetching signing keys', () => {
   })
 
   test(
-    'reads a plain http address, ' + 'the local mock issuer, ' + 'directly',
+    'reads a plain http address, the local mock issuer, directly',
     async () => {
       nock('http://localhost:3010').get('/jwks').reply(200, publicJwks())
 

@@ -22,7 +22,8 @@ describe('locking a resource', () => {
       const resource = 'testResource'
       const mockLock = { id: 'lockId' }
 
-      locker.lock.mockResolvedValue(mockLock) // Mocking lock method to resolve a lock
+      // The lock method resolves a lock.
+      locker.lock.mockResolvedValue(mockLock)
 
       const result = await acquireLock(locker, resource, logger)
 
@@ -32,11 +33,12 @@ describe('locking a resource', () => {
     })
 
     test(
-      'logs an error and returns null ' + 'when the lock cannot be acquired',
+      'logs an error and returns null when the lock cannot be acquired',
       async () => {
         const resource = 'testResource'
 
-        locker.lock.mockResolvedValue(null) // Mocking lock method to resolve to null
+        // The lock method resolves to null.
+        locker.lock.mockResolvedValue(null)
 
         const result = await acquireLock(locker, resource, logger)
 
@@ -54,7 +56,8 @@ describe('locking a resource', () => {
       const resource = 'testResource'
       const mockLock = { id: 'lockId' }
 
-      locker.lock.mockResolvedValue(mockLock) // Mocking lock method to resolve a lock
+      // The lock method resolves a lock.
+      locker.lock.mockResolvedValue(mockLock)
 
       const result = await requireLock(locker, resource)
 
@@ -65,7 +68,8 @@ describe('locking a resource', () => {
     test('throws when the lock cannot be acquired', async () => {
       const resource = 'testResource'
 
-      locker.lock.mockResolvedValue(null) // Mocking lock method to resolve to null
+      // The lock method resolves to null.
+      locker.lock.mockResolvedValue(null)
 
       await expect(requireLock(locker, resource)).rejects.toThrow(
         `Failed to acquire lock for ${resource}`

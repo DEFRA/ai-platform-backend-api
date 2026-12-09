@@ -68,7 +68,9 @@ function isInEnvironment (resourceId, { subscriptionId, resourceGroup }) {
   return resourceId
     .toLowerCase()
     .startsWith(
-      `/subscriptions/${subscriptionId}/resourcegroups/${resourceGroup}/`.toLowerCase()
+      (
+        '/subscriptions/' + `${subscriptionId}/resourcegroups/${resourceGroup}/`
+      ).toLowerCase()
     )
 }
 

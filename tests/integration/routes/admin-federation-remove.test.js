@@ -78,7 +78,8 @@ describe('removing a federation as an admin', () => {
   }
 
   const url = (teamId, id, environment = 'sandbox') =>
-    `/v1/admin/team-deployments/${teamId}/${environment}/federations/${id}/remove`
+    '/v1/admin/team-deployments/' +
+    `${teamId}/${environment}/federations/${id}/remove`
 
   function remove (
     teamId,
@@ -261,7 +262,7 @@ describe('removing a federation as an admin', () => {
   })
 
   test(
-    'refuses a request with no ' + 'Idempotency-Key as ' + 'invalid-request',
+    'refuses a request with no Idempotency-Key as invalid-request',
     async () => {
       const { team, id } = await readyApplication('fed-remove-7')
       const { statusCode, result } = await remove(team.teamId, id, {
@@ -297,7 +298,7 @@ describe('removing a federation as an admin', () => {
   )
 
   test(
-    'answers 404 ' + 'federation-not-found for ' + 'another team’s application',
+    'answers 404 federation-not-found for another team’s application',
     async () => {
       const { id } = await readyApplication('fed-remove-9')
       const other = await readyApplication('fed-remove-9-other', 'gamma-api')

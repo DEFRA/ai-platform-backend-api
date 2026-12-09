@@ -2,7 +2,9 @@ import { MongoClient } from 'mongodb'
 
 import { pinPathOf } from '../../../src/common/helpers/pin-path.js'
 import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
-import { createExternalOperations } from '../../../src/operations/external-operations.js'
+import {
+  createExternalOperations
+} from '../../../src/operations/external-operations.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
   breakGlassCommitsCursor,
@@ -494,7 +496,7 @@ describe('platform changes', () => {
       }
 
       test(
-        'is one change in progress, ' + 'not two, while the apply goes ' + 'on',
+        'is one change in progress, not two, while the apply goes on',
         async () => {
           const commitSha = sha()
 
@@ -554,7 +556,7 @@ describe('platform changes', () => {
       })
 
       test(
-        'stays in progress while ' + 'only its submit has ' + 'committed',
+        'stays in progress while only its submit has committed',
         async () => {
           const commitSha = sha()
 
@@ -925,7 +927,7 @@ describe('platform changes', () => {
   )
 
   test(
-    'reads each commit once, ' + 'however often the changes are ' + 'listed',
+    'reads each commit once, however often the changes are listed',
     async () => {
       const commit = breakGlass()
 
@@ -1088,7 +1090,7 @@ describe('platform changes', () => {
   })
 
   test(
-    'empties what it kept once it ' + 'holds too many, and still ' + 'answers',
+    'empties what it kept once it holds too many, and still answers',
     async () => {
       const changes = createPlatformChanges({
         db,

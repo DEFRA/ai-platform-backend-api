@@ -61,7 +61,7 @@ describe('recording an audit event', () => {
   })
 
   test(
-    'never records a token, or ' + 'anything else the credentials ' + 'carry',
+    'never records a token, or anything else the credentials carry',
     async () => {
       await recordAuditEvent(db, {
         actor,

@@ -1,7 +1,11 @@
 import { MongoClient } from 'mongodb'
 
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
-import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  createEnvironmentControls
+} from '../../../src/operations/environment-controls.js'
 import { createEventsHandler } from '../../../src/operations/events-handler.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import { buildOperation } from '../../../src/operations/operation-factory.js'
@@ -10,7 +14,9 @@ import {
   findOperation,
   insertOperation
 } from '../../../src/operations/operation-repository.js'
-import { createOperationsService } from '../../../src/operations/operations-service.js'
+import {
+  createOperationsService
+} from '../../../src/operations/operations-service.js'
 import { exampleEvent, OID, SHA } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'events-handler-test'
@@ -284,7 +290,7 @@ describe('events-handler', () => {
     })
 
     test(
-      'drops an event for an ' + 'environment the portal does ' + 'not run',
+      'drops an event for an environment the portal does not run',
       async () => {
         await seed('requested')
 
@@ -351,7 +357,7 @@ describe('events-handler', () => {
     })
 
     test(
-      'records a run whose ' + 'operation ID is unknown as ' + 'external',
+      'records a run whose operation ID is unknown as external',
       async () => {
         const message = event('requested', { operationId: 'op-unknown' })
 
@@ -362,7 +368,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'records an event of an ' + 'operation that is itself ' + 'external',
+      'records an event of an operation that is itself external',
       async () => {
         await seed('requested', { externalKey: 'DEFRA/ai-platform-tenants:1' })
         const message = event('committed')
@@ -392,7 +398,7 @@ describe('events-handler', () => {
 
   describe('a pause or resume', () => {
     test(
-      'applies a corroborated pause ' + 'and holds nothing to resubmit',
+      'applies a corroborated pause and holds nothing to resubmit',
       async () => {
         const result = await handler.handle(pauseEvent('paused'))
 
@@ -538,7 +544,7 @@ describe('events-handler', () => {
       })
 
       test(
-        'resubmits nothing for a ' + 'resume that is not ' + 'corroborated',
+        'resubmits nothing for a resume that is not corroborated',
         async () => {
           corroborator.corroboratePause.mockResolvedValue({
             ok: false,
@@ -578,7 +584,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'writes nothing when the ' + 'operation holds the facts ' + 'already',
+      'writes nothing when the operation holds the facts already',
       async () => {
         await seed('requested')
 
@@ -667,7 +673,7 @@ describe('events-handler', () => {
     })
 
     test(
-      'treats a redelivery as a ' + 'duplicate and repairs its ' + 'projection',
+      'treats a redelivery as a duplicate and repairs its projection',
       async () => {
         const operation = await seed('requested')
         await db.collection('teamDeployments').insertOne({
@@ -701,7 +707,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'verifies a deployed ' + 'operation once, right after ' + 'the write',
+      'verifies a deployed operation once, right after the write',
       async () => {
         await seedDeploying()
 
@@ -748,7 +754,7 @@ describe('events-handler', () => {
   })
 
   describe(
-    'a deployed portal pin: what ' + 'the apply put in the pin (Q3 ' + 'A)',
+    'a deployed portal pin: what the apply put in the pin (Q3 A)',
     () => {
       const PIN_PATH = 'environments/infradev/platform.json'
       const APPLIED_SHA = 'a'.repeat(40)
@@ -1317,7 +1323,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'holds a paused refusal when the ' + 'environment has never been paused',
+      'holds a paused refusal when the environment has never been paused',
       async () => {
         await seed('requested')
 
@@ -1415,7 +1421,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'rejects a refusal that is not on ' + 'the retryable list at the schema',
+      'rejects a refusal that is not on the retryable list at the schema',
       async () => {
         await seed('requested')
 
@@ -1512,7 +1518,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'does not count a retry that ' + 'was only deferred by the ' + 'pause',
+      'does not count a retry that was only deferred by the pause',
       async () => {
         await seedDeploying()
         await setControl({ paused: true })
@@ -1619,7 +1625,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'does not count the same failed ' + 'run twice when it is redelivered',
+      'does not count the same failed run twice when it is redelivered',
       async () => {
         await seedDeploying()
         await handler.handle(failed())
@@ -1950,7 +1956,7 @@ describe('events-handler', () => {
 
   describe('a deployed event after a failure', () => {
     test(
-      'replaces deploy-failed, ' + 'clearing the failure and ' + 'verifying',
+      'replaces deploy-failed, clearing the failure and verifying',
       async () => {
         await seed('deploy-failed', {
           gitops: { commitSha: SHA, applyRunId: APPLY_RUN },
@@ -2124,7 +2130,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'ignores a deployed from a ' + 'run older than the failed ' + 'apply',
+      'ignores a deployed from a run older than the failed apply',
       async () => {
         await seed('deploy-failed', {
           gitops: { commitSha: SHA, applyRunId: APPLY_RUN + 5 }
@@ -2232,7 +2238,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'leaves the file held by an ' + 'apply failure that will be ' + 'retried',
+      'leaves the file held by an apply failure that will be retried',
       async () => {
         await seedFileWithWaiting('deploying', {
           gitops: { commitSha: SHA, applyRunId: APPLY_RUN }
@@ -2379,7 +2385,7 @@ describe('events-handler', () => {
     )
 
     test(
-      'corroborates a failure only ' + 'once however often it retries',
+      'corroborates a failure only once however often it retries',
       async () => {
         await seed('requested')
         const racing = build(racingDb(2))

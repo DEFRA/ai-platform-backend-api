@@ -1,9 +1,13 @@
 import { MongoClient } from 'mongodb'
 
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import { canonicalJson } from '../../../src/common/helpers/canonical-json.js'
 import { validateCommand } from '../../../src/contracts/message-validators.js'
-import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import {
+  createEnvironmentControls
+} from '../../../src/operations/environment-controls.js'
 import { createEventsHandler } from '../../../src/operations/events-handler.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
@@ -15,10 +19,16 @@ import {
   findOperation,
   insertOperation
 } from '../../../src/operations/operation-repository.js'
-import { createOperationVerifier } from '../../../src/operations/operation-verifier.js'
+import {
+  createOperationVerifier
+} from '../../../src/operations/operation-verifier.js'
 import { buildPinDocument } from '../../../src/operations/operations-pins.js'
-import { createOperationsService } from '../../../src/operations/operations-service.js'
-import { createCredentialGranter } from '../../../src/services/team-credential-grant.js'
+import {
+  createOperationsService
+} from '../../../src/operations/operations-service.js'
+import {
+  createCredentialGranter
+} from '../../../src/services/team-credential-grant.js'
 import { exampleEvent, OID, SHA } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'operations-pins-test'
@@ -336,7 +346,7 @@ describe('operations-pins', () => {
     )
 
     test(
-      'carries the pin as canonical ' + 'JSON with every schema field',
+      'carries the pin as canonical JSON with every schema field',
       async () => {
         const written = await requestAndRead({ reason: 'Planned upgrade' })
         const document = JSON.parse(written.document)
@@ -421,7 +431,7 @@ describe('operations-pins', () => {
       })
 
       test(
-        'records no outcome when no ' + 'mock is wired, as with sqs',
+        'records no outcome when no mock is wired, as with sqs',
         async () => {
           const { operation } = await serviceWith().requestPin(
             params({ reason: '[mock:checks-failed]' })
@@ -715,7 +725,7 @@ describe('operations-pins', () => {
 
   describe('one at a time', () => {
     test(
-      'refuses a second pin while ' + 'one is open, writing nothing',
+      'refuses a second pin while one is open, writing nothing',
       async () => {
         await service.requestPin(params())
 
@@ -1177,7 +1187,7 @@ describe('operations-pins', () => {
 
     describe('a commit conflict', () => {
       test(
-        'holds the pin, and ' + 'resubmits the same document ' + 'and base',
+        'holds the pin, and resubmits the same document and base',
         async () => {
           await seedPin('requested')
 
@@ -1207,7 +1217,7 @@ describe('operations-pins', () => {
       )
 
       test(
-        'ends as stale when the pin ' + 'moved before the ' + 'resubmission',
+        'ends as stale when the pin moved before the resubmission',
         async () => {
           await seedPin('requested')
           await handler.handle(
@@ -1238,7 +1248,7 @@ describe('operations-pins', () => {
       }
 
       test(
-        'ends at deploy-failed with ' + 'no follow-up, retry or ' + 'revert',
+        'ends at deploy-failed with no follow-up, retry or revert',
         async () => {
           await seedDeploying()
 

@@ -21,7 +21,8 @@ const PLACEHOLDER_SHA = '0000000000000000000000000000000000000001'
 const researchFixture = JSON.parse(
   readFileSync(
     new URL(
-      '../common/fixtures/gitops/ai-platform-tenants/environments/infradev/research.json',
+      '../common/fixtures/gitops/ai-platform-tenants/environments/' +
+        'infradev/research.json',
       import.meta.url
     ),
     'utf8'

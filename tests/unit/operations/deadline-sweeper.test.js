@@ -1,9 +1,15 @@
 import { LockManager } from 'mongo-locks'
 import { MongoClient } from 'mongodb'
 
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
-import { createDeadlineSweeper } from '../../../src/operations/deadline-sweeper.js'
-import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  createDeadlineSweeper
+} from '../../../src/operations/deadline-sweeper.js'
+import {
+  createEnvironmentControls
+} from '../../../src/operations/environment-controls.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
@@ -11,8 +17,12 @@ import {
   findOperation,
   insertOperation
 } from '../../../src/operations/operation-repository.js'
-import { overdueAction } from '../../../src/operations/operation-state-machine.js'
-import { createOperationsService } from '../../../src/operations/operations-service.js'
+import {
+  overdueAction
+} from '../../../src/operations/operation-state-machine.js'
+import {
+  createOperationsService
+} from '../../../src/operations/operations-service.js'
 import { OID } from '../../fixtures/gitops-messages.js'
 
 // The real state machine, except that a test can make it find an operation
@@ -355,7 +365,7 @@ describe('deadline-sweeper', () => {
     )
 
     test(
-      'goes through reconcile then ' + 'timed-out across two sweeps',
+      'goes through reconcile then timed-out across two sweeps',
       async () => {
         const operation = await seed()
 
@@ -414,7 +424,7 @@ describe('deadline-sweeper', () => {
     )
 
     test(
-      'does not alarm or log a ' + 'timeout it lost to another ' + 'writer',
+      'does not alarm or log a timeout it lost to another writer',
       async () => {
         const operation = await seed({ reconcileCount: 1 })
         const racing = {
@@ -670,7 +680,7 @@ describe('deadline-sweeper', () => {
     )
 
     test(
-      'counts the first pass of a ' + 'paused deferred retry from ' + 'none',
+      'counts the first pass of a paused deferred retry from none',
       async () => {
         await pause()
         const operation = await seed({ state: 'deploying', deferred: 'retry' })
@@ -794,7 +804,7 @@ describe('deadline-sweeper', () => {
 
   describe('verification retries', () => {
     test(
-      'verifies a deployed operation ' + 'whose verify.nextAt has passed',
+      'verifies a deployed operation whose verify.nextAt has passed',
       async () => {
         const due = await seed({
           state: 'deployed',
@@ -810,7 +820,7 @@ describe('deadline-sweeper', () => {
     )
 
     test(
-      'leaves one that is not due yet, ' + 'or not deployed, or has no nextAt',
+      'leaves one that is not due yet, or not deployed, or has no nextAt',
       async () => {
         await seed({
           state: 'deployed',
@@ -860,7 +870,7 @@ describe('deadline-sweeper', () => {
     }
 
     test(
-      'raises an alarm for a held ' + 'operation older than the ' + 'threshold',
+      'raises an alarm for a held operation older than the threshold',
       async () => {
         const operation = await seed({
           state: 'queued',

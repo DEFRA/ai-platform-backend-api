@@ -1,4 +1,6 @@
-import { convictValidateMongoUri } from '../../../../../src/common/helpers/convict/validate-mongo-uri.js'
+import {
+  convictValidateMongoUri
+} from '../../../../../src/common/helpers/convict/validate-mongo-uri.js'
 
 describe('validating the Mongo URI in config', () => {
   test('accepts a correct Mongo URI', () => {

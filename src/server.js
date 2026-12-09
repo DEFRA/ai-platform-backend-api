@@ -5,7 +5,9 @@ import Hapi from '@hapi/hapi'
 import { failAction } from './common/helpers/fail-action.js'
 import { config } from './config.js'
 import { auth } from './plugins/auth.js'
-import { credentialExpiryScheduler } from './plugins/credential-expiry-scheduler.js'
+import {
+  credentialExpiryScheduler
+} from './plugins/credential-expiry-scheduler.js'
 import { directoryPlugin } from './plugins/directory.js'
 import { mongoDb } from './plugins/mongodb.js'
 import { operations } from './plugins/operations.js'

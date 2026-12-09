@@ -372,7 +372,7 @@ describe('credential block effects', () => {
     )
 
     test(
-      'the refusal says nothing of ' + 'why the credentials are ' + 'disabled',
+      'the refusal says nothing of why the credentials are disabled',
       async () => {
         const doc = await teamDocument({ blocked: true })
         const { id, actor } = await teamCredential(doc)
@@ -412,7 +412,7 @@ describe('credential block effects', () => {
     )
 
     test(
-      'rotate and reveal work in an ' + 'environment that is not ' + 'blocked',
+      'rotate and reveal work in an environment that is not blocked',
       async () => {
         const doc = await teamDocument()
         const { id, actor } = await teamCredential(doc)

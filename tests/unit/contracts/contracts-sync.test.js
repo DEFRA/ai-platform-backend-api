@@ -89,7 +89,7 @@ describe('contracts sync', () => {
   })
 
   test(
-    'check fails on any difference, ' + 'even one byte, or a missing file',
+    'check fails on any difference, even one byte, or a missing file',
     async () => {
       const { fetchFn } = fetchOf(UPSTREAM)
 
@@ -105,7 +105,7 @@ describe('contracts sync', () => {
   )
 
   test(
-    'the vendored directory holds the ' + 'schemas and the ref they came from',
+    'the vendored directory holds the schemas and the ref they came from',
     async () => {
       expect(await readVersion(CONTRACT_DIR)).toMatch(/\S/)
 

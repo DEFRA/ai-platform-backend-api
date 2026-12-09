@@ -138,7 +138,7 @@ describe('the GitHub catalogue source', () => {
   )
 
   test(
-    'falls back to the last good ' + 'mirror when a later fetch ' + 'fails',
+    'falls back to the last good mirror when a later fetch fails',
     async () => {
       const source = createSource()
 

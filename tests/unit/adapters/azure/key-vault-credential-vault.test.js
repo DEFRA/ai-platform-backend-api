@@ -1,7 +1,9 @@
 import { SecretClient } from '@azure/keyvault-secrets'
 import nock from 'nock'
 
-import { createKeyVaultCredentialVault as createVaultFor } from '../../../../src/adapters/azure/key-vault-credential-vault.js'
+import {
+  createKeyVaultCredentialVault as createVaultFor
+} from '../../../../src/adapters/azure/key-vault-credential-vault.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 
 // One vault, whatever the environment - the per-environment routing has its own
@@ -306,7 +308,7 @@ describe('the Key Vault credential vault', () => {
     )
 
     test(
-      'removes only from the vault ' + 'of the credential environment',
+      'removes only from the vault of the credential environment',
       async () => {
         const { vault } = createRoutedVault()
 

@@ -16,7 +16,10 @@ function supportReferenceOf (operationId) {
     return null
   }
 
-  return `${REFERENCE_PREFIX}${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
+  return (
+    `${REFERENCE_PREFIX}` +
+    `${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
+  )
 }
 
 function entriesOf (operation) {

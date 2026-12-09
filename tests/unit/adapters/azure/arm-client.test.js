@@ -97,7 +97,7 @@ describe('the ARM client', () => {
   })
 
   test(
-    'throws on a non-2xx response ' + 'without leaking the response ' + 'body',
+    'throws on a non-2xx response without leaking the response body',
     async () => {
       nock(ARM_BASE_URL)
         .get('/path')
@@ -174,7 +174,7 @@ describe('the ARM client', () => {
     )
 
     test(
-      'throws when the operation ' + 'does not end within the ' + 'timeout',
+      'throws when the operation does not end within the timeout',
       async () => {
         nock(ARM_BASE_URL)
           .patch('/path')
@@ -251,7 +251,7 @@ describe('the ARM client', () => {
     })
 
     test(
-      'a caller’s own abort stops ' + 'the request before the ' + 'deadline',
+      'a caller’s own abort stops the request before the deadline',
       async () => {
         nock(ARM_BASE_URL)
           .get('/path')
@@ -335,7 +335,7 @@ describe('the ARM client', () => {
     })
 
     test(
-      'follows Location until it ' + 'answers 200 and returns that ' + 'body',
+      'follows Location until it answers 200 and returns that body',
       async () => {
         nock(ARM_BASE_URL)
           .put('/path')

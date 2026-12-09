@@ -155,7 +155,7 @@ describe('models routes', () => {
     )
 
     test(
-      'leaves out models without a ' + 'team SKU and ineligible ones',
+      'leaves out models without a team SKU and ineligible ones',
       async () => {
         const { slugs } = await slugsOf('tier=team')
 
@@ -165,7 +165,7 @@ describe('models routes', () => {
     )
 
     test(
-      'keeps only the models listed ' + 'for the environment asked for',
+      'keeps only the models listed for the environment asked for',
       async () => {
         const sandbox = await slugsOf('tier=team&environment=sandbox')
         const qa = await slugsOf('tier=team&environment=qa')
@@ -334,7 +334,7 @@ describe('models routes', () => {
     )
 
     test(
-      'is a boolean on every model ' + 'and leaves the other fields ' + 'alone',
+      'is a boolean on every model and leaves the other fields alone',
       async () => {
         const { result } = await server.inject({
           method: 'GET',
@@ -412,7 +412,7 @@ describe('models routes', () => {
           headers: {
             authorization:
               'Bearer ' +
-              `${mintToken(delegatedClaims({ oid: oidFor('never-signed-in') }))}`
+              mintToken(delegatedClaims({ oid: oidFor('never-signed-in') }))
           }
         })
 

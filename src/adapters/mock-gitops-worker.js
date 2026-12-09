@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto'
 import { config } from '../config.js'
 import { findOperation } from '../operations/operation-repository.js'
 import { fixtureApplyOf } from './fixtures/platform-fixtures.js'
-import { createInMemoryCommandPublisher } from './in-memory-command-publisher.js'
+import {
+  createInMemoryCommandPublisher
+} from './in-memory-command-publisher.js'
 import { attachMockTeamFileDatabase } from './mock-team-file-reader.js'
 
 // The mock stands in for the GitOps worker and the workflows in local
@@ -205,7 +207,11 @@ function createPauser () {
   }
 }
 
-function recordRun ({ runReader, now }, command, { source, runId, conclusion }) {
+function recordRun (
+  { runReader, now },
+  command,
+  { source, runId, conclusion }
+) {
   const label = source === 'submit' ? 'Submit' : 'Apply'
 
   runReader.record({
@@ -317,7 +323,10 @@ async function play (stages, command, operation, steps) {
 
     const facts = factsOf(status, command, { sha, committedAt })
 
-    await handle(eventOf(now, command, operation, status, run, facts)) // NOSONAR: the events must arrive in pipeline order
+    const event = eventOf(now, command, operation, status, run, facts)
+
+    // The events must arrive in pipeline order.
+    await handle(event) // NOSONAR
   }
 }
 
@@ -377,7 +386,8 @@ function createMockGitopsWorker ({
      */
     async idle () {
       while (pending.size > 0) {
-        await Promise.all(pending) // NOSONAR: a command accepted meanwhile joins `pending`, so look again
+        // A command accepted meanwhile joins `pending`, so look again.
+        await Promise.all(pending) // NOSONAR
       }
     },
 

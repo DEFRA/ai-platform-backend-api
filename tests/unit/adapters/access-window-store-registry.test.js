@@ -2,7 +2,9 @@ import {
   accessWindowStore,
   selectAccessWindowStore
 } from '../../../src/adapters/access-window-store-registry.js'
-import { mockAccessWindowStore } from '../../../src/adapters/mock-access-window-store.js'
+import {
+  mockAccessWindowStore
+} from '../../../src/adapters/mock-access-window-store.js'
 
 describe('selecting the access window store', () => {
   const mock = { id: 'mock-store' }

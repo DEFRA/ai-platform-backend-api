@@ -73,7 +73,7 @@ function createOutboxRelay ({ db, publisher, settings, logger }) {
 
     // In order: an operation's commands are delivered in the order written.
     for (const entry of unpublished) {
-      const sent = await publishEntry(operation, entry) // NOSONAR: sequential by design, see above
+      const sent = await publishEntry(operation, entry) // NOSONAR
 
       if (sent) {
         published += 1
@@ -94,7 +94,7 @@ function createOutboxRelay ({ db, publisher, settings, logger }) {
     // One operation at a time, so a backlog after an outage reaches SNS at a
     // bounded rate.
     for (const { _id } of await findPendingOutbox(db)) {
-      published += await publishOperation(_id) // NOSONAR: sequential by design, see above
+      published += await publishOperation(_id) // NOSONAR
     }
 
     return published

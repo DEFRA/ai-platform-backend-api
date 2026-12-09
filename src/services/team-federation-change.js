@@ -1,4 +1,6 @@
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { projectOperation } from '../operations/operation-projection.js'
 import { findByIdempotencyKey } from '../operations/operation-repository.js'

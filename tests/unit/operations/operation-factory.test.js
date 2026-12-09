@@ -356,7 +356,7 @@ describe('buildOperation', () => {
 
 describe('submissionFields', () => {
   test(
-    'returns the canonical document ' + 'and the revision it was built on',
+    'returns the canonical document and the revision it was built on',
     () => {
       expect(
         submissionFields({ document: { b: 1, a: 2 }, expectedRevision: 3 })

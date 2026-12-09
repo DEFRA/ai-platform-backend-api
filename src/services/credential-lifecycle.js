@@ -1,4 +1,6 @@
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { credentialVault } from '../adapters/credential-vault-registry.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { requireLock } from '../common/helpers/mongo-lock.js'
@@ -164,11 +166,10 @@ async function pushExpiryToVault (
  * Renews a credential within the renewal cap, reactivating it in APIM if it was
  * suspended.
  * Also pushes the extended `expiresAt` to the Key Vault secret's own expiry
- * attribute -
- * tolerating a vault failure the same way `writeSecretToVault` does (flag
- * `vaultState:
- * 'unwritten'`, picked up by `reconcilePendingCredentials`, which re-writes the secret
- * using the already-renewed `expiresAt` from Mongo).
+ * attribute, tolerating a vault failure the same way `writeSecretToVault`
+ * does (flag `vaultState: 'unwritten'`, picked up by
+ * `reconcilePendingCredentials`, which re-writes the secret using the
+ * already-renewed `expiresAt` from Mongo).
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params

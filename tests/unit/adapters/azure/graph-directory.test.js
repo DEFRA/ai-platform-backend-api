@@ -1,7 +1,11 @@
 import nock from 'nock'
 
-import { createGraphDirectory } from '../../../../src/adapters/azure/graph-directory.js'
-import { describeDirectoryContract } from '../../../fixtures/directory-contract.js'
+import {
+  createGraphDirectory
+} from '../../../../src/adapters/azure/graph-directory.js'
+import {
+  describeDirectoryContract
+} from '../../../fixtures/directory-contract.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 
 const TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'
@@ -136,7 +140,7 @@ describe('the Graph directory on-behalf-of exchange', () => {
   )
 
   test(
-    'calls Graph with the ' + 'exchanged token, never the ' + 'Admin’s own',
+    'calls Graph with the exchanged token, never the Admin’s own',
     async () => {
       replyToken()
       let received
@@ -207,7 +211,10 @@ describe('Graph directory search pages', () => {
   }
 
   function nextLinkTo (page, base = GRAPH) {
-    return `${base}/v1.0/users?$search=%22displayName%3Aada%22&$select=${SELECT}&$top=50&$skiptoken=${page}`
+    return (
+      `${base}/v1.0/users?$search=%22displayName%3Aada%22&$select=` +
+      `${SELECT}&$top=50&$skiptoken=${page}`
+    )
   }
 
   const search = (directory) =>
@@ -453,7 +460,7 @@ describe('the Graph directory search request', () => {
   })
 
   test(
-    'getPerson reads one user by ' + 'object ID with the same ' + '$select',
+    'getPerson reads one user by object ID with the same $select',
     async () => {
       replyToken()
       let select
@@ -637,7 +644,7 @@ describe('Graph directory failures', () => {
   )
 
   test(
-    'a slow Graph call gives ' + 'directory-unavailable at the ' + 'timeout',
+    'a slow Graph call gives directory-unavailable at the timeout',
     async () => {
       replyToken()
       nock(GRAPH)

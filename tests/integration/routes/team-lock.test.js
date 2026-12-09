@@ -27,7 +27,7 @@ const NOT_DISABLED = { status: 'active', disabledEnvironments: [] }
 let settle
 
 describe(
-  'team lock: every change a ' + 'disabled team or environment ' + 'refuses',
+  'team lock: every change a disabled team or environment refuses',
   () => {
     let server
     let fixtures
@@ -315,7 +315,7 @@ describe(
     // The same request in a state that does not lock it must get past the lock.
     // These may change the team, so each action has a team of its own.
     describe(
-      'a disabled team still sets up ' + 'a new environment and deploys',
+      'a disabled team still sets up a new environment and deploys',
       () => {
         test.each([
           ['the team is disabled with no environment', TEAM_ONLY],
@@ -427,12 +427,10 @@ describe(
             { environment: INFRADEV, code: 'team-disabled' }
           ])
           expect(
-            await server.db
-              .collection('operations')
-              .countDocuments({
-                teamId: team.teamId,
-                'items.kind': 'federation'
-              })
+            await server.db.collection('operations').countDocuments({
+              teamId: team.teamId,
+              'items.kind': 'federation'
+            })
           ).toBe(0)
         }
       )
@@ -511,7 +509,9 @@ describe(
             })
             const secret = await server.inject({
               method: 'POST',
-              url: `/v1/teams/${team.slug}/environments/${SANDBOX}/client-secrets`,
+              url:
+                '/v1/teams/' +
+                `${team.slug}/environments/${SANDBOX}/client-secrets`,
               headers: fixtures.asWithKey(team.label)
             })
             const rotated = await server.inject({
@@ -543,7 +543,7 @@ describe(
     )
 
     describe(
-      'what stays open while the ' + 'team and the Sandbox are ' + 'disabled',
+      'what stays open while the team and the Sandbox are disabled',
       () => {
         test(
           'every read answers, and a team Admin can revoke a client secret ' +
@@ -552,7 +552,9 @@ describe(
             const team = await seedContext('lock-open-3')
             const secret = await server.inject({
               method: 'POST',
-              url: `/v1/teams/${team.slug}/environments/${SANDBOX}/client-secrets`,
+              url:
+                '/v1/teams/' +
+                `${team.slug}/environments/${SANDBOX}/client-secrets`,
               headers: fixtures.asWithKey(team.label)
             })
 
@@ -615,7 +617,9 @@ describe(
             })
             const disabled = await server.inject({
               method: 'POST',
-              url: `/v1/admin/team-deployments/${team.teamId}/${SANDBOX}/credentials/disable`,
+              url:
+                '/v1/admin/team-deployments/' +
+                `${team.teamId}/${SANDBOX}/credentials/disable`,
               headers: { ...admin, 'idempotency-key': randomUUID() },
               payload: { reason: 'Because' }
             })

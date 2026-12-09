@@ -49,7 +49,7 @@ describe('canonical JSON', () => {
   )
 
   test(
-    'sorts keys at every level, keeps ' + 'array order and ends with one LF',
+    'sorts keys at every level, keeps array order and ends with one LF',
     () => {
       const text = canonicalJson({ b: [{ z: 1, a: 2 }, 'x'], a: null })
 
@@ -62,7 +62,7 @@ describe('canonical JSON', () => {
   )
 
   test(
-    'orders keys by UTF-16 code unit, ' + 'as the workflows do, not by locale',
+    'orders keys by UTF-16 code unit, as the workflows do, not by locale',
     () => {
       const keys = ['b', 'é', 'aa', 'Z', '_', 'a', 'B', 'A']
 
@@ -81,7 +81,7 @@ describe('checking canonical form', () => {
   })
 
   test(
-    'rejects text with unsorted keys, ' + 'CRLF line endings or invalid JSON',
+    'rejects text with unsorted keys, CRLF line endings or invalid JSON',
     () => {
       expect(isCanonical('{\n  "b": 1,\n  "a": 2\n}\n')).toBe(false)
       expect(isCanonical('{\r\n  "a": 1\r\n}\r\n')).toBe(false)
@@ -100,7 +100,7 @@ describe('sorting keys', () => {
 
 describe('comparing code units', () => {
   test(
-    'orders exactly as the default ' + 'sort does, and ties equal ' + 'strings',
+    'orders exactly as the default sort does, and ties equal strings',
     () => {
       // U+FF5E sorts after U+1F600 by UTF-16 code unit, before it by code
       // point.

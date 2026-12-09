@@ -1,4 +1,6 @@
-import { isDuplicateKeyError } from '../../../../src/common/helpers/mongo-errors.js'
+import {
+  isDuplicateKeyError
+} from '../../../../src/common/helpers/mongo-errors.js'
 
 describe('detecting a duplicate key error', () => {
   test('recognises MongoDB code 11000', () => {

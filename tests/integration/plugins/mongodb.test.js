@@ -111,7 +111,7 @@ describe('the MongoDB plugin', () => {
     })
 
     test(
-      'indexes teams by status and name ' + 'for the Platform Admin Teams list',
+      'indexes teams by status and name for the Platform Admin Teams list',
       async () => {
         // Dynamic import needed due to config being updated by vitest-mongodb
         const { config } = await import('../../../src/config.js')

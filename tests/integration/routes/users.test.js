@@ -354,7 +354,7 @@ describe('users routes', () => {
   })
 
   test(
-    'x-user-id alone no longer ' + 'signs anyone in or reads ' + 'anyone',
+    'x-user-id alone no longer signs anyone in or reads anyone',
     async () => {
       const put = await server.inject({
         method: 'PUT',
@@ -453,7 +453,7 @@ describe('users routes', () => {
 
   describe('GET /v1/users/me', () => {
     test(
-      'returns the person the ' + 'token describes, with no ' + 'team yet',
+      'returns the person the token describes, with no team yet',
       async () => {
         const oid = randomUUID()
         const signedIn = await signIn({ oid, email: 'me.user@defra.gov.uk' })

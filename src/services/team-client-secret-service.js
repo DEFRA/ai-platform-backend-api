@@ -1,6 +1,10 @@
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { credentialVault } from '../adapters/credential-vault-registry.js'
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { TEAM_ADMIN } from '../common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { isDuplicateKeyError } from '../common/helpers/mongo-errors.js'

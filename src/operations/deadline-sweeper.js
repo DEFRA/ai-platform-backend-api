@@ -175,7 +175,7 @@ async function sweepLocked (deps) {
   // One operation at a time: each may call GitHub or ARM, and the sweep runs
   // under the lock, so its load stays bounded.
   for (const operation of await findOverdue(db)) {
-    await sweepOverdue(deps, operation) // NOSONAR: sequential by design, see above
+    await sweepOverdue(deps, operation) // NOSONAR
     totals.overdue += 1
   }
 

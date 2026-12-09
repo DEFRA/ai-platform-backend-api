@@ -476,7 +476,7 @@ describe('the operation repository', () => {
     )
 
     test(
-      'find a replayed idempotency ' + 'key, including a merged ' + 'request’s',
+      'find a replayed idempotency key, including a merged request’s',
       async () => {
         const operation = await insertOperation(
           db,
@@ -500,7 +500,7 @@ describe('the operation repository', () => {
     )
 
     test(
-      'let operations with no keys or ' + 'slot coexist (external, revert)',
+      'let operations with no keys or slot coexist (external, revert)',
       async () => {
         await insertOperation(
           db,
@@ -557,7 +557,7 @@ describe('the operation repository', () => {
     )
 
     test(
-      'of two racing writers on ' + 'the same read, exactly one ' + 'wins',
+      'of two racing writers on the same read, exactly one wins',
       async () => {
         const operation = await insertOperation(db, newOperation())
 
@@ -686,7 +686,7 @@ describe('the operation repository', () => {
     })
 
     test(
-      'find deployed operations ' + 'whose verification retry is ' + 'due',
+      'find deployed operations whose verification retry is due',
       async () => {
         const now = Date.parse('2026-10-26T12:00:00Z')
 

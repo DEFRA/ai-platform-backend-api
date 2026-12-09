@@ -216,7 +216,9 @@ function readPages (
   { usersUrl, maxPages, signal }
 ) {
   const phrase = `${quoted('displayName', query)} OR ${quoted('mail', query)}`
-  const path = `/users?$search=${encodeURIComponent(phrase)}&$select=${SELECT}&$top=${SEARCH_TOP}`
+  const path =
+    '/users?$search=' +
+    `${encodeURIComponent(phrase)}&$select=${SELECT}&$top=${SEARCH_TOP}`
 
   return readPagesFrom(graph, path, maxPages, {
     userAssertion,

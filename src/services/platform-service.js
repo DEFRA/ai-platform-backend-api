@@ -15,7 +15,10 @@ import { findRunning as readRunning } from './platform-runs.js'
 /** Releases are offered this many at a time (design F, choice Y). */
 const RELEASE_PAGE_SIZE = 6
 
-/** Settings releases are offered this many at a time, as releases are (design F, choice X). */
+/**
+ * Settings releases are offered this many at a time, as releases are (design F,
+ * choice X).
+ */
 const SETTINGS_PAGE_SIZE = RELEASE_PAGE_SIZE
 
 // Pin schemas read at once while looking for the floor.
@@ -144,7 +147,9 @@ async function offeredPage (releases, { limit, accepts, alreadyListed }) {
 
   for (let at = 0; at < releases.length && !scan.hasMore; at += FLOOR_BATCH) {
     const batch = releases.slice(at, at + FLOOR_BATCH)
-    const accepted = await Promise.all(batch.map(({ tag }) => accepts(tag))) // NOSONAR: batches are sequential so the scan can stop early
+    const lookups = batch.map(({ tag }) => accepts(tag))
+    // Batches are sequential so the scan can stop early.
+    const accepted = await Promise.all(lookups) // NOSONAR
 
     batch
       .filter((_release, index) => accepted[index])

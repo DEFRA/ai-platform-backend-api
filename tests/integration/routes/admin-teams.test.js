@@ -213,7 +213,7 @@ describe('admin teams reads', () => {
     })
 
     test(
-      'answers an empty page, not ' + 'an error, when nothing ' + 'matches',
+      'answers an empty page, not an error, when nothing matches',
       async () => {
         const { statusCode, result } = await get(
           '/v1/admin/teams?search=zz-no-such-team-anywhere'
@@ -225,7 +225,7 @@ describe('admin teams reads', () => {
     )
 
     test(
-      'filters by status, and counts ' + 'a team with no status as active',
+      'filters by status, and counts a team with no status as active',
       async () => {
         const prefix = `zs-${randomUUID().slice(0, 6)}`
 
@@ -268,7 +268,7 @@ describe('admin teams reads', () => {
     )
 
     test(
-      'matches regular expression ' + 'characters in a search ' + 'literally',
+      'matches regular expression characters in a search literally',
       async () => {
         const unique = randomUUID().slice(0, 6)
 

@@ -371,7 +371,7 @@ describe('playCommand', () => {
   })
 
   it(
-    'stops at a publish failure, ' + 'leaving the later events ' + 'unsent',
+    'stops at a publish failure, leaving the later events unsent',
     async () => {
       const { calls, play } = setup(pinCommand(), { failOn: 'deploying' })
 
@@ -431,7 +431,7 @@ describe('takeMessage', () => {
   }
 
   it(
-    'deletes a valid command from ' + 'the queue and starts its ' + 'events',
+    'deletes a valid command from the queue and starts its events',
     async () => {
       const command = pinCommand()
       const { logs, acknowledge, start, take } = setup(JSON.stringify(command))

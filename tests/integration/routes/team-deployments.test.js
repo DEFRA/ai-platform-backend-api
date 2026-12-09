@@ -461,7 +461,7 @@ describe('team deployments routes', () => {
   )
 
   test(
-    'POST ' + '/v1/teams/{teamId}/deployments ' + 'requires an idempotency key',
+    'POST /v1/teams/{teamId}/deployments requires an idempotency key',
     async () => {
       const teamId = await createTeam('deploy-user-14')
 
@@ -623,7 +623,8 @@ describe('team deployments routes', () => {
     test('lets a team ask again for a model it has removed', async () => {
       const teamId = await createTeam('multi-user-6')
       const first = await requestModel(teamId, 'multi-user-6')
-      const url = `/v1/teams/${teamId}/deployments/${first.result.deployment._id}`
+      const url =
+        '/v1/teams/' + `${teamId}/deployments/${first.result.deployment._id}`
 
       await wait()
       await server.inject({
@@ -678,7 +679,8 @@ describe('team deployments routes', () => {
 
       const created = await requestModel(teamId, 'deploy-user-6')
 
-      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const url =
+        '/v1/teams/' + `${teamId}/deployments/${created.result.deployment._id}`
       const headers = userHeaders('deploy-user-6')
 
       const first = await server.inject({ method: 'GET', url, headers })
@@ -715,7 +717,8 @@ describe('team deployments routes', () => {
         { label: 'Preparing your client secret', state: 'pending', at: null }
       ])
 
-      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const url =
+        '/v1/teams/' + `${teamId}/deployments/${created.result.deployment._id}`
       const headers = userHeaders('deploy-user-6b')
 
       await wait()
@@ -750,7 +753,8 @@ describe('team deployments routes', () => {
 
       const created = await requestModel(teamId, 'test-checks-fail-6c')
 
-      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const url =
+        '/v1/teams/' + `${teamId}/deployments/${created.result.deployment._id}`
       const headers = userHeaders('test-checks-fail-6c')
 
       await wait()
@@ -848,7 +852,7 @@ describe('team deployments routes', () => {
   )
 
   test(
-    'GET ' + '/v1/teams/{teamId}/deployments ' + 'returns 404 for a non-member',
+    'GET /v1/teams/{teamId}/deployments returns 404 for a non-member',
     async () => {
       const teamId = await createTeam('deploy-user-11')
 
@@ -877,7 +881,8 @@ describe('team deployments routes', () => {
       expect(queued.statusCode).toBe(201)
       expect(queued.result.deployment.status).toBe('queued')
 
-      const url = `/v1/teams/${teamId}/deployments/${queued.result.deployment._id}`
+      const url =
+        '/v1/teams/' + `${teamId}/deployments/${queued.result.deployment._id}`
 
       // The first operation ending frees the file for the waiting one.
       await wait()
@@ -893,7 +898,7 @@ describe('team deployments routes', () => {
   )
 
   test(
-    'GET ' + '/v1/teams/{teamId}/deployments ' + 'reflects refreshed status',
+    'GET /v1/teams/{teamId}/deployments reflects refreshed status',
     async () => {
       const teamId = await createTeam('deploy-user-12')
 
@@ -943,7 +948,9 @@ describe('team deployments routes', () => {
       async () => {
         const teamId = await createTeam('shape-user-1')
         const created = await requestModel(teamId, 'shape-user-1')
-        const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+        const url =
+          '/v1/teams/' +
+          `${teamId}/deployments/${created.result.deployment._id}`
         const headers = userHeaders('shape-user-1')
 
         const read = await server.inject({ method: 'GET', url, headers })
@@ -976,7 +983,8 @@ describe('team deployments routes', () => {
     async function activeDeployment (label) {
       const teamId = await createTeam(label)
       const created = await requestModel(teamId, label)
-      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const url =
+        '/v1/teams/' + `${teamId}/deployments/${created.result.deployment._id}`
 
       await wait()
 
@@ -1069,7 +1077,7 @@ describe('team deployments routes', () => {
     })
 
     test(
-      'returns 404 for a non-member ' + 'and for an unknown deployment',
+      'returns 404 for a non-member and for an unknown deployment',
       async () => {
         const { teamId, url } = await activeDeployment('remove-user-4')
 
@@ -1123,7 +1131,9 @@ describe('team deployments routes', () => {
         expect(byId.statusCode).toBe(409)
         expect(byId.result.code).toBe('deployment-exists')
 
-        const deploymentUrl = `/v1/teams/${slug}/deployments/${requested.result.deployment._id}`
+        const deploymentUrl =
+          '/v1/teams/' +
+          `${slug}/deployments/${requested.result.deployment._id}`
         const read = await server.inject({
           method: 'GET',
           url: deploymentUrl,
@@ -1169,7 +1179,9 @@ describe('team deployments routes', () => {
         const teamId = await createTeam(label)
         const slug = await slugOf(teamId)
         const requested = await requestModel(slug, label)
-        const deploymentUrl = `/v1/teams/${slug}/deployments/${requested.result.deployment._id}`
+        const deploymentUrl =
+          '/v1/teams/' +
+          `${slug}/deployments/${requested.result.deployment._id}`
 
         await signIn('slug-member-2')
         await server.db.collection('teamMembers').insertOne({
@@ -1218,7 +1230,7 @@ describe('team deployments routes', () => {
     )
 
     test(
-      'is not found for a slug no team ' + 'holds, as for an id no team holds',
+      'is not found for a slug no team holds, as for an id no team holds',
       async () => {
         const label = 'slug-user-3'
 

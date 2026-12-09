@@ -252,7 +252,7 @@ async function recoverTeamCredentials (db, deps = {}) {
   // than one credential creation at once on the issuer and the vault. Each
   // attempt takes its own team's lock, so this order is for load, not safety.
   for (const doc of docs) {
-    const retried = await retryTeamCredential(db, doc, deps) // NOSONAR: sequential to bound the load on the issuer, see above
+    const retried = await retryTeamCredential(db, doc, deps) // NOSONAR
 
     if (retried) {
       created += 1

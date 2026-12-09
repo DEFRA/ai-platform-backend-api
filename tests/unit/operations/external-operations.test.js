@@ -1,8 +1,12 @@
 import { MongoClient } from 'mongodb'
 
-import { createExternalOperations } from '../../../src/operations/external-operations.js'
+import {
+  createExternalOperations
+} from '../../../src/operations/external-operations.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
-import { createOperationIndexes } from '../../../src/operations/operation-repository.js'
+import {
+  createOperationIndexes
+} from '../../../src/operations/operation-repository.js'
 import { exampleEvent, OID, SHA } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'external-operations-test'
@@ -338,7 +342,7 @@ describe('external-operations', () => {
       })
 
       test(
-        'does nothing for a repeat ' + 'of an event it has recorded',
+        'does nothing for a repeat of an event it has recorded',
         async () => {
           const event = externalEvent('requested')
           const first = await external.record(event)
@@ -456,7 +460,7 @@ describe('external-operations', () => {
 
     describe('when another instance records the same run first', () => {
       test(
-        'returns the existing operation ' + 'and advances it, recording once',
+        'returns the existing operation and advances it, recording once',
         async () => {
           const requested = externalEvent('requested')
           const committed = externalEvent('committed', {
@@ -540,7 +544,7 @@ describe('external-operations', () => {
 
     describe('the audit event', () => {
       test(
-        'is written once, as ' + 'operation.external by the ' + 'requester',
+        'is written once, as operation.external by the requester',
         async () => {
           const event = externalEvent('requested')
 

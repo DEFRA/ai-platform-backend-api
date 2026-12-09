@@ -66,7 +66,7 @@ describe('usage routes', () => {
 
   describe('a team', () => {
     test(
-      'shows a member their own team: ' + 'totals, every day and each model',
+      'shows a member their own team: totals, every day and each model',
       async () => {
         const team = await fixtures.newTeam('usage-1-admin')
         await fixtures.addMember(team, 'usage-1-member', 'user')
@@ -198,7 +198,7 @@ describe('usage routes', () => {
     )
 
     test(
-      'is not found for an ' + 'environment this instance ' + 'does not offer',
+      'is not found for an environment this instance does not offer',
       async () => {
         const team = await fixtures.newTeam('usage-8-admin')
 
@@ -383,7 +383,7 @@ describe('usage routes', () => {
 
   describe('a Platform Admin', () => {
     test(
-      'refuses anyone else with ' + '403, audited, and reads ' + 'nothing',
+      'refuses anyone else with 403, audited, and reads nothing',
       async () => {
         const denials = () =>
           server.db.collection('auditEvents').countDocuments({

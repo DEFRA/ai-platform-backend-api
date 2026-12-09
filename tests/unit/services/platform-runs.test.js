@@ -2,7 +2,9 @@ import { MongoClient } from 'mongodb'
 
 import { pinPathOf } from '../../../src/common/helpers/pin-path.js'
 import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
-import { createOperationIndexes } from '../../../src/operations/operation-repository.js'
+import {
+  createOperationIndexes
+} from '../../../src/operations/operation-repository.js'
 import {
   appliedPinCursor,
   findRunning,
@@ -345,7 +347,7 @@ describe('finding running platform runs', () => {
   )
 
   test(
-    'ignores operations of other ' + 'environments and of other ' + 'files',
+    'ignores operations of other environments and of other files',
     async () => {
       await arrange(
         operation({ release: 'v0.13.0' }),
@@ -419,7 +421,7 @@ describe('finding running platform runs', () => {
   )
 
   test(
-    'is null when nothing is ' + 'recorded and no apply has ' + 'reported',
+    'is null when nothing is recorded and no apply has reported',
     async () => {
       await arrange()
 
@@ -521,7 +523,7 @@ describe('finding running platform runs', () => {
     )
 
     test(
-      'are the report’s tag and ' + 'commit when no operation is ' + 'recorded',
+      'are the report’s tag and commit when no operation is recorded',
       async () => {
         runReader.getLatestPlatformApply.mockResolvedValue(
           reportOf({ settings: REPORTED, settingsSha: REPORTED_SHA })

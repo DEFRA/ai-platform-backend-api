@@ -56,7 +56,10 @@ const OCCUPYING_STATUSES = [
  *   Map<string, {file: object|null, doc: object|null, disabled: boolean}>
  * >}
  */
-async function readRegistrations (db, { teamId, team, environments, registry }) {
+async function readRegistrations (
+  db,
+  { teamId, team, environments, registry }
+) {
   const offered = teamEnvironments()
   const asked = environments.filter((environment) =>
     offered.includes(environment)

@@ -1,4 +1,6 @@
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'

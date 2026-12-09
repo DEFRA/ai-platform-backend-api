@@ -1,5 +1,7 @@
 import { config } from '../config.js'
-import { createLogAnalyticsUsageReader } from './azure/log-analytics-usage-reader.js'
+import {
+  createLogAnalyticsUsageReader
+} from './azure/log-analytics-usage-reader.js'
 import { mockUsageReader } from './mock-usage-reader.js'
 
 /**

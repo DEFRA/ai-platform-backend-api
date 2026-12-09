@@ -1,6 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { requirePlatformAdmin } from '../common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { escapeRegex } from '../common/helpers/escape-regex.js'

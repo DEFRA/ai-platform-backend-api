@@ -199,7 +199,7 @@ describe('team status changes route', () => {
   })
 
   test(
-    'returns the 10 newest by ' + 'default and as many as asked ' + 'up to 50',
+    'returns the 10 newest by default and as many as asked up to 50',
     async () => {
       const team = await teamWithMember('sc-limit-1')
 

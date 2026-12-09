@@ -86,7 +86,10 @@ const FAILURES = {
       {
         type: 'azapi_resource.foundry_project',
         name: 'aip-alpha',
-        id: '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.CognitiveServices/accounts/example/projects/aip-alpha'
+        id:
+          '/subscriptions/00000000-0000-0000-0000-000000000000/' +
+          'resourceGroups/example/providers/Microsoft.CognitiveServices/' +
+          'accounts/example/projects/aip-alpha'
       }
     ]
   }

@@ -11,7 +11,8 @@ import { isPolicyRefusal } from '../../../src/operations/operations-support.js'
 const TEAM_SCHEMA = JSON.parse(
   readFileSync(
     new URL(
-      '../../../src/common/fixtures/gitops/ai-platform-infra/schemas/team.schema.json',
+      '../../../src/common/fixtures/gitops/ai-platform-infra/schemas/' +
+        'team.schema.json',
       import.meta.url
     ),
     'utf8'
@@ -487,7 +488,7 @@ describe('building the team desired state', () => {
     )
 
     test(
-      'removes the last model, ' + 'leaving the team active with ' + 'none',
+      'removes the last model, leaving the team active with none',
       async () => {
         const { result } = await buildFor(
           {
@@ -544,7 +545,7 @@ describe('building the team desired state', () => {
   })
 
   test(
-    'refuses a team whose service ' + 'code is not three characters',
+    'refuses a team whose service code is not three characters',
     async () => {
       await expect(
         buildFor(null, { teamFields: { serviceCode: 'ai-platform' } })
@@ -639,7 +640,7 @@ describe('building the team desired state', () => {
   })
 
   test(
-    'refuses a model its catalogue ' + 'does not list for the ' + 'environment',
+    'refuses a model its catalogue does not list for the environment',
     async () => {
       await expect(
         buildFor(null, { params: { environment: 'prod' } })
@@ -792,7 +793,7 @@ describe('building the team desired state', () => {
     )
 
     test(
-      'refuses the whole operation ' + 'when one model cannot be ' + 'added',
+      'refuses the whole operation when one model cannot be added',
       async () => {
         await expect(
           buildItems(null, [
@@ -909,7 +910,7 @@ describe('building the team desired state', () => {
     )
 
     test(
-      'shares one file with a model ' + 'change in the same operation',
+      'shares one file with a model change in the same operation',
       async () => {
         const { document } = await buildLimits(held, [
           { entryId: 'e1', modelSlug: 'gpt-4-1-nano-absent', change: 'remove' },
@@ -968,7 +969,7 @@ describe('building the team desired state', () => {
     )
 
     test(
-      'refuses limits when the same ' + 'operation removes every model',
+      'refuses limits when the same operation removes every model',
       async () => {
         await expect(
           buildLimits(held, [
@@ -1184,7 +1185,7 @@ describe('building the team desired state', () => {
     )
 
     test(
-      'starts a new file with no ' + 'federations but the one ' + 'added',
+      'starts a new file with no federations but the one added',
       async () => {
         const { document } = await buildFederation(null, [
           { modelSlug: TEAM_MODEL.slug, change: 'add' },
@@ -1360,7 +1361,7 @@ describe('building the team desired state', () => {
     })
 
     test(
-      'names the repository, the ' + 'team and the path of the team ' + 'file',
+      'names the repository, the team and the path of the team file',
       async () => {
         const { teamId, slug } = await team()
 

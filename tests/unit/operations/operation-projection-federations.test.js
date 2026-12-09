@@ -1,6 +1,8 @@
 import { MongoClient } from 'mongodb'
 
-import { projectOperation } from '../../../src/operations/operation-projection.js'
+import {
+  projectOperation
+} from '../../../src/operations/operation-projection.js'
 
 const DATABASE = 'federation-projection-test'
 const AT = '2026-11-12T12:00:00.000Z'
@@ -31,7 +33,7 @@ function operationAt (state, items, overrides = {}) {
 }
 
 describe(
-  'projecting an operation onto ' + 'the federations of a team ' + 'document',
+  'projecting an operation onto the federations of a team document',
   () => {
     let client
     let db
@@ -149,7 +151,7 @@ describe(
       )
 
       test(
-        'applies an Azure ' + 'application’s new name and ' + 'principal ID',
+        'applies an Azure application’s new name and principal ID',
         async () => {
           await seed([
             {
@@ -255,7 +257,7 @@ describe(
       )
 
       test(
-        'of a ready application restores ' + 'it to ready when its checks fail',
+        'of a ready application restores it to ready when its checks fail',
         async () => {
           await seed([changing({ statusBefore: 'ready' })])
 
@@ -419,7 +421,7 @@ describe(
       )
 
       test(
-        'whose deploy failed and ' + 'recovered keeps the new ' + 'definition',
+        'whose deploy failed and recovered keeps the new definition',
         async () => {
           await seed([changing()])
 
@@ -484,7 +486,7 @@ describe(
     })
 
     test(
-      'records the operation, its ' + 'run and why an addition ' + 'failed',
+      'records the operation, its run and why an addition failed',
       async () => {
         await seed([fresh()])
 
@@ -512,7 +514,7 @@ describe(
     )
 
     test(
-      'has no failure reason for ' + 'an addition that is going ' + 'well',
+      'has no failure reason for an addition that is going well',
       async () => {
         await seed([fresh()])
 
@@ -557,7 +559,7 @@ describe(
     )
 
     test(
-      'takes a newer operation at once, ' + 'whatever the version of the last',
+      'takes a newer operation at once, whatever the version of the last',
       async () => {
         await seed([
           fresh({
@@ -632,7 +634,7 @@ describe(
     )
 
     test(
-      'still orders the writes of ' + 'one generation by state ' + 'version',
+      'still orders the writes of one generation by state version',
       async () => {
         await seed([fresh({ projectedGeneration: 3, projectedVersion: 6 })])
 
@@ -677,7 +679,7 @@ describe(
         })
 
         test(
-          'does not consume the pending ' + 'definition of the newer change',
+          'does not consume the pending definition of the newer change',
           async () => {
             const pending = {
               name: 'new-api',
@@ -797,7 +799,7 @@ describe(
         )
 
         test(
-          'still takes the operation of ' + 'the generation the entry holds',
+          'still takes the operation of the generation the entry holds',
           async () => {
             await seed([reserved({ operationId: NEWER })])
 

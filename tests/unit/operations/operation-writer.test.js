@@ -175,7 +175,7 @@ describe('operation-writer', () => {
       })
 
       test(
-        'sets the deadline from the ' + 'settings for the new state',
+        'sets the deadline from the settings for the new state',
         async () => {
           const operation = await seedOperation()
           const before = Date.now()
@@ -203,7 +203,7 @@ describe('operation-writer', () => {
       })
 
       test(
-        'uses the deadline the change ' + 'names over the state default',
+        'uses the deadline the change names over the state default',
         async () => {
           const operation = await seedOperation()
 
@@ -405,7 +405,7 @@ describe('operation-writer', () => {
 
     describe('the projection', () => {
       test(
-        'is written onto the entries ' + 'of the items after the change',
+        'is written onto the entries of the items after the change',
         async () => {
           await db.collection('teamDeployments').insertOne({
             teamId: 'team-1',
@@ -482,7 +482,7 @@ describe('operation-writer', () => {
       )
 
       test(
-        'name the team and environment ' + 'of the file holding each entry',
+        'name the team and environment of the file holding each entry',
         async () => {
           await db.collection('teamDeployments').insertOne({
             teamId: 'team-1',
@@ -549,7 +549,8 @@ describe('operation-writer', () => {
             expect(context.logger.error).toHaveBeenCalledTimes(1)
             expect(context.logger.error).toHaveBeenCalledWith(
               expect.objectContaining({
-                supportReference: `AIP-${operation._id.slice(-5).toUpperCase()}`,
+                supportReference:
+                  'AIP-' + `${operation._id.slice(-5).toUpperCase()}`,
                 operationId: operation._id,
                 state: 'deploy-failed',
                 previousState: operation.state,
@@ -651,7 +652,7 @@ describe('operation-writer', () => {
         })
       })
       test(
-        'record a success outcome for ' + 'a state that is not a failure',
+        'record a success outcome for a state that is not a failure',
         async () => {
           const operation = await seedOperation()
 
@@ -665,7 +666,7 @@ describe('operation-writer', () => {
       )
 
       test(
-        'use the action, outcome, ' + 'code and reason the change ' + 'names',
+        'use the action, outcome, code and reason the change names',
         async () => {
           const operation = await seedOperation()
 
@@ -773,7 +774,7 @@ describe('operation-writer', () => {
         )
 
         test(
-          'logs an audit write that ' + 'fails and keeps the ' + 'transition',
+          'logs an audit write that fails and keeps the transition',
           async () => {
             const operation = await seedPin()
             const logger = { warn: vi.fn(), error: vi.fn() }
@@ -943,7 +944,7 @@ describe('operation-writer', () => {
     )
 
     test(
-      'returns null without ' + 'writing when there is ' + 'nothing to do',
+      'returns null without writing when there is nothing to do',
       async () => {
         const operation = await seedOperation()
 
@@ -972,7 +973,7 @@ describe('operation-writer', () => {
     )
 
     test(
-      'throws once the attempts are ' + 'used up, having written ' + 'nothing',
+      'throws once the attempts are used up, having written nothing',
       async () => {
         const operation = await seedOperation()
         const changeOf = vi.fn(() => ({ state: 'committed' }))

@@ -1,4 +1,6 @@
-import { createCredentialVaultRegistry } from '../../../src/adapters/credential-vault-registry.js'
+import {
+  createCredentialVaultRegistry
+} from '../../../src/adapters/credential-vault-registry.js'
 
 function fakeVault () {
   return {
@@ -61,7 +63,7 @@ describe('the credential vault registry', () => {
   )
 
   test(
-    'rejects with a coded error for an ' + 'issuerKey with no registered vault',
+    'rejects with a coded error for an issuerKey with no registered vault',
     async () => {
       const vault = createCredentialVaultRegistry({ mock: fakeVault() })
 

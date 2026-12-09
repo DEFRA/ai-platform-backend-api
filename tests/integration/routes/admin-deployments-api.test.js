@@ -271,7 +271,7 @@ describe('admin team deployments Deployments tab routes', () => {
     })
 
     test(
-      'answers 404 for an ' + 'environment the instance ' + 'does not list',
+      'answers 404 for an environment the instance does not list',
       async () => {
         const { teamId } = await seedTeam()
 
@@ -327,7 +327,7 @@ describe('admin team deployments Deployments tab routes', () => {
         .toArray()
 
     test(
-      'acts on one environment and ' + 'writes one event with the ' + 'reason',
+      'acts on one environment and writes one event with the reason',
       async () => {
         const { teamId } = await seedTeam()
 
@@ -404,7 +404,7 @@ describe('admin team deployments Deployments tab routes', () => {
     })
 
     test(
-      'trims a reason, and refuses one ' + 'of only spaces as reason-required',
+      'trims a reason, and refuses one of only spaces as reason-required',
       async () => {
         const { teamId } = await seedTeam()
 

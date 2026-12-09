@@ -1,4 +1,6 @@
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
@@ -30,7 +32,9 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 // stages it first and sets the marker in its own update, so a failed write
 // either way leaves no event to be recorded for a removal that was not made.
 async function stageRemoval (db, scope, federationId, staged) {
-  const id = `federation-remove:${scope.teamId}:${scope.environment}:${federationId}`
+  const id =
+    'federation-remove:' +
+    `${scope.teamId}:${scope.environment}:${federationId}`
 
   await stageAudit(db, id, staged)
 

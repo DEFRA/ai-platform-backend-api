@@ -1,4 +1,6 @@
-import { mockServicePrincipalSwitch } from '../../../src/adapters/mock-service-principal-switch.js'
+import {
+  mockServicePrincipalSwitch
+} from '../../../src/adapters/mock-service-principal-switch.js'
 import {
   selectServicePrincipalSwitch,
   servicePrincipalSwitch
@@ -86,7 +88,7 @@ describe('the service principal switch at start-up', () => {
   })
 
   test(
-    'refuses a mode other than mock ' + 'until the Graph adapter exists',
+    'refuses a mode other than mock until the Graph adapter exists',
     async () => {
       vi.resetModules()
       vi.stubEnv('SERVICE_PRINCIPAL_SWITCH', 'graph')

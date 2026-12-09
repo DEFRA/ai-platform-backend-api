@@ -53,7 +53,9 @@ describe(
     async function found (action) {
       const { result } = await server.inject({
         method: 'GET',
-        url: `/v1/admin/audit?team=${team.teamId}&environment=${ENVIRONMENT}&action=${action}`,
+        url:
+          '/v1/admin/audit?team=' +
+          `${team.teamId}&environment=${ENVIRONMENT}&action=${action}`,
         headers: authFor(ADMIN, { roles: ['research-user', 'platform-admin'] })
       })
 
@@ -168,7 +170,9 @@ describe(
         await settleEvents()
 
         const id = requested.result.federations[0].id
-        const base = `/v1/teams/${team.slug}/environments/${ENVIRONMENT}/federations/${id}`
+        const base =
+          '/v1/teams/' +
+          `${team.slug}/environments/${ENVIRONMENT}/federations/${id}`
         const changed = await send('PATCH', base, {
           payload: { service: 'delta-api' }
         })

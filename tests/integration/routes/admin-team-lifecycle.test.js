@@ -97,7 +97,7 @@ describe('admin team lifecycle routes', () => {
 
   describe('POST /v1/admin/teams/{id}/disable', () => {
     test(
-      'disables the team alone and ' + 'records one event with the ' + 'reason',
+      'disables the team alone and records one event with the reason',
       async () => {
         const team = await seedTeam()
 
@@ -207,7 +207,7 @@ describe('admin team lifecycle routes', () => {
     )
 
     test(
-      'a team already disabled ' + 'changes nothing and writes no ' + 'event',
+      'a team already disabled changes nothing and writes no event',
       async () => {
         const team = await seedTeam({ status: 'disabled' })
 
@@ -468,7 +468,9 @@ describe('admin team lifecycle routes', () => {
 
         const { statusCode } = await server.inject({
           method: 'POST',
-          url: `/v1/admin/team-deployments/${team.id}/${DEV}/credentials/enable`,
+          url:
+            '/v1/admin/team-deployments/' +
+            `${team.id}/${DEV}/credentials/enable`,
           headers: asAdmin()
         })
 
@@ -519,7 +521,9 @@ describe('admin team lifecycle routes', () => {
     const credentials = (team, environment, action, payload) =>
       server.inject({
         method: 'POST',
-        url: `/v1/admin/team-deployments/${team.id}/${environment}/credentials/${action}`,
+        url:
+          '/v1/admin/team-deployments/' +
+          `${team.id}/${environment}/credentials/${action}`,
         headers: { ...asAdmin(), 'idempotency-key': randomUUID() },
         payload
       })

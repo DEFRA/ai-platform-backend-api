@@ -35,7 +35,10 @@ function createPublisher () {
 // SNS speaks the AWS query protocol: a form-encoded body, an XML reply.
 function accepted () {
   return `<PublishResponse xmlns="http://sns.amazonaws.com/doc/2010-03-31/">
-  <PublishResult><MessageId>message-1</MessageId><SequenceNumber>1</SequenceNumber></PublishResult>
+  <PublishResult>
+    <MessageId>message-1</MessageId>
+    <SequenceNumber>1</SequenceNumber>
+  </PublishResult>
   <ResponseMetadata><RequestId>request-1</RequestId></ResponseMetadata>
 </PublishResponse>`
 }
@@ -56,7 +59,11 @@ function replyFailed () {
     .reply(
       404,
       `<ErrorResponse xmlns="http://sns.amazonaws.com/doc/2010-03-31/">
-  <Error><Type>Sender</Type><Code>NotFound</Code><Message>Topic does not exist</Message></Error>
+  <Error>
+    <Type>Sender</Type>
+    <Code>NotFound</Code>
+    <Message>Topic does not exist</Message>
+  </Error>
   <RequestId>request-1</RequestId>
 </ErrorResponse>`
     )

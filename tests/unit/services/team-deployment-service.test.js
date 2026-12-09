@@ -2,8 +2,12 @@ import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 import { onTestFinished } from 'vitest'
 
-import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  createInMemoryCommandPublisher
+} from '../../../src/adapters/in-memory-command-publisher.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import {
   Boom,
   boomWithCode
@@ -592,7 +596,7 @@ describe('team-deployment-service (operations)', () => {
     )
 
     test(
-      'is one operation, one commit ' + 'and one command for three ' + 'models',
+      'is one operation, one commit and one command for three models',
       async () => {
         const member = await signedInMember()
         const views = await requestModels(member, ['gpt-4o', 'svc-b', 'svc-c'])
@@ -657,7 +661,7 @@ describe('team-deployment-service (operations)', () => {
     })
 
     test(
-      'refuses a non-member and a team ' + 'that does not exist as not found',
+      'refuses a non-member and a team that does not exist as not found',
       async () => {
         const member = await signedInMember()
         const stranger = await signedInMember()
@@ -672,7 +676,7 @@ describe('team-deployment-service (operations)', () => {
     )
 
     test(
-      'refuses an environment this ' + 'instance does not deploy to',
+      'refuses an environment this instance does not deploy to',
       async () => {
         const member = await signedInMember()
 
@@ -966,8 +970,9 @@ describe('team-deployment-service (operations)', () => {
         'has no effect with the sqs orchestrator, whatever the purpose ' +
           'says',
         async () => {
-          const { createTenantOrchestratorRegistry } =
-            await import('../../../src/adapters/tenant-orchestrator-registry.js')
+          const { createTenantOrchestratorRegistry } = await import(
+            '../../../src/adapters/tenant-orchestrator-registry.js'
+          )
           const sqs = createTenantOrchestratorRegistry(
             { sqs: { reader: {}, createTransport: vi.fn() } },
             'sqs',
@@ -1588,7 +1593,7 @@ describe('team-deployment-service (operations)', () => {
     })
 
     test(
-      'is for team admins only, and ' + 'hides the entry from ' + 'non-members',
+      'is for team admins only, and hides the entry from non-members',
       async () => {
         const admin = await signedInMember()
         const id = await seededActive(admin)
@@ -1958,7 +1963,7 @@ describe('team-deployment-service (operations)', () => {
     )
 
     test(
-      'reports and audits a ' + 'command that could not be ' + 'handed on',
+      'reports and audits a command that could not be handed on',
       async () => {
         const member = await signedInMember()
         const { deployment } = await failedDeployment(member)
@@ -1983,7 +1988,7 @@ describe('team-deployment-service (operations)', () => {
     )
 
     test(
-      'passes on a refusal the ' + 'operations service already ' + 'made',
+      'passes on a refusal the operations service already made',
       async () => {
         const member = await signedInMember()
         const { deployment } = await failedDeployment(member)

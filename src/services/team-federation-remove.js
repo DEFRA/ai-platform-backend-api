@@ -1,4 +1,6 @@
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { uuidv7 } from '../common/helpers/uuid-v7.js'
 import { projectOperation } from '../operations/operation-projection.js'
 import { discardStagedAudit } from './admin-pending-audit.js'

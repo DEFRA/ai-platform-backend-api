@@ -15,13 +15,17 @@ import {
   createMockTransport,
   mockOutcomeOfPurpose
 } from '../../../src/adapters/mock-gitops-worker.js'
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
   createOperationIndexes,
   findOperation
 } from '../../../src/operations/operation-repository.js'
-import { createServerOperations } from '../../../src/operations/server-operations.js'
+import {
+  createServerOperations
+} from '../../../src/operations/server-operations.js'
 import { exampleEvent, OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'server-operations-test'

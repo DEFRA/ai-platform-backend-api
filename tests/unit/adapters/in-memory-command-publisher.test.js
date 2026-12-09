@@ -1,5 +1,9 @@
-import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
-import { describeCommandPublisherContract } from '../../fixtures/command-publisher-contract.js'
+import {
+  createInMemoryCommandPublisher
+} from '../../../src/adapters/in-memory-command-publisher.js'
+import {
+  describeCommandPublisherContract
+} from '../../fixtures/command-publisher-contract.js'
 import { exampleCommand } from '../../fixtures/gitops-messages.js'
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000
@@ -43,7 +47,7 @@ describe('the in-memory command publisher', () => {
   )
 
   test(
-    'delivers the same commandId ' + 'again once five minutes have ' + 'passed',
+    'delivers the same commandId again once five minutes have passed',
     async () => {
       let clock = 1_000_000
       const queue = createInMemoryCommandPublisher({ now: () => clock })
@@ -105,7 +109,7 @@ describe('the in-memory command publisher', () => {
   )
 
   test(
-    'rejects with queue unavailable ' + 'until it is made available again',
+    'rejects with queue unavailable until it is made available again',
     async () => {
       const queue = createInMemoryCommandPublisher()
       const command = exampleCommand()
@@ -124,7 +128,7 @@ describe('the in-memory command publisher', () => {
   )
 
   test(
-    'passes each delivery to ' + 'onDeliver and swallows its ' + 'errors',
+    'passes each delivery to onDeliver and swallows its errors',
     async () => {
       const onDeliver = vi.fn().mockRejectedValue(new Error('consumer failed'))
       const queue = createInMemoryCommandPublisher({ onDeliver })

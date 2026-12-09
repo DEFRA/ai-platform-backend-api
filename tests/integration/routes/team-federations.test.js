@@ -131,7 +131,9 @@ describe('team federations routes', () => {
   ) {
     return server.inject({
       method: 'PATCH',
-      url: `/v1/teams/${team.slug}/environments/${environment}/federations/${id}`,
+      url:
+        '/v1/teams/' +
+        `${team.slug}/environments/${environment}/federations/${id}`,
       headers: { ...fixtures.as(label), 'idempotency-key': key },
       payload: body
     })
@@ -140,7 +142,9 @@ describe('team federations routes', () => {
   function remove (team, label, id, { environment = 'sandbox' } = {}) {
     return server.inject({
       method: 'DELETE',
-      url: `/v1/teams/${team.slug}/environments/${environment}/federations/${id}`,
+      url:
+        '/v1/teams/' +
+        `${team.slug}/environments/${environment}/federations/${id}`,
       headers: fixtures.as(label)
     })
   }
@@ -579,7 +583,7 @@ describe('team federations routes', () => {
     )
 
     test(
-      'shows an ordinary name as ' + 'it is, with no forced ' + 'outcome',
+      'shows an ordinary name as it is, with no forced outcome',
       async () => {
         const team = await deployedTeam('fed-mock-3')
 
@@ -592,7 +596,7 @@ describe('team federations routes', () => {
     )
 
     describe(
-      'what it refuses, naming the ' + 'environment and queuing ' + 'nothing',
+      'what it refuses, naming the environment and queuing nothing',
       () => {
         test(
           'an environment this instance does not offer, and one the team ' +
@@ -782,7 +786,7 @@ describe('team federations routes', () => {
     )
 
     test(
-      'audits what it did, as the ' + 'person, with no secret in it',
+      'audits what it did, as the person, with no secret in it',
       async () => {
         const team = await deployedTeam('fed-audit-1')
         const key = randomUUID()
@@ -1072,7 +1076,7 @@ describe('team federations routes', () => {
   })
 
   describe(
-    'PATCH ' + '/v1/teams/{teamId}/environments/{environment}/federations/{id}',
+    'PATCH /v1/teams/{teamId}/environments/{environment}/federations/{id}',
     () => {
       async function readyApplication (label, request = CDP) {
         const team = await deployedTeam(label)
@@ -1700,7 +1704,7 @@ describe('team federations routes', () => {
       )
 
       test(
-        'refuses a removal while the ' + 'application is being set up',
+        'refuses a removal while the application is being set up',
         async () => {
           const team = await deployedTeam('fed-del-3')
 
@@ -2229,7 +2233,7 @@ describe('team federations routes', () => {
     )
 
     test(
-      'drops the application only ' + 'when no operation accepted its ' + 'key',
+      'drops the application only when no operation accepted its key',
       async () => {
         const team = await deployedTeam('fed-after-2')
 
@@ -2454,7 +2458,7 @@ describe('team federations routes', () => {
     )
 
     test(
-      'still changes a failed ' + 'application nothing has ' + 'replaced',
+      'still changes a failed application nothing has replaced',
       async () => {
         const team = await deployedTeam('fed-owner-3')
         const failedId = `seed-${team.teamId}-sandbox-0`
@@ -2477,7 +2481,7 @@ describe('team federations routes', () => {
     )
 
     describe(
-      'what a change reserves before it ' + 'releases the lock on the workload',
+      'what a change reserves before it releases the lock on the workload',
       () => {
         const SHARED = { ...CDP, service: 'shared-api' }
 

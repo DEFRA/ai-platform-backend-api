@@ -18,7 +18,7 @@ describe('running backfills', () => {
   })
 
   test(
-    'applies a not-yet-applied ' + 'backfill and records it as ' + 'applied',
+    'applies a not-yet-applied backfill and records it as applied',
     async () => {
       const run = vi.fn().mockResolvedValue({ modifiedCount: 3 })
       const registry = [{ id: 'test-backfill-apply', description: 'test', run }]
@@ -85,7 +85,7 @@ describe('running backfills', () => {
   })
 
   test(
-    'skips a backfill claimed but not ' + 'yet completed by another instance',
+    'skips a backfill claimed but not yet completed by another instance',
     async () => {
       await db.collection('schemaMigrations').insertOne({
         _id: 'test-backfill-claimed',

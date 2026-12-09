@@ -748,7 +748,7 @@ describe('credentials routes', () => {
   })
 
   test(
-    'DELETE /v1/credentials/{id} ' + 'returns 404 for an unknown id',
+    'DELETE /v1/credentials/{id} returns 404 for an unknown id',
     async () => {
       const { statusCode } = await server.inject({
         method: 'DELETE',
@@ -865,7 +865,7 @@ describe('credentials routes', () => {
   )
 
   test(
-    'no response a team member ' + 'can read carries the team ' + 'secret',
+    'no response a team member can read carries the team secret',
     async () => {
       const adminId = 'team-cred-nosecret-1'
       const teamId = await createTeamWithActiveDeployment(adminId)
@@ -1136,7 +1136,7 @@ describe('credentials routes', () => {
     })
 
     test(
-      'keeps what a revoked ' + 'credential covered when it ' + 'was revoked',
+      'keeps what a revoked credential covered when it was revoked',
       async () => {
         const userId = 'team-grants-user-3'
         const teamId = await createTeamWithActiveDeployment(userId)
@@ -1159,7 +1159,7 @@ describe('credentials routes', () => {
     )
 
     test(
-      'stores no copy of the coverage ' + 'while the credential is active',
+      'stores no copy of the coverage while the credential is active',
       async () => {
         const teamId =
           await createTeamWithActiveDeployment('team-grants-user-4')
@@ -1374,7 +1374,7 @@ describe('credentials routes', () => {
   )
 
   test(
-    'POST ' + '/v1/credentials/{id}/rotate ' + 'returns 404 for a non-member',
+    'POST /v1/credentials/{id}/rotate returns 404 for a non-member',
     async () => {
       const adminId = 'team-cred-rotate-3'
       const teamId = await createTeamWithActiveDeployment(adminId)
@@ -1438,7 +1438,7 @@ describe('credentials routes', () => {
   )
 
   test(
-    'DELETE /v1/credentials/{id} ' + 'refuses a user-role team ' + 'member',
+    'DELETE /v1/credentials/{id} refuses a user-role team member',
     async () => {
       const adminId = 'team-cred-revoke-2'
       const teamId = await createTeamWithActiveDeployment(adminId)
@@ -1463,7 +1463,7 @@ describe('credentials routes', () => {
   )
 
   test(
-    'POST /v1/credentials/{id}/reveal ' + 'returns the secret with a reason',
+    'POST /v1/credentials/{id}/reveal returns the secret with a reason',
     async () => {
       const headers = {
         'x-user-id': 'user-reveal-1',

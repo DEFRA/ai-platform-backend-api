@@ -2,7 +2,9 @@ import { LockManager } from 'mongo-locks'
 import { MongoClient } from 'mongodb'
 
 import { createFileCatalogueSource } from '../adapters/file-catalogue-source.js'
-import { createGithubCatalogueSource } from '../adapters/github/github-catalogue-source.js'
+import {
+  createGithubCatalogueSource
+} from '../adapters/github/github-catalogue-source.js'
 import { runBackfills } from '../common/backfills/run-backfills.js'
 import { config } from '../config.js'
 import { createOperationIndexes } from '../operations/operation-repository.js'

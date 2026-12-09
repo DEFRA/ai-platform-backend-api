@@ -370,7 +370,7 @@ describe('the admin platform service', () => {
     })
 
     test(
-      'names the configured reason ' + 'limit when a reason is too ' + 'long',
+      'names the configured reason limit when a reason is too long',
       async () => {
         vi.resetModules()
         vi.stubEnv('LIMITS_REASON_MAX', '100')

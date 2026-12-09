@@ -311,7 +311,7 @@ describe('team limits routes', () => {
 
   describe('while another change holds the file', () => {
     test(
-      'waits as one operation, and ' + 'a later request merges into ' + 'it',
+      'waits as one operation, and a later request merges into it',
       async () => {
         const team = await deployedTeam('limits-wait-1')
 
@@ -357,7 +357,7 @@ describe('team limits routes', () => {
     })
 
     test(
-      'is refused when the file ' + 'holds no model the catalogue ' + 'knows',
+      'is refused when the file holds no model the catalogue knows',
       async () => {
         const team = await fixtures.newTeam('limits-none-2')
 
@@ -443,7 +443,7 @@ describe('team limits routes', () => {
     )
 
     test(
-      'is refused when the key ' + 'made a request for other ' + 'limits',
+      'is refused when the key made a request for other limits',
       async () => {
         const team = await deployedTeam('limits-key-2')
         const key = randomUUID()

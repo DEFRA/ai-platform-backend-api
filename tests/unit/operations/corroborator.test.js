@@ -134,7 +134,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'is refused when the run is ' + 'named for another operation',
+        'is refused when the run is named for another operation',
         async () => {
           setUp({ run: runOf({ name: 'Submit alpha (op-other-one)' }) })
 
@@ -179,7 +179,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'accepts a permanent ' + 'failure on a run still in ' + 'progress',
+        'accepts a permanent failure on a run still in progress',
         async () => {
           setUp({ run: runOf({ status: 'in_progress', conclusion: null }) })
 
@@ -252,7 +252,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'is refused when the report ' + 'lists none of the failing ' + 'teams',
+        'is refused when the report lists none of the failing teams',
         async () => {
           setUp({ run: applyRun, report: { failingTeams: ['beta'] } })
 
@@ -263,7 +263,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'is refused when the event ' + 'names a team the report does ' + 'not',
+        'is refused when the event names a team the report does not',
         async () => {
           setUp({ run: applyRun, report: { failingTeams: ['alpha'] } })
 
@@ -277,7 +277,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'is refused when the report ' + 'lists no failing teams at ' + 'all',
+        'is refused when the report lists no failing teams at all',
         async () => {
           setUp({ run: applyRun, report: { outcome: 'failed' } })
 
@@ -288,7 +288,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'is corroborated for an ' + 'event that names no failing ' + 'team',
+        'is corroborated for an event that names no failing team',
         async () => {
           setUp({ run: applyRun, report: { failingTeams: ['beta'] } })
 
@@ -304,7 +304,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'is refused when the run is of ' + 'submit, not an apply workflow',
+        'is refused when the run is of submit, not an apply workflow',
         async () => {
           setUp({
             run: runOf({ path: SUBMIT }),
@@ -355,7 +355,7 @@ describe('corroborator', () => {
           })
 
           test(
-            'is corroborated by a ' + 'report with the outcome ' + 'paused',
+            'is corroborated by a report with the outcome paused',
             async () => {
               setUp({
                 run: applyRun,
@@ -380,7 +380,7 @@ describe('corroborator', () => {
           })
 
           test(
-            'is refused as transient ' + 'when there is no report ' + 'yet',
+            'is refused as transient when there is no report yet',
             async () => {
               setUp({ run: applyRun, report: null })
 
@@ -404,7 +404,7 @@ describe('corroborator', () => {
       )
 
       test(
-        'refuses a permanent failure ' + 'on an apply run that passed',
+        'refuses a permanent failure on an apply run that passed',
         async () => {
           setUp({
             run: { ...applyRun, conclusion: 'success' },
@@ -606,7 +606,7 @@ describe('corroborator', () => {
     })
 
     test(
-      'refuses a run with no known ' + 'actor, without asking about ' + 'one',
+      'refuses a run with no known actor, without asking about one',
       async () => {
         setUp({ run: { ...pauseRun, actor: null, triggeringActor: null } })
 
@@ -658,7 +658,7 @@ describe('corroborator', () => {
     })
 
     test(
-      'refuses an unknown ' + 'repository and a run that is ' + 'not found',
+      'refuses an unknown repository and a run that is not found',
       async () => {
         expect(
           await corroborator.corroboratePause({ ...event, repository: 'x/y' })

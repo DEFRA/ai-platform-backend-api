@@ -1,6 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { credentialVault } from '../adapters/credential-vault-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,

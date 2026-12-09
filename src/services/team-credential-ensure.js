@@ -1,4 +1,6 @@
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { credentialVault } from '../adapters/credential-vault-registry.js'
 import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
 import {

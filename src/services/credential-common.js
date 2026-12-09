@@ -109,7 +109,10 @@ function externalGatewaySubscriptionIdOf (credential) {
  * @returns {string}
  */
 function credentialLockName (id) {
-  return `credential:${ObjectId.isValid(id) ? new ObjectId(id).toHexString() : id}`
+  return (
+    'credential:' +
+    `${ObjectId.isValid(id) ? new ObjectId(id).toHexString() : id}`
+  )
 }
 
 /**

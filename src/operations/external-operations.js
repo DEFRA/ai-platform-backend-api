@@ -85,7 +85,8 @@ async function advanceExternal (ctx, first, event) {
       return { outcome: 'advanced', operation: written }
     }
 
-    operation = await findOperation(ctx.db, operation._id) // NOSONAR: sequential compare-and-set retry
+    // Sequential compare-and-set retry.
+    operation = await findOperation(ctx.db, operation._id) // NOSONAR
   }
 
   throw new Error(`Operation ${operation._id} kept moving; try again`)

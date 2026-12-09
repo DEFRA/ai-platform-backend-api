@@ -104,7 +104,7 @@ describe('the conditional GitHub reader', () => {
     })
 
     test(
-      'fails fast without calling ' + 'GitHub until the wait is ' + 'over',
+      'fails fast without calling GitHub until the wait is over',
       async () => {
         const call = nock(GITHUB_API).get(runPath()).reply(200, {})
 
@@ -195,7 +195,7 @@ describe('the conditional GitHub reader', () => {
     })
 
     test(
-      'while the doubling of our ' + 'own wait still stops at the ' + 'cap',
+      'while the doubling of our own wait still stops at the cap',
       async () => {
         const reader = createReader()
         const octokit = createOctokit()

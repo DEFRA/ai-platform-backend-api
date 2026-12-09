@@ -7,7 +7,9 @@ import {
   mockOutcomeOfName,
   mockOutcomeOfPurpose
 } from '../../../src/adapters/mock-gitops-worker.js'
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import {
   MOCK_ORCHESTRATOR,
   SQS_ORCHESTRATOR,

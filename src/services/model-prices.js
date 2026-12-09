@@ -6,7 +6,12 @@
 const PRICE_VERSION = '2026-11-26-indicative'
 const PRICE_CURRENCY = 'USD'
 
-/** @type {Record<string, {inputPerMillion: number, outputPerMillion: number}>} */
+/**
+ * @type {Record<
+ *   string,
+ *   {inputPerMillion: number, outputPerMillion: number}
+ * >}
+ */
 const MODEL_PRICES = Object.freeze({
   'gpt-4o': { inputPerMillion: 2.5, outputPerMillion: 10 },
   'gpt-4-1-nano': { inputPerMillion: 0.1, outputPerMillion: 0.4 },

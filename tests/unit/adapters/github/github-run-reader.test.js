@@ -70,7 +70,7 @@ afterEach(() => {
 describe('the GitHub run reader', () => {
   describe('getRun', () => {
     test(
-      'maps the run, naming actor ' + 'and triggering actor by ' + 'login',
+      'maps the run, naming actor and triggering actor by login',
       async () => {
         nock(GITHUB_API)
           .get(`${TENANTS}/actions/runs/${RUN_ID}`)
@@ -178,7 +178,7 @@ describe('the GitHub run reader', () => {
     })
 
     test(
-      'returns null when the ' + 'artifact listing is empty of ' + 'a list',
+      'returns null when the artifact listing is empty of a list',
       async () => {
         replyWithArtifacts({})
 
@@ -246,7 +246,9 @@ describe('the GitHub run reader', () => {
               id: runId,
               name: 'run-report-infradev.json',
               expired: false,
-              archive_download_url: `${GITHUB_API}${DEPLOYMENTS}/actions/artifacts/${runId}/zip`
+              archive_download_url:
+                `${GITHUB_API}${DEPLOYMENTS}/actions/artifacts/${runId}/` +
+                'zip'
             }
           ])
         )
@@ -402,7 +404,7 @@ describe('the GitHub run reader', () => {
         )
 
         test(
-          'keeps the newer run when ' + 'two reports have the same ' + 'time',
+          'keeps the newer run when two reports have the same time',
           async () => {
             replyWithRuns([
               { id: 30, updated_at: minutes('10') },
@@ -520,7 +522,7 @@ describe('the GitHub run reader', () => {
           )
 
           test(
-            'still finds a report of ' + 'a rerun on that next page',
+            'still finds a report of a rerun on that next page',
             async () => {
               matchOnPageOne()
               replyWithRuns(

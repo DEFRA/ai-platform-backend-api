@@ -68,7 +68,7 @@ describe('limitBoundsOf', () => {
   )
 
   test(
-    'adds the capacity of every model ' + 'the team holds in the environment',
+    'adds the capacity of every model the team holds in the environment',
     () => {
       const bounds = limitBoundsOf(
         [

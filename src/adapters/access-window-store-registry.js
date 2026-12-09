@@ -1,5 +1,7 @@
 import { config } from '../config.js'
-import { createApimAccessWindowStore } from './azure/apim-access-window-store.js'
+import {
+  createApimAccessWindowStore
+} from './azure/apim-access-window-store.js'
 import { mockAccessWindowStore } from './mock-access-window-store.js'
 
 const MOCK_ACCESS_WINDOW_STORE = 'mock'

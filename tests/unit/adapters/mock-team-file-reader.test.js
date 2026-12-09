@@ -10,7 +10,9 @@ import {
   mockTeamFileReader
 } from '../../../src/adapters/mock-team-file-reader.js'
 import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
-import { describeTeamFileReaderContract } from '../../fixtures/team-file-reader-contract.js'
+import {
+  describeTeamFileReaderContract
+} from '../../fixtures/team-file-reader-contract.js'
 
 const DATABASE = 'mock-team-file-reader-test'
 const PATH = 'environments/infradev/alpha.json'
@@ -142,7 +144,7 @@ describe('the mock team file reader with a database', () => {
   )
 
   test(
-    'serves a timed-out operation ' + 'only when it had reached ' + 'committed',
+    'serves a timed-out operation only when it had reached committed',
     async () => {
       await arrange(operation({ state: 'timed-out', leftState: 'deploying' }))
 
@@ -250,7 +252,7 @@ describe('the mock team file reader with a database', () => {
     )
 
     test(
-      'is null when the commit made ' + 'the file, so a revert removes ' + 'it',
+      'is null when the commit made the file, so a revert removes it',
       async () => {
         await arrange(...twoChanges())
 
@@ -422,7 +424,7 @@ describe('the mock team file reader with a database', () => {
     )
 
     test(
-      'serves the fixture pin of ' + 'QA (v0.13.0), behind ' + 'Infradev',
+      'serves the fixture pin of QA (v0.13.0), behind Infradev',
       async () => {
         await arrange()
 
@@ -446,7 +448,7 @@ describe('the mock team file reader with a database', () => {
     })
 
     test(
-      'serves the pin the mock ' + 'committed instead, once there ' + 'is one',
+      'serves the pin the mock committed instead, once there is one',
       async () => {
         await arrange(
           operation({
@@ -525,7 +527,7 @@ describe('the mock team file reader with a database', () => {
 
 describe('the mock team file reader', () => {
   test(
-    'serves the research file for any ' + 'environment with a placeholder sha',
+    'serves the research file for any environment with a placeholder sha',
     async () => {
       const current = await mockTeamFileReader.getCurrentDocument({
         path: 'environments/sandbox/research.json'

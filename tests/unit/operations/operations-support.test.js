@@ -32,7 +32,7 @@ describe('withSubmit', () => {
   const submission = { document: { revision: 4 } }
 
   test(
-    'submits the built document as the ' + 'operation’s own attempt by default',
+    'submits the built document as the operation’s own attempt by default',
     () => {
       const { set, push } = withSubmit({ attempt: 2 }, submission)
 

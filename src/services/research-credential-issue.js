@@ -1,6 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { credentialVault } from '../adapters/credential-vault-registry.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'

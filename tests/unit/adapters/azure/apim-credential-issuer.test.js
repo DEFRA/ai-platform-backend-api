@@ -1,6 +1,8 @@
 import nock from 'nock'
 
-import { describeCredentialIssuerContract } from '../../../fixtures/credential-issuer-contract.js'
+import {
+  describeCredentialIssuerContract
+} from '../../../fixtures/credential-issuer-contract.js'
 
 const ARM_BASE_URL = 'https://management.azure.com'
 
@@ -28,9 +30,11 @@ const { createApimCredentialIssuer } =
   await import('../../../../src/adapters/azure/apim-credential-issuer.js')
 
 const SERVICE_BASE_PATH =
-  '/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.ApiManagement/service/apim-1'
+  '/subscriptions/sub-1/resourceGroups/rg-1/providers/' +
+  'Microsoft.ApiManagement/service/apim-1'
 const OTHER_SERVICE_BASE_PATH =
-  '/subscriptions/sub-2/resourceGroups/rg-2/providers/Microsoft.ApiManagement/service/apim-2'
+  '/subscriptions/sub-2/resourceGroups/rg-2/providers/' +
+  'Microsoft.ApiManagement/service/apim-2'
 
 const environments = {
   infradev: {
@@ -259,7 +263,7 @@ describe('createApimCredentialIssuer', () => {
   )
 
   test(
-    'rejects without leaking the ARM ' + 'response body when a call fails',
+    'rejects without leaking the ARM response body when a call fails',
     async () => {
       nock.cleanAll()
       nock(ARM_BASE_URL)
@@ -301,7 +305,9 @@ describe('createApimCredentialIssuer', () => {
                 properties: { scope: `${SERVICE_BASE_PATH}/apis/cool-team` }
               }
             ],
-            nextLink: `${ARM_BASE_URL}${SERVICE_BASE_PATH}/subscriptions?api-version=2024-05-01&$skip=3`
+            nextLink:
+              `${ARM_BASE_URL}${SERVICE_BASE_PATH}/subscriptions?api-` +
+              'version=2024-05-01&$skip=3'
           })
         nock(ARM_BASE_URL)
           .get(

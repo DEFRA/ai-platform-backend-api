@@ -38,7 +38,7 @@ describe('accepting a schema version with compiled rules', () => {
   )
 
   test(
-    'remembers a rule that cannot be ' + 'compiled, and still answers false',
+    'remembers a rule that cannot be compiled, and still answers false',
     () => {
       const compile = vi.spyOn(Ajv2020.prototype, 'compile')
       const broken = () => pinSchema({ type: 'no-such-type', title: 'broken' })

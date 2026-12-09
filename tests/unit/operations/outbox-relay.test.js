@@ -1,6 +1,8 @@
 import { MongoClient } from 'mongodb'
 
-import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
+import {
+  createInMemoryCommandPublisher
+} from '../../../src/adapters/in-memory-command-publisher.js'
 import { validateCommand } from '../../../src/contracts/message-validators.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
@@ -156,7 +158,7 @@ describe('outbox-relay', () => {
     )
 
     test(
-      'builds the command from the ' + 'operation as it is when ' + 'published',
+      'builds the command from the operation as it is when published',
       async () => {
         const operation = await seedOperation(['submit'])
 
@@ -414,7 +416,7 @@ describe('outbox-relay', () => {
 
   describe('sweep', () => {
     test(
-      'returns how many entries it ' + 'published across operations',
+      'returns how many entries it published across operations',
       async () => {
         await seedOperation(['submit'])
         await seedOperation(['submit', 'apply'])
@@ -432,7 +434,7 @@ describe('outbox-relay', () => {
     })
 
     test(
-      'counts only the entries that ' + 'were published when some fail',
+      'counts only the entries that were published when some fail',
       async () => {
         await seedOperation(['submit'])
         await seedOperation(['submit'], { requestedBy: 'not-a-principal' })

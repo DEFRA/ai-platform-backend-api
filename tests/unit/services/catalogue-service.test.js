@@ -539,7 +539,7 @@ describe('syncing the catalogue', () => {
   )
 
   test(
-    'drops the $schema editor key from ' + 'a provider file before storing it',
+    'drops the $schema editor key from a provider file before storing it',
     async () => {
       const source = stubSource({
         models: await loadModels(db),

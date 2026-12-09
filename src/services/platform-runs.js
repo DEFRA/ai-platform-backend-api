@@ -11,7 +11,9 @@ import {
   VERIFIED
 } from '../operations/operation-state-machine.js'
 
-/** The workflow in the deployments repository that applies the platform state. */
+/**
+ * The workflow in the deployments repository that applies the platform state.
+ */
 const PLATFORM_APPLY_WORKFLOW = 'apply.yml'
 
 // An operation whose apply has finished: `deployed` or later. A timed-out

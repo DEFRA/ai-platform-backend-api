@@ -209,7 +209,7 @@ describe('admin team deployments routes', () => {
   )
 
   test(
-    'POST ' + '/v1/admin/team-deployments/{id}/retry ' + 'requires a token',
+    'POST /v1/admin/team-deployments/{id}/retry requires a token',
     async () => {
       const { result, statusCode } = await server.inject({
         method: 'POST',

@@ -37,7 +37,7 @@ describe('the team lock', () => {
 
   describe('isEnvironmentDisabled', () => {
     test(
-      'is true only for an environment ' + 'in the list, whatever the status',
+      'is true only for an environment in the list, whatever the status',
       () => {
         const team = { status: 'active', disabledEnvironments: ['dev'] }
 
@@ -131,7 +131,7 @@ describe('the team lock', () => {
     )
 
     test(
-      'refuses an environment change ' + 'only in a disabled environment',
+      'refuses an environment change only in a disabled environment',
       async () => {
         const teamId = await teamWith({
           status: 'disabled',
@@ -176,7 +176,7 @@ describe('the team lock', () => {
     )
 
     test(
-      'says the team can be viewed ' + 'but not changed, and never ' + 'why',
+      'says the team can be viewed but not changed, and never why',
       async () => {
         const teamId = await teamWith({
           status: 'disabled',
@@ -242,7 +242,7 @@ describe('the team lock', () => {
     )
 
     test(
-      'allows the change when the team ' + 'has gone, or the id names no team',
+      'allows the change when the team has gone, or the id names no team',
       async () => {
         await expect(
           attempt(new ObjectId().toString(), LOCK_SCOPE.team)

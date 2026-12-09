@@ -1,6 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { config } from '../config.js'
 import {

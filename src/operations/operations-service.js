@@ -1,4 +1,6 @@
-import { SYSTEM_ACTOR as SYSTEM_PRINCIPAL } from '../services/team-deployment-entries.js'
+import {
+  SYSTEM_ACTOR as SYSTEM_PRINCIPAL
+} from '../services/team-deployment-entries.js'
 import { requestPin, findPinReplay } from './operations-pins.js'
 import {
   completeFollowUp,

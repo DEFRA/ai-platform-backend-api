@@ -23,7 +23,7 @@ describe('maintenance routes', () => {
   })
 
   test(
-    'POST ' + '/maintenance/expire-credentials ' + 'rejects a missing token',
+    'POST /maintenance/expire-credentials rejects a missing token',
     async () => {
       const { statusCode } = await server.inject({
         method: 'POST',

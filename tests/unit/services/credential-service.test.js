@@ -692,7 +692,7 @@ describe('ensuring a team credential', () => {
   )
 
   test(
-    'creates a new credential ' + 'when the earlier one was ' + 'revoked',
+    'creates a new credential when the earlier one was revoked',
     async () => {
       const vault = stubVault()
       const request = params()

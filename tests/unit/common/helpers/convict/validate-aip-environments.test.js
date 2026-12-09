@@ -1,4 +1,6 @@
-import { convictValidateAipEnvironments } from '../../../../../src/common/helpers/convict/validate-aip-environments.js'
+import {
+  convictValidateAipEnvironments
+} from '../../../../../src/common/helpers/convict/validate-aip-environments.js'
 
 const infradev = {
   subscriptionId: '00000000-0000-0000-0000-000000000000',

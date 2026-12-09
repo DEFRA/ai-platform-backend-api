@@ -206,7 +206,7 @@ describe('the admin deployment service', () => {
     )
 
     test(
-      'names a model by its slug when ' + 'the catalogue no longer holds it',
+      'names a model by its slug when the catalogue no longer holds it',
       async () => {
         const id = await team('Orphan Model Team')
 
@@ -299,7 +299,7 @@ describe('the admin deployment service', () => {
     })
 
     test(
-      'names a deployment by its team ' + 'id when the team record is gone',
+      'names a deployment by its team id when the team record is gone',
       async () => {
         const missing = new ObjectId().toString()
 
@@ -330,7 +330,7 @@ describe('the admin deployment service', () => {
     })
 
     test(
-      'pages in team name order, ' + 'and a page past the end is ' + 'empty',
+      'pages in team name order, and a page past the end is empty',
       async () => {
         for (const name of ['Zulu', 'Alpha', 'Mike']) {
           await deployment(await team(`${name} Page Team`), DEV, [entry()])
@@ -1100,7 +1100,7 @@ describe('the admin deployment service', () => {
     })
 
     test(
-      'is 404 when the team record is ' + 'gone though its document is not',
+      'is 404 when the team record is gone though its document is not',
       async () => {
         const missing = new ObjectId().toString()
 

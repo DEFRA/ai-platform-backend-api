@@ -38,8 +38,20 @@ function queryOf ({ from, to, teamSlug, subscriptionId, resourceId }) {
       ? ''
       : `| where ApimSubscriptionId == '${subscriptionId}'`
 
+  const gatewayWindow =
+    `| where TimeGenerated >= datetime(${from}) - ${CLOCK_SKEW} and ` +
+    `TimeGenerated < datetime(${to}) + ${CLOCK_SKEW}`
+  const perCall =
+    '| summarize PromptTokens = max(PromptTokens), ' +
+    'CompletionTokens = max(CompletionTokens), ' +
+    'DeploymentName = take_any(DeploymentName), ' +
+    'Day = min(startofday(TimeGenerated)) by CorrelationId'
+  const perDay =
+    '| summarize Requests = count(), PromptTokens = sum(PromptTokens), ' +
+    'CompletionTokens = sum(CompletionTokens) by Day, ApiId, DeploymentName'
+
   return `let calls = ApiManagementGatewayLogs
-| where TimeGenerated >= datetime(${from}) - ${CLOCK_SKEW} and TimeGenerated < datetime(${to}) + ${CLOCK_SKEW}
+${gatewayWindow}
 | where _ResourceId =~ '${resourceId}'
 ${team}
 ${key}
@@ -48,9 +60,9 @@ ${key}
 ApiManagementGatewayLlmLog
 | where TimeGenerated >= datetime(${from}) and TimeGenerated < datetime(${to})
 | where _ResourceId =~ '${resourceId}'
-| summarize PromptTokens = max(PromptTokens), CompletionTokens = max(CompletionTokens), DeploymentName = take_any(DeploymentName), Day = min(startofday(TimeGenerated)) by CorrelationId
+${perCall}
 | join kind=inner calls on CorrelationId
-| summarize Requests = count(), PromptTokens = sum(PromptTokens), CompletionTokens = sum(CompletionTokens) by Day, ApiId, DeploymentName
+${perDay}
 | order by Day asc, ApiId asc, DeploymentName asc`
 }
 
@@ -77,7 +89,11 @@ function apimResourceIdOf (target) {
     throw usageNotAvailable('The environment has no valid API Management name')
   }
 
-  return `/subscriptions/${target.subscriptionId}/resourcegroups/${target.resourceGroup}/providers/microsoft.apimanagement/service/${target.apimName}`.toLowerCase()
+  return (
+    '/subscriptions/' +
+    `${target.subscriptionId}/resourcegroups/${target.resourceGroup}/` +
+    `providers/microsoft.apimanagement/service/${target.apimName}`
+  ).toLowerCase()
 }
 
 // Log Analytics may answer 200 with some tables missing and an `error` beside
@@ -172,7 +188,12 @@ function createLogAnalyticsUsageReader ({
   async function run (target, query, signal) {
     const body = await armClient.request(
       'POST',
-      `/subscriptions/${target.subscriptionId}/resourceGroups/${target.resourceGroup}/providers/Microsoft.OperationalInsights/workspaces/${target.logAnalyticsWorkspace}/api/query?api-version=${QUERY_API_VERSION}`,
+      '/subscriptions/' +
+        `${target.subscriptionId}/resourceGroups/` +
+        `${target.resourceGroup}/providers/` +
+        'Microsoft.OperationalInsights/workspaces/' +
+        `${target.logAnalyticsWorkspace}/api/query?api-version=` +
+        `${QUERY_API_VERSION}`,
       { body: { query }, signal }
     )
 

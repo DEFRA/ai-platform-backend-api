@@ -76,7 +76,7 @@ describe('platform fixtures for the mock path', () => {
   )
 
   test(
-    'hand out a new pin each time, so ' + 'a caller cannot change the fixture',
+    'hand out a new pin each time, so a caller cannot change the fixture',
     () => {
       fixturePinOf('infradev').document.release = 'v9.9.9'
 

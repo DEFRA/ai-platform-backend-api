@@ -1,13 +1,21 @@
 import { LockManager } from 'mongo-locks'
 import { MongoClient } from 'mongodb'
 
-import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  createInMemoryCommandPublisher
+} from '../../../src/adapters/in-memory-command-publisher.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import { validateCommand } from '../../../src/contracts/message-validators.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
-import { createOperationIndexes } from '../../../src/operations/operation-repository.js'
+import {
+  createOperationIndexes
+} from '../../../src/operations/operation-repository.js'
 import { findOperation } from '../../../src/operations/operation-repository.js'
-import { createOperationsRuntime } from '../../../src/operations/operations-runtime.js'
+import {
+  createOperationsRuntime
+} from '../../../src/operations/operations-runtime.js'
 import { exampleEvent, OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'operations-runtime-test'
@@ -147,7 +155,7 @@ describe('operations-runtime', () => {
   })
 
   test(
-    'takes its settings from the ' + 'configuration when none are ' + 'given',
+    'takes its settings from the configuration when none are given',
     async () => {
       const configured = build({ settings: undefined })
 
@@ -293,7 +301,7 @@ describe('operations-runtime', () => {
     }
 
     test(
-      'holds a request made while ' + 'paused and resubmits it on ' + 'resume',
+      'holds a request made while paused and resubmits it on resume',
       async () => {
         runReader.getRun.mockResolvedValue(
           run({ path: '.github/workflows/pause.yml', conclusion: 'success' })
@@ -341,7 +349,7 @@ describe('operations-runtime', () => {
 
   describe('the sweeper and the relay', () => {
     test(
-      'reconciles an operation past ' + 'its deadline through the relay',
+      'reconciles an operation past its deadline through the relay',
       async () => {
         const { operation } = await runtime.operations.request(requestParams())
         await db

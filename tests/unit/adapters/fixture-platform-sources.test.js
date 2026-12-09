@@ -7,7 +7,9 @@ import {
   FIXTURE_PIN_SETTINGS,
   FIXTURE_SETTINGS_RELEASES
 } from '../../../src/adapters/fixtures/platform-fixtures.js'
-import { describeReleaseSourceContract } from '../../fixtures/release-source-contract.js'
+import {
+  describeReleaseSourceContract
+} from '../../fixtures/release-source-contract.js'
 
 describeReleaseSourceContract('fixture', () => createFixtureReleaseSource())
 describeReleaseSourceContract(
@@ -77,7 +79,7 @@ describe('fixture settings source', () => {
 
 describe('fixture environment registry', () => {
   test(
-    'names each environment with ' + 'what it promotes from, as ' + 'copies',
+    'names each environment with what it promotes from, as copies',
     async () => {
       const registry = createFixtureEnvironmentRegistry()
       const entries = await registry.getEnvironments()

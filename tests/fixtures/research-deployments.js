@@ -1,7 +1,9 @@
 import { vi } from 'vitest'
 
 import { mockTeamFileReader } from '../../src/adapters/mock-team-file-reader.js'
-import { clearResearchDeploymentsCache } from '../../src/services/research-deployments.js'
+import {
+  clearResearchDeploymentsCache
+} from '../../src/services/research-deployments.js'
 
 const RESEARCH_FILE_PATH = /^environments\/[^/]+\/research\.json$/
 

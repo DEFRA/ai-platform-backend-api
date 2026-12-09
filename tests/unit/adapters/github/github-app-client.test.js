@@ -106,7 +106,7 @@ describe('the GitHub app client', () => {
     )
 
     test(
-      'reuses the cached ' + 'installation token for ' + 'later requests',
+      'reuses the cached installation token for later requests',
       async () => {
         const { createGithubAppClient } = await loadClientModule(appEnv)
         let tokenRequests = 0
@@ -144,7 +144,7 @@ describe('the GitHub app client', () => {
   })
 
   test(
-    'sends the PAT and the pinned API ' + 'version when no App is configured',
+    'sends the PAT and the pinned API version when no App is configured',
     async () => {
       const { createGithubAppClient, GITHUB_API_VERSION } =
         await loadClientModule({ GITHUB_TOKEN: 'pat-placeholder' })
@@ -172,7 +172,7 @@ describe('the GitHub app client', () => {
   )
 
   test(
-    'fails fast on a rate limit ' + 'instead of sleeping and ' + 'retrying',
+    'fails fast on a rate limit instead of sleeping and retrying',
     async () => {
       const { createGithubAppClient } = await loadClientModule({
         GITHUB_TOKEN: ''
@@ -312,7 +312,7 @@ describe('the GitHub app client', () => {
 
 describe('converting a private key to PEM', () => {
   test(
-    'decodes a base64-encoded PEM ' + 'back into a genuine multi-line ' + 'PEM',
+    'decodes a base64-encoded PEM back into a genuine multi-line PEM',
     async () => {
       const { toPemPrivateKey } =
         await import('../../../../src/adapters/github/github-app-client.js')

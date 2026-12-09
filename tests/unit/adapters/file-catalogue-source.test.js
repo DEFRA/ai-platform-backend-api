@@ -1,8 +1,10 @@
-import { createFileCatalogueSource } from '../../../src/adapters/file-catalogue-source.js'
+import {
+  createFileCatalogueSource
+} from '../../../src/adapters/file-catalogue-source.js'
 
 describe('the file catalogue source', () => {
   test(
-    'reads the committed seed fixtures ' + 'and returns a stable catalogueSha',
+    'reads the committed seed fixtures and returns a stable catalogueSha',
     async () => {
       const source = createFileCatalogueSource()
 
@@ -37,7 +39,7 @@ describe('the file catalogue source', () => {
   })
 
   test(
-    'fingerprints the catalogue ' + 'with a repeatable SHA-256 ' + 'digest',
+    'fingerprints the catalogue with a repeatable SHA-256 digest',
     async () => {
       const source = createFileCatalogueSource({
         modelsPath: new URL(

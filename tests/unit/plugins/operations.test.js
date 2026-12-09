@@ -1,4 +1,6 @@
-import { createServerOperations } from '../../../src/operations/server-operations.js'
+import {
+  createServerOperations
+} from '../../../src/operations/server-operations.js'
 import { operations } from '../../../src/plugins/operations.js'
 
 // The real runtime, spied on so a test can reach the document builder the
@@ -170,7 +172,7 @@ describe('the operations plugin', () => {
   )
 
   test(
-    'uses the configured orchestrator ' + 'and verifier when none are given',
+    'uses the configured orchestrator and verifier when none are given',
     async () => {
       operations.plugin.register(server)
 

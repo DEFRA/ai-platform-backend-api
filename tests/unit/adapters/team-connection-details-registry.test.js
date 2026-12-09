@@ -1,4 +1,6 @@
-import { connectionDetailsOf } from '../../../src/adapters/team-connection-details-registry.js'
+import {
+  connectionDetailsOf
+} from '../../../src/adapters/team-connection-details-registry.js'
 
 const params = { team: { slug: 'alpha' }, environment: 'infradev' }
 

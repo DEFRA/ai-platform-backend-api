@@ -4,7 +4,9 @@ import {
   createMockServicePrincipalSwitch,
   mockServicePrincipalSwitch
 } from '../../../src/adapters/mock-service-principal-switch.js'
-import { describeServicePrincipalSwitchContract } from '../../fixtures/service-principal-switch-contract.js'
+import {
+  describeServicePrincipalSwitchContract
+} from '../../fixtures/service-principal-switch-contract.js'
 
 describeServicePrincipalSwitchContract('mock', createMockServicePrincipalSwitch)
 

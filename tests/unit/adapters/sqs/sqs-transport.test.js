@@ -1,4 +1,6 @@
-import { createSqsTransport } from '../../../../src/adapters/sqs/sqs-transport.js'
+import {
+  createSqsTransport
+} from '../../../../src/adapters/sqs/sqs-transport.js'
 import { config } from '../../../../src/config.js'
 
 const SETTINGS = {
@@ -82,7 +84,7 @@ describe('sqs-transport', () => {
   })
 
   test(
-    'starts and stops the consumer, ' + 'aborting the request in flight',
+    'starts and stops the consumer, aborting the request in flight',
     async () => {
       const transport = create()
       const created = parts.createConsumer.mock.results[0].value
@@ -98,7 +100,7 @@ describe('sqs-transport', () => {
   )
 
   test(
-    'stop waits for the consumer to ' + 'drain the handler it is running',
+    'stop waits for the consumer to drain the handler it is running',
     async () => {
       const transport = create()
       const created = parts.createConsumer.mock.results[0].value

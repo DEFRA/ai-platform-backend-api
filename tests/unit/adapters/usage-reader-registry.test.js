@@ -1,4 +1,6 @@
-import { selectUsageReader } from '../../../src/adapters/usage-reader-registry.js'
+import {
+  selectUsageReader
+} from '../../../src/adapters/usage-reader-registry.js'
 
 const mock = { source: 'mock' }
 const live = { source: 'log-analytics' }
@@ -11,7 +13,7 @@ describe('selecting the usage reader', () => {
   })
 
   test(
-    'refuses the mock in prod, where ' + 'invented figures must never show',
+    'refuses the mock in prod, where invented figures must never show',
     () => {
       expect(() => selectUsageReader(readers, 'mock', 'prod')).toThrow(
         'USAGE_MODE must not be "mock" in the prod environment'

@@ -105,7 +105,8 @@ async function latestReportOf (access, { runs, latest, ...target }) {
 
   for (const run of runs) {
     if (couldReportAfter(run, best)) {
-      const report = await readRunReport(access, { ...target, runId: run.id }) // NOSONAR
+      const query = { ...target, runId: run.id }
+      const report = await readRunReport(access, query) // NOSONAR
 
       if (isSuccessfulPlatformReport(report) && isLaterReport(report, best)) {
         best = report
@@ -129,7 +130,8 @@ async function latestPlatformApply (
   let lastPage = false
 
   for (let page = 1; page <= lastPageToRead(matchedOn) && !lastPage; page++) {
-    const runs = await readRunsPage(access, { repository, workflow, page }) // NOSONAR
+    const where = { repository, workflow, page }
+    const runs = await readRunsPage(access, where) // NOSONAR
 
     const known = { runs, latest, repository, environment }
 
@@ -202,7 +204,13 @@ function createTargetResolver (createClient) {
 }
 
 // A missing resource reads as `fallback`; any other error propagates.
-async function readOr ({ target, reader }, fallback, repository, route, params) {
+async function readOr (
+  { target, reader },
+  fallback,
+  repository,
+  route,
+  params
+) {
   const { client, repo } = target(repository)
 
   try {

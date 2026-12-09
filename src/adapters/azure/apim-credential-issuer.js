@@ -16,7 +16,11 @@ const RESEARCH_SUBSCRIPTION_PREFIX = 'research-'
 // URLs under ARM_BASE_URL and, unprefixed, as the `scope` value ARM
 // expects on the subscription resource itself.
 function serviceBasePath ({ subscriptionId, resourceGroup, apimName }) {
-  return `/subscriptions/${subscriptionId}/resourceGroups/${resourceGroup}/providers/Microsoft.ApiManagement/service/${apimName}`
+  return (
+    '/subscriptions/' +
+    `${subscriptionId}/resourceGroups/${resourceGroup}/providers/` +
+    `Microsoft.ApiManagement/service/${apimName}`
+  )
 }
 
 function subscriptionPath (base, sid, suffix = '') {

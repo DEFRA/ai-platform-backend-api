@@ -27,7 +27,10 @@ const RECENT_LIMIT = 10
 // The code of a failure that has none of its own (a database error, say).
 const INTERNAL_ERROR = 'internal-error'
 
-/** An environment name in a route's path or query, before it is known to be one this portal deploys to. */
+/**
+ * An environment name in a route's path or query, before it is known to be one
+ * this portal deploys to.
+ */
 const ENVIRONMENT_PARAM_PATTERN = /^[a-z0-9-]{1,40}$/
 
 const logger = createLogger()

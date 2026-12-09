@@ -1,4 +1,6 @@
-import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import {
+  mockTeamFileReader
+} from '../../../src/adapters/mock-team-file-reader.js'
 import { Boom } from '../../../src/common/helpers/boom-with-code.js'
 import { config } from '../../../src/config.js'
 import {
@@ -226,7 +228,7 @@ describe('reading research deployments', () => {
     })
 
     test(
-      'does not cache the failure, ' + 'so the next read tries again',
+      'does not cache the failure, so the next read tries again',
       async () => {
         const registry = failingRegistry()
 

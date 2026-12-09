@@ -139,7 +139,7 @@ describe('team client secrets routes', () => {
   }
 
   describe(
-    'POST ' + '/v1/teams/{teamId}/environments/{environment}/client-secrets',
+    'POST /v1/teams/{teamId}/environments/{environment}/client-secrets',
     () => {
       test(
         'an Admin adds a secret: 201 with the credential and the secret ' +
@@ -401,7 +401,7 @@ describe('team client secrets routes', () => {
       })
 
       test(
-        'a revoked secret and an ' + 'expired one free their ' + 'places',
+        'a revoked secret and an expired one free their places',
         async () => {
           const team = await deployedTeam('cs-limit-3')
           const first = await add(team, 'cs-limit-3')
@@ -419,16 +419,14 @@ describe('team client secrets routes', () => {
           expect((await add(team, 'cs-limit-3')).statusCode).toBe(201)
           expect((await add(team, 'cs-limit-3')).statusCode).toBe(409)
 
-          await server.db
-            .collection('credentials')
-            .updateOne(
-              {
-                teamId: team.teamId,
-                status: 'active',
-                expiresAt: { $ne: null }
-              },
-              { $set: { expiresAt: new Date(Date.now() - 1000).toISOString() } }
-            )
+          await server.db.collection('credentials').updateOne(
+            {
+              teamId: team.teamId,
+              status: 'active',
+              expiresAt: { $ne: null }
+            },
+            { $set: { expiresAt: new Date(Date.now() - 1000).toISOString() } }
+          )
 
           expect((await add(team, 'cs-limit-3')).statusCode).toBe(201)
         }
@@ -919,10 +917,11 @@ describe('team client secrets routes', () => {
       })
 
       test(
-        'needs an Idempotency-Key ' + '(a UUID v4) and takes no ' + 'body',
+        'needs an Idempotency-Key (a UUID v4) and takes no body',
         async () => {
           const team = await deployedTeam('cs-valid-1')
-          const url = `/v1/teams/${team.slug}/environments/sandbox/client-secrets`
+          const url =
+            '/v1/teams/' + `${team.slug}/environments/sandbox/client-secrets`
 
           const missing = await server.inject({
             method: 'POST',

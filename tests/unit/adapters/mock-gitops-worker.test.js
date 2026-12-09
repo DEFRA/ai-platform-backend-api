@@ -110,7 +110,7 @@ describe('mock-gitops-worker', () => {
     )
 
     test(
-      'carries the command identity, ' + 'the commit and the apply facts',
+      'carries the command identity, the commit and the apply facts',
       async () => {
         const mock = worker()
 
@@ -395,7 +395,7 @@ describe('mock-gitops-worker', () => {
 
   describe('the transport', () => {
     test(
-      'feeds a published command to ' + 'the handler and stops cleanly',
+      'feeds a published command to the handler and stops cleanly',
       async () => {
         const transport = createMockTransport(
           { db: dbHolding(null), handle },
@@ -418,7 +418,7 @@ describe('mock-gitops-worker', () => {
     )
 
     test(
-      'takes the stage duration ' + 'from the configuration by ' + 'default',
+      'takes the stage duration from the configuration by default',
       async () => {
         const transport = createMockTransport({ db: dbHolding(null), handle })
 

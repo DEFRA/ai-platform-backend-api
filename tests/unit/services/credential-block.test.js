@@ -53,7 +53,7 @@ describe('credential-block', () => {
 
   describe('blockCredentials', () => {
     test(
-      'sets the block with when and ' + 'by whom, and says it changed',
+      'sets the block with when and by whom, and says it changed',
       async () => {
         const doc = await deploymentDocument()
 
@@ -69,7 +69,7 @@ describe('credential-block', () => {
     )
 
     test(
-      'keeps the deployments and ' + 'every other field of the ' + 'document',
+      'keeps the deployments and every other field of the document',
       async () => {
         const doc = await deploymentDocument({
           deployments: [{ id: 'entry-1', modelSlug: 'gpt-4o' }],
@@ -86,7 +86,7 @@ describe('credential-block', () => {
     )
 
     test(
-      'set twice is one write: the ' + 'first time and by whom are ' + 'kept',
+      'set twice is one write: the first time and by whom are kept',
       async () => {
         const doc = await deploymentDocument()
 
@@ -104,7 +104,7 @@ describe('credential-block', () => {
     )
 
     test(
-      'changes nothing for a team ' + 'and environment with no ' + 'document',
+      'changes nothing for a team and environment with no document',
       async () => {
         const result = await block.blockCredentials(db, {
           teamId: `no-document-${randomUUID()}`,
@@ -135,7 +135,7 @@ describe('credential-block', () => {
 
   describe('unblockCredentials', () => {
     test(
-      'clears the block and every ' + 'field of it, and says it ' + 'changed',
+      'clears the block and every field of it, and says it changed',
       async () => {
         const doc = await deploymentDocument()
 
@@ -233,7 +233,7 @@ describe('credential-block', () => {
     })
 
     test(
-      'reads a team and environment ' + 'with no document as not ' + 'blocked',
+      'reads a team and environment with no document as not blocked',
       async () => {
         expect(
           await block.isEnvironmentBlocked(db, {
@@ -347,7 +347,7 @@ describe('credential-block', () => {
     )
 
     test(
-      'gives no held state outside a ' + 'block, where the status says it',
+      'gives no held state outside a block, where the status says it',
       () => {
         expect(block.credentialStatusOf({}, [active])).not.toHaveProperty(
           'held'

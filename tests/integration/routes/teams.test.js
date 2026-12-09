@@ -123,7 +123,7 @@ describe('teams routes', () => {
   }
 
   test(
-    'POST /v1/teams creates a team ' + 'and makes the creator an admin',
+    'POST /v1/teams creates a team and makes the creator an admin',
     async () => {
       const { result, statusCode, headers } = await server.inject({
         method: 'POST',
@@ -198,7 +198,7 @@ describe('teams routes', () => {
   )
 
   test(
-    'PATCH /v1/teams/{id} refuses ' + 'a member who is not an admin',
+    'PATCH /v1/teams/{id} refuses a member who is not an admin',
     async () => {
       const team = await teamWithAdmin('team-patch-admin-2')
       const member = await addSeeded(team, 'amelia')
@@ -215,7 +215,7 @@ describe('teams routes', () => {
   )
 
   test(
-    'PATCH /v1/teams/{id} is not ' + 'found for someone outside the ' + 'team',
+    'PATCH /v1/teams/{id} is not found for someone outside the team',
     async () => {
       const created = await server.inject({
         method: 'POST',
@@ -397,7 +397,7 @@ describe('teams routes', () => {
   })
 
   test(
-    'GET /v1/teams lists the teams ' + 'the user is an active member of',
+    'GET /v1/teams lists the teams the user is an active member of',
     async () => {
       const headers = {
         'x-user-id': 'team-user-4',
@@ -1064,7 +1064,7 @@ describe('teams routes', () => {
   })
 
   test(
-    'POST /v1/teams/{id}/members ' + 'returns 404 for a non-member ' + 'actor',
+    'POST /v1/teams/{id}/members returns 404 for a non-member actor',
     async () => {
       const team = await teamWithAdmin('team-user-9')
       const stranger = await signInAs('team-user-9-stranger')
@@ -1222,7 +1222,7 @@ describe('teams routes', () => {
   )
 
   test(
-    'DELETE ' + '/v1/teams/{id}/members/{memberId} ' + 'rejects a non-admin',
+    'DELETE /v1/teams/{id}/members/{memberId} rejects a non-admin',
     async () => {
       const team = await teamWithAdmin('team-user-13')
       const nonAdminMember = await addSeeded(team, 'bashir')
@@ -1544,7 +1544,7 @@ describe('teams routes', () => {
       })
 
       test(
-        'changes the service code ' + 'and the description ' + 'together',
+        'changes the service code and the description together',
         async () => {
           const team = await newTeam('details-3')
 
@@ -1586,7 +1586,7 @@ describe('teams routes', () => {
       })
 
       test(
-        'refuses a member who is not ' + 'an admin, by id and by slug',
+        'refuses a member who is not an admin, by id and by slug',
         async () => {
           const team = await newTeam('details-5')
           const memberId = await activeMember(team, 'details-5')
@@ -1706,7 +1706,7 @@ describe('teams routes', () => {
       })
 
       test(
-        'refuses a member who is not ' + 'an admin, even to add a user',
+        'refuses a member who is not an admin, even to add a user',
         async () => {
           const team = await teamWithAdmin('role-member')
           const member = await addSeeded(team, 'eleanor')
@@ -2076,7 +2076,7 @@ describe('teams routes', () => {
     })
 
     test(
-      'team.setServiceCode and ' + 'team.setDescription, by id or ' + 'by slug',
+      'team.setServiceCode and team.setDescription, by id or by slug',
       async () => {
         const team = await teamWithAdmin('audit-team-details')
 
@@ -2165,7 +2165,9 @@ describe('teams routes', () => {
     function search (team, actorId, payload, by = 'id') {
       return server.inject({
         method: 'POST',
-        url: `/v1/teams/${by === 'slug' ? team.slug : team.teamId}/people/search`,
+        url:
+          '/v1/teams/' +
+          `${by === 'slug' ? team.slug : team.teamId}/people/search`,
         headers: { 'x-user-id': actorId },
         payload
       })
@@ -2208,7 +2210,7 @@ describe('teams routes', () => {
     })
 
     test(
-      'shows the user principal ' + 'name when the person has no ' + 'mail',
+      'shows the user principal name when the person has no mail',
       async () => {
         const team = await teamWithAdmin('search-3')
 
@@ -2329,7 +2331,7 @@ describe('teams routes', () => {
     )
 
     test(
-      'never writes an email sent as an ' + 'unknown key to the log (thread 1)',
+      'never writes an email sent as an unknown key to the log (thread 1)',
       async () => {
         const team = await teamWithAdmin('search-log-key')
         const { createLogger } =
@@ -2405,7 +2407,7 @@ describe('teams routes', () => {
     )
 
     test(
-      'is not found for someone outside ' + 'the team, and for an unknown team',
+      'is not found for someone outside the team, and for an unknown team',
       async () => {
         const team = await teamWithAdmin('search-11')
         const outsider = await signInAs('search-outsider')
@@ -2431,7 +2433,7 @@ describe('teams routes', () => {
     )
 
     test(
-      'gives 503 ' + 'directory-unavailable when ' + 'the directory fails',
+      'gives 503 directory-unavailable when the directory fails',
       async () => {
         const team = await teamWithAdmin('search-12')
         const { getDirectory } =
@@ -2458,7 +2460,7 @@ describe('teams routes', () => {
     )
 
     test(
-      'does not call the directory ' + 'for someone who may not ' + 'search',
+      'does not call the directory for someone who may not search',
       async () => {
         const team = await teamWithAdmin('search-13')
         const member = await addSeeded(team, 'eleanor')

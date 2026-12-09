@@ -62,7 +62,7 @@ describe('the federated ARM credential', () => {
   )
 
   test(
-    'the client assertion callback ' + 'delegates to the token provider',
+    'the client assertion callback delegates to the token provider',
     async () => {
       vi.resetModules()
       const { getArmCredential } =

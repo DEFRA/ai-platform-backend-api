@@ -522,7 +522,7 @@ describe('operations-service', () => {
       )
 
       test(
-        'throws team-file-busy when ' + 'the slot is always taken ' + 'first',
+        'throws team-file-busy when the slot is always taken first',
         async () => {
           service = create({ db: failingInserts(duplicateKeyError()) })
 
@@ -534,7 +534,7 @@ describe('operations-service', () => {
       )
 
       test(
-        'rethrows an insert failure ' + 'that is not a duplicate key',
+        'rethrows an insert failure that is not a duplicate key',
         async () => {
           service = create({ db: failingInserts(new Error('disk full')) })
 
@@ -879,7 +879,7 @@ describe('operations-service', () => {
     })
 
     test(
-      'does nothing more when ' + 'another writer freed the slot ' + 'already',
+      'does nothing more when another writer freed the slot already',
       async () => {
         const ended = await seed('active')
 
@@ -1029,7 +1029,7 @@ describe('operations-service', () => {
     )
 
     test(
-      'rebuilds the document from ' + 'main and publishes a fresh ' + 'submit',
+      'rebuilds the document from main and publishes a fresh submit',
       async () => {
         const operation = await held({ document: 'old', expectedRevision: 1 })
         const before = Date.now()
@@ -1177,7 +1177,7 @@ describe('operations-service', () => {
       )
 
       test(
-        'keeps the removal of a ' + 'file that did not exist ' + 'before',
+        'keeps the removal of a file that did not exist before',
         async () => {
           const child = await refusedRevert(null)
 
@@ -1246,7 +1246,7 @@ describe('operations-service', () => {
         )
 
         test(
-          'cancels the held revert when a ' + 'newer apply attempt is running',
+          'cancels the held revert when a newer apply attempt is running',
           async () => {
             const child = await refusedRevert({
               environment: 'infradev',
@@ -1402,7 +1402,7 @@ describe('operations-service', () => {
     )
 
     test(
-      'writes again when another ' + 'writer moved the operation ' + 'first',
+      'writes again when another writer moved the operation first',
       async () => {
         const operation = await seed('deploying')
         service = create({ db: losing(1) })
@@ -1416,7 +1416,7 @@ describe('operations-service', () => {
 
   describe('reconcile', () => {
     test(
-      'adds a reconcile command ' + 'carrying the state, and ' + 'publishes it',
+      'adds a reconcile command carrying the state, and publishes it',
       async () => {
         const operation = await seed('committed', { reconcileCount: 0 })
 
@@ -1548,7 +1548,7 @@ describe('operations-service', () => {
     )
 
     test(
-      'removes the file when it ' + 'did not exist before the ' + 'commit',
+      'removes the file when it did not exist before the commit',
       async () => {
         const parent = await failedParent({ revision: undefined })
 
@@ -1597,7 +1597,7 @@ describe('operations-service', () => {
     })
 
     test(
-      'works out the newer attempt ' + 'only when a failure was ' + 'recorded',
+      'works out the newer attempt only when a failure was recorded',
       async () => {
         const parent = await failedParent({ lastFailure: undefined })
 
@@ -1606,7 +1606,7 @@ describe('operations-service', () => {
     )
 
     test(
-      're-arms with a doubled deadline ' + 'while the environment is paused',
+      're-arms with a doubled deadline while the environment is paused',
       async () => {
         paused = true
         const parent = await failedParent({ heldPasses: 0 })
@@ -1820,7 +1820,7 @@ describe('operations-service', () => {
 
   describe('retry', () => {
     test(
-      'refuses an operation that is ' + 'not failed, timed out or held',
+      'refuses an operation that is not failed, timed out or held',
       async () => {
         const operation = await seed('committed')
 
@@ -1933,7 +1933,7 @@ describe('operations-service', () => {
     )
 
     test(
-      'resubmits a timed-out ' + 'operation that left before ' + 'the commit',
+      'resubmits a timed-out operation that left before the commit',
       async () => {
         const operation = await seed('timed-out', { leftState: 'requested' })
 
@@ -1981,7 +1981,7 @@ describe('operations-service', () => {
     )
 
     test(
-      'refuses with team-file-busy when ' + 'another operation holds the file',
+      'refuses with team-file-busy when another operation holds the file',
       async () => {
         const operation = await seed('deploy-failed')
         await db
@@ -1998,7 +1998,7 @@ describe('operations-service', () => {
     )
 
     test(
-      'rethrows a failure to take ' + 'the file that is not a clash',
+      'rethrows a failure to take the file that is not a clash',
       async () => {
         const operation = await seed('deploy-failed')
         await db

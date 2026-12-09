@@ -1,4 +1,6 @@
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
 import { config } from '../config.js'
@@ -14,7 +16,10 @@ const ACTIVE = 'active'
 let cached = null
 
 function researchFilePath () {
-  return `environments/${config.get('research.environment')}/${RESEARCH_TEAM_SLUG}.json`
+  return (
+    'environments/' +
+    `${config.get('research.environment')}/${RESEARCH_TEAM_SLUG}.json`
+  )
 }
 
 async function readDeployedSlugs (registry, path) {

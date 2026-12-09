@@ -105,7 +105,9 @@ describe('admin team members', () => {
   const addTo = (team, payload, options = {}) =>
     call({
       method: 'POST',
-      url: `/v1/admin/teams/${options.by === 'slug' ? team.slug : team.teamId}/members`,
+      url:
+        '/v1/admin/teams/' +
+        `${options.by === 'slug' ? team.slug : team.teamId}/members`,
       payload: { role: 'user', ...payload },
       key: randomUUID(),
       ...options
@@ -279,7 +281,7 @@ describe('admin team members', () => {
     )
 
     test(
-      'refuses the same object ID ' + 'in upper case as a self-add ' + 'too',
+      'refuses the same object ID in upper case as a self-add too',
       async () => {
         const team = await seedTeam()
 
@@ -403,7 +405,7 @@ describe('admin team members', () => {
     })
 
     test(
-      'never logs or stores the ' + 'search text, a refused one ' + 'included',
+      'never logs or stores the search text, a refused one included',
       async () => {
         const team = await seedTeam()
         const loggers = createLogger()

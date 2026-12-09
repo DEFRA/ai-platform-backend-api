@@ -304,7 +304,8 @@ async function pagedChanges ({
   let exhausted = false
 
   while (changes.length < limit && !exhausted && page < MAX_PAGES) {
-    const operations = await findPage({ limit: PAGE, skip: page * PAGE }) // NOSONAR
+    const paging = { limit: PAGE, skip: page * PAGE }
+    const operations = await findPage(paging) // NOSONAR
 
     changes.push(...(await toChanges(operations))) // NOSONAR
     exhausted = operations.length < PAGE

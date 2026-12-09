@@ -1,5 +1,7 @@
 import { credentialIssuerRegistry } from './credential-issuer-registry.js'
-import { createFixtureConnectionDetails } from './team-connection-details-fixture.js'
+import {
+  createFixtureConnectionDetails
+} from './team-connection-details-fixture.js'
 
 /**
  * The connection details of a team's environment, or null when there are

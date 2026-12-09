@@ -24,7 +24,7 @@ export function describeDirectoryContract (name, createDirectory) {
 
   describe(`Directory contract: ${name}`, () => {
     test(
-      'searchPeople returns a matching ' + 'person with exactly the port keys',
+      'searchPeople returns a matching person with exactly the port keys',
       async () => {
         const directory = createDirectory({ people: [ada] })
 
@@ -47,7 +47,7 @@ export function describeDirectoryContract (name, createDirectory) {
     })
 
     test(
-      'getPerson returns the ' + 'person with exactly the ' + 'port keys',
+      'getPerson returns the person with exactly the port keys',
       async () => {
         const directory = createDirectory({ people: [ada] })
 

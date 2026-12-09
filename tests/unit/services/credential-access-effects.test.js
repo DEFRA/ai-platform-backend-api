@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { createMockAccessWindowStore } from '../../../src/adapters/mock-access-window-store.js'
-import { createMockServicePrincipalSwitch } from '../../../src/adapters/mock-service-principal-switch.js'
+import {
+  createMockAccessWindowStore
+} from '../../../src/adapters/mock-access-window-store.js'
+import {
+  createMockServicePrincipalSwitch
+} from '../../../src/adapters/mock-service-principal-switch.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
 const ENVIRONMENTS = ['eff-dev', 'eff-test']
@@ -30,7 +34,7 @@ const UPSTREAM_DETAIL = 'SECRET-DETAIL the gateway refused the write'
 // R-D1 to R-D3): the order, each failure point, a retry, and the time Graph
 // confirmed the service principal disabled.
 describe(
-  'credential access effects ' + 'through the admin credential ' + 'service',
+  'credential access effects through the admin credential service',
   () => {
     let server
     let db
@@ -781,8 +785,9 @@ describe(
 
           const { createArmClient } =
             await import('../../../src/adapters/azure/arm-client.js')
-          const { createApimAccessWindowStore } =
-            await import('../../../src/adapters/azure/apim-access-window-store.js')
+          const { createApimAccessWindowStore } = await import(
+            '../../../src/adapters/azure/apim-access-window-store.js'
+          )
           const store = createApimAccessWindowStore({
             armClient: createArmClient({
               getCredential: () => ({ getToken: async () => ({ token: 't' }) }),

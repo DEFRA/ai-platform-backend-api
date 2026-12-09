@@ -1,5 +1,7 @@
 import { config } from '../config.js'
-import { createArmTenantResourceVerifier } from './azure/arm-tenant-resource-verifier.js'
+import {
+  createArmTenantResourceVerifier
+} from './azure/arm-tenant-resource-verifier.js'
 import { mockTenantResourceVerifier } from './mock-tenant-resource-verifier.js'
 
 /**

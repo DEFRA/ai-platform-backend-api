@@ -6,7 +6,9 @@ import {
   findOperation,
   insertOperation
 } from '../../../src/operations/operation-repository.js'
-import { createOperationVerifier } from '../../../src/operations/operation-verifier.js'
+import {
+  createOperationVerifier
+} from '../../../src/operations/operation-verifier.js'
 import { OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'operation-verifier-test'
@@ -130,7 +132,7 @@ describe('operation-verifier', () => {
       })
 
       test(
-        'returns null and changes ' + 'nothing for one in another ' + 'state',
+        'returns null and changes nothing for one in another state',
         async () => {
           const operation = await seedDeployed({ state: 'active' })
 
@@ -352,7 +354,7 @@ describe('operation-verifier', () => {
       )
 
       test(
-        'counts from zero when the ' + 'operation has no verify ' + 'record',
+        'counts from zero when the operation has no verify record',
         async () => {
           const operation = await seedDeployed()
           await db
@@ -367,7 +369,7 @@ describe('operation-verifier', () => {
       )
 
       test(
-        'records an unknown reason ' + 'when the verifier gives ' + 'none',
+        'records an unknown reason when the verifier gives none',
         async () => {
           const operation = await seedDeployed()
           verifier.verify.mockResolvedValue({ verified: false })
@@ -668,7 +670,7 @@ describe('operation-verifier', () => {
       )
 
       test(
-        'lets only one of two ' + 'concurrent verifications ' + 'finish it',
+        'lets only one of two concurrent verifications finish it',
         async () => {
           const operation = await seedDeployed()
           const instance = build()

@@ -215,7 +215,7 @@ describe('team-people-service: adding people from the directory', () => {
   )
 
   test(
-    'addMember refuses a key reused ' + 'with another role, as a replay',
+    'addMember refuses a key reused with another role, as a replay',
     async () => {
       const team = await teamWithAdmin('svc-role')
       const person = ada()
@@ -231,7 +231,7 @@ describe('team-people-service: adding people from the directory', () => {
   )
 
   test(
-    'addMember refuses a key reused ' + 'for another person, as a replay',
+    'addMember refuses a key reused for another person, as a replay',
     async () => {
       const team = await teamWithAdmin('svc-other-person')
       const first = ada()
@@ -446,7 +446,7 @@ describe('team-people-service: adding people from the directory', () => {
   )
 
   test(
-    'addMember does not hide a ' + 'failure to write the ' + 'membership',
+    'addMember does not hide a failure to write the membership',
     async () => {
       const team = await teamWithAdmin('svc-write-fails')
       const person = ada()

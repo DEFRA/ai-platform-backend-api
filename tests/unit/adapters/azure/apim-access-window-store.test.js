@@ -1,6 +1,8 @@
 import nock from 'nock'
 
-import { describeAccessWindowStoreContract } from '../../../fixtures/access-window-store-contract.js'
+import {
+  describeAccessWindowStoreContract
+} from '../../../fixtures/access-window-store-contract.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 
 const ARM_BASE_URL = 'https://management.azure.com'
@@ -23,9 +25,11 @@ const { createApimAccessWindowStore } =
   await import('../../../../src/adapters/azure/apim-access-window-store.js')
 
 const SERVICE_BASE_PATH =
-  '/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.ApiManagement/service/apim-1'
+  '/subscriptions/sub-1/resourceGroups/rg-1/providers/' +
+  'Microsoft.ApiManagement/service/apim-1'
 const OTHER_SERVICE_BASE_PATH =
-  '/subscriptions/sub-2/resourceGroups/rg-2/providers/Microsoft.ApiManagement/service/apim-2'
+  '/subscriptions/sub-2/resourceGroups/rg-2/providers/' +
+  'Microsoft.ApiManagement/service/apim-2'
 
 const environments = {
   infradev: {
@@ -140,7 +144,7 @@ describe('createApimAccessWindowStore', () => {
     `${base}/namedValues/aip-${slug}-access?api-version=2024-05-01`
 
   test(
-    'reads the value of the team named ' + 'value in the environment instance',
+    'reads the value of the team named value in the environment instance',
     async () => {
       values.set(
         namedValueUri(SERVICE_BASE_PATH, 'cool-team'),
@@ -172,7 +176,9 @@ describe('createApimAccessWindowStore', () => {
         uri: namedValueUri(SERVICE_BASE_PATH, 'cool-team'),
         body: {
           properties: {
-            value: `${entry.clientId}|suspended|2026-11-01T00:00:00Z|untilRevoked`
+            value:
+              `${entry.clientId}|suspended|2026-11-01T00:00:` +
+              '00Z|untilRevoked'
           }
         },
         ifMatch: '*'
@@ -181,7 +187,7 @@ describe('createApimAccessWindowStore', () => {
   })
 
   describe(
-    'when API Management accepts the ' + 'write as a long-running operation',
+    'when API Management accepts the write as a long-running operation',
     () => {
       const OPERATION = '/operations/aip-1'
       const asyncStore = () =>
@@ -288,7 +294,7 @@ describe('createApimAccessWindowStore', () => {
   })
 
   test(
-    'only ever reaches a team access ' + 'named value, whatever it is given',
+    'only ever reaches a team access named value, whatever it is given',
     async () => {
       const store = createStore()
       const bad = [
@@ -314,14 +320,13 @@ describe('createApimAccessWindowStore', () => {
         await store.read({ environment: 'infradev', teamSlug }).catch(() => {})
       }
 
+      const namedValueUri = new RegExp(
+        '/namedValues/aip-[a-z][a-z0-9-]+[a-z0-9]-access' +
+          '\\?api-version=2024-05-01$'
+      )
+
       expect(requests.length).toBeGreaterThan(0)
-      expect(
-        requests.every(({ uri }) =>
-          /\/namedValues\/aip-[a-z][a-z0-9-]+[a-z0-9]-access\?api-version=2024-05-01$/.test(
-            uri
-          )
-        )
-      ).toBe(true)
+      expect(requests.every(({ uri }) => namedValueUri.test(uri))).toBe(true)
       expect(requests.map(({ uri }) => NAMED_VALUE.exec(uri)[2])).toEqual(
         Array(requests.length).fill('aip-cool-team-access')
       )

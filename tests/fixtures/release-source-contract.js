@@ -36,7 +36,7 @@ export function describeReleaseSourceContract (
 ) {
   describe(`ReleaseSource contract: ${name}`, () => {
     test(
-      'lists releases with exactly ' + 'a tag, a sha and a ' + 'publishedAt',
+      'lists releases with exactly a tag, a sha and a publishedAt',
       async () => {
         arrange()
 

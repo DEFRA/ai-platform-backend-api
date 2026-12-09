@@ -1,4 +1,6 @@
-import { currentFailureText } from '../../../../src/common/backfills/failure-texts.js'
+import {
+  currentFailureText
+} from '../../../../src/common/backfills/failure-texts.js'
 
 describe('currentFailureText', () => {
   test.each([

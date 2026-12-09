@@ -1,7 +1,11 @@
 import { ObjectId } from 'mongodb'
 
-import { connectionDetailsOf } from '../adapters/team-connection-details-registry.js'
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  connectionDetailsOf
+} from '../adapters/team-connection-details-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { requireTeamRole } from '../common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { requestedLimitsOf } from '../operations/operation-items.js'

@@ -1,4 +1,6 @@
-import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import { isFederationItem } from '../operations/operation-items.js'
 import { projectOperation } from '../operations/operation-projection.js'
 import { findByIdempotencyKey } from '../operations/operation-repository.js'
@@ -305,7 +307,8 @@ async function queueEach (db, context, environments) {
 
   for (const environment of environments) {
     try {
-      federations.push(await federateIn(db, context, environment)) // NOSONAR: sequential, each environment its own operation
+      // Sequential: each environment is its own operation.
+      federations.push(await federateIn(db, context, environment)) // NOSONAR
     } catch (error) {
       if (error.data?.code !== 'federation-refused') {
         throw error

@@ -86,7 +86,7 @@ describe('the backfill registry', () => {
     })
 
     test(
-      'leaves a credential doc with ' + 'an existing issuerKey ' + 'untouched',
+      'leaves a credential doc with an existing issuerKey untouched',
       async () => {
         const { insertedId } = await db.collection('credentials').insertOne({
           userId: 'azure-user',
@@ -243,7 +243,7 @@ describe('the backfill registry', () => {
     )
 
     test(
-      'leaves a credential that ' + 'already has an adapter ' + 'untouched',
+      'leaves a credential that already has an adapter untouched',
       async () => {
         const { insertedId } = await db.collection('credentials').insertOne({
           userId: 'bedrock-user',
@@ -324,7 +324,7 @@ describe('the backfill registry', () => {
     )
 
     test(
-      'leaves a credential doc that ' + 'already has a gateway ' + 'untouched',
+      'leaves a credential doc that already has a gateway untouched',
       async () => {
         const { insertedId } = await db.collection('credentials').insertOne({
           userId: 'already-gateway-user',
@@ -366,7 +366,7 @@ describe('the backfill registry', () => {
 
   describe('2026-10-08-models-hosting-gateway', () => {
     test(
-      'replaces flat cloud/adapter ' + 'with nested hosting and ' + 'gateway',
+      'replaces flat cloud/adapter with nested hosting and gateway',
       async () => {
         const { insertedId } = await db.collection('models').insertOne({
           slug: 'backfill-flat-hosting-model',
@@ -394,7 +394,7 @@ describe('the backfill registry', () => {
     )
 
     test(
-      'leaves a model doc that ' + 'already has a gateway ' + 'untouched',
+      'leaves a model doc that already has a gateway untouched',
       async () => {
         const hosting = { platform: 'direct', cloud: null, provider: 'meta' }
         const { insertedId } = await db.collection('models').insertOne({
@@ -613,7 +613,7 @@ describe('the backfill registry', () => {
 
   describe('2026-10-14-add-team-slug', () => {
     test(
-      'derives a slug for a team ' + 'created before the field ' + 'existed',
+      'derives a slug for a team created before the field existed',
       async () => {
         const { insertedId } = await db.collection('teams').insertOne({
           name: 'Legacy Slugless Team',
@@ -1026,7 +1026,7 @@ describe('the backfill registry', () => {
     )
 
     test(
-      'keeps the first-written of ' + 'duplicates that carry no ' + 'createdAt',
+      'keeps the first-written of duplicates that carry no createdAt',
       async () => {
         const teamId = await insertTeam('No dates')
         const { insertedIds } = await db.collection('teamMembers').insertMany([
@@ -1338,56 +1338,60 @@ describe('the backfill registry', () => {
     })
   })
 
-  describe('2026-11-19-teams-disabled-environments-from-credential-blocks', () => {
-    const id = '2026-11-19-teams-disabled-environments-from-credential-blocks'
+  describe(
+    '2026-11-19-teams-disabled-environments-from-credential-blocks',
+    () => {
+      const id = '2026-11-19-teams-disabled-environments-from-credential-blocks'
 
-    test(
-      'lists the environments whose credentials are blocked and clears ' +
-        'the ones a team-level disable added',
-      async () => {
-        const [withBlock, withoutBlock] = await Promise.all(
-          ['blocked', 'unblocked'].map(async (label) => {
-            const { insertedId } = await db.collection('teams').insertOne({
-              name: `Backfill ${label}`,
-              normalisedName: `backfill-${label}-${randomUUID()}`,
-              slug: `backfill-${label}-${randomUUID()}`,
-              status: 'disabled',
-              disabledEnvironments: ['qa', 'infradev']
+      test(
+        'lists the environments whose credentials are blocked and clears ' +
+          'the ones a team-level disable added',
+        async () => {
+          const [withBlock, withoutBlock] = await Promise.all(
+            ['blocked', 'unblocked'].map(async (label) => {
+              const { insertedId } = await db.collection('teams').insertOne({
+                name: `Backfill ${label}`,
+                normalisedName: `backfill-${label}-${randomUUID()}`,
+                slug: `backfill-${label}-${randomUUID()}`,
+                status: 'disabled',
+                disabledEnvironments: ['qa', 'infradev']
+              })
+
+              return insertedId
             })
+          )
 
-            return insertedId
-          })
-        )
+          await db.collection('teamDeployments').insertMany([
+            {
+              teamId: withBlock.toString(),
+              environment: 'sandbox',
+              adminBlocked: true
+            },
+            {
+              teamId: withBlock.toString(),
+              environment: 'infradev',
+              adminBlocked: true
+            },
+            {
+              teamId: withoutBlock.toString(),
+              environment: 'infradev',
+              adminBlocked: false
+            }
+          ])
 
-        await db.collection('teamDeployments').insertMany([
-          {
-            teamId: withBlock.toString(),
-            environment: 'sandbox',
-            adminBlocked: true
-          },
-          {
-            teamId: withBlock.toString(),
-            environment: 'infradev',
-            adminBlocked: true
-          },
-          {
-            teamId: withoutBlock.toString(),
-            environment: 'infradev',
-            adminBlocked: false
-          }
-        ])
+          await findBackfill(id).run(db)
 
-        await findBackfill(id).run(db)
+          const read = (teamId) =>
+            db.collection('teams').findOne({ _id: teamId })
 
-        const read = (teamId) => db.collection('teams').findOne({ _id: teamId })
-
-        expect((await read(withBlock)).disabledEnvironments).toEqual([
-          'infradev',
-          'sandbox'
-        ])
-        expect((await read(withoutBlock)).disabledEnvironments).toEqual([])
-        expect((await read(withBlock)).status).toBe('disabled')
-      }
-    )
-  })
+          expect((await read(withBlock)).disabledEnvironments).toEqual([
+            'infradev',
+            'sandbox'
+          ])
+          expect((await read(withoutBlock)).disabledEnvironments).toEqual([])
+          expect((await read(withBlock)).status).toBe('disabled')
+        }
+      )
+    }
+  )
 })

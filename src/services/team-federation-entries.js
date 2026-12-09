@@ -104,7 +104,10 @@ function trustKeyOf ({ host, service, principalId, issuer, subject }) {
  * @returns {string}
  */
 function federationFingerprintOf (change, scope, definition) {
-  return `federation:${change}:${scope}:${trustKeyOf(definition)}:${definition.name}`
+  return (
+    'federation:' +
+    `${change}:${scope}:${trustKeyOf(definition)}:${definition.name}`
+  )
 }
 
 /**

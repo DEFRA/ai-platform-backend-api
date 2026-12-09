@@ -96,7 +96,7 @@ describe('createMessageHandler', () => {
   })
 
   test(
-    'lets a handler error ' + 'propagate so the message is ' + 'redelivered',
+    'lets a handler error propagate so the message is redelivered',
     async () => {
       const failure = new Error('database is down')
 
@@ -235,7 +235,7 @@ describe('createEventsConsumer', () => {
     )
 
     test(
-      'polls for one message at a ' + 'time with the configured ' + 'wait',
+      'polls for one message at a time with the configured wait',
       async () => {
         create().start()
 
@@ -251,7 +251,7 @@ describe('createEventsConsumer', () => {
     )
 
     test(
-      'does not delete the message ' + 'before the handler has ' + 'finished',
+      'does not delete the message before the handler has finished',
       async () => {
         let release
         const gate = new Promise((resolve) => {

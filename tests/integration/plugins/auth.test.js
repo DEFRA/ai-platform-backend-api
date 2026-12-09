@@ -165,7 +165,7 @@ describe('authentication', () => {
     })
 
     test(
-      'carries no token ID, email ' + 'or name the token does not ' + 'hold',
+      'carries no token ID, email or name the token does not hold',
       async () => {
         const { result } = await get(
           '/probe/user',
@@ -189,7 +189,8 @@ describe('authentication', () => {
 
     test('accepts the scheme in any case and several scopes', async () => {
       const { statusCode } = await get('/probe/user', {
-        authorization: `bearer ${mintToken(known({ scp: 'Other.Read Portal.Access' }))}`
+        authorization:
+          'bearer ' + `${mintToken(known({ scp: 'Other.Read Portal.Access' }))}`
       })
 
       expect(statusCode).toBe(200)
@@ -540,7 +541,7 @@ describe('authentication key refresh', () => {
     })
 
   test(
-    'keeps verifying tokens when ' + 'a refresh of stale keys fails',
+    'keeps verifying tokens when a refresh of stale keys fails',
     async () => {
       const token = await tokenAfter(SIX_MINUTES)
       nock.cleanAll()
@@ -552,7 +553,7 @@ describe('authentication key refresh', () => {
   )
 
   test(
-    'keeps verifying tokens when a ' + 'refresh holds only malformed ' + 'keys',
+    'keeps verifying tokens when a refresh holds only malformed keys',
     async () => {
       const token = await tokenAfter(SIX_MINUTES)
       const [signing] = publicJwks().keys
@@ -568,7 +569,7 @@ describe('authentication key refresh', () => {
   )
 
   test(
-    'refuses a token it has no key ' + 'for once the keys have expired',
+    'refuses a token it has no key for once the keys have expired',
     async () => {
       const token = await tokenAfter(TWENTY_FIVE_HOURS)
       nock.cleanAll()
@@ -579,7 +580,7 @@ describe('authentication key refresh', () => {
   )
 
   test(
-    'uses the keys it fetches ' + 'again when the endpoint ' + 'recovers',
+    'uses the keys it fetches again when the endpoint recovers',
     async () => {
       const token = await tokenAfter(SIX_MINUTES)
       nock.cleanAll()

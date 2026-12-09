@@ -1,4 +1,6 @@
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { compareCodeUnits } from '../common/helpers/canonical-json.js'
 import {
   REMOVED,

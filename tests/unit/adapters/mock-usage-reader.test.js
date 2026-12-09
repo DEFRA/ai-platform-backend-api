@@ -1,5 +1,9 @@
-import { createMockUsageReader } from '../../../src/adapters/mock-usage-reader.js'
-import { describeUsageReaderContract } from '../../fixtures/usage-reader-contract.js'
+import {
+  createMockUsageReader
+} from '../../../src/adapters/mock-usage-reader.js'
+import {
+  describeUsageReaderContract
+} from '../../fixtures/usage-reader-contract.js'
 
 describeUsageReaderContract('mock', createMockUsageReader)
 
@@ -20,7 +24,7 @@ describe('the mock usage reader', () => {
   })
 
   test(
-    'has a row per day and model ' + 'across the window, end ' + 'excluded',
+    'has a row per day and model across the window, end excluded',
     async () => {
       const rows = await createMockUsageReader().readUsage({
         ...window,
@@ -54,7 +58,7 @@ describe('the mock usage reader', () => {
   })
 
   test(
-    'has a few refused days, the ' + 'same every time, inside the ' + 'window',
+    'has a few refused days, the same every time, inside the window',
     async () => {
       const reader = createMockUsageReader()
       const wide = {
@@ -76,7 +80,7 @@ describe('the mock usage reader', () => {
   )
 
   test(
-    'refuses an environment name that ' + 'is not one when counting refusals',
+    'refuses an environment name that is not one when counting refusals',
     async () => {
       await expect(
         createMockUsageReader().readRefusals({

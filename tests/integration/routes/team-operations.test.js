@@ -43,7 +43,7 @@ describe('team operations routes', () => {
 
   describe('GET /v1/teams/{teamId}/operations', () => {
     test(
-      'lists the team’s own operations, ' + 'newest first, and no other team’s',
+      'lists the team’s own operations, newest first, and no other team’s',
       async () => {
         const team = await newTeam('ops-list-1')
         const other = await newTeam('ops-list-1-other')
@@ -210,7 +210,7 @@ describe('team operations routes', () => {
     )
 
     test(
-      'does not list operations that ' + 'are not changes to a team file',
+      'does not list operations that are not changes to a team file',
       async () => {
         const team = await newTeam('ops-types-1')
 

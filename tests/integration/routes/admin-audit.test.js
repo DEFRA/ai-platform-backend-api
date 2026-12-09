@@ -797,7 +797,7 @@ describe('admin audit log read', () => {
     })
 
     test(
-      'combined filters all apply, ' + 'and the total counts what ' + 'matches',
+      'combined filters all apply, and the total counts what matches',
       async () => {
         const teamId = newTeamId()
         const actor = await insertPerson(
@@ -833,7 +833,9 @@ describe('admin audit log read', () => {
         )
 
         const { result } = await get(
-          `?team=${teamId}&environment=infradev&action=team.removeMember&actorType=team-admin&person=combo`
+          '?team=' +
+            `${teamId}&environment=infradev&action=team.removeMember&` +
+            'actorType=team-admin&person=combo'
         )
 
         expect(result.events.map(({ id }) => id)).toEqual(['match'])

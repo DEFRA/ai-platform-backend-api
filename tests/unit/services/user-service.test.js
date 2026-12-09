@@ -35,7 +35,7 @@ describe('user-service', () => {
 
   describe('ensuring a person from the directory', () => {
     test(
-      'makes a record with the ' + 'sign-in defaults and no ' + 'lastSignInAt',
+      'makes a record with the sign-in defaults and no lastSignInAt',
       async () => {
         const params = person()
 

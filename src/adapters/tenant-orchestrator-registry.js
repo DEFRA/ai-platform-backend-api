@@ -4,7 +4,9 @@ import {
   fixtureReleaseSource,
   fixtureSettingsSource
 } from './fixture-platform-sources.js'
-import { createGithubEnvironmentRegistry } from './github/github-environment-registry.js'
+import {
+  createGithubEnvironmentRegistry
+} from './github/github-environment-registry.js'
 import { createGithubReleaseSource } from './github/github-release-source.js'
 import { createGithubSettingsSource } from './github/github-settings-source.js'
 import { createGithubTeamFileReader } from './github/github-team-file-reader.js'

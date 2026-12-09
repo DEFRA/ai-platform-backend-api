@@ -191,7 +191,7 @@ describe('the GitHub team file reader', () => {
     })
 
     test(
-      'returns a null document when the ' + 'file did not exist at the parent',
+      'returns a null document when the file did not exist at the parent',
       async () => {
         replyWithCommit(TENANTS, github.commit())
         replyNotFound(TENANTS, TEAM_PATH, { ref: PARENT_SHA })

@@ -62,7 +62,7 @@ describe('usage overview routes', () => {
 
   describe("a team's overview", () => {
     test(
-      'shows a member six months, ' + 'this month and every ' + 'environment',
+      'shows a member six months, this month and every environment',
       async () => {
         const team = await fixtures.newTeam('ov-1-admin')
         await fixtures.addMember(team, 'ov-1-member', 'user')
@@ -87,7 +87,7 @@ describe('usage overview routes', () => {
     )
 
     test(
-      'asks the reader for this ' + 'team alone, in each ' + 'environment',
+      'asks the reader for this team alone, in each environment',
       async () => {
         const team = await fixtures.newTeam('ov-2-admin')
 
@@ -109,7 +109,7 @@ describe('usage overview routes', () => {
     )
 
     test(
-      'is not found for someone ' + 'outside the team, and reads ' + 'nothing',
+      'is not found for someone outside the team, and reads nothing',
       async () => {
         const team = await fixtures.newTeam('ov-3-admin')
         await fixtures.signIn('ov-3-stranger')
@@ -166,7 +166,7 @@ describe('usage overview routes', () => {
     )
 
     test(
-      'is 404 usage-not-available ' + 'when no environment has a ' + 'source',
+      'is 404 usage-not-available when no environment has a source',
       async () => {
         const team = await fixtures.newTeam('ov-6-admin')
         const none = Object.assign(new Error('none'), {
@@ -208,7 +208,7 @@ describe('usage overview routes', () => {
     )
 
     test(
-      'turns refused calls into ' + 'something that needs ' + 'attention',
+      'turns refused calls into something that needs attention',
       async () => {
         const team = await fixtures.newTeam('ov-8-admin')
 
@@ -275,7 +275,7 @@ describe('usage overview routes', () => {
     })
 
     test(
-      'releases an earlier day’s ' + 'overview when the day rolls ' + 'over',
+      'releases an earlier day’s overview when the day rolls over',
       async () => {
         const team = await fixtures.newTeam('ov-12-admin')
         const actor = { userId: fixtures.as('ov-12-admin')['x-user-id'] }

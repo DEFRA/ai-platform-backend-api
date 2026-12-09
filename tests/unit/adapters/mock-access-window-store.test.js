@@ -2,7 +2,9 @@ import {
   createMockAccessWindowStore,
   mockAccessWindowStore
 } from '../../../src/adapters/mock-access-window-store.js'
-import { describeAccessWindowStoreContract } from '../../fixtures/access-window-store-contract.js'
+import {
+  describeAccessWindowStoreContract
+} from '../../fixtures/access-window-store-contract.js'
 
 describeAccessWindowStoreContract('mock', createMockAccessWindowStore)
 

@@ -15,7 +15,9 @@ import {
   getTeamDeployment,
   listTeamDeployments
 } from '../services/admin-deployment-service.js'
-import { removeFederationAsPlatformAdmin } from '../services/admin-federation-service.js'
+import {
+  removeFederationAsPlatformAdmin
+} from '../services/admin-federation-service.js'
 import { redispatchApply } from '../services/team-deployment-service.js'
 import { reasonFailAction, reasonPayload } from './admin-reason.js'
 import { idempotentHeaders } from './member-schemas.js'

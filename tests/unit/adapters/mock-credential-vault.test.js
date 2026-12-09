@@ -1,4 +1,6 @@
-import { mockCredentialVault } from '../../../src/adapters/mock-credential-vault.js'
+import {
+  mockCredentialVault
+} from '../../../src/adapters/mock-credential-vault.js'
 
 describe('the mock credential vault', () => {
   test('put then get returns the stored secret', async () => {
@@ -39,7 +41,7 @@ describe('the mock credential vault', () => {
   })
 
   test(
-    'put overwrites a previous ' + 'secret for the same ' + 'credentialId',
+    'put overwrites a previous secret for the same credentialId',
     async () => {
       await mockCredentialVault.put({ credentialId: 'cred-4', secret: 'first' })
       await mockCredentialVault.put({

@@ -564,7 +564,7 @@ describe('the admin credential service', () => {
     )
 
     test(
-      'works while the environment ' + 'is disabled, and the block ' + 'stays',
+      'works while the environment is disabled, and the block stays',
       async () => {
         const teamId = await team()
         const target = await credential(teamId, DEV)

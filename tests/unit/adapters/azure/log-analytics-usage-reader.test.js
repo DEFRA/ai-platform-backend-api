@@ -1,5 +1,9 @@
-import { createLogAnalyticsUsageReader } from '../../../../src/adapters/azure/log-analytics-usage-reader.js'
-import { describeUsageReaderContract } from '../../../fixtures/usage-reader-contract.js'
+import {
+  createLogAnalyticsUsageReader
+} from '../../../../src/adapters/azure/log-analytics-usage-reader.js'
+import {
+  describeUsageReaderContract
+} from '../../../fixtures/usage-reader-contract.js'
 
 const ENVIRONMENTS = {
   infradev: {
@@ -81,7 +85,9 @@ describe('the Log Analytics usage reader', () => {
 
     expect(method).toBe('POST')
     expect(path).toBe(
-      '/subscriptions/00000000-0000-0000-0000-000000000005/resourceGroups/rg-test/providers/Microsoft.OperationalInsights/workspaces/law-test/api/query?api-version=2017-01-01-preview'
+      '/subscriptions/00000000-0000-0000-0000-000000000005/' +
+        'resourceGroups/rg-test/providers/Microsoft.OperationalInsights/' +
+        'workspaces/law-test/api/query?api-version=2017-01-01-preview'
     )
     expect(Object.keys(options.body)).toEqual(['query'])
   })
@@ -177,7 +183,7 @@ describe('the Log Analytics usage reader', () => {
   })
 
   test(
-    'refuses a team slug that is ' + 'not a slug, before asking ' + 'Azure',
+    'refuses a team slug that is not a slug, before asking Azure',
     async () => {
       const request = answerFor(ROWS)
 
@@ -257,7 +263,9 @@ describe('the Log Analytics usage reader', () => {
       const { query } = request.mock.calls[0][2].body
       const filter =
         '_ResourceId =~ ' +
-        "'/subscriptions/00000000-0000-0000-0000-000000000005/resourcegroups/rg-test/providers/microsoft.apimanagement/service/apim-test'"
+        "'/subscriptions/00000000-0000-0000-0000-000000000005/" +
+        'resourcegroups/rg-test/providers/microsoft.apimanagement/' +
+        "service/apim-test'"
 
       expect(query.split(filter)).toHaveLength(3)
       expect(
@@ -337,7 +345,7 @@ describe('the Log Analytics usage reader', () => {
   })
 
   test(
-    'narrows to one subscription for ' + 'a personal key, after checking it',
+    'narrows to one subscription for a personal key, after checking it',
     async () => {
       const request = answerFor(ROWS)
 

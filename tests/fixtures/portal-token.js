@@ -361,7 +361,10 @@ export function withTestUsers (server) {
  * @param {{oid: string, tid?: string, email: string, displayName: string}}
  *   person
  */
-export function signInAs (server, { oid, tid = TENANT_ID, email, displayName }) {
+export function signInAs (
+  server,
+  { oid, tid = TENANT_ID, email, displayName }
+) {
   return server.inject({
     method: 'PUT',
     url: '/v1/users/me',

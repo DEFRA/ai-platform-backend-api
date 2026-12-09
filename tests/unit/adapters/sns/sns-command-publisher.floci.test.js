@@ -11,7 +11,9 @@ import {
 import { randomUUID } from 'node:crypto'
 
 import { createSnsClient } from '../../../../src/adapters/sns/sns-client.js'
-import { createSnsCommandPublisher } from '../../../../src/adapters/sns/sns-command-publisher.js'
+import {
+  createSnsCommandPublisher
+} from '../../../../src/adapters/sns/sns-command-publisher.js'
 import { createSqsClient } from '../../../../src/adapters/sqs/sqs-client.js'
 import {
   exampleCommand,
@@ -78,7 +80,7 @@ describe.skipIf(!endpoint)(
     }
 
     test(
-      'delivers the command to the ' + 'subscribed queue as the same ' + 'JSON',
+      'delivers the command to the subscribed queue as the same JSON',
       async () => {
         const { topicArn, queueUrl } = await subscribedQueue('commands')
         const command = exampleCommand()
@@ -92,7 +94,7 @@ describe.skipIf(!endpoint)(
     )
 
     test(
-      'collapses a command ' + 'published twice with one ' + 'command ID',
+      'collapses a command published twice with one command ID',
       async () => {
         const { topicArn, queueUrl } = await subscribedQueue('commands')
         const command = exampleCommand()

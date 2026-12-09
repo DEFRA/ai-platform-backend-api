@@ -1,6 +1,8 @@
 import { MongoClient } from 'mongodb'
 
-import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import {
+  createEnvironmentControls
+} from '../../../src/operations/environment-controls.js'
 import { exampleEvent, OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'environment-controls-test'
@@ -68,7 +70,7 @@ describe('environment-controls', () => {
 
   describe('get', () => {
     test(
-      'says an environment never ' + 'paused is not paused, with no ' + 'run',
+      'says an environment never paused is not paused, with no run',
       async () => {
         expect(await controls.get('infradev')).toEqual({
           _id: 'infradev',
@@ -163,7 +165,7 @@ describe('environment-controls', () => {
     )
 
     test(
-      'orders by start time even when ' + 'the later run has the lower ID',
+      'orders by start time even when the later run has the lower ID',
       async () => {
         startedAt(900, T1)
         startedAt(100, T2)
@@ -210,7 +212,7 @@ describe('environment-controls', () => {
     })
 
     test(
-      'treats an event of an older ' + 'run as stale and changes ' + 'nothing',
+      'treats an event of an older run as stale and changes nothing',
       async () => {
         startedAt(100, T1)
         startedAt(101, T3)
@@ -385,7 +387,7 @@ describe('environment-controls', () => {
       )
 
       test(
-        'maps a duplicate key that ' + 'has nothing to update to ' + 'stale',
+        'maps a duplicate key that has nothing to update to stale',
         async () => {
           const duplicate = Object.assign(new Error('E11000'), { code: 11000 })
           const racing = {

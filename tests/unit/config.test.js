@@ -147,7 +147,7 @@ describe('directory config', () => {
   })
 
   test(
-    'reads the mode, base URL and ' + 'timeout from the environment',
+    'reads the mode, base URL and timeout from the environment',
     async () => {
       const { config } = await loadConfig({
         DIRECTORY_MODE: 'graph',
@@ -215,7 +215,7 @@ describe('research environment config', () => {
   })
 
   test(
-    'refuses a research environment ' + 'that is not an environment name',
+    'refuses a research environment that is not an environment name',
     async () => {
       await expect(
         loadConfig({ RESEARCH_ENVIRONMENT: 'Infra Dev' })
@@ -240,7 +240,7 @@ describe('research environment config', () => {
   )
 
   test(
-    'live mode refuses to boot ' + 'with no AIP_ENVIRONMENTS at ' + 'all',
+    'live mode refuses to boot with no AIP_ENVIRONMENTS at all',
     async () => {
       await expect(
         loadConfig({
@@ -253,7 +253,7 @@ describe('research environment config', () => {
   )
 
   test(
-    'live mode accepts a research ' + 'environment that is configured',
+    'live mode accepts a research environment that is configured',
     async () => {
       const { config } = await loadConfig({
         PROVISIONING_MODE: 'live',
@@ -289,7 +289,7 @@ describe('ARM authentication method config', () => {
   })
 
   test(
-    'client-secret (the default) ' + 'requires armAuth.clientSecret',
+    'client-secret (the default) requires armAuth.clientSecret',
     async () => {
       await expect(
         loadConfig({ PROVISIONING_MODE: 'live', ...armEnvFederated })
@@ -475,7 +475,7 @@ describe('portal authentication config', () => {
   }
 
   test(
-    'reads the tenant, the API ' + 'audience and the frontend ' + 'client ID',
+    'reads the tenant, the API audience and the frontend client ID',
     async () => {
       const { config } = await loadConfig(portalEnv)
 

@@ -145,7 +145,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'reads what an environment runs ' + 'from the deployments repository',
+      'reads what an environment runs from the deployments repository',
       async () => {
         await service.listEnvironments()
 
@@ -159,7 +159,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'carries the settings tag and ' + 'its commit of a pin at schema ' + '2',
+      'carries the settings tag and its commit of a pin at schema 2',
       async () => {
         pins.infradev = pin('v0.14.0', {
           schemaVersion: 2,
@@ -648,7 +648,7 @@ describe('the platform service', () => {
     })
 
     test(
-      'is false everywhere with no ' + 'promotesFrom, a rollback ' + 'included',
+      'is false everywhere with no promotesFrom, a rollback included',
       async () => {
         const result = await flags('infradev')
 
@@ -727,7 +727,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'says in-order settings when ' + 'the pin holds none (schema 1)',
+      'says in-order settings when the pin holds none (schema 1)',
       async () => {
         await expect(
           service.resolveDeployment({
@@ -908,7 +908,7 @@ describe('the platform service', () => {
       )
 
       test(
-        'resolves another tag as any ' + 'other, whatever the pin holds',
+        'resolves another tag as any other, whatever the pin holds',
         async () => {
           pinnedAt(3)
 
@@ -1021,7 +1021,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'finds a published release ' + 'however far down the list it ' + 'is',
+      'finds a published release however far down the list it is',
       async () => {
         await expect(
           service.resolveDeployment({
@@ -1050,7 +1050,7 @@ describe('the platform service', () => {
     })
 
     test(
-      'is 404 release-not-found for ' + 'a release that is not ' + 'published',
+      'is 404 release-not-found for a release that is not published',
       async () => {
         await expect(
           service.resolveDeployment({
@@ -1081,7 +1081,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'is 502 upstream-unavailable ' + 'when the releases cannot be ' + 'read',
+      'is 502 upstream-unavailable when the releases cannot be read',
       async () => {
         releaseSource.listReleases.mockRejectedValue(
           new Error('GitHub is down')
@@ -1439,7 +1439,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'marks every release in order ' + 'when the pin holds no settings',
+      'marks every release in order when the pin holds no settings',
       async () => {
         const { settings } = await list()
 
@@ -1911,7 +1911,7 @@ describe('the platform service', () => {
     )
 
     test(
-      'lets a coded error from the ' + 'settings source through ' + 'unchanged',
+      'lets a coded error from the settings source through unchanged',
       async () => {
         const coded = Object.assign(new Error('x'), {
           isBoom: true,

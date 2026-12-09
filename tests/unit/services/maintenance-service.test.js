@@ -68,7 +68,7 @@ describe('expiring credentials', () => {
   )
 
   test(
-    'audits each expiry as the ' + 'system, not as the credential ' + 'owner',
+    'audits each expiry as the system, not as the credential owner',
     async () => {
       const recordAuditEvent = vi.fn().mockResolvedValue(undefined)
       vi.doMock('../../../src/services/audit-service.js', () => ({

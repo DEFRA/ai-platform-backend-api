@@ -61,7 +61,7 @@ describe('models caching', () => {
   })
 
   test(
-    'listModels with ' + 'includeIneligible returns ' + 'ineligible models too',
+    'listModels with includeIneligible returns ineligible models too',
     async () => {
       const db = fakeDb([
         { slug: 'a', eligible: true },

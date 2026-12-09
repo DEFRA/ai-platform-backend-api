@@ -1,4 +1,6 @@
-import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
 import { credentialVault } from '../adapters/credential-vault-registry.js'
 import { AZURE_APIM } from '../adapters/gateway-keys.js'
 import { systemActor } from '../common/helpers/auth/system-actor.js'

@@ -710,7 +710,7 @@ describe('team environments routes', () => {
     )
 
     test(
-      'is a bad request for something ' + 'that is not an environment name',
+      'is a bad request for something that is not an environment name',
       async () => {
         const team = await fixtures.newTeam('env-one-7')
 

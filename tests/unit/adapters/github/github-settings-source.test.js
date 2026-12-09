@@ -1,7 +1,9 @@
 import nock from 'nock'
 
 import { comparison, silentFetch } from '../../../fixtures/github-api.js'
-import { describeReleaseSourceContract } from '../../../fixtures/release-source-contract.js'
+import {
+  describeReleaseSourceContract
+} from '../../../fixtures/release-source-contract.js'
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which
 // intercepts at the undici level, actually sees Octokit's requests.
