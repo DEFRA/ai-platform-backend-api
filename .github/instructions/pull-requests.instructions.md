@@ -8,7 +8,7 @@ applyTo: '**'
 ## Before opening
 
 - Branch `<type>/<description>` from current `main`; conventional commits.
-- Run `npm run format`, then `npm run format:check`, `npm run lint` and `npm test`; all pass. Never `--no-verify`.
+- Run `npm run lint:fix`, then `npm run lint` and `npm test`; all pass. Never `--no-verify`.
 - Behaviour change means a test change; a bug fix means a regression test that fails without the fix.
 - Update `ai-platform-frontend/docs/plans/implemented/implemented-features.md` and the plan when a plan phase lands (see `route-plans.instructions.md`).
 - A new persisted field needs a dated backfill (see `schema-changes.instructions.md`).

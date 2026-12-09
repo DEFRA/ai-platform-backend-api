@@ -16,7 +16,7 @@ Core delivery platform Node.js Backend Template.
   - [Npm scripts](#npm-scripts)
   - [Update dependencies](#update-dependencies)
   - [Formatting](#formatting)
-    - [Windows prettier issue](#windows-prettier-issue)
+    - [Windows line breaks](#windows-line-breaks)
 - [API endpoints](#api-endpoints)
   - [People and identity](#people-and-identity)
 - [Development helpers](#development-helpers)
@@ -248,9 +248,11 @@ ncu --interactive --format group
 
 ### Formatting
 
-#### Windows prettier issue
+neostandard enforces the code style: run `npm run lint:fix` to fix it. There is no separate formatter.
 
-If you are having issues with formatting of line breaks on Windows update your global git config by running:
+#### Windows line breaks
+
+If you are having issues with line breaks on Windows update your global git config by running:
 
 ```bash
 git config --global core.autocrlf false

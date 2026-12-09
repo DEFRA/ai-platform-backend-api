@@ -22,9 +22,8 @@
   - Watch mode: `npm test:watch`
   - Coverage thresholds are enforced in CI
 - **Linting**:
-  - ESLint (neostandard config): `npm run lint` (--fix available via `npm run lint:fix`)
-  - Prettier formatting: `npm run format` (with format:check for CI)
-  - Pre-commit hook: `npm run git:pre-commit-hook` runs security audit, format check, lint, and tests
+  - ESLint with the full neostandard style rules (no `noStyle`): `npm run lint` (--fix available via `npm run lint:fix`). There is no Prettier; neostandard is the only formatter for JavaScript.
+  - Pre-commit hook: `npm run git:pre-commit-hook` runs security audit, lint, and tests
 - **Production**: `npm start` (NODE_ENV=production, loads `.env` if available)
 - **Security**: `npm run security-audit` — blocks on critical-level vulnerabilities
 
@@ -86,7 +85,7 @@ The Defra AICE JavaScript skills live in one place, the [ai-platform-agents skil
 
 ## Quality gates
 
-CI (`.github/workflows/check-pull-request.yml`) currently runs on every PR: `npm run security-audit`, `npm ci`, `npm run format:check`, `npm run lint`, `npm test` (coverage), and a Docker image build test. All of these must pass before merging.
+CI (`.github/workflows/check-pull-request.yml`) currently runs on every PR: `npm run security-audit`, `npm ci`, `npm run lint`, `npm test` (coverage), and a Docker image build test. All of these must pass before merging.
 
 - SonarCloud scan is active in `check-pull-request.yml`, `publish.yml` and `publish-hotfix.yml` (`GITHUB_TOKEN` and `SONAR_TOKEN` secrets configured).
 - Follow the Defra tiered coverage targets as the aspiration for any code you touch: ≥90% global, ≥95% for core business logic, 100% for error handling and security-critical paths — and never let coverage decrease from the current baseline.
@@ -100,7 +99,7 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Standalone `joi`, not the deprecated `@hapi/joi`.
 - Native `mongodb` driver, not `mongoose`.
 - Native `fetch`/`undici`, not `request` or `axios`.
-- `neostandard`, not bare `eslint`/`prettier`/`standard` configs.
+- `neostandard` with its style rules on, not bare `eslint`/`prettier`/`standard` configs; there is no Prettier.
 - No TypeScript without an approved exception — vanilla JS with JSDoc.
 - No `lodash` or `moment` — use native JS methods instead.
 - New dependencies must be widely used, actively maintained, and compatible with the current Node.js LTS.
@@ -130,7 +129,7 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Provide minimal diffs touching only the necessary files; do not refactor unrelated code.
 - The site is not live: build to the current design only, treating the `ai-platform-discovery-docs` design as authoritative. Never add legacy support, backwards-compatible fallbacks or old-and-new code paths; remove superseded code outright. Ask if unsure.
 - Always include or update tests for changed behaviour.
-- Before every commit or pull request, run `npm run format` then confirm `npm run format:check`, `npm run lint` and `npm test` pass. CI runs `format:check` over JS, JSON and Markdown (plans and instructions included), so a new or edited `.md` file fails the PR unless it has been through Prettier. Never skip the hook with `--no-verify`. `.gitattributes` and `core.autocrlf=input` keep Windows checkouts LF so a local `format:check` matches CI.
+- Before every commit or pull request, run `npm run lint:fix`, then confirm `npm run lint` and `npm test` pass. Never skip the hook with `--no-verify`. `.gitattributes` and `core.autocrlf=input` keep Windows checkouts LF so a local lint matches CI.
 - Keep solutions DRY: before adding new utilities, search `src/common/` and existing services for similar code.
 - Any bug fix — from a code review comment, a deployed defect, or a failing test — must ship with a regression test (unit, integration, or journey, whichever fits) that fails without the fix and passes with it; a fix with no new/updated test is incomplete, not just unpolished.
 - After implementing any plan or feature, update `ai-platform-frontend/docs/plans/implemented/implemented-features.md` and then check `ai-platform-discovery-docs` `build-stories.md#status` for built state that is missing or stale, adding it in a separate pull request there. Follow [implemented-features.instructions.md](instructions/implemented-features.instructions.md); do not wait to be asked.
