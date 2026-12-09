@@ -154,12 +154,6 @@ export const config = convict({
         format: 'nat',
         default: 500,
         env: 'LIMITS_TEAM_DESCRIPTION_MAX'
-      },
-      serviceCodePattern: {
-        doc: 'A service code is three letters or numbers, in any case (a regular expression)',
-        format: String,
-        default: '^[A-Za-z0-9]{3}$',
-        env: 'LIMITS_SERVICE_CODE_PATTERN'
       }
     },
     reasonMax: {

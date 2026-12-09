@@ -35,6 +35,14 @@ describe('#getLimits', () => {
     expect(getLimits().research).toEqual({ credentialDays: 14, renewalCap: 5 })
   })
 
+  test('publishes the service code pattern the team routes enforce', () => {
+    const pattern = new RegExp(getLimits().team.serviceCodePattern)
+
+    expect(pattern.test('a1B')).toBe(true)
+    expect(pattern.test('AB')).toBe(false)
+    expect(pattern.test('A-B')).toBe(false)
+  })
+
   test('takes every other limit from the limits configuration', async () => {
     vi.resetModules()
     vi.stubEnv('LIMITS_TEAM_NAME_MAX', '40')

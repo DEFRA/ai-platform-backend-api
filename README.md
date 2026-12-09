@@ -301,20 +301,20 @@ portal validates client-side from the same values. `GET /v1/limits` (any signed-
 `GET /v1/limits/research` returns only `{ credentialDays }` and also takes the frontend's app-only token, so pages shown
 before sign-in can say how long a personal key lasts. `GET /v1/credentials` returns `{ items, renewalCap }`. A team named
 `new` is given the slug `new-2`, because `/teams/new` is the create page. Limits are read from configuration when the
-server starts, so a change needs a restart; nothing is stored in MongoDB.
+server starts, so a change needs a restart; nothing is stored in MongoDB. The service code shape (three letters or
+numbers, in any case) is fixed rather than configurable, because the team file's schema requires it.
 
-| Variable                       | Default            | Limit                                                   |
-| :----------------------------- | :----------------- | :------------------------------------------------------ |
-| `LIMITS_TEAM_NAME_MAX`         | `60`               | Longest team name                                       |
-| `LIMITS_TEAM_DESCRIPTION_MAX`  | `500`              | Longest team description                                |
-| `LIMITS_SERVICE_CODE_PATTERN`  | `^[A-Za-z0-9]{3}$` | Service code shape (case-insensitive, stored uppercase) |
-| `LIMITS_REASON_MAX`            | `500`              | Longest reason for an admin or credential action        |
-| `LIMITS_PURPOSE_MAX`           | `500`              | Longest purpose for a personal key                      |
-| `LIMITS_SEARCH_MIN`            | `2`                | Fewest characters in a search                           |
-| `LIMITS_SEARCH_MAX`            | `100`              | Most characters in a search                             |
-| `LIMITS_MODELS_PER_REQUEST`    | `20`               | Most models in one request                              |
-| `RESEARCH_CREDENTIAL_TTL_DAYS` | `7`                | Days a personal key lasts (`credentialDays`)            |
-| `RESEARCH_RENEWAL_CAP`         | `3`                | Renewals a personal key allows (`renewalCap`)           |
+| Variable                       | Default | Limit                                            |
+| :----------------------------- | :------ | :----------------------------------------------- |
+| `LIMITS_TEAM_NAME_MAX`         | `60`    | Longest team name                                |
+| `LIMITS_TEAM_DESCRIPTION_MAX`  | `500`   | Longest team description                         |
+| `LIMITS_REASON_MAX`            | `500`   | Longest reason for an admin or credential action |
+| `LIMITS_PURPOSE_MAX`           | `500`   | Longest purpose for a personal key               |
+| `LIMITS_SEARCH_MIN`            | `2`     | Fewest characters in a search                    |
+| `LIMITS_SEARCH_MAX`            | `100`   | Most characters in a search                      |
+| `LIMITS_MODELS_PER_REQUEST`    | `20`    | Most models in one request                       |
+| `RESEARCH_CREDENTIAL_TTL_DAYS` | `7`     | Days a personal key lasts (`credentialDays`)     |
+| `RESEARCH_RENEWAL_CAP`         | `3`     | Renewals a personal key allows (`renewalCap`)    |
 
 ### People and identity
 

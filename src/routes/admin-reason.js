@@ -5,11 +5,11 @@ import { REASON_MAX } from '#/common/limits.js'
 
 const REASON_REQUIRED = [
   'reason-required',
-  'A reason is required, up to 500 characters'
+  `A reason is required, up to ${REASON_MAX} characters`
 ]
 const REASON_TOO_LONG = [
   'reason-too-long',
-  'The reason must be 500 characters or fewer'
+  `The reason must be ${REASON_MAX} characters or fewer`
 ]
 const INVALID_REQUEST = ['invalid-request', 'The request is not valid']
 

@@ -3,7 +3,11 @@ import Boom from '@hapi/boom'
 
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
-import { TEAM_DESCRIPTION_MAX, TEAM_NAME_MAX } from '#/common/limits.js'
+import {
+  SERVICE_CODE_PATTERN,
+  TEAM_DESCRIPTION_MAX,
+  TEAM_NAME_MAX
+} from '#/common/limits.js'
 import {
   createTeam,
   listTeamsForUser,
@@ -20,12 +24,12 @@ import {
   personSearchPayload
 } from '#/routes/member-schemas.js'
 
-// Three characters, as the team file's schema requires; entered in any case
-// and stored upper.
+// The published pattern, entered in any case and stored upper, which is the
+// form the team file's schema requires.
 const serviceCodeField = Joi.string()
   .trim()
+  .pattern(new RegExp(SERVICE_CODE_PATTERN))
   .uppercase()
-  .pattern(/^[A-Z0-9]{3}$/)
 
 // Trimmed and optional; empty clears it.
 const descriptionField = Joi.string().trim().max(TEAM_DESCRIPTION_MAX).allow('')

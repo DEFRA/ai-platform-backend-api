@@ -6,8 +6,12 @@ export const TEAM_NAME_MAX = config.get('limits.team.nameMax')
 /** The longest team description. */
 export const TEAM_DESCRIPTION_MAX = config.get('limits.team.descriptionMax')
 
-/** A service code is three letters or numbers, in any case. */
-export const SERVICE_CODE_PATTERN = config.get('limits.team.serviceCodePattern')
+/**
+ * A service code is three letters or numbers, in any case. Fixed rather than
+ * configurable: the team file's schema requires `^[A-Z0-9]{3}$` once the code
+ * is stored upper, so a different pattern could never be accepted.
+ */
+export const SERVICE_CODE_PATTERN = '^[A-Za-z0-9]{3}$'
 
 /** The longest reason an admin or a credential reveal records. */
 export const REASON_MAX = config.get('limits.reasonMax')

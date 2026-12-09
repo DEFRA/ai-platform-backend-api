@@ -53,7 +53,7 @@ function invalidRequest() {
 function reasonTooLong() {
   return boomWithCode(
     Boom.badRequest,
-    'The reason must be 500 characters or fewer',
+    `The reason must be ${REASON_MAX} characters or fewer`,
     'reason-too-long'
   )
 }
@@ -61,7 +61,7 @@ function reasonTooLong() {
 // The release, settings and reason a request asks for, checked before
 // anything else is read: a release and the settings release are `vX.Y.Z` tags
 // (a commit SHA is not accepted for either), and a reason, when given, is text
-// of at most 500 characters once trimmed (nothing given, or only spaces, is
+// of at most REASON_MAX characters once trimmed (nothing given, or only spaces, is
 // none). The reason is taken when it is valid, so a refusal can record it.
 function parsePayload(payload) {
   const { error, value } = deployPayload.validate(payload, {
