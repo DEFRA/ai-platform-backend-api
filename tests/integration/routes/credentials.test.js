@@ -9,7 +9,7 @@ const ENTRA_TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'
 // deploys only gpt-4o.
 const DEPLOYED_FOR_RESEARCH = ['gpt-4o', 'gpt-5-nano', 'gpt-5-mini']
 
-describe('#credentials routes', () => {
+describe('credentials routes', () => {
   let server
   let deployInResearch
   let failResearchRead

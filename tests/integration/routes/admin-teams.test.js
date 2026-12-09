@@ -10,7 +10,7 @@ import {
 const ADMIN_ROLES = ['research-user', 'platform-admin']
 const ADMIN = 'admin-teams-admin'
 
-describe('#admin teams reads', () => {
+describe('admin teams reads', () => {
   let server
   let config
   let createLogger

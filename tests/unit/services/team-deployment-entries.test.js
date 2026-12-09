@@ -10,7 +10,7 @@ import {
 } from '../../../src/services/team-deployment-entries.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
-describe('#auditDeployment', () => {
+describe('auditing a deployment', () => {
   let server
   let db
 

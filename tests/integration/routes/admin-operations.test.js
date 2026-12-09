@@ -19,7 +19,7 @@ const FEDERATION = { kind: 'federation', change: 'add', entryId: 'f1' }
 
 let settleEvents
 
-describe('#admin operations: retry and reconcile', () => {
+describe('admin operations: retry and reconcile', () => {
   let server
   let fixtures
 

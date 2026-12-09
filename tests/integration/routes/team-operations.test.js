@@ -6,7 +6,7 @@ import { createTeamFixtures } from '../../fixtures/team-fixtures.js'
 const ADD = { entryId: 'e1', modelSlug: 'gpt-4o', change: 'add' }
 const LIMITS = { tokensPerMinute: 2000, requestsPerMinute: 30 }
 
-describe('#team-operations routes', () => {
+describe('team operations routes', () => {
   let server
   let signIn
   let as

@@ -9,7 +9,7 @@ const TEST = ENVIRONMENTS[1]
 const ADMIN = actorFor('deployments-admin', { isPlatformAdmin: true })
 const TEAM_ADMIN = actorFor('deployments-team-admin')
 
-describe('#admin-deployment-service', () => {
+describe('the admin deployment service', () => {
   let server
   let db
   let config

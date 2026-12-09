@@ -72,7 +72,7 @@ describeCommandPublisherContract('sns (nocked endpoint)', createPublisher, {
   }
 })
 
-describe('#createSnsCommandPublisher', () => {
+describe('the SNS command publisher', () => {
   test('publishes the command to the topic with its group and deduplication ids', async () => {
     const captured = []
     const command = exampleCommand()
@@ -136,7 +136,7 @@ describe('#createSnsCommandPublisher', () => {
   })
 })
 
-describe('#createSnsClient', () => {
+describe('the SNS client', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })

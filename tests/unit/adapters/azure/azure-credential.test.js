@@ -3,7 +3,7 @@ import {
   ClientSecretCredential
 } from '@azure/identity'
 
-describe('#getArmCredential', () => {
+describe('the ARM credential', () => {
   beforeAll(() => {
     process.env.AZURE_ARM_TENANT_ID = 'test-tenant'
     process.env.AZURE_ARM_CLIENT_ID = 'test-client'
@@ -28,7 +28,7 @@ describe('#getArmCredential', () => {
   })
 })
 
-describe('#getArmCredential federated', () => {
+describe('the federated ARM credential', () => {
   beforeAll(() => {
     process.env.AZURE_ARM_TENANT_ID = 'test-tenant'
     process.env.AZURE_ARM_CLIENT_ID = 'test-client'

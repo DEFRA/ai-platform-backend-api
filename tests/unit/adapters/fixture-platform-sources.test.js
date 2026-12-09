@@ -16,7 +16,7 @@ describeReleaseSourceContract(
   { withPinSchema: false, withOnMain: true }
 )
 
-describe('#fixture settings source', () => {
+describe('fixture settings source', () => {
   test('lists the published settings releases of the repository, v0.12.0 to v0.1.0, with the commit of each', async () => {
     const releases = await createFixtureSettingsSource().listReleases()
 
@@ -63,7 +63,7 @@ describe('#fixture settings source', () => {
   })
 })
 
-describe('#fixture environment registry', () => {
+describe('fixture environment registry', () => {
   test('names each environment with what it promotes from, as copies', async () => {
     const registry = createFixtureEnvironmentRegistry()
     const entries = await registry.getEnvironments()
@@ -79,7 +79,7 @@ describe('#fixture environment registry', () => {
   })
 })
 
-describe('#fixture platform sources', () => {
+describe('fixture platform sources', () => {
   test('the release source hands out copies, so a caller cannot change the fixture', async () => {
     const source = createFixtureReleaseSource()
     const [first] = await source.listReleases()

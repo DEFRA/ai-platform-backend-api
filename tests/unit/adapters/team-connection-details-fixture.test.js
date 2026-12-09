@@ -3,7 +3,7 @@ import { describeTeamConnectionDetailsContract } from '../../fixtures/team-conne
 
 describeTeamConnectionDetailsContract('fixture', createFixtureConnectionDetails)
 
-describe('#createFixtureConnectionDetails', () => {
+describe('fixture connection details', () => {
   const adapter = createFixtureConnectionDetails()
 
   test('is flagged a placeholder, so a page says the values are made up', async () => {

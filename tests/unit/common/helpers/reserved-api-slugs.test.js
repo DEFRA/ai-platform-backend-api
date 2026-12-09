@@ -4,7 +4,7 @@ import {
 } from '../../../../src/common/helpers/reserved-api-slugs.js'
 import { config } from '../../../../src/config.js'
 
-describe('#isReservedApiSlug', () => {
+describe('checking a reserved API slug', () => {
   test('reserves the Research tier, by name', () => {
     expect(isReservedApiSlug('research')).toBe(true)
   })
@@ -29,7 +29,7 @@ describe('#isReservedApiSlug', () => {
   )
 })
 
-describe('#isReservedTeamSlug', () => {
+describe('checking a reserved team slug', () => {
   test.each(['new', 'research'])('reserves %j', (slug) => {
     expect(isReservedTeamSlug(slug)).toBe(true)
   })

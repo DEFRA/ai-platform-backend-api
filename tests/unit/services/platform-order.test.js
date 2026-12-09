@@ -6,7 +6,7 @@ import {
   settingsOrderOfChange
 } from '../../../src/services/platform-order.js'
 
-describe('#settingsOrderOf', () => {
+describe('the settings order of an entry', () => {
   test.each([
     // [name, settings, pinned, expected]
     ['earlier than the pin', 'v0.5.0', 'v0.7.0', 'rollback'],
@@ -26,7 +26,7 @@ describe('#settingsOrderOf', () => {
   })
 })
 
-describe('#settingsOrderOfChange', () => {
+describe('the settings order of a change', () => {
   test.each([
     ['earlier settings than the ones replaced', 'v0.2.0', 'v0.3.0', 'rollback'],
     ['newer settings', 'v0.3.0', 'v0.2.0', 'in-order'],
@@ -43,7 +43,7 @@ describe('#settingsOrderOfChange', () => {
   })
 })
 
-describe('#isOutOfOrder', () => {
+describe('detecting an out-of-order change', () => {
   test.each([
     // [name, release, promotesFrom, sourceRunning, expected]
     ['no promotesFrom, however new', 'v9.0.0', null, 'v0.1.0', false],
@@ -84,7 +84,7 @@ describe('#isOutOfOrder', () => {
   })
 })
 
-describe('#orderOf', () => {
+describe('the order of a change', () => {
   test('exposes the three orders', () => {
     expect(ORDER).toEqual({
       IN_ORDER: 'in-order',

@@ -4,7 +4,7 @@ import {
   withTestUsers
 } from '../../fixtures/portal-token.js'
 
-describe('#limits routes', () => {
+describe('limits routes', () => {
   let server
 
   beforeAll(async () => {

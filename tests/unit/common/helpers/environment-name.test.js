@@ -3,7 +3,7 @@ import {
   isEnvironmentName
 } from '../../../../src/common/helpers/environment-name.js'
 
-describe('#isEnvironmentName', () => {
+describe('checking an environment name', () => {
   test.each(['infradev', 'qa', 'sandbox', 'e2', 'a'.repeat(16)])(
     'accepts %s',
     (name) => {

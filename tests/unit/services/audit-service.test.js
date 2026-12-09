@@ -4,7 +4,7 @@ import {
 } from '../../../src/common/helpers/auth/system-actor.js'
 import { recordAuditEvent } from '../../../src/services/audit-service.js'
 
-describe('#recordAuditEvent', () => {
+describe('recording an audit event', () => {
   let server
   let db
 

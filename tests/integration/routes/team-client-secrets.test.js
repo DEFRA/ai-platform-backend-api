@@ -8,7 +8,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000
 const NINETY_DAYS_MS = 90 * MS_PER_DAY
 const A_MINUTE_MS = 60 * 1000
 
-describe('#team-client-secrets routes', () => {
+describe('team client secrets routes', () => {
   let server
   let fixtures
   let config

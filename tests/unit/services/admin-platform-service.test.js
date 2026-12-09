@@ -12,7 +12,7 @@ const PERSON = { userId: 'person-1', oid: 'oid-2', isPlatformAdmin: false }
 
 const DATABASE = 'admin-platform-service-test'
 
-describe('#admin-platform-service', () => {
+describe('the admin platform service', () => {
   let client
   let db
 

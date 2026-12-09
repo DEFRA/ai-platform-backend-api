@@ -3,12 +3,12 @@ import Joi from 'joi'
 import { failAction, failActionWithCode } from '../../../../src/common/helpers/fail-action.js'
 import { createLogger } from '../../../../src/common/helpers/logging/logger.js'
 
-describe('#fail-action', () => {
+describe('the fail action', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  test('Should throw expected error', () => {
+  test('throws an error that is not a validation error', () => {
     const mockRequest = {}
     const mockToolkit = {}
     const mockError = Error('Something terrible has happened!')
@@ -112,7 +112,7 @@ describe('#fail-action', () => {
     )
   })
 
-  describe('failActionWithCode', () => {
+  describe('failing with a stable code', () => {
     test('answers 400 with the stable code, never the refused value, and logs only the rule', () => {
       const warn = vi.spyOn(createLogger(), 'warn').mockImplementation(() => {})
       const { error } = Joi.object({ search: Joi.string().min(2) }).validate(

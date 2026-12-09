@@ -1,6 +1,6 @@
 import { runBackfills } from '../../../../src/common/backfills/run-backfills.js'
 
-describe('#runBackfills', () => {
+describe('running backfills', () => {
   let server
   let db
 

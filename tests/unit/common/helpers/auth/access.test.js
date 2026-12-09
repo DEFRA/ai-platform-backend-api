@@ -34,7 +34,7 @@ function actorOf (overrides = {}) {
   }
 }
 
-describe('#access', () => {
+describe('access rights', () => {
   let server
   let db
 
@@ -445,7 +445,7 @@ describe('#access', () => {
 
 // The one place a person's right is decided is access.js: no other module may
 // say who is an admin of a team or a Platform Admin.
-describe('#access is the only rights check', () => {
+describe('the only rights check', () => {
   const SRC = joinPath(import.meta.dirname, '..', '..', '..', '..', '..', 'src')
 
   function sourceFiles (dir) {

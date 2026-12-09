@@ -39,7 +39,7 @@ const target = (environment) => ({
   path: `environments/${environment}/platform.json`
 })
 
-describe('#admin platform routes', () => {
+describe('admin platform routes', () => {
   let server
   let configured
 

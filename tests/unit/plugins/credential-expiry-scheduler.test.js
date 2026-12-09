@@ -25,7 +25,7 @@ function mockServices ({
   }))
 }
 
-describe('#credentialExpiryScheduler', () => {
+describe('the credential expiry scheduler', () => {
   afterEach(() => {
     vi.resetModules()
     vi.unstubAllEnvs()

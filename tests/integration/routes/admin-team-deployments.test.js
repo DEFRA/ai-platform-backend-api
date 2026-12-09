@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { signInAs, withTestUsers } from '../../fixtures/portal-token.js'
 
-describe('#admin team-deployments routes', () => {
+describe('admin team deployments routes', () => {
   let server
   let adminId
 

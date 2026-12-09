@@ -10,7 +10,7 @@ import { KID, publicJwks } from '../../../../fixtures/portal-token.js'
 const HOST = 'https://keys.example.test'
 const PATH = '/keys'
 
-describe('#fetchSigningKeys', () => {
+describe('fetching signing keys', () => {
   afterEach(() => {
     nock.cleanAll()
   })
@@ -110,7 +110,7 @@ describe('#fetchSigningKeys', () => {
   })
 })
 
-describe('#keyFor', () => {
+describe('finding a signing key', () => {
   const keys = publicJwks().keys
 
   test('names RS256 as the only algorithm the key may verify', () => {

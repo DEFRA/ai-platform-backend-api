@@ -8,7 +8,7 @@ const infradev = {
   tenantsVault: 'kv-placeholder'
 }
 
-describe('#resolveAipEnvironment', () => {
+describe('resolving the AIP environment', () => {
   test('returns the named environment', () => {
     expect(resolveAipEnvironment('infradev', { infradev })).toBe(infradev)
   })

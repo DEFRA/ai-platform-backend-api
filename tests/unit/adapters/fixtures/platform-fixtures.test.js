@@ -11,7 +11,7 @@ import { orderOf } from '../../../../src/services/platform-order.js'
 
 const PAGE_OF_SIX = 6
 
-describe('#platform fixtures for the mock path', () => {
+describe('platform fixtures for the mock path', () => {
   test('offer more than one page of 6 releases, newest first', () => {
     const tags = FIXTURE_RELEASES.map(({ tag }) => tag)
 

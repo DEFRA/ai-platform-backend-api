@@ -44,7 +44,7 @@ function newOperation (overrides = {}) {
   )
 }
 
-describe('#operation-repository', () => {
+describe('the operation repository', () => {
   let client
   let db
 

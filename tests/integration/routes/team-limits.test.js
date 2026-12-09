@@ -13,7 +13,7 @@ const CHANGED = { tokensPerMinute: 2000, requestsPerMinute: 120 }
 
 let settleEvents
 
-describe('#team-limits routes', () => {
+describe('team limits routes', () => {
   let server
   let fixtures
   let mockTeamFileReader

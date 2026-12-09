@@ -63,7 +63,7 @@ afterEach(() => {
   nock.cleanAll()
 })
 
-describe('#createGithubRunReader', () => {
+describe('the GitHub run reader', () => {
   describe('getRun', () => {
     test('maps the run, naming actor and triggering actor by login', async () => {
       nock(GITHUB_API)

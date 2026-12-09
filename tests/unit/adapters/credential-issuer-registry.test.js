@@ -1,6 +1,6 @@
 import { createCredentialIssuerRegistry } from '../../../src/adapters/credential-issuer-registry.js'
 
-describe('#createCredentialIssuerRegistry', () => {
+describe('the credential issuer registry', () => {
   const mockIssuer = { id: 'mock-issuer' }
   const azureIssuer = { id: 'azure-issuer' }
   const issuersByKey = {

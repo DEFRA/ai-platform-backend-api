@@ -5,7 +5,7 @@ import { createTeamFixtures } from '../../fixtures/team-fixtures.js'
 
 const ADMIN_ROLES = ['research-user', 'platform-admin']
 
-describe('#usage routes', () => {
+describe('usage routes', () => {
   let server
   let config
   let reader

@@ -1,6 +1,6 @@
 import { escapeRegex } from '../../../../src/common/helpers/escape-regex.js'
 
-describe('#escapeRegex', () => {
+describe('escaping a regular expression', () => {
   test('escapes every regular expression metacharacter', () => {
     const text = '.*+?^${}()|[]\\'
 

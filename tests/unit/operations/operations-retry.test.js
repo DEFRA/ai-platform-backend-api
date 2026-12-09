@@ -1,6 +1,6 @@
 import { isRetryable } from '../../../src/operations/operations-retry.js'
 
-describe('#operations-retry isRetryable', () => {
+describe('deciding whether an operation is retryable', () => {
   test.each([
     ['an apply that failed', { state: 'deploy-failed' }, true],
     ['an operation that timed out', { state: 'timed-out' }, true],

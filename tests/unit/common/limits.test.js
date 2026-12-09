@@ -1,7 +1,7 @@
 import { getLimits } from '../../../src/common/limits.js'
 import { config } from '../../../src/config.js'
 
-describe('#getLimits', () => {
+describe('the business limits', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })

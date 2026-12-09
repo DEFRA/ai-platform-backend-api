@@ -17,7 +17,7 @@ const PATH = 'environments/infradev/alpha.json'
 
 describeTeamFileReaderContract('mock', () => mockTeamFileReader)
 
-describe('#mockTeamFileReader with a database', () => {
+describe('the mock team file reader with a database', () => {
   let client
   let db
   let reader
@@ -456,7 +456,7 @@ describe('#mockTeamFileReader with a database', () => {
   })
 })
 
-describe('#mockTeamFileReader', () => {
+describe('the mock team file reader', () => {
   test('serves the research file for any environment with a placeholder sha', async () => {
     const current = await mockTeamFileReader.getCurrentDocument({
       path: 'environments/sandbox/research.json'

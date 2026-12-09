@@ -26,7 +26,7 @@ function invalid (message) {
   return expect.objectContaining({ code: 'invalid-access-window', message })
 }
 
-describe('#accessWindowNamedValueName', () => {
+describe('naming an access window named value', () => {
   test.each(['cool-team', 'abc', 'a1b2c3', 'a'.repeat(24)])(
     'names the access window of the team %s aip-{slug}-access',
     (slug) => {
@@ -55,7 +55,7 @@ describe('#accessWindowNamedValueName', () => {
   })
 })
 
-describe('#formatAccessWindow', () => {
+describe('formatting an access window', () => {
   test('writes none for no entries, the value Terraform creates', () => {
     expect(formatAccessWindow([])).toBe('none')
   })
@@ -177,7 +177,7 @@ describe('#formatAccessWindow', () => {
   })
 })
 
-describe('#parseAccessWindow', () => {
+describe('parsing an access window', () => {
   test('reads none as no entries', () => {
     expect(parseAccessWindow('none')).toEqual([])
   })

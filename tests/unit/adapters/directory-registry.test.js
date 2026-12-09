@@ -1,7 +1,7 @@
 import { getDirectory, selectDirectory } from '../../../src/adapters/directory-registry.js'
 import { mockDirectory } from '../../../src/adapters/mock-directory.js'
 
-describe('#selectDirectory', () => {
+describe('selecting the directory', () => {
   const mock = { searchPeople: async () => [], getPerson: async () => null }
   const graph = { searchPeople: async () => [], getPerson: async () => null }
 
@@ -36,7 +36,7 @@ describe('#selectDirectory', () => {
   })
 })
 
-describe('#directory at start-up', () => {
+describe('the directory at start-up', () => {
   // Prod must get past the provisioning guards, which refuse the mock.
   const prod = {
     ENVIRONMENT: 'prod',

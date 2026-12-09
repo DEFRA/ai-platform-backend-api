@@ -2,7 +2,7 @@ import { emailOf, isEligible } from '../../../src/services/directory-eligibility
 
 const DOMAINS = ['defra.gov.uk', 'defra.onmicrosoft.com']
 
-describe('#emailOf', () => {
+describe('reading a person email', () => {
   test('is the mail, trimmed, when the person has one', () => {
     expect(
       emailOf({
@@ -22,7 +22,7 @@ describe('#emailOf', () => {
   )
 })
 
-describe('#isEligible', () => {
+describe('checking eligibility', () => {
   // The shared rule table. The frontend runs the same table against its
   // `isEligible` (src/server/common/helpers/eligibility-rule.test.js); change
   // one, change the other, so the two sides keep deciding alike.

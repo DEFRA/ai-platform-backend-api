@@ -103,7 +103,7 @@ describeReleaseSourceContract('settings, GitHub', () => createSource(), {
   }
 })
 
-describe('#createGithubSettingsSource listReleases', () => {
+describe('listing releases from the GitHub settings source', () => {
   afterEach(() => {
     nock.cleanAll()
   })
@@ -242,7 +242,7 @@ describe('#createGithubSettingsSource listReleases', () => {
   })
 })
 
-describe('#createGithubSettingsSource isOnMain', () => {
+describe('checking a commit is on main in the GitHub settings source', () => {
   const COMPARE = `/repos/${REPO}/compare/${sha(5)}...main`
 
   afterEach(() => {

@@ -13,7 +13,7 @@ function pinSchema (schemaVersion) {
   }
 }
 
-describe('#acceptsSchemaVersion compiled rules', () => {
+describe('accepting a schema version with compiled rules', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -63,7 +63,7 @@ describe('#acceptsSchemaVersion compiled rules', () => {
   })
 })
 
-describe('#acceptsSchemaVersion', () => {
+describe('accepting a schema version', () => {
   test.each([
     ['a const of 2', { const: 2 }, 2, true],
     ['a const of 1', { const: 1 }, 2, false],

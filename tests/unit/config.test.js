@@ -28,7 +28,7 @@ async function loadConfig (env) {
   return import('../../src/config.js')
 }
 
-describe('#config provisioning', () => {
+describe('provisioning config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -106,7 +106,7 @@ describe('#config provisioning', () => {
   })
 })
 
-describe('#config directory', () => {
+describe('directory config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -180,7 +180,7 @@ describe('#config directory', () => {
   })
 })
 
-describe('#config research environment', () => {
+describe('research environment config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -253,7 +253,7 @@ describe('#config research environment', () => {
   })
 })
 
-describe('#config armAuth.authMethod', () => {
+describe('ARM authentication method config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -288,7 +288,7 @@ describe('#config armAuth.authMethod', () => {
   })
 })
 
-describe('#config tenant orchestrator and GitOps', () => {
+describe('tenant orchestrator and GitOps config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -415,7 +415,7 @@ describe('#config tenant orchestrator and GitOps', () => {
   })
 })
 
-describe('#config portalAuth', () => {
+describe('portal authentication config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })

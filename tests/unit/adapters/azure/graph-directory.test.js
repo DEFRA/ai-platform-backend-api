@@ -104,7 +104,7 @@ describeDirectoryContract('graph (nock)', ({ people }) => {
   return createDirectory()
 })
 
-describe('#createGraphDirectory on-behalf-of exchange', () => {
+describe('the Graph directory on-behalf-of exchange', () => {
   test('sends the user assertion and the client assertion to the tenant token endpoint', async () => {
     let form
     replyToken({ onBody: (body) => (form = body) })
@@ -154,7 +154,7 @@ describe('#createGraphDirectory on-behalf-of exchange', () => {
   })
 })
 
-describe('#createGraphDirectory search pages', () => {
+describe('Graph directory search pages', () => {
   // One person per page keeps the pages easy to count.
   const peopleOnPages = Array.from({ length: 8 }, (_, index) => ({
     oid: `00000000-0000-4000-8000-00000000000${index}`,
@@ -322,7 +322,7 @@ describe('#createGraphDirectory search pages', () => {
   )
 })
 
-describe('#createGraphDirectory search request', () => {
+describe('the Graph directory search request', () => {
   test('searches name and mail with $select, $top and the eventual-consistency header', async () => {
     replyToken()
     let search
@@ -427,7 +427,7 @@ describe('#createGraphDirectory search request', () => {
   })
 })
 
-describe('#createGraphDirectory failures', () => {
+describe('Graph directory failures', () => {
   async function expectUnavailable (promise) {
     const error = await promise.then(
       () => null,
@@ -648,7 +648,7 @@ describe('#createGraphDirectory failures', () => {
   })
 })
 
-describe('#createGraphDirectory getPerson', () => {
+describe('Graph directory person lookup', () => {
   test('returns null when Graph has no such user', async () => {
     replyToken()
     nock(GRAPH).get(`/v1.0/users/${ada.oid}`).query(true).reply(404, {})
@@ -659,7 +659,7 @@ describe('#createGraphDirectory getPerson', () => {
   })
 })
 
-describe('#createGraphDirectory token cache', () => {
+describe('the Graph directory token cache', () => {
   async function searchTwice (directory, assertions) {
     for (const userAssertion of assertions) {
       await directory.searchPeople({ userAssertion, query: 'ada' })

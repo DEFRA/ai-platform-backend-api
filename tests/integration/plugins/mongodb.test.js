@@ -1,10 +1,10 @@
 import { LockManager } from 'mongo-locks'
 import { Db, MongoClient } from 'mongodb'
 
-describe('#mongoDb', () => {
+describe('the MongoDB plugin', () => {
   let server
 
-  describe('Set up', () => {
+  describe('setting up', () => {
     beforeAll(async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
       const { createServer } = await import('../../../src/server.js')
@@ -13,22 +13,22 @@ describe('#mongoDb', () => {
       await server.initialize()
     })
 
-    test('Server should have expected MongoDb decorators', () => {
+    test('provides the MongoDB decorators on the server', () => {
       expect(server.db).toBeInstanceOf(Db)
       expect(server.mongoClient).toBeInstanceOf(MongoClient)
       expect(server.locker).toBeInstanceOf(LockManager)
     })
 
-    test('MongoDb should have expected database name', () => {
+    test('connects to the configured database name', () => {
       expect(server.db.databaseName).toBe('ai-platform-backend-api')
     })
 
-    test('MongoDb should have expected namespace', () => {
+    test('uses the configured database as its namespace', () => {
       expect(server.db.namespace).toBe('ai-platform-backend-api')
     })
   })
 
-  describe('Shut down', () => {
+  describe('shutting down', () => {
     beforeAll(async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
       const { createServer } = await import('../../../src/server.js')
@@ -37,7 +37,7 @@ describe('#mongoDb', () => {
       await server.initialize()
     })
 
-    test('Should close Mongo client on server stop', async () => {
+    test('closes the Mongo client when the server stops', async () => {
       const closeSpy = vi.spyOn(server.mongoClient, 'close')
       await server.stop({ timeout: 1000 })
 
@@ -45,7 +45,7 @@ describe('#mongoDb', () => {
     })
   })
 
-  describe('Stale index recovery', () => {
+  describe('recovering stale indexes', () => {
     test('rebuilds a non-partial idempotencyKey index left by an older deploy', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
       const { config } = await import('../../../src/config.js')
@@ -291,7 +291,7 @@ describe('#mongoDb', () => {
     })
   })
 
-  describe('Catalogue sync resilience', () => {
+  describe('when the catalogue sync fails', () => {
     afterEach(() => {
       vi.doUnmock('../../../src/services/catalogue-service.js')
       vi.resetModules()

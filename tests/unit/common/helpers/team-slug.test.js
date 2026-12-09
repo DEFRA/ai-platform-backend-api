@@ -5,7 +5,7 @@ import {
   withSlugSuffix
 } from '../../../../src/common/helpers/team-slug.js'
 
-describe('#deriveTeamSlug', () => {
+describe('deriving a team slug', () => {
   test.each([
     ['Flood Risk Team', 'flood-risk-team'],
     ['  Spaced   Out  ', 'spaced-out'],
@@ -29,7 +29,7 @@ describe('#deriveTeamSlug', () => {
   )
 })
 
-describe('#withSlugSuffix', () => {
+describe('adding a slug suffix', () => {
   test('numbers a short slug', () => {
     expect(withSlugSuffix('data-team', 2)).toBe('data-team-2')
   })
@@ -48,7 +48,7 @@ describe('#withSlugSuffix', () => {
   })
 })
 
-describe('#firstFreeSlug', () => {
+describe('finding the first free slug', () => {
   test('keeps the derived slug when nothing has taken it', () => {
     expect(firstFreeSlug('data-team', () => false)).toBe('data-team')
   })

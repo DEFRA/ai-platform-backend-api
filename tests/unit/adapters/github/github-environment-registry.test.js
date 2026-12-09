@@ -36,7 +36,7 @@ function createRegistry (options = {}) {
   })
 }
 
-describe('#createGithubEnvironmentRegistry', () => {
+describe('the GitHub environment registry', () => {
   afterEach(() => {
     nock.cleanAll()
   })

@@ -108,7 +108,7 @@ const ROUTES = [
   ['POST /v1/admin/teams/{id}/enable', ACCESS.platformAdmin]
 ]
 
-describe('#route access', () => {
+describe('route access', () => {
   let server
   let routes
 

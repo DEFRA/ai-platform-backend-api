@@ -13,7 +13,7 @@ const ADMIN = 'admin-audit-admin'
 const MINUTE = 60 * 1000
 const BASE_TIME = Date.parse('2026-06-15T12:00:00.000Z')
 
-describe('#admin audit log read', () => {
+describe('admin audit log read', () => {
   let server
   let config
   let configured

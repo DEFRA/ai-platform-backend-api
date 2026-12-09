@@ -47,7 +47,7 @@ const READ_SCOPE = {
   permissions: { contents: 'read' }
 }
 
-describe('#createGithubAppClient', () => {
+describe('the GitHub app client', () => {
   afterEach(() => {
     nock.cleanAll()
     vi.unstubAllEnvs()
@@ -280,7 +280,7 @@ describe('#createGithubAppClient', () => {
   })
 })
 
-describe('#toPemPrivateKey', () => {
+describe('converting a private key to PEM', () => {
   test('decodes a base64-encoded PEM back into a genuine multi-line PEM', async () => {
     const { toPemPrivateKey } =
       await import('../../../../src/adapters/github/github-app-client.js')

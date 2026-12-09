@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { authFor, withTestUsers } from '../../fixtures/portal-token.js'
 
-describe('#maintenance routes', () => {
+describe('maintenance routes', () => {
   let server
 
   beforeAll(async () => {

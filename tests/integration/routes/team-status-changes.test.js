@@ -5,7 +5,7 @@ import { createTeamFixtures } from '../../fixtures/team-fixtures.js'
 
 const ADMIN = 'status-changes-admin'
 
-describe('#team status-changes route', () => {
+describe('team status changes route', () => {
   let server
   let fixtures
 

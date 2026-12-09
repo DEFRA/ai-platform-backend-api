@@ -97,7 +97,7 @@ describeTeamFileReaderContract('github (nocked GitHub)', () => createReader(), {
   }
 })
 
-describe('#createGithubTeamFileReader', () => {
+describe('the GitHub team file reader', () => {
   describe('getCurrentDocument', () => {
     test('parses the team file on main from the tenants repository and returns its blob sha', async () => {
       const document = { environment: 'infradev', revision: 4 }

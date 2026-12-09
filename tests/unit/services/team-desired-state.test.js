@@ -48,7 +48,7 @@ const TEAM_MODEL = {
   limitsDefault: { requestsPerMinute: 90, tokensPerDay: 100000 }
 }
 
-describe('#createTeamDesiredStateBuilder', () => {
+describe('building the team desired state', () => {
   let server
   let db
   let createTeamDesiredStateBuilder
@@ -1189,7 +1189,7 @@ describe('#createTeamDesiredStateBuilder', () => {
     })
   })
 
-  describe('#resolveTeamTarget', () => {
+  describe('resolving the team target', () => {
     let resolveTeamTarget
 
     beforeAll(async () => {

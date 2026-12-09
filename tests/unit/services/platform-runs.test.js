@@ -13,7 +13,7 @@ const DATABASE = 'platform-runs-test'
 const ENVIRONMENT = 'infradev'
 const REPOSITORY = 'DEFRA/ai-platform-deployments'
 
-describe('#findRunning', () => {
+describe('finding running platform runs', () => {
   let client
   let db
   let clock = Date.parse('2026-11-20T10:00:00.000Z')

@@ -1,6 +1,6 @@
 import { eventIdOf } from '../../../src/services/admin-idempotency.js'
 
-describe('#admin-idempotency', () => {
+describe('admin idempotency', () => {
   describe('eventIdOf', () => {
     test('names the action, the team, the environment and the key', () => {
       expect(

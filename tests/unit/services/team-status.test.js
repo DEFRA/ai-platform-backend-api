@@ -1,6 +1,6 @@
 import { TEAM_STATUS, statusOf } from '../../../src/services/team-status.js'
 
-describe('#team-status', () => {
+describe('team status', () => {
   test('names the three statuses', () => {
     expect(TEAM_STATUS).toEqual({
       active: 'active',

@@ -70,7 +70,7 @@ function mockSuccessfulFetch ({ ref = 'v0.1.0', etag = 'etag-1' } = {}) {
     })
 }
 
-describe('#createGithubCatalogueSource', () => {
+describe('the GitHub catalogue source', () => {
   afterEach(() => {
     nock.cleanAll()
   })

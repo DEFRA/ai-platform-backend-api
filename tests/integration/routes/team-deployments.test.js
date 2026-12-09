@@ -17,7 +17,7 @@ function wait () {
   return settleEvents()
 }
 
-describe('#team-deployments routes', () => {
+describe('team deployments routes', () => {
   let server
   let invalidateModelsCache
 

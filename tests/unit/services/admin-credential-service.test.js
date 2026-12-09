@@ -19,7 +19,7 @@ const ADMIN_CLAIMS = {
   uti: ADMIN.uti
 }
 
-describe('#admin-credential-service', () => {
+describe('the admin credential service', () => {
   let server
   let db
   let locker

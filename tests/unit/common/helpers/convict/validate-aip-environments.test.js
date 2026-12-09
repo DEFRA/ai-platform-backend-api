@@ -8,7 +8,7 @@ const infradev = {
   tenantsVault: 'kv-placeholder'
 }
 
-describe('#convictValidateAipEnvironments', () => {
+describe('validating AIP environments in config', () => {
   test('accepts environments keyed by name with every setting', () => {
     expect(() =>
       convictValidateAipEnvironments.validate({ infradev })

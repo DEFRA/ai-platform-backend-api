@@ -1,6 +1,6 @@
 import { awsClientOptions } from '../../../src/adapters/aws-client-options.js'
 
-describe('#awsClientOptions', () => {
+describe('AWS client options', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })

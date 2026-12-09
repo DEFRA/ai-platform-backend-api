@@ -20,7 +20,7 @@ const retryable = (code) => ({
   failureReason: { code, message: 'm', retryable: true }
 })
 
-describe('#operation-state-machine', () => {
+describe('the operation state machine', () => {
   describe('ranks', () => {
     test.each([
       ['queued', 0],

@@ -4,7 +4,7 @@ const PRICES = {
   'gpt-4o': { inputPerMillion: 2, outputPerMillion: 8 }
 }
 
-describe('#usagePeriod', () => {
+describe('the usage period', () => {
   const now = new Date('2026-11-26T15:30:00Z')
 
   test('ends tomorrow so today is counted, and starts that many days back', () => {
@@ -24,7 +24,7 @@ describe('#usagePeriod', () => {
   })
 })
 
-describe('#summariseUsage', () => {
+describe('summarising usage', () => {
   const period = { from: '2026-11-01', to: '2026-11-04', days: 3 }
   const row = (day, deployment, requests, promptTokens, completionTokens) => ({
     day,

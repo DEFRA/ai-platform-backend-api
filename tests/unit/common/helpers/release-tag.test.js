@@ -4,7 +4,7 @@ import {
   isReleaseTag
 } from '../../../../src/common/helpers/release-tag.js'
 
-describe('#release-tag', () => {
+describe('release tags', () => {
   test.each(['v0.0.0', 'v0.14.0', 'v10.2.33'])('accepts %s', (tag) => {
     expect(isReleaseTag(tag)).toBe(true)
     expect(RELEASE_TAG.test(tag)).toBe(true)

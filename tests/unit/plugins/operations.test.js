@@ -12,7 +12,7 @@ vi.mock('../../../src/operations/server-operations.js', async (importOriginal) =
   }
 })
 
-describe('#operations plugin', () => {
+describe('the operations plugin', () => {
   let server
   let transport
   let registry

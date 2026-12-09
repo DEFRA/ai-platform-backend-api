@@ -13,7 +13,7 @@ const ADMIN = 'deployments-route-admin'
 const REASON = 'A client secret was shared in a ticket'
 const BASE = '/v1/admin/team-deployments'
 
-describe('#admin team-deployments Deployments tab routes', () => {
+describe('admin team deployments Deployments tab routes', () => {
   let server
   let config
   let configured

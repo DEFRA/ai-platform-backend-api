@@ -9,7 +9,7 @@ import {
   ROLE_OWNER
 } from '../../../src/services/credential-common.js'
 
-describe('#credential-common', () => {
+describe('common credential rules', () => {
   describe('environmentOf', () => {
     test('reads the environment the credential was issued in', () => {
       expect(environmentOf({ tier: 'research', environment: 'dev' })).toBe(

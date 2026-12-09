@@ -8,7 +8,7 @@ import {
   withTestUsers
 } from '../../fixtures/portal-token.js'
 
-describe('#models routes', () => {
+describe('models routes', () => {
   let server
   let anonymousInject
   let invalidateModelsCache

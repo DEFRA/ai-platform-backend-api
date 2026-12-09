@@ -1,4 +1,4 @@
-describe('#reasonFailAction', () => {
+describe('the reason fail action', () => {
   test('names the configured reason limit in both reason messages', async () => {
     vi.resetModules()
     vi.stubEnv('LIMITS_REASON_MAX', '100')

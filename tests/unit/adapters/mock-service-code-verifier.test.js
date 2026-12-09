@@ -1,4 +1,4 @@
-describe('#mockServiceCodeVerifier', () => {
+describe('the mock service code verifier', () => {
   let mockServiceCodeVerifier
   let config
 

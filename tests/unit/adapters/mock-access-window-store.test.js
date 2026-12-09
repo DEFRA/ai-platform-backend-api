@@ -6,7 +6,7 @@ import { describeAccessWindowStoreContract } from '../../fixtures/access-window-
 
 describeAccessWindowStoreContract('mock', createMockAccessWindowStore)
 
-describe('#createMockAccessWindowStore', () => {
+describe('the mock access window store', () => {
   const entry = {
     clientId: '11111111-2222-4333-8444-555555555555',
     status: 'active',

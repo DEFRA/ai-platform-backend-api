@@ -15,7 +15,7 @@ import {
   tenantOrchestratorRegistry
 } from '../../../src/adapters/tenant-orchestrator-registry.js'
 
-describe('#createTenantOrchestratorRegistry', () => {
+describe('a tenant orchestrator registry', () => {
   const mock = {
     reader: { id: 'mock-reader' },
     createTransport: vi.fn(),
@@ -133,7 +133,7 @@ describe('#createTenantOrchestratorRegistry', () => {
   )
 })
 
-describe('#tenantOrchestratorRegistry', () => {
+describe('the default tenant orchestrator registry', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()

@@ -3,7 +3,7 @@ import { describeUsageReaderContract } from '../../fixtures/usage-reader-contrac
 
 describeUsageReaderContract('mock', createMockUsageReader)
 
-describe('#createMockUsageReader', () => {
+describe('the mock usage reader', () => {
   const window = {
     environment: 'infradev',
     from: '2026-11-01',

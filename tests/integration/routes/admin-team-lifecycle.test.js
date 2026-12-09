@@ -8,7 +8,7 @@ const [DEV, TEST] = ENVIRONMENTS
 const ADMIN = 'team-lifecycle-admin'
 const REASON = 'Investigating a leaked client secret'
 
-describe('#admin team lifecycle routes', () => {
+describe('admin team lifecycle routes', () => {
   let server
   let config
   let configured

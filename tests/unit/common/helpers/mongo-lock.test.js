@@ -1,6 +1,6 @@
 import { acquireLock, requireLock, acquireLockWithRetry } from '../../../../src/common/helpers/mongo-lock.js'
 
-describe('Lock Functions', () => {
+describe('locking a resource', () => {
   let locker
   let logger
 
@@ -13,8 +13,8 @@ describe('Lock Functions', () => {
     }
   })
 
-  describe('acquireLock', () => {
-    test('should acquire lock and return it', async () => {
+  describe('acquiring a lock', () => {
+    test('returns the lock it acquires', async () => {
       const resource = 'testResource'
       const mockLock = { id: 'lockId' }
 
@@ -27,7 +27,7 @@ describe('Lock Functions', () => {
       expect(locker.lock).toHaveBeenCalledWith(resource)
     })
 
-    test('should log error and return null if lock cannot be acquired', async () => {
+    test('logs an error and returns null when the lock cannot be acquired', async () => {
       const resource = 'testResource'
 
       locker.lock.mockResolvedValue(null) // Mocking lock method to resolve to null
@@ -42,8 +42,8 @@ describe('Lock Functions', () => {
     })
   })
 
-  describe('requireLock', () => {
-    test('should acquire lock and return it', async () => {
+  describe('requiring a lock', () => {
+    test('returns the lock it acquires', async () => {
       const resource = 'testResource'
       const mockLock = { id: 'lockId' }
 
@@ -55,7 +55,7 @@ describe('Lock Functions', () => {
       expect(locker.lock).toHaveBeenCalledWith(resource)
     })
 
-    test('should throw error if lock cannot be acquired', async () => {
+    test('throws when the lock cannot be acquired', async () => {
       const resource = 'testResource'
 
       locker.lock.mockResolvedValue(null) // Mocking lock method to resolve to null
@@ -67,7 +67,7 @@ describe('Lock Functions', () => {
     })
   })
 
-  describe('acquireLockWithRetry', () => {
+  describe('acquiring a lock with retries', () => {
     test('returns the lock on the first attempt when it is free', async () => {
       const mockLock = { id: 'lockId' }
 

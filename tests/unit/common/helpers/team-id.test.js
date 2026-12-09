@@ -2,7 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { existingTeamId } from '../../../../src/common/helpers/team-id.js'
 
-describe('#existingTeamId', () => {
+describe('finding an existing team id', () => {
   let server
   let db
 

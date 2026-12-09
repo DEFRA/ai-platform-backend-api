@@ -31,7 +31,7 @@ function runPath (runId = 1) {
   return `/repos/DEFRA/ai-platform-tenants/actions/runs/${runId}`
 }
 
-describe('#createConditionalReader', () => {
+describe('the conditional GitHub reader', () => {
   let clock
 
   beforeEach(() => {
@@ -236,7 +236,7 @@ describe('#createConditionalReader', () => {
   })
 })
 
-describe('#isRateLimited', () => {
+describe('detecting a rate limit', () => {
   test('treats a 403 with no rate limit headers as a permission error', () => {
     expect(isRateLimited({ status: 403, response: { headers: {} } })).toBe(
       false

@@ -4,7 +4,7 @@ import {
   servicePrincipalSwitch
 } from '../../../src/adapters/service-principal-switch-registry.js'
 
-describe('#selectServicePrincipalSwitch', () => {
+describe('selecting the service principal switch', () => {
   const mock = { id: 'mock-switch' }
   const graph = { id: 'graph-switch' }
 
@@ -41,7 +41,7 @@ describe('#selectServicePrincipalSwitch', () => {
   })
 })
 
-describe('#servicePrincipalSwitch at start-up', () => {
+describe('the service principal switch at start-up', () => {
   // Prod must get past the provisioning guards, which refuse the mock.
   const prod = {
     ENVIRONMENT: 'prod',

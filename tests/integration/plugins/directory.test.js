@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, test, expect, beforeAll, afterAll } from 'vitest'
 
-describe('#directoryPlugin', () => {
+describe('the directory plugin', () => {
   let server
 
   beforeAll(async () => {

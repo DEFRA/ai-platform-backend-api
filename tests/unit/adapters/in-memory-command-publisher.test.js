@@ -14,7 +14,7 @@ describeCommandPublisherContract(
   }
 )
 
-describe('#createInMemoryCommandPublisher', () => {
+describe('the in-memory command publisher', () => {
   test('records and delivers an accepted command', async () => {
     const queue = createInMemoryCommandPublisher()
     const command = exampleCommand()

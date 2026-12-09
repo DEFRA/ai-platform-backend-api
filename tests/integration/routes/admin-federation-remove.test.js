@@ -16,7 +16,7 @@ const MISSING_ID = '000000000000000000000000'
 
 let settleEvents
 
-describe('#admin POST …/federations/{federationId}/remove', () => {
+describe('removing a federation as an admin', () => {
   let server
   let fixtures
 

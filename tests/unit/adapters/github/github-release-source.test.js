@@ -131,7 +131,7 @@ describeReleaseSourceContract('GitHub', () => createSource(), {
   }
 })
 
-describe('#createGithubReleaseSource', () => {
+describe('the GitHub release source', () => {
   afterEach(() => {
     nock.cleanAll()
   })
@@ -310,7 +310,7 @@ describe('#createGithubReleaseSource', () => {
   })
 })
 
-describe('#createGithubReleaseSource acceptsPinSchema', () => {
+describe('the GitHub release source accepting a pin schema', () => {
   afterEach(() => {
     nock.cleanAll()
   })

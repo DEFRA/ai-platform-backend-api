@@ -2,7 +2,7 @@ import { connectionDetailsOf } from '../../../src/adapters/team-connection-detai
 
 const params = { team: { slug: 'alpha' }, environment: 'infradev' }
 
-describe('#connectionDetailsOf', () => {
+describe('looking up connection details', () => {
   test('gives the fixture’s placeholder details while the team’s credentials are mocked', async () => {
     const fixture = {
       detailsFor: vi.fn().mockResolvedValue({ placeholder: true })

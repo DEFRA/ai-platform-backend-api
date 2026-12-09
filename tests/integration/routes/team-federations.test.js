@@ -14,7 +14,7 @@ const AZURE = {
 
 let settleEvents
 
-describe('#team-federations routes', () => {
+describe('team federations routes', () => {
   let server
   let fixtures
   let config

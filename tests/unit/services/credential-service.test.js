@@ -73,7 +73,7 @@ function stubVault (overrides = {}) {
   }
 }
 
-describe('#credential-service vault wiring', () => {
+describe('credential vault wiring', () => {
   let server
   let db
   let locker
@@ -542,7 +542,7 @@ describe('#credential-service vault wiring', () => {
   })
 })
 
-describe('#credential-service ensureTeamCredential', () => {
+describe('ensuring a team credential', () => {
   let server
   let db
   let locker
@@ -1337,7 +1337,7 @@ describe('#credential-service ensureTeamCredential', () => {
   })
 })
 
-describe('#credential-service externalGatewaySubscriptionId fallback', () => {
+describe('the external gateway subscription id fallback', () => {
   let server
   let db
   let locker
@@ -1402,7 +1402,7 @@ describe('#credential-service externalGatewaySubscriptionId fallback', () => {
   })
 })
 
-describe('#credential-service research environment', () => {
+describe('credentials in the research environment', () => {
   let server
   let db
   let locker

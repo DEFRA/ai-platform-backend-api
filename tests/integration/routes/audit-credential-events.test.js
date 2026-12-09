@@ -13,7 +13,7 @@ let settleEvents
 // The Audit log's Team and Environment filters read the `teamId` and
 // `environment` an event carries (design F, DF1): an event without them is
 // not found by either.
-describe('#audit: credential, federation and limits events carry the team and environment', () => {
+describe('audit: credential, federation and limits events carry the team and environment', () => {
   let server
   let fixtures
   let team

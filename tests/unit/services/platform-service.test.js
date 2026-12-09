@@ -57,7 +57,7 @@ function runsSettings (n) {
   return { tag: settingsTag(n), sha: sha(1000 + n) }
 }
 
-describe('#createPlatformService', () => {
+describe('the platform service', () => {
   let pins
   let running
   let registry

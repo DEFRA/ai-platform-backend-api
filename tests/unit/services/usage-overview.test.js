@@ -29,7 +29,7 @@ function overview (rows, options = {}) {
   )
 }
 
-describe('#monthsWindow', () => {
+describe('the months window', () => {
   test('runs from the first day of the earliest month to tomorrow', () => {
     expect(monthsWindow(NOW, 3)).toEqual({
       from: '2026-09-01',
@@ -45,7 +45,7 @@ describe('#monthsWindow', () => {
   })
 })
 
-describe('#overviewOf', () => {
+describe('the usage overview', () => {
   test('gives a figure for every month in the window, oldest first, empty ones included', () => {
     const result = overview([row('2026-11-02', 'gpt-4o', 1, 1_000_000, 0)])
 

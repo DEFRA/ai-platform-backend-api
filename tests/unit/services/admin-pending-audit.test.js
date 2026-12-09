@@ -4,7 +4,7 @@ import { actorFor } from '../../fixtures/portal-token.js'
 
 const ACTOR = actorFor('pending-audit-admin', { isPlatformAdmin: true })
 
-describe('#admin-pending-audit', () => {
+describe('auditing pending admin changes', () => {
   let server
   let db
   let pending

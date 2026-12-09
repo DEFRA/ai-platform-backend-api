@@ -9,7 +9,7 @@ function fakeVault () {
   }
 }
 
-describe('#createCredentialVaultRegistry', () => {
+describe('the credential vault registry', () => {
   test('routes every operation to the vault for the credential issuerKey', async () => {
     const mock = fakeVault()
     const azure = fakeVault()

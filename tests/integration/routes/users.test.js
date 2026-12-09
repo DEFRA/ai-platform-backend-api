@@ -12,7 +12,7 @@ const bearer = (claims) => ({
   authorization: `Bearer ${mintToken(claims)}`
 })
 
-describe('#users routes', () => {
+describe('users routes', () => {
   let server
 
   beforeAll(async () => {

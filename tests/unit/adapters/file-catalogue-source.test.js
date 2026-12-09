@@ -1,6 +1,6 @@
 import { createFileCatalogueSource } from '../../../src/adapters/file-catalogue-source.js'
 
-describe('#createFileCatalogueSource', () => {
+describe('the file catalogue source', () => {
   test('reads the committed seed fixtures and returns a stable catalogueSha', async () => {
     const source = createFileCatalogueSource()
 

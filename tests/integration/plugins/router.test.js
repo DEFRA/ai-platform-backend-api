@@ -1,4 +1,4 @@
-describe('#router', () => {
+describe('the router', () => {
   let server
 
   beforeAll(async () => {

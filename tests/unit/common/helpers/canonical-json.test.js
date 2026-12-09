@@ -38,7 +38,7 @@ function shuffleKeys (value) {
   return value
 }
 
-describe('#canonicalJson', () => {
+describe('canonical JSON', () => {
   test.each(EXAMPLES)(
     'reproduces the infra example %s byte for byte from a reordered document',
     (path) => {
@@ -68,7 +68,7 @@ describe('#canonicalJson', () => {
   })
 })
 
-describe('#isCanonical', () => {
+describe('checking canonical form', () => {
   test('accepts the infra example text as already canonical', () => {
     expect(isCanonical(readExample(EXAMPLES[0]))).toBe(true)
   })
@@ -80,7 +80,7 @@ describe('#isCanonical', () => {
   })
 })
 
-describe('#sortKeys', () => {
+describe('sorting keys', () => {
   test('returns primitives unchanged', () => {
     expect(sortKeys('text')).toBe('text')
     expect(sortKeys(3)).toBe(3)
@@ -88,7 +88,7 @@ describe('#sortKeys', () => {
   })
 })
 
-describe('#compareCodeUnits', () => {
+describe('comparing code units', () => {
   test('orders exactly as the default sort does, and ties equal strings', () => {
     // U+FF5E sorts after U+1F600 by UTF-16 code unit, before it by code point.
     const keys = ['b', 'é', 'aa', 'Z', '_', 'a', 'B', 'A', '\uFF5E', '😀']

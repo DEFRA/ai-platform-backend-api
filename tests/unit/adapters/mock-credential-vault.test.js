@@ -1,6 +1,6 @@
 import { mockCredentialVault } from '../../../src/adapters/mock-credential-vault.js'
 
-describe('#mockCredentialVault', () => {
+describe('the mock credential vault', () => {
   test('put then get returns the stored secret', async () => {
     await mockCredentialVault.put({
       credentialId: 'cred-1',

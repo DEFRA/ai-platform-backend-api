@@ -23,7 +23,7 @@ const SEEDED = {
   lookalike: '5eed0000-0000-4000-8000-00000000000b'
 }
 
-describe('#teams routes', () => {
+describe('teams routes', () => {
   let server
 
   beforeAll(async () => {

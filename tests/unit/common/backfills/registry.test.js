@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { backfillRegistry } from '../../../../src/common/backfills/registry.js'
 
-describe('#backfillRegistry', () => {
+describe('the backfill registry', () => {
   let server
   let db
 

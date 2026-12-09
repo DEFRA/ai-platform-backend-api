@@ -1,6 +1,6 @@
 import { isDuplicateKeyError } from '../../../../src/common/helpers/mongo-errors.js'
 
-describe('#isDuplicateKeyError', () => {
+describe('detecting a duplicate key error', () => {
   test('recognises MongoDB code 11000', () => {
     expect(isDuplicateKeyError({ code: 11000 })).toBe(true)
   })

@@ -4,7 +4,7 @@ import {
   pinPathOf
 } from '../../../../src/common/helpers/pin-path.js'
 
-describe('#pin path', () => {
+describe('pin paths', () => {
   test('is environments/{env}/platform.json', () => {
     expect(pinPathOf('infradev')).toBe('environments/infradev/platform.json')
   })

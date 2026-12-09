@@ -29,7 +29,7 @@ const UPSTREAM_DETAIL = 'SECRET-DETAIL the gateway refused the write'
 // What Disable and Enable credentials do at the gateway and in Entra (B31,
 // R-D1 to R-D3): the order, each failure point, a retry, and the time Graph
 // confirmed the service principal disabled.
-describe('#credential-access-effects through the admin credential service', () => {
+describe('credential access effects through the admin credential service', () => {
   let server
   let db
   let locker

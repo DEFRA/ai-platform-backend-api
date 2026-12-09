@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 import { withTestUsers } from '../../fixtures/portal-token.js'
 import { createTeamFixtures } from '../../fixtures/team-fixtures.js'
 
-describe('#usage overview routes', () => {
+describe('usage overview routes', () => {
   let server
   let config
   let reader

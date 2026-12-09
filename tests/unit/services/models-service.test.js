@@ -23,7 +23,7 @@ function fakeDb (models) {
   }
 }
 
-describe('#models-service caching', () => {
+describe('models caching', () => {
   beforeEach(() => {
     invalidateModelsCache()
   })

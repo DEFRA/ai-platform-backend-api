@@ -22,7 +22,7 @@ const SEEDED = {
   supplier: '5eed0000-0000-4000-8000-000000000009'
 }
 
-describe('#admin team members', () => {
+describe('admin team members', () => {
   let server
   let createLogger
 

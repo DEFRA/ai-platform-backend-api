@@ -13,7 +13,7 @@ function fakeLocker () {
   return { lock: vi.fn().mockResolvedValue({ free: vi.fn() }) }
 }
 
-describe('#expireCredentials', () => {
+describe('expiring credentials', () => {
   afterEach(() => {
     vi.resetModules()
     vi.doUnmock('../../../src/services/audit-service.js')
@@ -106,7 +106,7 @@ describe('#expireCredentials', () => {
   })
 })
 
-describe('#flagStraySubscriptions', () => {
+describe('flagging stray subscriptions', () => {
   afterEach(() => {
     vi.resetModules()
   })

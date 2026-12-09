@@ -15,7 +15,7 @@ const { createSqsClient } = await import('../../../../src/adapters/sqs/sqs-clien
 
 const ENDPOINT = 'http://sqs.test:4566'
 
-describe('#createSqsClient', () => {
+describe('the SQS client', () => {
   afterEach(() => {
     nock.cleanAll()
     vi.unstubAllEnvs()

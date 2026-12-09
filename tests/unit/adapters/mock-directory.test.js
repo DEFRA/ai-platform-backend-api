@@ -18,7 +18,7 @@ describeDirectoryContract('mock', ({ people }) =>
   createMockDirectory({ people })
 )
 
-describe('#mockDirectory seeds', () => {
+describe('the mock directory seeds', () => {
   test('every seeded oid starts with the reserved prefix and is unique', () => {
     const oids = seeds.map((person) => person.oid)
 
@@ -44,7 +44,7 @@ describe('#mockDirectory seeds', () => {
   })
 })
 
-describe('#mockDirectory matching', () => {
+describe('the mock directory matching', () => {
   test('finds the journey person by name, in any word order and case', async () => {
     for (const query of ['journey', 'Journey Test', 'member journey']) {
       const found = await mockDirectory.searchPeople({ query })

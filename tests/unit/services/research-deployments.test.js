@@ -39,7 +39,7 @@ function researchFile (deployments) {
   return { team: { slug: 'research' }, deployments }
 }
 
-describe('#readResearchDeployments', () => {
+describe('reading research deployments', () => {
   beforeEach(() => {
     clearResearchDeploymentsCache()
   })

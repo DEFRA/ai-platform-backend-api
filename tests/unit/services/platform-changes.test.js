@@ -20,7 +20,7 @@ const ENVIRONMENTS = ['infradev', 'qa']
 const SETTINGS = 'v0.3.0'
 const PREVIOUS_SETTINGS = 'v0.2.0'
 
-describe('#createPlatformChanges', () => {
+describe('platform changes', () => {
   let client
   let db
   let clock

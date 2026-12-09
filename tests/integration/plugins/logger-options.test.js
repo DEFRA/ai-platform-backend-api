@@ -52,7 +52,7 @@ async function requestLogFor (url) {
   return lines.join('')
 }
 
-describe('#loggerOptions', () => {
+describe('the logger options', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()

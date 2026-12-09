@@ -26,7 +26,7 @@ const NOT_DISABLED = { status: 'active', disabledEnvironments: [] }
 
 let settle
 
-describe('#team lock: every change a disabled team or environment refuses', () => {
+describe('team lock: every change a disabled team or environment refuses', () => {
   let server
   let fixtures
   let config

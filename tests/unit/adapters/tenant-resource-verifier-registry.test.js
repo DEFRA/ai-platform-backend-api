@@ -1,7 +1,7 @@
 import { mockTenantResourceVerifier } from '../../../src/adapters/mock-tenant-resource-verifier.js'
 import { selectTenantResourceVerifier } from '../../../src/adapters/tenant-resource-verifier-registry.js'
 
-describe('#mockTenantResourceVerifier', () => {
+describe('the mock tenant resource verifier', () => {
   test('confirms any resources without calling Azure', async () => {
     await expect(
       mockTenantResourceVerifier.verify({
@@ -12,7 +12,7 @@ describe('#mockTenantResourceVerifier', () => {
   })
 })
 
-describe('#selectTenantResourceVerifier', () => {
+describe('selecting the tenant resource verifier', () => {
   const mock = { verify: async () => ({ verified: true }) }
   const live = { verify: async () => ({ verified: false }) }
 

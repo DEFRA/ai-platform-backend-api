@@ -264,7 +264,7 @@ function loadModels (db) {
     .toArray()
 }
 
-describe('#syncCatalogue', () => {
+describe('syncing the catalogue', () => {
   let server
   let db
 

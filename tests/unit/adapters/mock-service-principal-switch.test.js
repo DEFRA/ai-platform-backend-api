@@ -8,7 +8,7 @@ import { describeServicePrincipalSwitchContract } from '../../fixtures/service-p
 
 describeServicePrincipalSwitchContract('mock', createMockServicePrincipalSwitch)
 
-describe('#createMockServicePrincipalSwitch', () => {
+describe('the mock service principal switch', () => {
   test('records the last state it was set to, per environment and object', async () => {
     const objectId = randomUUID()
     const switchBoard = createMockServicePrincipalSwitch()

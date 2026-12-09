@@ -4,7 +4,7 @@ import {
 } from '../../../src/adapters/access-window-store-registry.js'
 import { mockAccessWindowStore } from '../../../src/adapters/mock-access-window-store.js'
 
-describe('#selectAccessWindowStore', () => {
+describe('selecting the access window store', () => {
   const mock = { id: 'mock-store' }
   const apim = { id: 'apim-store' }
 
@@ -33,7 +33,7 @@ describe('#selectAccessWindowStore', () => {
   })
 })
 
-describe('#accessWindowStore at start-up', () => {
+describe('the access window store at start-up', () => {
   // Prod must get past the provisioning guards, which refuse the mock.
   const prod = {
     ENVIRONMENT: 'prod',

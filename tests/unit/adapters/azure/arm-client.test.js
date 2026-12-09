@@ -15,7 +15,7 @@ function stubCredential (token = 'fake-arm-token') {
   return () => ({ getToken: async () => ({ token }) })
 }
 
-describe('#createArmClient', () => {
+describe('the ARM client', () => {
   afterEach(() => {
     nock.cleanAll()
   })

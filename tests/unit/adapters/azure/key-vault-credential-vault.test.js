@@ -46,7 +46,7 @@ function fakeClient () {
   }
 }
 
-describe('#createKeyVaultCredentialVault', () => {
+describe('the Key Vault credential vault', () => {
   test('put then get returns the stored secret', async () => {
     const vault = createKeyVaultCredentialVault({ client: fakeClient() })
 

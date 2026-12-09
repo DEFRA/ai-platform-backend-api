@@ -60,7 +60,7 @@ function replyWithState (resourceId, apiVersion, provisioningState) {
     .reply(200, { id: resourceId, properties: { provisioningState } })
 }
 
-describe('#createArmTenantResourceVerifier', () => {
+describe('the ARM tenant resource verifier', () => {
   afterEach(() => {
     nock.cleanAll()
   })
@@ -169,7 +169,7 @@ describe('#createArmTenantResourceVerifier', () => {
   })
 })
 
-describe('#collectResourceIds', () => {
+describe('collecting resource ids', () => {
   test('collects each ARM resource ID once and ignores names and Entra IDs', () => {
     expect(
       collectResourceIds({

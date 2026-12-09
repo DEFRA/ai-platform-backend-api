@@ -57,7 +57,7 @@ describeUsageReaderContract('log analytics', () =>
   })
 )
 
-describe('#createLogAnalyticsUsageReader', () => {
+describe('the Log Analytics usage reader', () => {
   const window = {
     environment: 'infradev',
     from: '2026-11-01',

@@ -11,7 +11,7 @@ import {
 } from '../../../src/services/team-lock.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
-describe('#team-lock', () => {
+describe('the team lock', () => {
   describe('disabledEnvironmentsOf', () => {
     test.each([
       ['no team', null, []],

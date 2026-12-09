@@ -22,7 +22,7 @@ import {
 const now = () => Math.floor(Date.now() / 1000)
 const bearer = (token) => ({ authorization: `Bearer ${token}` })
 
-describe('#tokenSource', () => {
+describe('the token source', () => {
   let tokenSource
 
   beforeAll(async () => {
@@ -49,7 +49,7 @@ describe('#tokenSource', () => {
   })
 })
 
-describe('#auth', () => {
+describe('authentication', () => {
   let server
 
   beforeAll(async () => {
@@ -446,7 +446,7 @@ describe('#auth', () => {
   })
 })
 
-describe('#auth start-up', () => {
+describe('authentication at start-up', () => {
   afterEach(() => {
     nock.cleanAll()
     serveJwks()
@@ -491,7 +491,7 @@ describe('#auth start-up', () => {
 // Entra or the proxy may fail for a while after start-up. The last good keys
 // keep verifying tokens until they expire, and the failure shows only in the
 // logs: a refresh that fails must not drop them.
-describe('#auth key refresh', () => {
+describe('authentication key refresh', () => {
   const SIX_MINUTES = 6 * 60 * 1000
   const TWENTY_FIVE_HOURS = 25 * 60 * 60 * 1000
   let server
@@ -572,7 +572,7 @@ describe('#auth key refresh', () => {
 
 // CDP gives every service a forward proxy through HTTPS_PROXY and no other
 // route out. The key fetch must use it, or the backend cannot start there.
-describe('#auth key fetch through the CDP proxy', () => {
+describe('authentication key fetch through the CDP proxy', () => {
   const connects = []
   let proxy
 

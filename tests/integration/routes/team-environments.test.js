@@ -45,7 +45,7 @@ function teamFile (slug, environment, limits = LIMITS) {
   }
 }
 
-describe('#team-environments routes', () => {
+describe('team environments routes', () => {
   let server
   let config
   let mockTeamFileReader
