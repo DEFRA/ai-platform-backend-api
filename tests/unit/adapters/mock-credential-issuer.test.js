@@ -7,7 +7,7 @@ import {
 
 describeCredentialIssuerContract('mock', () => mockCredentialIssuer)
 
-describe('mockCredentialIssuer', () => {
+describe('the mock credential issuer', () => {
   test(
     'issue throws for a userId with the forced-failure test prefix',
     async () => {

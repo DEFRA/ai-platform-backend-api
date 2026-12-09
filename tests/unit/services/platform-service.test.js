@@ -152,7 +152,7 @@ describe('the platform service', () => {
     expect(logger.warn).not.toHaveBeenCalled()
   })
 
-  describe('listEnvironments', () => {
+  describe('listing the environments', () => {
     test(
       'is each configured environment with its pin, what it runs and what ' +
         'it promotes from',
@@ -294,7 +294,7 @@ describe('the platform service', () => {
     })
   })
 
-  describe('listChanges', () => {
+  describe('the platform change history', () => {
     test(
       'is 502 upstream-unavailable, never a shorter list, when a read of ' +
         'the changes fails',
@@ -328,7 +328,7 @@ describe('the platform service', () => {
     )
   })
 
-  describe('getEnvironment', () => {
+  describe('reading one environment', () => {
     test('is one configured environment', async () => {
       await expect(service.getEnvironment('qa')).resolves.toMatchObject({
         name: 'qa',
@@ -348,7 +348,7 @@ describe('the platform service', () => {
     )
   })
 
-  describe('listReleases paging (D12)', () => {
+  describe('paging the releases', () => {
     async function list (limit) {
       return service.listReleases({ environment: 'infradev', limit })
     }
@@ -553,7 +553,7 @@ describe('the platform service', () => {
     )
   })
 
-  describe("each release's order (D7)", () => {
+  describe("each release's order", () => {
     async function orders (environment) {
       const { releases } = await service.listReleases({
         environment,
@@ -626,7 +626,7 @@ describe('the platform service', () => {
     })
   })
 
-  describe("each release's outOfOrder flag (D7, 27 Nov)", () => {
+  describe("each release's out-of-order flag", () => {
     async function flags (environment) {
       const { releases } = await service.listReleases({
         environment,
@@ -712,7 +712,7 @@ describe('the platform service', () => {
     })
   })
 
-  describe('resolveDeployment', () => {
+  describe('resolving a deployment', () => {
     const CHOSEN = settingsTag(5)
 
     test(
@@ -1010,7 +1010,7 @@ describe('the platform service', () => {
     test(
       'a settings-only change, the release the pin names, is in order and ' +
         'not out of order, even over a pinned release that is out of order ' +
-        'or behind what runs (D7)',
+        'or behind what runs',
       async () => {
         // qa is pinned to v0.14.0 though infradev, its source, runs v0.12.0:
         // out of order.
@@ -1144,7 +1144,7 @@ describe('the platform service', () => {
     )
   })
 
-  describe('the release floor at every pin schema (D6, D14)', () => {
+  describe('the release floor at every pin schema', () => {
     function atSchema2 (release) {
       pins.infradev = pin(release, {
         schemaVersion: 2,
@@ -1407,7 +1407,7 @@ describe('the platform service', () => {
     )
   })
 
-  describe('listSettings (D23, D15)', () => {
+  describe('listing the settings releases', () => {
     function atSettings (n, extra = {}) {
       pins.infradev = pin('v0.12.0', {
         schemaVersion: 2,

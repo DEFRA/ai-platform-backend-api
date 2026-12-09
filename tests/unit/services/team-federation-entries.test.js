@@ -25,7 +25,7 @@ describe('team federation entries', () => {
     }
   )
 
-  describe('definitionOf', () => {
+  describe('defining an application', () => {
     test(
       'names a CDP application by its ' +
         'service, for name and service ' +
@@ -55,7 +55,7 @@ describe('team federation entries', () => {
     )
   })
 
-  describe('fileEntryOf', () => {
+  describe('writing an application to the team file', () => {
     test('is only the name, host and service for a CDP application', () => {
       expect(
         fileEntryOf({ host: 'cdp', name: 'beta-api', service: 'beta-api' })
@@ -81,7 +81,7 @@ describe('team federation entries', () => {
     )
   })
 
-  describe('trustKeyOf', () => {
+  describe('keying an application for the infra checks', () => {
     test(
       'is the infra checks’ key: a CDP ' +
         'service, or an issuer and a ' +
@@ -275,7 +275,7 @@ describe('team federation entries', () => {
     })
   })
 
-  describe('federationViewOf', () => {
+  describe('showing the applications of a team', () => {
     test(
       'shows what an application is being changed to while it is set up, ' +
         'and not once it is not',

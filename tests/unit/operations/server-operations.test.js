@@ -365,7 +365,7 @@ describe('server-operations', () => {
     })
   })
 
-  describe('the platform sources (B24 P7a)', () => {
+  describe('the platform sources', () => {
     let platformOps
 
     beforeEach(() => {
@@ -428,7 +428,7 @@ describe('server-operations', () => {
     )
   })
 
-  describe('the mock path for a platform pin (B24 P7a)', () => {
+  describe('the mock path for a platform pin', () => {
     let platformOps
 
     beforeEach(() => {

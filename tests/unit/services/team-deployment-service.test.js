@@ -330,7 +330,7 @@ describe('team-deployment-service (operations)', () => {
     ).length
   }
 
-  describe('requestDeployments', () => {
+  describe('requesting deployments', () => {
     test(
       'fails with desired-state-unavailable and records nothing when the ' +
         'team has no file to build',
@@ -1322,7 +1322,7 @@ describe('team-deployment-service (operations)', () => {
     })
   })
 
-  describe('removeDeployment', () => {
+  describe('removing a deployment', () => {
     function remove (member, id, params, extra = deps) {
       return removal.removeDeployment(
         db,
@@ -1718,7 +1718,7 @@ describe('team-deployment-service (operations)', () => {
     })
   })
 
-  describe('redispatchApply', () => {
+  describe('dispatching an apply again', () => {
     // A Platform Admin: the role is read from the database when the token is
     // validated, so the actor carries it.
     async function adminActor () {

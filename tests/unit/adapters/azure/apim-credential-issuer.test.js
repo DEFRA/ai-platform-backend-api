@@ -98,7 +98,7 @@ afterEach(() => {
 
 describeCredentialIssuerContract('azure (nocked ARM)', createAzureIssuer)
 
-describe('createApimCredentialIssuer', () => {
+describe('the APIM credential issuer', () => {
   test(
     'issue scopes the subscription ' +
       'to the research API, not a ' +
@@ -283,7 +283,7 @@ describe('createApimCredentialIssuer', () => {
     }
   )
 
-  describe('findStraySubscriptions', () => {
+  describe('finding stray subscriptions', () => {
     const researchScope = `${SERVICE_BASE_PATH}/apis/research`
 
     test(

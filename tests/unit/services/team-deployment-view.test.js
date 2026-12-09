@@ -10,7 +10,7 @@ function entry (fields) {
   return { id: 'entry-1', modelSlug: 'gpt-4o', status: 'active', ...fields }
 }
 
-describe('buildProgressSteps', () => {
+describe('building the progress steps of a deployment', () => {
   const labels = [
     'Request recorded',
     'Change committed',
@@ -150,7 +150,7 @@ describe('buildProgressSteps', () => {
   })
 })
 
-describe('toDeploymentView', () => {
+describe('showing a deployment to its team', () => {
   test(
     'names the model by its display name in the step label, the slug when ' +
       'there is none',
@@ -262,7 +262,7 @@ describe('toDeploymentView', () => {
     }
   )
 
-  describe('credentialPlaceholder', () => {
+  describe('the client secret placeholder flag', () => {
     test.each([
       [true, 'is set while the team client secret is mocked'],
       [false, 'is not set once the team client secret is real']

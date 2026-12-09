@@ -270,7 +270,7 @@ describe('recording an audit event', () => {
     }
   )
 
-  test('an explicit actorUserId wins over the actor', async () => {
+  test('an explicit actor user ID wins over the actor', async () => {
     await recordAuditEvent(db, {
       actor,
       actorUserId: 'someone-else',

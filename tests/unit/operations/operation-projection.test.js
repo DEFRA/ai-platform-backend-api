@@ -46,7 +46,7 @@ const PRINCIPAL = {
   id: 'principal-object-id'
 }
 
-describe('entryStatusOf', () => {
+describe('the status of an entry', () => {
   test.each([
     'queued',
     'requested',
@@ -86,7 +86,7 @@ describe('entryStatusOf', () => {
   })
 })
 
-describe('entryFailureReasonOf', () => {
+describe('the failure reason of an entry', () => {
   test.each([
     [FAILURE_CODES.DEPLOY_FAILED, 'The deployment failed'],
     [FAILURE_CODES.REVERTED, 'so the change was reverted'],
@@ -190,7 +190,7 @@ describe('entryFailureReasonOf', () => {
   })
 })
 
-describe('verificationFailureText', () => {
+describe('the text of a verification failure', () => {
   test('names the reason in words and by code', () => {
     const text = verificationFailureText('no-resources')
 
@@ -206,7 +206,7 @@ describe('verificationFailureText', () => {
   })
 })
 
-describe('resourceListOf', () => {
+describe('the resources of an entry', () => {
   test(
     'lists a Foundry project, a model deployment and an API by name and ' +
       'kind',
@@ -247,7 +247,7 @@ describe('resourceListOf', () => {
   })
 })
 
-describe('appRegistrationOf', () => {
+describe('the application registration of an entry', () => {
   test(
     'returns the object IDs of the ' +
       'application and its service ' +
@@ -280,7 +280,7 @@ describe('appRegistrationOf', () => {
   )
 })
 
-describe('entryFieldsOf', () => {
+describe('the fields of an entry', () => {
   test('records the operation sub-document of the entry', () => {
     const fields = entryFieldsOf(
       operationAt('deploying', {
@@ -490,7 +490,7 @@ describe('entryFieldsOf', () => {
   )
 })
 
-describe('projectOperation', () => {
+describe('projecting an operation', () => {
   const DATABASE = 'operation-projection-test'
   let client
   let db

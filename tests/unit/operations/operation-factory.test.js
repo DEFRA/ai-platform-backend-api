@@ -72,7 +72,7 @@ function entryOf (type, overrides = {}) {
   return { ...newOutboxEntry(type, { attempt: 1 }, { now: NOW }), ...overrides }
 }
 
-describe('newOutboxEntry', () => {
+describe('a new outbox entry', () => {
   test(
     'creates an unclaimed, ' +
       'unpublished entry with a UUIDv7 ' +
@@ -121,7 +121,7 @@ describe('newOutboxEntry', () => {
   })
 })
 
-describe('canonicalDocument', () => {
+describe('the canonical document', () => {
   test(
     'returns the canonical bytes: sorted keys, two-space indent, one ' +
       'trailing newline',
@@ -162,7 +162,7 @@ describe('canonicalDocument', () => {
   })
 })
 
-describe('buildOperation', () => {
+describe('building an operation', () => {
   test(
     'builds an active operation at version 0 with its history, an empty ' +
       'outbox and no optional fields',
@@ -354,7 +354,7 @@ describe('buildOperation', () => {
   )
 })
 
-describe('submissionFields', () => {
+describe('the fields of a submission', () => {
   test(
     'returns the canonical document and the revision it was built on',
     () => {
@@ -393,7 +393,7 @@ describe('submissionFields', () => {
   })
 })
 
-describe('buildCommand', () => {
+describe('building a command', () => {
   describe('a submit for a team file', () => {
     test(
       'passes the command contract, carrying the action, document and ' +
@@ -596,7 +596,7 @@ describe('buildCommand', () => {
       expect(validateCommand(command).valid).toBe(true)
     })
 
-    describe('submittedAt', () => {
+    describe('the time of the submit', () => {
       const FIRST = '2026-10-26T12:00:00.000Z'
       const RESUBMITTED = '2026-10-26T12:20:00.000Z'
       const RECONCILE_AT = '2026-10-26T12:30:00.000Z'

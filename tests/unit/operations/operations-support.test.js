@@ -3,7 +3,7 @@ import {
   withSubmit
 } from '../../../src/operations/operations-support.js'
 
-describe('isPolicyRefusal', () => {
+describe('recognising a policy refusal', () => {
   test.each([
     'desired-state-unavailable',
     'desired-state-too-large',
@@ -28,7 +28,7 @@ describe('isPolicyRefusal', () => {
   })
 })
 
-describe('withSubmit', () => {
+describe('adding a submit to an operation', () => {
   const submission = { document: { revision: 4 } }
 
   test(

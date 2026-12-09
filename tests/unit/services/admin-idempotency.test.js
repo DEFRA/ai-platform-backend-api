@@ -1,7 +1,7 @@
 import { eventIdOf } from '../../../src/services/admin-idempotency.js'
 
 describe('admin idempotency', () => {
-  describe('eventIdOf', () => {
+  describe('naming the event for an audit entry', () => {
     test('names the action, the team, the environment and the key', () => {
       expect(
         eventIdOf('admin.credentials.disable', {

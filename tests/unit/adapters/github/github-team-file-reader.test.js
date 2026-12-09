@@ -102,7 +102,7 @@ describeTeamFileReaderContract('github (nocked GitHub)', () => createReader(), {
 })
 
 describe('the GitHub team file reader', () => {
-  describe('getCurrentDocument', () => {
+  describe('reading the current document', () => {
     test(
       'parses the team file on main from the tenants repository and ' +
         'returns its blob sha',
@@ -166,7 +166,7 @@ describe('the GitHub team file reader', () => {
     })
   })
 
-  describe('getPreviousDocument', () => {
+  describe('reading the previous document', () => {
     test('reads the file at the first parent of the commit', async () => {
       const document = { environment: 'infradev', revision: 3 }
       const commit = replyWithCommit(
@@ -230,7 +230,7 @@ describe('the GitHub team file reader', () => {
     })
   })
 
-  describe('getDocumentAt', () => {
+  describe('reading the document at a commit', () => {
     test(
       'reads the pin file at the ' +
         'commit, from the deployments ' +
@@ -282,7 +282,7 @@ describe('the GitHub team file reader', () => {
     })
   })
 
-  describe('clients', () => {
+  describe('building the GitHub clients', () => {
     test('builds one read-only client per repository, lazily', async () => {
       const createClient = vi.fn(createGithubAppClient)
       const reader = createReader({ createClient })

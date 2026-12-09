@@ -74,7 +74,7 @@ afterEach(() => {
 })
 
 describe('the GitHub run reader', () => {
-  describe('getRun', () => {
+  describe('reading a run', () => {
     test(
       'maps the run, naming actor and triggering actor by login',
       async () => {
@@ -135,7 +135,7 @@ describe('the GitHub run reader', () => {
     })
   })
 
-  describe('getRunReport', () => {
+  describe('reading a run report', () => {
     const report = github.runReport()
     const params = {
       repository: REPOSITORY,
@@ -240,7 +240,7 @@ describe('the GitHub run reader', () => {
     })
   })
 
-  describe('getLatestPlatformApply', () => {
+  describe('reading the latest platform apply', () => {
     const DEPLOYMENTS_REPOSITORY = 'DEFRA/ai-platform-deployments'
     const DEPLOYMENTS = '/repos/DEFRA/ai-platform-deployments'
     const WORKFLOW_RUNS = `${DEPLOYMENTS}/actions/workflows/apply.yml/runs`
@@ -746,7 +746,7 @@ describe('the GitHub run reader', () => {
     })
   })
 
-  describe('isOnMain', () => {
+  describe('checking that a commit is on main', () => {
     test.each([
       ['ahead', true],
       ['identical', true],
@@ -776,7 +776,7 @@ describe('the GitHub run reader', () => {
     })
   })
 
-  describe('getActorPermission', () => {
+  describe('looking up the permission of an actor', () => {
     test.each(['admin', 'write', 'read', 'none'])(
       'returns the %s permission',
       async (permission) => {
@@ -820,7 +820,7 @@ describe('the GitHub run reader', () => {
     })
   })
 
-  describe('clients', () => {
+  describe('building the GitHub clients', () => {
     test('builds one read-only client per repository, lazily', async () => {
       const createClient = vi.fn(createGithubAppClient)
       const reader = createReader({ createClient })

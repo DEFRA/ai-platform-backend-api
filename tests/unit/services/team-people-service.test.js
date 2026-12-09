@@ -138,7 +138,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   test(
     'addMember lets one of two people who race for the same key win, and ' +
-      'refuses the other as a reused key (F2)',
+      'refuses the other as a reused key',
     async () => {
       const team = await teamWithAdmin('svc-race-other')
       const first = ada()
@@ -166,7 +166,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   test(
     'addMember lets one of two roles that race for the same key win, and ' +
-      'refuses the other as a reused key (F2)',
+      'refuses the other as a reused key',
     async () => {
       const team = await teamWithAdmin('svc-race-role')
       const person = ada()
@@ -249,7 +249,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   test(
     'addMember replays a retry after the member’s role was changed, and ' +
-      'still refuses another role for the key (thread 2)',
+      'still refuses another role for the key',
     async () => {
       const team = await teamWithAdmin('svc-role-changed')
       const person = ada()
@@ -276,7 +276,7 @@ describe('team-people-service: adding people from the directory', () => {
     }
   )
 
-  test('addMember keeps the role the add asked for with its key', async () => {
+  test('adding a member keeps the role the add asked for', async () => {
     const team = await teamWithAdmin('svc-requested-role')
     const person = ada()
 
@@ -295,7 +295,7 @@ describe('team-people-service: adding people from the directory', () => {
     ['a tab', '\t']
   ])(
     'addMember stores and returns the user principal name when the mail ' +
-      'is %s, never a blank email (thread 3)',
+      'is %s, never a blank email',
     async (_, mail) => {
       const team = await teamWithAdmin('svc-blank-mail')
       const person = ada({
@@ -636,7 +636,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   test(
     'searchTeamPeople shows the user principal name for a person whose ' +
-      'mail is blank (thread 3)',
+      'mail is blank',
     async () => {
       const team = await teamWithAdmin('svc-search-blank')
       const person = ada({

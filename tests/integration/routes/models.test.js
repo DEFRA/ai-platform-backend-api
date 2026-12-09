@@ -303,7 +303,7 @@ describe('models routes', () => {
     })
   })
 
-  describe('researchAvailable in the plain list', () => {
+  describe('research availability in the plain list', () => {
     async function availability () {
       const { result } = await server.inject({
         method: 'GET',

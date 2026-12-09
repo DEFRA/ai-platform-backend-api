@@ -21,7 +21,7 @@ function model (slug, { max, perEnvironment, requests, sku } = {}) {
   }
 }
 
-describe('limitBoundsOf', () => {
+describe('the limit bounds of a team in an environment', () => {
   test(
     'counts 1,000 tokens and 6 requests a minute to a capacity unit, as ' +
       'the platform sells quota',
@@ -143,7 +143,7 @@ describe('limitBoundsOf', () => {
   )
 })
 
-describe('withinBounds', () => {
+describe('checking limits against the bounds', () => {
   const bounds = {
     tokensPerMinute: { min: 1, max: 5000 },
     requestsPerMinute: { min: 1, max: 60 }

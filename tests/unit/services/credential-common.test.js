@@ -10,7 +10,7 @@ import {
 } from '../../../src/services/credential-common.js'
 
 describe('common credential rules', () => {
-  describe('environmentOf', () => {
+  describe('reading the environment of a credential', () => {
     test('reads the environment the credential was issued in', () => {
       expect(environmentOf({ tier: 'research', environment: 'dev' })).toBe(
         'dev'
@@ -26,7 +26,7 @@ describe('common credential rules', () => {
     })
   })
 
-  describe('researchEnvironmentFilter', () => {
+  describe('filtering research credentials by environment', () => {
     test('matches the environment exactly', () => {
       expect(researchEnvironmentFilter('dev')).toEqual({ environment: 'dev' })
     })
@@ -42,7 +42,7 @@ describe('common credential rules', () => {
   })
 
   test(
-    'externalGatewaySubscriptionIdOf ' +
+    'the gateway subscription ID ' +
       'falls back to the pre-rename ' +
       'field',
     () => {
@@ -58,7 +58,7 @@ describe('common credential rules', () => {
     }
   )
 
-  test('credentialLockName uses the canonical hex form of an id', () => {
+  test('a credential lock name uses the canonical hex form of an id', () => {
     const upper = 'ABCDEF0123456789ABCDEF01'
 
     expect(credentialLockName(upper)).toBe(
@@ -67,7 +67,7 @@ describe('common credential rules', () => {
     expect(credentialLockName('not-an-id')).toBe('credential:not-an-id')
   })
 
-  describe('assertNotRevoked', () => {
+  describe('refusing a revoked credential', () => {
     test('refuses a revoked credential as credential-revoked', () => {
       expect(() => assertNotRevoked({ status: 'revoked' })).toThrow(
         'Credential has been revoked'
@@ -79,7 +79,7 @@ describe('common credential rules', () => {
     })
   })
 
-  describe('issuanceAuditActor', () => {
+  describe('naming who issued a credential', () => {
     test('names the requester acting as owner', () => {
       const actor = { userId: 'u1' }
 

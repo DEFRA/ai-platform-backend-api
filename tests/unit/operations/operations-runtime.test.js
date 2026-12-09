@@ -290,7 +290,7 @@ describe('operations-runtime', () => {
     )
   })
 
-  describe('pause', () => {
+  describe('a pause event', () => {
     function pause (status) {
       return exampleEvent(status, {
         action: 'pause',

@@ -687,7 +687,7 @@ describe('admin audit log read', () => {
       ])
     })
 
-    describe('person', () => {
+    describe('the person filter', () => {
       let teamId
       let jo
       let sam
@@ -860,7 +860,7 @@ describe('admin audit log read', () => {
     })
   })
 
-  describe('refusals', () => {
+  describe('requests that are refused', () => {
     test.each([
       ['an empty team', 'team='],
       ['a team over 100 characters', `team=${'x'.repeat(101)}`],
@@ -954,7 +954,7 @@ describe('admin audit log read', () => {
     })
   })
 
-  describe('speed', () => {
+  describe('how fast a page is answered', () => {
     test(
       'answers a page of 10,000 events in under a second, with or without ' +
         'a filter',

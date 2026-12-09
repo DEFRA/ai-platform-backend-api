@@ -2,7 +2,7 @@ import {
   currentFailureText
 } from '../../../../src/common/backfills/failure-texts.js'
 
-describe('currentFailureText', () => {
+describe('rewriting an old failure text in the current wording', () => {
   test.each([
     [
       'The change has not progressed in time and platform engineers ' +

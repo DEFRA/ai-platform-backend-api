@@ -1076,7 +1076,7 @@ describe('building the team desired state', () => {
     )
   })
 
-  describe('federations', () => {
+  describe('the applications registered with a team', () => {
     const CDP = { host: 'cdp', name: 'beta-api', service: 'beta-api' }
     const AZURE = {
       host: 'azure',
@@ -1302,7 +1302,7 @@ describe('building the team desired state', () => {
       expect(schemaProblems(document)).toEqual([])
     })
 
-    describe('secretsAllowed', () => {
+    describe('whether client secrets are allowed', () => {
       let config
       let configured
 

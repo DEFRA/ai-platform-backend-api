@@ -44,7 +44,7 @@ function applyCommand (overrides = {}) {
   return { ...rest, ...overrides }
 }
 
-describe('assertFlociEndpoint', () => {
+describe('checking that an endpoint is Floci', () => {
   it.each([
     'http://localhost:4566',
     'http://127.0.0.1:4566',
@@ -72,7 +72,7 @@ describe('assertFlociEndpoint', () => {
   })
 })
 
-describe('optionsOf', () => {
+describe('reading the options for the local run', () => {
   it('defaults to Floci on localhost with the worker queue and topic', () => {
     expect(optionsOf({ env: {}, argv: [] })).toEqual({
       sqsEndpoint: 'http://localhost:4566',
@@ -136,7 +136,7 @@ describe('optionsOf', () => {
   })
 })
 
-describe('statusesOf', () => {
+describe('choosing the events a command leads to', () => {
   it('takes a submit all the way', () => {
     expect(statusesOf(exampleCommand())).toEqual([
       'requested',
@@ -183,7 +183,7 @@ describe('statusesOf', () => {
   })
 })
 
-describe('createEventBuilder', () => {
+describe('building the events for a command', () => {
   function buildAll (command) {
     let clock = Date.parse('2026-11-30T12:00:00Z')
     const { statuses, build } = createEventBuilder(
@@ -303,13 +303,13 @@ describe('createEventBuilder', () => {
   })
 })
 
-describe('eventGroupId', () => {
+describe('the event group of an operation', () => {
   it('is the operation, as the worker’s events publisher', () => {
     expect(eventGroupId({ operationId: OPERATION_ID })).toBe(OPERATION_ID)
   })
 })
 
-describe('playCommand', () => {
+describe('playing the events of a command', () => {
   function setup (command, { failOn } = {}) {
     const calls = []
     const sleeps = []
@@ -410,7 +410,7 @@ describe('playCommand', () => {
   })
 })
 
-describe('takeMessage', () => {
+describe('taking a message from the queue', () => {
   function setup (body) {
     const logs = []
     const acknowledge = vi.fn(async () => {})

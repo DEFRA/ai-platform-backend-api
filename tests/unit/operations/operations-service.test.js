@@ -207,7 +207,7 @@ describe('operations-service', () => {
     expect(SYSTEM_PRINCIPAL).toBe(SYSTEM_ACTOR)
   })
 
-  describe('request', () => {
+  describe('requesting a change to a file', () => {
     describe('a free file', () => {
       test(
         'gets an active operation with its document built and a submit ' +
@@ -544,7 +544,7 @@ describe('operations-service', () => {
     })
   })
 
-  describe('promoteWaiting', () => {
+  describe('promoting a waiting request', () => {
     function waitingFor (active, overrides = {}) {
       return seed('queued', {
         slot: 'waiting',
@@ -757,7 +757,7 @@ describe('operations-service', () => {
     )
   })
 
-  describe('finish', () => {
+  describe('finishing an operation', () => {
     test(
       'clears the pending follow-up once the file is freed and the ' +
         'waiting operation promoted',
@@ -1003,7 +1003,7 @@ describe('operations-service', () => {
     })
   })
 
-  describe('resubmit', () => {
+  describe('resubmitting an operation', () => {
     function held (overrides = {}) {
       return seed('queued', {
         held: { code: 'stale-revision', since: '2026-10-26T12:00:00Z' },
@@ -1303,7 +1303,7 @@ describe('operations-service', () => {
     })
   })
 
-  describe('publishApply', () => {
+  describe('publishing an apply', () => {
     test(
       'puts a fresh apply at the same attempt in the outbox and publishes ' +
         'it',
@@ -1414,7 +1414,7 @@ describe('operations-service', () => {
     )
   })
 
-  describe('reconcile', () => {
+  describe('reconciling an operation', () => {
     test(
       'adds a reconcile command carrying the state, and publishes it',
       async () => {
@@ -1472,7 +1472,7 @@ describe('operations-service', () => {
     })
   })
 
-  describe('startRevert', () => {
+  describe('starting a revert', () => {
     function failedParent (overrides = {}) {
       return seed('deploy-failed', {
         attempt: 2,
@@ -1818,7 +1818,7 @@ describe('operations-service', () => {
     })
   })
 
-  describe('retry', () => {
+  describe('retrying a failed operation', () => {
     test(
       'refuses an operation that is not failed, timed out or held',
       async () => {

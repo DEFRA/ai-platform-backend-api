@@ -11,7 +11,7 @@ import {
 const TRACEPARENT = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
 
 describe('team-deployment-submission', () => {
-  describe('traceOf', () => {
+  describe('passing on the trace of a request', () => {
     test(
       'passes on a W3C traceparent and a request ID the command contract ' +
         'allows',
@@ -34,7 +34,7 @@ describe('team-deployment-submission', () => {
     })
   })
 
-  describe('createDocumentBuilder', () => {
+  describe('building the document of an operation', () => {
     const operation = {
       _id: 'op-1',
       teamId: 'team-1',
@@ -92,7 +92,7 @@ describe('team-deployment-submission', () => {
     })
   })
 
-  describe('refusalOf', () => {
+  describe('reporting a refusal of the submission', () => {
     test('passes on a refusal that already is an API error', () => {
       const refusal = boomWithCode(Boom.conflict, 'Busy', 'team-file-busy')
 

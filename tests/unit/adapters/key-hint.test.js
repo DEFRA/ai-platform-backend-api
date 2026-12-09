@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { keyHintFor } from '../../../src/adapters/key-hint.js'
 
-describe('keyHintFor', () => {
+describe('a key hint', () => {
   test('is the last four characters of the secret', () => {
     expect(keyHintFor('abcdefgh')).toBe('efgh')
   })

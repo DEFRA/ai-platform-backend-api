@@ -294,7 +294,7 @@ describe('syncing the catalogue', () => {
     await server.stop({ timeout: 0 })
   })
 
-  test('upserts models with catalogueSha, release and syncedAt', async () => {
+  test('upserts models with catalogue SHA, release and sync time', async () => {
     const existingModels = await loadModels(db)
     const source = stubSource({
       models: [

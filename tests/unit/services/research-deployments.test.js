@@ -96,7 +96,7 @@ describe('reading research deployments', () => {
     ).toEqual(new Set())
   })
 
-  describe('cache', () => {
+  describe('caching the reads', () => {
     test(
       'reads once while the cache is ' +
         'fresh, then again once it has ' +

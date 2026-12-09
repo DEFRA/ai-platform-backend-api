@@ -388,7 +388,7 @@ describe('users routes', () => {
     expect(statusCode).toBe(404)
   })
 
-  describe('isPlatformAdmin', () => {
+  describe('the Platform Admin flag of a person', () => {
     // A person the portal's database holds as a Platform Admin.
     async function makePlatformAdmin (oid, email) {
       await server.db.collection('users').insertOne({

@@ -21,7 +21,7 @@ const retryable = (code) => ({
 })
 
 describe('the operation state machine', () => {
-  describe('ranks', () => {
+  describe('the rank of a state', () => {
     test.each([
       ['queued', 0],
       ['requested', 1],
@@ -351,7 +351,7 @@ describe('the operation state machine', () => {
     )
   })
 
-  describe('deadlines', () => {
+  describe('the deadline of a state', () => {
     const settings = { deadlines: { requested: 600000, active: 0 } }
 
     test('are set from entering a state that has one', () => {

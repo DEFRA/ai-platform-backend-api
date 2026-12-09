@@ -68,7 +68,7 @@ describe('environment-controls', () => {
     controls = newControls()
   })
 
-  describe('get', () => {
+  describe('reading a control', () => {
     test(
       'says an environment never paused is not paused, with no run',
       async () => {
@@ -99,7 +99,7 @@ describe('environment-controls', () => {
     })
   })
 
-  describe('isPaused', () => {
+  describe('telling whether an environment is paused', () => {
     test('is false for an environment never paused', async () => {
       expect(await controls.isPaused('infradev')).toBe(false)
     })
@@ -123,7 +123,7 @@ describe('environment-controls', () => {
     })
   })
 
-  describe('apply', () => {
+  describe('applying an event to a control', () => {
     test(
       'applies a corroborated paused ' +
         'event and records who and which ' +

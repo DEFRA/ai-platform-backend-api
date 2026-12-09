@@ -118,7 +118,7 @@ describe('outbox-relay', () => {
     logger = { warn: vi.fn() }
   })
 
-  describe('publishOperation', () => {
+  describe('publishing an operation', () => {
     test(
       'publishes each unpublished entry as a valid command and marks it ' +
         'published',
@@ -414,7 +414,7 @@ describe('outbox-relay', () => {
     })
   })
 
-  describe('sweep', () => {
+  describe('sweeping for pending entries', () => {
     test(
       'returns how many entries it published across operations',
       async () => {

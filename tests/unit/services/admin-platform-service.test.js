@@ -72,7 +72,7 @@ describe('the admin platform service', () => {
     }
   })
 
-  describe('auditedEnvironmentOf', () => {
+  describe('naming the audited environment of an action', () => {
     test.each(['infradev', 'pre-prod', 'a'])('names %s', (name) => {
       expect(auditedEnvironmentOf(name)).toBe(name)
     })

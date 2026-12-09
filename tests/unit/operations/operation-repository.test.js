@@ -415,7 +415,7 @@ describe('the operation repository', () => {
     )
   })
 
-  describe('indexes', () => {
+  describe('the indexes', () => {
     test(
       'index the applications of a team document by environment and trust ' +
         'key',
@@ -530,7 +530,7 @@ describe('the operation repository', () => {
     })
   })
 
-  describe('compare-and-set', () => {
+  describe('writing against the version that was read', () => {
     test(
       'writes, bumps the version and ' +
         'returns the operation as ' +

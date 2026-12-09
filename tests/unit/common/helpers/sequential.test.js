@@ -7,7 +7,7 @@ import {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 1))
 
-describe('mapSequentially', () => {
+describe('running steps one at a time and collecting the results', () => {
   test(
     'runs steps one at a time, in ' +
       'order, and returns results in ' +
@@ -54,7 +54,7 @@ describe('mapSequentially', () => {
   })
 })
 
-describe('forEachSequentially', () => {
+describe('running steps one at a time without collecting results', () => {
   test('runs every step in order and resolves with nothing', async () => {
     const seen = []
 

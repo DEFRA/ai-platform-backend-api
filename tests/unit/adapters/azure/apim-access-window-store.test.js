@@ -133,7 +133,7 @@ afterEach(() => {
 
 describeAccessWindowStoreContract('azure (nocked ARM)', createStore)
 
-describe('createApimAccessWindowStore', () => {
+describe('the APIM access window store', () => {
   const entry = {
     clientId: '11111111-2222-4333-8444-555555555555',
     status: 'suspended',

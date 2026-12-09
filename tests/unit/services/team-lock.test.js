@@ -12,7 +12,7 @@ import {
 import { actorFor } from '../../fixtures/portal-token.js'
 
 describe('the team lock', () => {
-  describe('disabledEnvironmentsOf', () => {
+  describe('reading the disabled environments of a team', () => {
     test.each([
       ['no team', null, []],
       ['a team with no list (never disabled)', { status: 'active' }, []],
@@ -23,7 +23,7 @@ describe('the team lock', () => {
     })
   })
 
-  describe('isTeamDisabled', () => {
+  describe('checking whether a team is disabled', () => {
     test.each([
       ['no team', null, false],
       ['a team with no status', {}, false],
@@ -35,7 +35,7 @@ describe('the team lock', () => {
     })
   })
 
-  describe('isEnvironmentDisabled', () => {
+  describe('checking whether an environment is disabled', () => {
     test(
       'is true only for an environment in the list, whatever the status',
       () => {
@@ -52,7 +52,7 @@ describe('the team lock', () => {
     })
   })
 
-  describe('requireTeamChangeAllowed', () => {
+  describe('refusing a change to a disabled team or environment', () => {
     let server
     let db
 

@@ -913,7 +913,7 @@ describe(
       }
     )
 
-    describe('credentialsAccessChanged', () => {
+    describe('when credential access changes', () => {
       test(
         'a revoke of one secret changes neither the window nor the service ' +
           'principal',

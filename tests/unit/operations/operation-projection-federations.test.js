@@ -650,8 +650,7 @@ describe(
     )
 
     describe(
-      'an event of an earlier operation, redelivered after a newer one took ' +
-        'the application',
+      'a redelivered event of an earlier operation',
       () => {
         test('does not mark a removed application ready again', async () => {
           await seed([
@@ -717,8 +716,7 @@ describe(
     )
 
     describe(
-      'an older change recovering after a newer one reserved the ' +
-        'application, before the newer one was first projected',
+      'an older change recovering after a newer one reserved the application',
       () => {
         const pending = {
           name: 'new-api',

@@ -162,7 +162,7 @@ describe('operations-pins', () => {
     })
   })
 
-  describe('buildPinDocument', () => {
+  describe('building a pin document', () => {
     const operation = {
       _id: 'op-7f3c9a1e',
       environment: 'infradev',
@@ -528,7 +528,7 @@ describe('operations-pins', () => {
     )
   })
 
-  describe('the release floor, whatever the schema of the pin (D6)', () => {
+  describe('the release floor, whatever the schema of the pin', () => {
     test.each([
       ['a schema 2 pin', PIN_2],
       ['a schema 1 pin', PIN_1],

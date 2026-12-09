@@ -754,7 +754,7 @@ describe('events-handler', () => {
   })
 
   describe(
-    'a deployed portal pin: what the apply put in the pin (Q3 A)',
+    'a deployed portal pin: what the apply put in the pin',
     () => {
       const PIN_PATH = 'environments/infradev/platform.json'
       const APPLIED_SHA = 'a'.repeat(40)

@@ -978,7 +978,7 @@ describe('platform changes', () => {
     }
   )
 
-  describe('a change whose pin can never be read (F11)', () => {
+  describe('a change whose pin can never be read', () => {
     const httpError = (status) => Object.assign(new Error('GitHub'), { status })
 
     function changesWith (logger = { warn: vi.fn() }) {

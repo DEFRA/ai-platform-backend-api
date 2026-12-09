@@ -60,7 +60,7 @@ describe('mock-gitops-worker', () => {
     })
   })
 
-  describe('mockOutcomeOfPurpose', () => {
+  describe('a mock outcome named in a purpose', () => {
     test.each([
       ['Journey test [mock:checks-failed]', 'checks-failed'],
       ['[mock:deploy-failed] on purpose', 'deploy-failed'],
@@ -72,7 +72,7 @@ describe('mock-gitops-worker', () => {
     })
   })
 
-  describe('mockOutcomeOfName', () => {
+  describe('a mock outcome named in an application name', () => {
     test.each([
       ['mock-checks-failed', 'checks-failed'],
       ['team-mock-deploy-failed', 'deploy-failed'],

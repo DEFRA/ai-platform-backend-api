@@ -124,7 +124,7 @@ describe('operation-verifier', () => {
     grantCredentials = vi.fn().mockResolvedValue(undefined)
   })
 
-  describe('verify', () => {
+  describe('verifying an operation', () => {
     describe('an operation that is not deployed', () => {
       test('returns null for an operation that does not exist', async () => {
         expect(await build().verify('missing')).toBeNull()

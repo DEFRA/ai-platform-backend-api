@@ -55,7 +55,7 @@ describe('corroborator', () => {
 
   beforeEach(() => setUp())
 
-  describe('corroborateFailure', () => {
+  describe('corroborating a failure', () => {
     describe('a checks-failed event from a submit run', () => {
       const event = exampleEvent('checks-failed')
 
@@ -445,7 +445,7 @@ describe('corroborator', () => {
     })
   })
 
-  describe('corroborateRun', () => {
+  describe('corroborating a run', () => {
     const event = exampleEvent('requested', { operationId: null })
 
     test('accepts a run of submit on main in a state repository', async () => {
@@ -536,7 +536,7 @@ describe('corroborator', () => {
     })
   })
 
-  describe('corroboratePause', () => {
+  describe('corroborating a pause', () => {
     const event = exampleEvent('paused')
     const pauseRun = runOf({
       path: PAUSE,
@@ -674,7 +674,7 @@ describe('corroborator', () => {
     )
   })
 
-  describe('corroborateCommit', () => {
+  describe('corroborating a commit', () => {
     const SHA = '0123456789abcdef0123456789abcdef01234567'
     const event = { repository: TENANTS, commitSha: SHA }
 

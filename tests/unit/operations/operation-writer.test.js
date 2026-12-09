@@ -116,7 +116,7 @@ describe('operation-writer', () => {
     await db.collection('auditEvents').deleteMany({})
   })
 
-  describe('writeOperation', () => {
+  describe('writing an operation', () => {
     describe('a state change', () => {
       test(
         'records the transition in the history with its source, event and ' +
@@ -885,7 +885,7 @@ describe('operation-writer', () => {
     })
   })
 
-  describe('writeWithRetry', () => {
+  describe('writing with retries after a lost race', () => {
     test('writes the change computed from the operation as read', async () => {
       const operation = await seedOperation()
       const changeOf = vi.fn((read) => ({

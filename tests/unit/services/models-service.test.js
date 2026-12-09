@@ -28,7 +28,7 @@ describe('models caching', () => {
     invalidateModelsCache()
   })
 
-  test('listModels caches results for the same filters', async () => {
+  test('listing models caches results for the same filters', async () => {
     const models = [{ slug: 'a', eligible: true }]
     const db = fakeDb(models)
     const findSpy = vi.spyOn(db, 'collection')
@@ -39,7 +39,7 @@ describe('models caching', () => {
     expect(findSpy).toHaveBeenCalledTimes(1)
   })
 
-  test('listModels re-queries for different filters', async () => {
+  test('listing models re-queries for different filters', async () => {
     const db = fakeDb([{ slug: 'a', eligible: true }])
     const findSpy = vi.spyOn(db, 'collection')
 
@@ -49,7 +49,7 @@ describe('models caching', () => {
     expect(findSpy).toHaveBeenCalledTimes(2)
   })
 
-  test('listModels excludes ineligible models by default', async () => {
+  test('listing models excludes ineligible models by default', async () => {
     const db = fakeDb([
       { slug: 'a', eligible: true },
       { slug: 'b', eligible: false }
@@ -74,7 +74,7 @@ describe('models caching', () => {
     }
   )
 
-  test('findModelBySlug caches results, including misses', async () => {
+  test('finding a model by slug caches results, including misses', async () => {
     const db = fakeDb([{ slug: 'a', eligible: true }])
     const findSpy = vi.spyOn(db, 'collection')
 
@@ -84,7 +84,7 @@ describe('models caching', () => {
     expect(findSpy).toHaveBeenCalledTimes(1)
   })
 
-  test('invalidateModelsCache forces a re-query', async () => {
+  test('invalidating the models cache forces a re-query', async () => {
     const db = fakeDb([{ slug: 'a', eligible: true }])
     const findSpy = vi.spyOn(db, 'collection')
 

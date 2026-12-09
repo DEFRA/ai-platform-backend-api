@@ -8,7 +8,7 @@ import {
 } from '../../fixtures/gitops-messages.js'
 
 describe('message validators', () => {
-  describe('commands', () => {
+  describe('command messages', () => {
     test('accepts a submit, a reconcile and an apply', () => {
       expect(validateCommand(exampleCommand())).toEqual({
         valid: true,
@@ -52,7 +52,7 @@ describe('message validators', () => {
     })
   })
 
-  describe('events', () => {
+  describe('event messages', () => {
     test.each([
       'requested',
       'checks-failed',

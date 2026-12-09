@@ -109,7 +109,7 @@ describe('the admin deployment service', () => {
   const list = (params = {}) =>
     service.listTeamDeployments(db, { actor: ADMIN, ...params })
 
-  describe('listTeamDeployments', () => {
+  describe('listing the deployments of every team', () => {
     test(
       'lists one row per team in the environment, by team name, with ' +
         'models, status, credential and last change',
@@ -698,7 +698,7 @@ describe('the admin deployment service', () => {
     })
   })
 
-  describe('getTeamDeployment', () => {
+  describe('reading the deployments of one team', () => {
     const detail = (params) =>
       service.getTeamDeployment(db, { actor: ADMIN, ...params })
 

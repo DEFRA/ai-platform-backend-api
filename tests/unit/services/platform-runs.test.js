@@ -155,8 +155,7 @@ describe('finding running platform runs', () => {
   )
 
   describe(
-    'a pin replaced by a later pin before its apply (Copilot round 1, ' +
-      'PRRT_kwDOUdT1Yc6_vCdk)',
+    'a pin replaced by a later pin before its apply',
     () => {
       const APPLIED_SHA = 'a'.repeat(40)
       const replaced = () => {
@@ -436,7 +435,7 @@ describe('finding running platform runs', () => {
     await expect(running()).rejects.toThrow('GitHub is down')
   })
 
-  describe('the settings an environment runs (T19, T33)', () => {
+  describe('the settings an environment runs', () => {
     const TAG = 'v0.4.0'
     const TAG_SHA = 'e'.repeat(40)
     const REPORTED = 'v0.5.0'

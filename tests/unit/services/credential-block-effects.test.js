@@ -707,7 +707,7 @@ describe('credential block effects', () => {
     )
   })
 
-  describe('revokeCredentialRecord', () => {
+  describe('revoking a credential record', () => {
     test(
       'revokes a record with the reason it is given, and writes the ' +
         'revoke event only when asked to',

@@ -319,7 +319,7 @@ describe('credential vault wiring', () => {
     }
   )
 
-  test('rotateCredential writes the rotated secret to the vault', async () => {
+  test('rotating a credential writes the new secret to the vault', async () => {
     const vault = stubVault()
     const userId = `vault-rotate-user-${randomUUID()}`
     const issued = await issueCredential(
@@ -347,7 +347,7 @@ describe('credential vault wiring', () => {
     ).resolves.toBe(secret)
   })
 
-  test('revokeCredential removes the secret from the vault', async () => {
+  test('revoking a credential removes the secret from the vault', async () => {
     const vault = stubVault()
     const userId = `vault-revoke-user-${randomUUID()}`
     const issued = await issueCredential(

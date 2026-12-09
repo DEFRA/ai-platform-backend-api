@@ -3,7 +3,7 @@ import {
   supportReferenceOf
 } from '../../../src/operations/support-reference.js'
 
-describe('supportReferenceOf', () => {
+describe('the support reference of an operation', () => {
   test(
     'is AIP- and the last five characters of the operation id, in upper ' +
       'case',
@@ -19,7 +19,7 @@ describe('supportReferenceOf', () => {
   })
 })
 
-describe('failureLogFields', () => {
+describe('the log fields of a failure', () => {
   test(
     'keys the operation, team, models, error and trace ids by the ' +
       'reference',

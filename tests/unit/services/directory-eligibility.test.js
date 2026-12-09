@@ -16,7 +16,7 @@ describe('reading a person email', () => {
   })
 
   test.each([undefined, null, '', '   ', '\t'])(
-    'is the user principal name when the mail is %j, never a blank (thread 3)',
+    'is the user principal name when the mail is %j, never a blank',
     (mail) => {
       expect(emailOf({ userPrincipalName: 'ada@defra.gov.uk', mail })).toBe(
         'ada@defra.gov.uk'

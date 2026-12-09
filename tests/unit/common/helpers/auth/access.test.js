@@ -68,7 +68,7 @@ describe('access rights', () => {
       .toArray()
   }
 
-  describe('getTeamRole', () => {
+  describe('getting the role of a member in a team', () => {
     test('is the role of an active member', async () => {
       const admin = actorOf()
       const member = actorOf()
@@ -104,7 +104,7 @@ describe('access rights', () => {
     })
   })
 
-  describe('getActiveTeamIds', () => {
+  describe('getting the active teams of an actor', () => {
     test('lists the teams the actor is an active member of', async () => {
       const actor = actorOf()
 
@@ -120,7 +120,7 @@ describe('access rights', () => {
     })
   })
 
-  describe('requireTeamRole', () => {
+  describe('requiring a team role', () => {
     test('lets a member in and says which role they hold', async () => {
       const actor = actorOf()
 
@@ -273,7 +273,7 @@ describe('access rights', () => {
     })
   })
 
-  describe('requirePlatformAdmin', () => {
+  describe('requiring a Platform Admin', () => {
     test('lets a Platform Admin through', async () => {
       await expect(
         requirePlatformAdmin(db, actorOf({ isPlatformAdmin: true }))
@@ -315,7 +315,7 @@ describe('access rights', () => {
     })
   })
 
-  describe('isPlatformAdmin', () => {
+  describe('telling whether an actor is a Platform Admin', () => {
     test(
       'is true only for an actor the token validation marked as a ' +
         'Platform Admin',
@@ -331,7 +331,7 @@ describe('access rights', () => {
     )
   })
 
-  describe('requireNotSelfAdd', () => {
+  describe('stopping an actor adding themselves', () => {
     test('lets a Platform Admin add someone else', async () => {
       await expect(
         requireNotSelfAdd(db, actorOf({ oid: 'oid-1' }), {
@@ -414,7 +414,7 @@ describe('access rights', () => {
     )
   })
 
-  describe('refuse', () => {
+  describe('refusing an actor', () => {
     test('names the team an event is about when it is given one', async () => {
       const teamId = new ObjectId().toString()
 

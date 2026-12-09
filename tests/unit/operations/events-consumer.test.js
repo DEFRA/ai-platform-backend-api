@@ -26,7 +26,7 @@ const ENDPOINT = 'http://sqs.test:4566'
 const QUEUE_URL = `${ENDPOINT}/000000000000/gitops-events.fifo`
 const SETTINGS = { handlerTimeoutMs: 5000, waitTimeSeconds: 1 }
 
-describe('createMessageHandler', () => {
+describe('the message handler', () => {
   let handler
   let logger
 
@@ -110,7 +110,7 @@ describe('createMessageHandler', () => {
   )
 })
 
-describe('createEventsConsumer', () => {
+describe('the events consumer', () => {
   let handler
   let logger
   let consumer

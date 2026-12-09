@@ -207,7 +207,7 @@ describe('the admin credential service', () => {
     )
   })
 
-  describe('disableCredentials', () => {
+  describe('disabling credentials', () => {
     test(
       'blocks the environment ticked, leaves the other and every ' +
         'credential record alone, and answers disabled',
@@ -407,7 +407,7 @@ describe('the admin credential service', () => {
     })
   })
 
-  describe('enableCredentials', () => {
+  describe('enabling credentials', () => {
     test(
       'clears the block, writes one admin.credentials.enable event with ' +
         'no reason, calls the hook, and shows the credential’s own status',
@@ -498,7 +498,7 @@ describe('the admin credential service', () => {
     })
   })
 
-  describe('revokeCredential (one secret)', () => {
+  describe('revoking one secret', () => {
     const revokeOne = (teamId, credentialId, extra = {}, withDeps = deps()) =>
       service.revokeCredential(
         db,

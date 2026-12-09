@@ -70,7 +70,7 @@ describe('external-operations', () => {
     external = build()
   })
 
-  describe('record', () => {
+  describe('recording an external run', () => {
     test(
       'records a run the portal did not start as one external operation ' +
         'of its own',
@@ -601,7 +601,7 @@ describe('external-operations', () => {
     })
   })
 
-  describe('recordBreakGlass', () => {
+  describe('recording a break-glass commit', () => {
     function breakGlass (overrides = {}) {
       return externalEvent('committed', {
         action: 'break-glass',

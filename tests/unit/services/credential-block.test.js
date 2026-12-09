@@ -40,7 +40,7 @@ describe('credential-block', () => {
       .findOne({ teamId: doc.teamId, environment: doc.environment })
   }
 
-  describe('isCredentialsBlocked', () => {
+  describe('recognising a blocked document', () => {
     test.each([
       ['a document with no block fields', { teamId: 't' }, false],
       ['a missing document', null, false],
@@ -51,7 +51,7 @@ describe('credential-block', () => {
     })
   })
 
-  describe('blockCredentials', () => {
+  describe('blocking credentials', () => {
     test(
       'sets the block with when and by whom, and says it changed',
       async () => {
@@ -133,7 +133,7 @@ describe('credential-block', () => {
     )
   })
 
-  describe('unblockCredentials', () => {
+  describe('unblocking credentials', () => {
     test(
       'clears the block and every field of it, and says it changed',
       async () => {
@@ -221,7 +221,7 @@ describe('credential-block', () => {
     })
   })
 
-  describe('isEnvironmentBlocked', () => {
+  describe('checking whether an environment is blocked', () => {
     test('reads the block now held for the team and environment', async () => {
       const doc = await deploymentDocument()
 
@@ -245,7 +245,7 @@ describe('credential-block', () => {
     )
   })
 
-  describe('credentialsBlockLockName', () => {
+  describe('naming the block lock', () => {
     test('names one lock for a team and environment', () => {
       expect(block.credentialsBlockLockName('team-1', 'sandbox')).toBe(
         'credentials-block:team-1:sandbox'
@@ -253,7 +253,7 @@ describe('credential-block', () => {
     })
   })
 
-  describe('withCredentialsBlockLock', () => {
+  describe('doing work under the block lock', () => {
     test(
       'holds the lock while the work runs and frees it after, even when ' +
         'the work throws',
@@ -288,7 +288,7 @@ describe('credential-block', () => {
     })
   })
 
-  describe('credentialStatusOf', () => {
+  describe('reading the status of a team’s credentials', () => {
     const active = { status: 'active' }
     const revoked = { status: 'revoked' }
 

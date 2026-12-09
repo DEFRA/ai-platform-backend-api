@@ -41,7 +41,7 @@ function statusesOf (view) {
   return view.steps.map(({ status }) => status)
 }
 
-describe('toOperationView', () => {
+describe('the view of an operation', () => {
   test(
     'names the operation, its ' +
       'environment, state and times, and ' +
@@ -534,7 +534,7 @@ describe('toOperationView', () => {
   )
 })
 
-describe('toAdminOperationView', () => {
+describe('the admin view of an operation', () => {
   const PIN = {
     release: 'v0.15.0',
     previousRelease: 'v0.14.0',
@@ -673,7 +673,7 @@ describe('toAdminOperationView', () => {
     }
   )
 
-  describe('what the apply put in the pin (Q3 A)', () => {
+  describe('what the apply put in the pin', () => {
     function appliedThrough (applied) {
       return toAdminOperationView(pinThrough(['deployed'], { applied }))
         .platform
