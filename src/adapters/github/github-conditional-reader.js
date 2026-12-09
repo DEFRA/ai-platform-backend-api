@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
+import { readLogFields } from '#/common/helpers/logging/read-log-fields.js'
 
 export const DEFAULT_GITHUB_TIMEOUT_MS = 30_000
 const DEFAULT_BACKOFF_MS = 60 * 1000
@@ -48,26 +49,20 @@ function rateLimitedError(retryAtMs) {
   return error
 }
 
-function readFields(route, params) {
-  const fields = {
-    githubReadId: randomUUID(),
-    githubRoute: route,
-    githubRepository: `${params.owner}/${params.repo}`
-  }
+function readTarget(route, params) {
+  const resource = params.path
+    ? params.path === 'registry.json' ||
+      params.path === 'schemas/pin.schema.json'
+      ? params.path
+      : 'repository-content'
+    : ''
+  const url = { path: `/${params.owner}/${params.repo}/${resource}` }
 
   if (Number.isInteger(params.page)) {
-    fields.githubPage = params.page
+    url.query = `page=${params.page}`
   }
 
-  if (params.path) {
-    fields.githubResource =
-      params.path === 'registry.json' ||
-      params.path === 'schemas/pin.schema.json'
-        ? params.path
-        : 'repository-content'
-  }
-
-  return fields
+  return { action: route, reference: randomUUID(), url }
 }
 
 function createEtagCache(maxCachedUrls) {
@@ -128,7 +123,7 @@ function withTimeout(params) {
 function failureFields(error, request) {
   return {
     ...(Number.isInteger(error.status) && { statusCode: error.status }),
-    timedOut: request.signal.aborted,
+    ...(request.signal.aborted && { reason: 'timeout' }),
     outcome: 'failure'
   }
 }
@@ -164,14 +159,14 @@ export function createConditionalReader({
     const { url } = octokit.request.endpoint(route, params)
     const cached = cache.get(url)
     const request = withTimeout(params)
-    const fields = readFields(route, params)
+    const target = readTarget(route, params)
     const startedAt = now()
-    const logCompleted = (extra) =>
+    const logCompleted = (result) =>
       logger.info(
-        { ...fields, durationMs: now() - startedAt, ...extra },
+        readLogFields(target, { durationMs: now() - startedAt, ...result }),
         'GitHub read completed'
       )
-    logger.info(fields, 'GitHub read started')
+    logger.info(readLogFields(target), 'GitHub read started')
 
     try {
       const response = await octokit.request(route, {
@@ -193,17 +188,16 @@ export function createConditionalReader({
         backoff.reset()
         logCompleted({
           statusCode: statusCodes.notModified,
-          outcome: 'not-modified'
+          outcome: 'success'
         })
         return cached.data
       }
 
       logger.warn(
-        {
-          ...fields,
+        readLogFields(target, {
           durationMs: now() - startedAt,
           ...failureFields(error, request)
-        },
+        }),
         'GitHub read failed'
       )
 

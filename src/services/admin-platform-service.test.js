@@ -58,15 +58,19 @@ describe('#admin-platform-service', () => {
 
     expect(diagnosticLogger.info).toHaveBeenCalledWith(
       expect.objectContaining({
-        platformStage: 'authorisation',
-        durationMs: expect.any(Number),
-        outcome: 'success'
+        event: expect.objectContaining({
+          action: 'authorisation',
+          duration: expect.any(Number),
+          outcome: 'success'
+        })
       }),
       'Platform read completed'
     )
     if (read === getPlatform) {
       expect(diagnosticLogger.info).toHaveBeenCalledWith(
-        expect.objectContaining({ platformStage: 'requester-names' }),
+        expect.objectContaining({
+          event: expect.objectContaining({ action: 'requester-names' })
+        }),
         'Platform read completed'
       )
     }
