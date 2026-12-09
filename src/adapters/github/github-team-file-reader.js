@@ -1,7 +1,7 @@
-import { createGithubAppClient } from './github-app-client.js'
-import { createConditionalReader } from './github-conditional-reader.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { isPinPath } from '../../common/helpers/pin-path.js'
+import { createGithubAppClient } from './github-app-client.js'
+import { createConditionalReader } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
 export const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }

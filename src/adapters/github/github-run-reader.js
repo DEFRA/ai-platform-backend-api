@@ -1,6 +1,6 @@
+import { statusCodes } from '../../common/constants/status-codes.js'
 import { createGithubAppClient } from './github-app-client.js'
 import { createConditionalReader } from './github-conditional-reader.js'
-import { statusCodes } from '../../common/constants/status-codes.js'
 
 // Read-only, down-scoped to the one repository a read targets.
 export const RUN_READ_PERMISSIONS = {

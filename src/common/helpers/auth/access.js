@@ -1,6 +1,6 @@
+import { recordAuditEvent } from '../../../services/audit-service.js'
 import { boomWithCode, Boom } from '../boom-with-code.js'
 import { existingTeamId } from '../team-id.js'
-import { recordAuditEvent } from '../../../services/audit-service.js'
 
 // Design F: Platform Admin is a portal role held in the portal's database,
 // outside team roles; it is neither a cloud role nor a team credential.

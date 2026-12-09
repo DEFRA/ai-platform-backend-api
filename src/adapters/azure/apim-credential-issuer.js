@@ -1,7 +1,7 @@
-import { createArmClient } from './arm-client.js'
-import { keyHintFor } from '../key-hint.js'
 import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
 import { config } from '../../config.js'
+import { keyHintFor } from '../key-hint.js'
+import { createArmClient } from './arm-client.js'
 
 export const API_VERSION = '2024-05-01'
 const ARM_ORIGIN = 'https://management.azure.com'

@@ -1,6 +1,6 @@
-import { backfillRegistry } from './registry.js'
 import { isDuplicateKeyError } from '../helpers/mongo-errors.js'
 import { forEachSequentially } from '../helpers/sequential.js'
+import { backfillRegistry } from './registry.js'
 
 // A claim with no `appliedAt` after this long is assumed to belong to an
 // instance that died mid-run (rather than one still legitimately running),

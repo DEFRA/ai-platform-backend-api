@@ -1,3 +1,5 @@
+import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
+import { config } from '../../config.js'
 import {
   accessWindowNamedValueName,
   formatAccessWindow,
@@ -8,8 +10,6 @@ import {
   serviceBasePath
 } from './apim-credential-issuer.js'
 import { createArmClient } from './arm-client.js'
-import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
-import { config } from '../../config.js'
 
 /**
  * Creates the real `AccessWindowStore` over the API Management named value

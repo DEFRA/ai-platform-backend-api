@@ -1,4 +1,6 @@
 import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { recordAuditEvent } from '../services/audit-service.js'
+import { auditDeployment } from '../services/team-deployment-entries.js'
 import { isModelItem } from './operation-items.js'
 import {
   FAILURE_CODES,
@@ -18,8 +20,6 @@ import {
   failureLogFields,
   supportReferenceOf
 } from './support-reference.js'
-import { recordAuditEvent } from '../services/audit-service.js'
-import { auditDeployment } from '../services/team-deployment-entries.js'
 
 // The one way an operation changes after it is created: compare-and-set on
 // `stateVersion`, then the projection onto the entries and one audit event

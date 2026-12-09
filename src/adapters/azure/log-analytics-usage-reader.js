@@ -1,6 +1,6 @@
-import { createArmClient } from './arm-client.js'
-import { usageNotAvailable } from '../usage-reader.js'
 import { config } from '../../config.js'
+import { usageNotAvailable } from '../usage-reader.js'
+import { createArmClient } from './arm-client.js'
 
 const QUERY_API_VERSION = '2017-01-01-preview'
 // The gateway log can land a little before or after the model's own record.

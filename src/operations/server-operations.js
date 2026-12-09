@@ -1,7 +1,7 @@
 import { DRAIN_TIMEOUT_MS, drain } from '../common/helpers/drain.js'
+import { createPlatformService } from '../services/platform-service.js'
 import { gitopsSettings } from './gitops-settings.js'
 import { createOperationsRuntime } from './operations-runtime.js'
-import { createPlatformService } from '../services/platform-service.js'
 
 /**
  * The interval sweeps of the server: each never overlaps itself, a failed one

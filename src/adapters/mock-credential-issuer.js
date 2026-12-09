@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
-import { keyHintFor } from './key-hint.js'
 import { config } from '../config.js'
+import { keyHintFor } from './key-hint.js'
 
 // Deterministic failure hook for tests: any user ID with this prefix makes
 // the mock issuer throw, exercising the 502 upstream-unavailable path against

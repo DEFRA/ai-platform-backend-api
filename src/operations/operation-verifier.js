@@ -1,3 +1,4 @@
+import { auditDeployment } from '../services/team-deployment-entries.js'
 import { isModelItem } from './operation-items.js'
 import { FAILURE_CODES } from './operation-projection.js'
 import { findOperation } from './operation-repository.js'
@@ -11,7 +12,6 @@ import {
   verifyOutcome
 } from './operation-state-machine.js'
 import { writeOperation } from './operation-writer.js'
-import { auditDeployment } from '../services/team-deployment-entries.js'
 
 /**
  * ARM verification of a `deployed` operation (plan 5, "Deadlines, reconcile

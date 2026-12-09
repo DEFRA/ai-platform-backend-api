@@ -1,4 +1,6 @@
 import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { recordAuditEvent } from '../services/audit-service.js'
+import { resolveTeamId } from '../services/team-service.js'
 import {
   findOperation,
   insertOperation,
@@ -7,8 +9,6 @@ import {
 } from './operation-repository.js'
 import { decideEvent, factsOf } from './operation-state-machine.js'
 import { writeOperation } from './operation-writer.js'
-import { recordAuditEvent } from '../services/audit-service.js'
-import { resolveTeamId } from '../services/team-service.js'
 
 // External operations (plan 5, DD22): a run the portal did not start - a
 // manual `submit`, a promote, a release `autoPin`, a manual apply,

@@ -1,3 +1,4 @@
+import { config } from '../config.js'
 import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
@@ -14,7 +15,6 @@ import {
 } from './mock-gitops-worker.js'
 import { mockTeamFileReader } from './mock-team-file-reader.js'
 import { createSqsTransport } from './sqs/sqs-transport.js'
-import { config } from '../config.js'
 
 export const MOCK_ORCHESTRATOR = 'mock'
 export const SQS_ORCHESTRATOR = 'sqs'

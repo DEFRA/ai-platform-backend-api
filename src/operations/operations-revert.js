@@ -1,4 +1,5 @@
 import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { SYSTEM_ACTOR } from '../services/team-deployment-entries.js'
 import {
   buildOperation,
   canonicalDocument,
@@ -20,7 +21,6 @@ import {
   writeWithRetry
 } from './operation-writer.js'
 import { publish } from './operations-support.js'
-import { SYSTEM_ACTOR } from '../services/team-deployment-entries.js'
 
 const REVERT_CANCELLED_MESSAGE =
   'The revert was cancelled: the failed apply moved on'

@@ -1,8 +1,4 @@
 import {
-  validateCommand,
-  validateEvent
-} from '../../../src/contracts/message-validators.js'
-import {
   assertFlociEndpoint,
   createEventBuilder,
   eventGroupId,
@@ -11,6 +7,10 @@ import {
   statusesOf,
   takeMessage
 } from '../../../scripts/local-gitops-events.js'
+import {
+  validateCommand,
+  validateEvent
+} from '../../../src/contracts/message-validators.js'
 import { exampleCommand } from '../../fixtures/gitops-messages.js'
 
 // The local helper is a dev script, outside the coverage and Sonar sources:

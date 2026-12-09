@@ -1,5 +1,5 @@
-import { mockServiceCodeVerifier } from './mock-service-code-verifier.js'
 import { config } from '../config.js'
+import { mockServiceCodeVerifier } from './mock-service-code-verifier.js'
 
 /**
  * Picks the `ServiceCodeVerifier` for a mode. Only `mock` exists while the

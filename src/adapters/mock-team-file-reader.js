@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 
-import { fixturePinOf } from './fixtures/platform-fixtures.js'
 import { environmentOfPinPath } from '../common/helpers/pin-path.js'
 import {
   NEWEST_COMMIT_FIRST,
@@ -12,6 +11,7 @@ import {
   RANK,
   TIMED_OUT
 } from '../operations/operation-state-machine.js'
+import { fixturePinOf } from './fixtures/platform-fixtures.js'
 
 // The platform-owned research team file, `environments/{env}/research.json`,
 // served for any environment; a copy of infradev's in the GitOps fixtures

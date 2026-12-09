@@ -1,7 +1,7 @@
 import { SecretClient } from '@azure/keyvault-secrets'
 
-import { getArmCredential } from './azure-credential.js'
 import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
+import { getArmCredential } from './azure-credential.js'
 
 // Opaque, and valid against Key Vault's `^[0-9a-zA-Z-]+$` secret name rule -
 // `credentialId` is this platform's own Mongo `_id`, never derived from a

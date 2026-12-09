@@ -1,5 +1,5 @@
-import { createArmClient } from './arm-client.js'
 import { config } from '../../config.js'
+import { createArmClient } from './arm-client.js'
 
 const APIM_API_VERSION = '2024-05-01'
 const COGNITIVE_SERVICES_API_VERSION = '2025-06-01'

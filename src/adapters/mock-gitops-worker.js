@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
 
+import { config } from '../config.js'
+import { findOperation } from '../operations/operation-repository.js'
 import { fixtureApplyOf } from './fixtures/platform-fixtures.js'
 import { createInMemoryCommandPublisher } from './in-memory-command-publisher.js'
 import { attachMockTeamFileDatabase } from './mock-team-file-reader.js'
-import { config } from '../config.js'
-import { findOperation } from '../operations/operation-repository.js'
 
 // The mock stands in for the GitOps worker and the workflows in local
 // development and tests: it takes each command from the in-memory queue and

@@ -1,5 +1,5 @@
-import { createGithubAppClient } from './github-app-client.js'
 import { config } from '../../config.js'
+import { createGithubAppClient } from './github-app-client.js'
 
 function isCatalogueJson (entry) {
   return (

@@ -1,7 +1,7 @@
+import { config } from '../config.js'
 import { createApimCredentialIssuer } from './azure/apim-credential-issuer.js'
 import { AZURE_APIM } from './gateway-keys.js'
 import { mockCredentialIssuer } from './mock-credential-issuer.js'
-import { config } from '../config.js'
 
 /**
  * @typedef {object} CredentialIssuerRegistry

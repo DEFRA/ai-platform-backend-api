@@ -8,12 +8,6 @@ import {
   TEAM_DESCRIPTION_MAX,
   TEAM_NAME_MAX
 } from '../common/limits.js'
-import {
-  addMemberPayload,
-  idempotentHeaders,
-  memberRoleField,
-  personSearchPayload
-} from './member-schemas.js'
 import { searchTeamPeople, addMember } from '../services/team-people-service.js'
 import {
   createTeam,
@@ -23,6 +17,12 @@ import {
   removeMember,
   setMemberRole
 } from '../services/team-service.js'
+import {
+  addMemberPayload,
+  idempotentHeaders,
+  memberRoleField,
+  personSearchPayload
+} from './member-schemas.js'
 
 // The published pattern, entered in any case and stored upper, which is the
 // form the team file's schema requires.
