@@ -7,7 +7,7 @@ describe('maintenance routes', () => {
   let server
 
   beforeAll(async () => {
-    process.env.MAINTENANCE_TOKEN = 'test-maintenance-token'
+    vi.stubEnv('MAINTENANCE_TOKEN', 'test-maintenance-token')
 
     // Dynamic import needed due to config being updated by vitest-mongodb
     const { createServer } = await import('../../../src/server.js')
@@ -18,6 +18,7 @@ describe('maintenance routes', () => {
   })
 
   afterAll(async () => {
+    vi.unstubAllEnvs()
     await server.stop({ timeout: 0 })
   })
 

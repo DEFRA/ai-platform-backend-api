@@ -641,11 +641,9 @@ describe('credential access effects through the admin credential service', () =>
     const WAIT_MS = 50
     let slowDeps
     let nock
-    let fetchBefore
 
     beforeAll(async () => {
-      fetchBefore = globalThis.fetch
-      globalThis.fetch = realFetch
+      vi.stubGlobal('fetch', realFetch)
       nock = (await import('nock')).default
 
       const { createArmClient } = await import('../../../src/adapters/azure/arm-client.js')
@@ -677,7 +675,7 @@ describe('credential access effects through the admin credential service', () =>
     })
 
     afterAll(() => {
-      globalThis.fetch = fetchBefore
+      vi.unstubAllGlobals()
     })
 
     afterEach(() => {

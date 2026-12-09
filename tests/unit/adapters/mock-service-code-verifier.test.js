@@ -1,16 +1,18 @@
 describe('the mock service code verifier', () => {
   let mockServiceCodeVerifier
   let config
+  let knownCodesBefore
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
     ;({ mockServiceCodeVerifier } =
       await import('../../../src/adapters/mock-service-code-verifier.js'))
     ;({ config } = await import('../../../src/config.js'))
+    knownCodesBefore = config.get('serviceCode.knownCodes')
   })
 
   afterEach(() => {
-    config.set('serviceCode.knownCodes', [])
+    config.set('serviceCode.knownCodes', knownCodesBefore)
   })
 
   test('verifies nothing while no codes are published', async () => {

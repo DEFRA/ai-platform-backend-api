@@ -4,10 +4,14 @@ import {
 } from '@azure/identity'
 
 describe('the ARM credential', () => {
-  beforeAll(() => {
-    process.env.AZURE_ARM_TENANT_ID = 'test-tenant'
-    process.env.AZURE_ARM_CLIENT_ID = 'test-client'
-    process.env.AZURE_ARM_CLIENT_SECRET = 'test-secret'
+  beforeEach(() => {
+    vi.stubEnv('AZURE_ARM_TENANT_ID', 'test-tenant')
+    vi.stubEnv('AZURE_ARM_CLIENT_ID', 'test-client')
+    vi.stubEnv('AZURE_ARM_CLIENT_SECRET', 'test-secret')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   test('returns the same cached credential instance across calls', async () => {
@@ -29,14 +33,14 @@ describe('the ARM credential', () => {
 })
 
 describe('the federated ARM credential', () => {
-  beforeAll(() => {
-    process.env.AZURE_ARM_TENANT_ID = 'test-tenant'
-    process.env.AZURE_ARM_CLIENT_ID = 'test-client'
-    process.env.AZURE_ARM_AUTH_METHOD = 'federated'
+  beforeEach(() => {
+    vi.stubEnv('AZURE_ARM_TENANT_ID', 'test-tenant')
+    vi.stubEnv('AZURE_ARM_CLIENT_ID', 'test-client')
+    vi.stubEnv('AZURE_ARM_AUTH_METHOD', 'federated')
   })
 
-  afterAll(() => {
-    delete process.env.AZURE_ARM_AUTH_METHOD
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   test('uses a ClientAssertionCredential backed by the AWS STS token provider', async () => {
@@ -79,7 +83,7 @@ describe('the federated ARM credential', () => {
   })
 
   test('defaults to the AWS STS WebIdentityTokenProvider when none is injected', async () => {
-    process.env.AZURE_ARM_FEDERATED_AUDIENCE = 'api://AzureADTokenExchange'
+    vi.stubEnv('AZURE_ARM_FEDERATED_AUDIENCE', 'api://AzureADTokenExchange')
     vi.resetModules()
     const { getArmCredential } =
       await import('../../../../src/adapters/azure/azure-credential.js')
@@ -92,7 +96,7 @@ describe('the federated ARM credential', () => {
   // every deployed environment. Asserts via the factory seam rather than
   // faking WebIdentityTokenProvider itself.
   test('passes the configured federated audience to the token provider as a list', async () => {
-    process.env.AZURE_ARM_FEDERATED_AUDIENCE = 'api://AzureADTokenExchange'
+    vi.stubEnv('AZURE_ARM_FEDERATED_AUDIENCE', 'api://AzureADTokenExchange')
     vi.resetModules()
     const { getArmCredential } =
       await import('../../../../src/adapters/azure/azure-credential.js')

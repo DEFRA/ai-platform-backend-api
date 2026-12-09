@@ -8,7 +8,11 @@ import { describeReleaseSourceContract } from '../../../fixtures/release-source-
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 const { createGithubSettingsSource } =

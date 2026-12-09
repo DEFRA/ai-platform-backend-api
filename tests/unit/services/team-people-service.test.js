@@ -666,9 +666,7 @@ describe('team-people-service: adding people from the directory', () => {
       .query((query) => query.$skiptoken === '2')
       .reply(200, { value: [asGraph(addable)] })
 
-    const mockedFetch = globalThis.fetch
-
-    globalThis.fetch = realFetch
+    vi.stubGlobal('fetch', realFetch)
 
     try {
       const { items } = await peopleService.searchTeamPeople(
@@ -692,7 +690,7 @@ describe('team-people-service: adding people from the directory', () => {
 
       expect(items.map((item) => item.oid)).toEqual([addable.oid])
     } finally {
-      globalThis.fetch = mockedFetch
+      vi.unstubAllGlobals()
       nock.cleanAll()
     }
   })

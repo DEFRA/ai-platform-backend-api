@@ -6,7 +6,11 @@ import nock from 'nock'
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')

@@ -8,7 +8,11 @@ import { readRequest } from '../../../fixtures/nock-request.js'
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 const { createSqsClient } = await import('../../../../src/adapters/sqs/sqs-client.js')

@@ -591,8 +591,7 @@ describe('authentication key fetch through the CDP proxy', () => {
 
   afterEach(() => {
     connects.length = 0
-    delete process.env.HTTPS_PROXY
-    delete process.env.NO_PROXY
+    vi.unstubAllEnvs()
     nock.activate()
     nock.cleanAll()
     serveJwks()
@@ -603,7 +602,7 @@ describe('authentication key fetch through the CDP proxy', () => {
   async function startUp () {
     nock.cleanAll()
     nock.restore()
-    process.env.HTTPS_PROXY = `http://127.0.0.1:${proxy.address().port}`
+    vi.stubEnv('HTTPS_PROXY', `http://127.0.0.1:${proxy.address().port}`)
 
     const { createServer } = await import('../../../src/server.js')
     const server = await createServer()

@@ -10,12 +10,17 @@ const ARM_BASE_URL = 'https://management.azure.com'
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 // Must be set before config.js is first loaded (by the dynamic imports
 // below), since convict reads process.env once at construction time.
-process.env.APIM_RESEARCH_API_ID = 'research'
+vi.stubEnv('APIM_RESEARCH_API_ID', 'research')
 
 const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
 const { createApimCredentialIssuer } =

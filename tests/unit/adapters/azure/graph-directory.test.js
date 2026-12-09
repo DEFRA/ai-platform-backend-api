@@ -24,7 +24,11 @@ const CLIENT_ASSERTION = 'client-assertion-xyz'
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 afterEach(() => {

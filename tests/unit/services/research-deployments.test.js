@@ -142,12 +142,14 @@ describe('reading research deployments', () => {
     })
 
     describe('with the cache off', () => {
+      const cacheMsBefore = config.get('research.deploymentsCacheMs')
+
       beforeEach(() => {
         config.set('research.deploymentsCacheMs', 0)
       })
 
       afterEach(() => {
-        config.set('research.deploymentsCacheMs', 60000)
+        config.set('research.deploymentsCacheMs', cacheMsBefore)
       })
 
       test('still shares a read made at the same time, and reads again once it has finished', async () => {

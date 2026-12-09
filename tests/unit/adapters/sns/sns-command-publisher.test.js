@@ -7,7 +7,11 @@ import { readRequest } from '../../../fixtures/nock-request.js'
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 const { createSnsClient } = await import('../../../../src/adapters/sns/sns-client.js')

@@ -8,7 +8,11 @@ import { silentFetch } from '../../../fixtures/github-api.js'
 const realFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 const { createGithubEnvironmentRegistry } =

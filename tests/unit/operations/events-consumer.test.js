@@ -13,14 +13,13 @@ import { readRequest } from '../../fixtures/nock-request.js'
 // with vitest-fetch-mock for every file - undo that here so nock sees the
 // SDK's requests.
 const realFetch = globalThis.fetch
-const mockedFetch = globalThis.fetch
 
 beforeAll(() => {
-  globalThis.fetch = realFetch
+  vi.stubGlobal('fetch', realFetch)
 })
 
 afterAll(() => {
-  globalThis.fetch = mockedFetch
+  vi.unstubAllGlobals()
 })
 
 const ENDPOINT = 'http://sqs.test:4566'

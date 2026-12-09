@@ -222,6 +222,8 @@ describe('usage overview routes', () => {
         }
       ])
       readRefusals.mockResolvedValue([])
+      const carbonBefore = config.get('usage.carbonEnabled')
+
       config.set('usage.carbonEnabled', true)
 
       try {
@@ -230,7 +232,7 @@ describe('usage overview routes', () => {
         expect(result.carbonBasis.enabled).toBe(true)
         expect(result.current.totals.carbonKg).toBeGreaterThan(0)
       } finally {
-        config.set('usage.carbonEnabled', false)
+        config.set('usage.carbonEnabled', carbonBefore)
       }
     })
 
