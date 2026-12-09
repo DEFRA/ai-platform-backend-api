@@ -908,7 +908,7 @@ credential keeps what it covered when it was revoked; a later model activation c
 | `TEAM_ENVIRONMENTS`                    | `infradev`                       | Comma-separated environments this instance may deploy a team's models to (D1): `infradev` on the CDP dev instance, `sandbox` on test; anything else is `403 environment-not-available`                                                                                            |
 | `ACCESS_WINDOW_STORE`                  | `mock`                           | `mock` or `apim`. Where a team's access window is written: `apim` writes the team's `aip-{slug}-access` named value (and only that) and needs the named value write role. Prod refuses `mock`                                                                                     |
 | `SERVICE_PRINCIPAL_SWITCH`             | `mock`                           | `mock` only until Entra admin consent lets the Graph adapter arrive: how a team registration's service principal is turned off and on for Disable and Enable credentials. Prod refuses `mock`                                                                                     |
-| `ACCESS_WINDOW_WAIT_MS`                | `3000`                           | How long an access window write waits for API Management to finish a long-running update. Keep it under the portal's 5 s backend-call timeout: a slower write is `502 upstream-unavailable` with the block kept, and a retry finishes it                                          |
+| `ACCESS_WINDOW_WAIT_MS`                | `3000`                           | How long an access window write waits for API Management to finish a long-running update. Keep it under the portal's backend-call timeout (temporarily 30 s for diagnostics): a slower write is `502 upstream-unavailable` with the block kept, and a retry finishes it           |
 | `GITOPS_TENANTS_REPO`                  | `DEFRA/ai-platform-tenants`      | Team files, `environments/{env}/{slug}.json`                                                                                                                                                                                                                                      |
 | `GITOPS_DEPLOYMENTS_REPO`              | `DEFRA/ai-platform-deployments`  | Platform pins, `environments/{env}/platform.json`                                                                                                                                                                                                                                 |
 | `PLATFORM_RELEASES_REPO`               | `DEFRA/ai-platform-infra`        | Repository whose published GitHub Releases a Platform Admin may deploy to an environment (B24 P7); read with the read-only App client, `sqs` only                                                                                                                                 |
@@ -970,6 +970,22 @@ seconds per team.
 Every GitHub request sends `X-GitHub-Api-Version: 2026-03-10`, and each client gets its own installation token scoped to
 one repository with read permissions only (see GitOps operations above). Reads are conditional on ETags and back off on
 rate limits.
+
+For slow platform-page diagnostics, GitHub reads through `createConditionalReader` log
+`GitHub read started`, `GitHub read completed` or `GitHub read failed`. Filter by `trace.id`,
+then pair `githubReadId` to see `githubRoute` (a template), `githubRepository`, `githubPage`
+when paginated, `durationMs`, `outcome`, and `statusCode` when available. `githubResource`
+distinguishes the registry and pin schema; other file paths, refs, headers and bodies are
+not logged. A failed read also records `timedOut`.
+`Platform read started`, `Platform read completed` and `Platform read failed` add service-stage
+timings under the same trace. Pair `platformReadId` and inspect `platformStage`: authorisation,
+requester-name lookup, environment registry, current pin, running state, release/settings lists,
+release compatibility and change history. The `releases`, `settings` and `environments` stages
+include their nested reads; do not sum overlapping durations. These logs contain no inputs,
+returned documents or error messages.
+The default per-read deadline, including registry, release and settings reads, is temporarily
+30 seconds for testing, as is the frontend's backend-call timeout. Several sequential reads
+can still exceed that frontend budget; these are not end-to-end 30-second backend deadlines.
 
 ### Testing against live Azure resources
 

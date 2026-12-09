@@ -41,6 +41,18 @@ describe('#createGithubEnvironmentRegistry', () => {
     nock.cleanAll()
   })
 
+  test('allows a registry read to take longer than five seconds', async () => {
+    nock(GITHUB_API)
+      .get(REGISTRY_PATH)
+      .query({ ref: 'main' })
+      .delay(5100)
+      .reply(200, registryFile({ environments: [{ name: 'infradev' }] }))
+
+    await expect(createRegistry().getEnvironments()).resolves.toEqual([
+      { name: 'infradev', promotesFrom: null }
+    ])
+  }, 10000)
+
   test('asks for a token scoped to the environments repository with contents read only, when first used', async () => {
     const createClient = vi.fn(
       () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })

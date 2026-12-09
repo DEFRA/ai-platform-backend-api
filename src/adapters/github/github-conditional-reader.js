@@ -1,5 +1,9 @@
-import { statusCodes } from '#/common/constants/status-codes.js'
+import { randomUUID } from 'node:crypto'
 
+import { statusCodes } from '#/common/constants/status-codes.js'
+import { createLogger } from '#/common/helpers/logging/logger.js'
+
+export const DEFAULT_GITHUB_TIMEOUT_MS = 30_000
 const DEFAULT_BACKOFF_MS = 60 * 1000
 const MAX_BACKOFF_MINUTES = 15
 const MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * 60 * 1000
@@ -44,6 +48,28 @@ function rateLimitedError(retryAtMs) {
   return error
 }
 
+function readFields(route, params) {
+  const fields = {
+    githubReadId: randomUUID(),
+    githubRoute: route,
+    githubRepository: `${params.owner}/${params.repo}`
+  }
+
+  if (Number.isInteger(params.page)) {
+    fields.githubPage = params.page
+  }
+
+  if (params.path) {
+    fields.githubResource =
+      params.path === 'registry.json' ||
+      params.path === 'schemas/pin.schema.json'
+        ? params.path
+        : 'repository-content'
+  }
+
+  return fields
+}
+
 /**
  * Creates a reader for polling GitHub cheaply and politely (R11):
  * - every GET is conditional on the ETag of the last response for the same
@@ -56,6 +82,8 @@ function rateLimitedError(retryAtMs) {
  *   calling GitHub. One success ends it.
  * The backoff is shared by everything using the reader, because GitHub's
  * limits apply to the App installation, not to one operation.
+ * Reads default to a 30-second timeout. Diagnostic logs contain route
+ * templates and timings, never raw URLs, file paths, headers or bodies.
  * @param {{now?: () => number, maxCachedUrls?: number}} [options]
  * @returns {{read: (octokit: import('octokit').Octokit, route: string, params?: object) => Promise<any>}}
  */
@@ -63,6 +91,7 @@ export function createConditionalReader({
   now = Date.now,
   maxCachedUrls = MAX_CACHED_URLS
 } = {}) {
+  const logger = createLogger()
   const cache = new Map()
   let backoffUntil = 0
   let backoffMs = 0
@@ -84,9 +113,21 @@ export function createConditionalReader({
     const { url } = octokit.request.endpoint(route, params)
     const cached = cache.get(url)
     const headers = cached ? { 'if-none-match': cached.etag } : {}
+    const request = {
+      ...params.request,
+      signal:
+        params.request?.signal ?? AbortSignal.timeout(DEFAULT_GITHUB_TIMEOUT_MS)
+    }
+    const fields = readFields(route, params)
+    const startedAt = now()
+    logger.info(fields, 'GitHub read started')
 
     try {
-      const response = await octokit.request(route, { ...params, headers })
+      const response = await octokit.request(route, {
+        ...params,
+        headers,
+        request
+      })
 
       backoffMs = 0
 
@@ -94,12 +135,43 @@ export function createConditionalReader({
         remember(url, { etag: response.headers.etag, data: response.data })
       }
 
+      logger.info(
+        {
+          ...fields,
+          durationMs: now() - startedAt,
+          statusCode: response.status,
+          outcome: 'success'
+        },
+        'GitHub read completed'
+      )
       return response.data
     } catch (error) {
       if (error.status === statusCodes.notModified && cached) {
         backoffMs = 0
+        logger.info(
+          {
+            ...fields,
+            durationMs: now() - startedAt,
+            statusCode: statusCodes.notModified,
+            outcome: 'not-modified'
+          },
+          'GitHub read completed'
+        )
         return cached.data
       }
+
+      logger.warn(
+        {
+          ...fields,
+          durationMs: now() - startedAt,
+          ...(Number.isInteger(error.status) && {
+            statusCode: error.status
+          }),
+          timedOut: request.signal.aborted,
+          outcome: 'failure'
+        },
+        'GitHub read failed'
+      )
 
       if (isRateLimited(error)) {
         // Our own backoff doubles up to the cap; GitHub's explicit wait is

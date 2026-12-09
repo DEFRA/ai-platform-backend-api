@@ -4,14 +4,17 @@ import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { acceptsSchemaVersion } from '#/common/helpers/pin-schema.js'
 import { isReleaseTag } from '#/common/helpers/release-tag.js'
 import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
-import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
+import {
+  createConditionalReader,
+  DEFAULT_GITHUB_TIMEOUT_MS
+} from '#/adapters/github/github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: published releases and tags
 // are contents.
 export const RELEASE_READ_PERMISSIONS = { contents: 'read' }
 
 const PAGE_SIZE = 100
-export const DEFAULT_TIMEOUT_MS = 5000
+export const DEFAULT_TIMEOUT_MS = DEFAULT_GITHUB_TIMEOUT_MS
 const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
 
 /**
