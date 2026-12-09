@@ -1,5 +1,6 @@
 import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
+import { timedPlatformRead } from '#/common/helpers/logging/timed-platform-read.js'
 import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
 import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
@@ -95,16 +96,24 @@ async function upstream(logger, read) {
 }
 
 async function loadEnvironment(
-  { teamFileReader, findRunning, runDeps },
+  { teamFileReader, findRunning, runDeps, logger },
   name,
   registry
 ) {
   const promotesFrom =
     registry.find((entry) => entry.name === name)?.promotesFrom ?? null
   const [pin, runs, sourceRuns] = await Promise.all([
-    teamFileReader.getCurrentDocument({ path: pinPathOf(name) }),
-    findRunning(runDeps, name),
-    promotesFrom ? findRunning(runDeps, promotesFrom) : null
+    timedPlatformRead(logger, 'current-pin', () =>
+      teamFileReader.getCurrentDocument({ path: pinPathOf(name) })
+    ),
+    timedPlatformRead(logger, 'running-state', () =>
+      findRunning(runDeps, name)
+    ),
+    promotesFrom
+      ? timedPlatformRead(logger, 'promotion-source-state', () =>
+          findRunning(runDeps, promotesFrom)
+        )
+      : null
   ])
 
   return {
@@ -189,25 +198,29 @@ function releasesView(environment, releases, listed) {
     }))
 }
 
-async function offeredReleases({ releaseSource }, environment, limit) {
-  const releases = await releaseSource.listReleases()
+async function offeredReleases({ releaseSource, logger }, environment, limit) {
+  const releases = await timedPlatformRead(logger, 'release-list', () =>
+    releaseSource.listReleases()
+  )
   const byTag = new Map(releases.map((release) => [release.tag, release]))
   const accepts = floorOf(releaseSource)
   const alreadyListed = new Set(
     [environment.pinned?.release, environment.runs?.release].filter(Boolean)
   )
-  const { page, hasMore } = await offeredPage(releases, {
-    limit,
-    accepts,
-    alreadyListed
+  return timedPlatformRead(logger, 'release-compatibility', async () => {
+    const { page, hasMore } = await offeredPage(releases, {
+      limit,
+      accepts,
+      alreadyListed
+    })
+    const listed = new Set(page.map(({ tag }) => tag))
+
+    for (const tag of await besidePage(environment, byTag, listed, accepts)) {
+      listed.add(tag)
+    }
+
+    return { releases: releasesView(environment, releases, listed), hasMore }
   })
-  const listed = new Set(page.map(({ tag }) => tag))
-
-  for (const tag of await besidePage(environment, byTag, listed, accepts)) {
-    listed.add(tag)
-  }
-
-  return { releases: releasesView(environment, releases, listed), hasMore }
 }
 
 async function getEnvironment(deps, name) {
@@ -219,7 +232,9 @@ async function getEnvironment(deps, name) {
     loadEnvironment(
       deps,
       name,
-      await deps.environmentRegistry.getEnvironments()
+      await timedPlatformRead(deps.logger, 'environment-registry', () =>
+        deps.environmentRegistry.getEnvironments()
+      )
     )
   )
 }
@@ -322,10 +337,16 @@ function settingsBeside({ byTag, listed }, environment, include) {
 // The newest `limit` releases by version, and beside them the pinned one, the
 // one that runs and the one asked for with `include`, each once. `hasMore` is
 // whether any release follows the page that is not listed anyway.
-async function offeredSettings({ settingsSource }, environment, params) {
-  const releases = (await settingsSource.listReleases()).sort(
-    newestVersionFirst
-  )
+async function offeredSettings(
+  { settingsSource, logger },
+  environment,
+  params
+) {
+  const releases = (
+    await timedPlatformRead(logger, 'settings-list', () =>
+      settingsSource.listReleases()
+    )
+  ).sort(newestVersionFirst)
   const page = releases.slice(0, params.limit)
   const listed = new Set(page.map(({ tag }) => tag))
   const byTag = new Map(releases.map((release) => [release.tag, release]))
@@ -481,7 +502,11 @@ async function resolveDeployment(
  */
 function listEnvironments(deps) {
   return upstream(deps.logger, async () => {
-    const registry = await deps.environmentRegistry.getEnvironments()
+    const registry = await timedPlatformRead(
+      deps.logger,
+      'environment-registry',
+      () => deps.environmentRegistry.getEnvironments()
+    )
 
     return Promise.all(
       deps.settings.environments.map((name) =>
@@ -507,7 +532,7 @@ function listEnvironments(deps) {
  * @param {object} deps.runReader - the GitHub run reader (`getLatestPlatformApply`)
  * @param {{repositories: {deployments: string}, environments: string[]}} deps.settings - the GitOps settings: the deployments repository and the configured environments (D8)
  * @param {typeof readRunning} [deps.findRunning]
- * @param {{warn: Function}} [deps.logger]
+ * @param {Pick<import('pino').Logger, 'info'|'warn'>} [deps.logger]
  */
 export function createPlatformService({
   db,
@@ -544,7 +569,8 @@ export function createPlatformService({
   })
 
   return {
-    listEnvironments: () => listEnvironments(deps),
+    listEnvironments: () =>
+      timedPlatformRead(logger, 'environments', () => listEnvironments(deps)),
 
     /**
      * One configured environment, as `listEnvironments` returns it.
@@ -554,11 +580,15 @@ export function createPlatformService({
      */
     getEnvironment: (name) => getEnvironment(deps, name),
 
-    listReleases: (params) => listReleases(deps, params),
+    listReleases: (params) =>
+      timedPlatformRead(logger, 'releases', () => listReleases(deps, params)),
 
-    listSettings: (params) => listSettings(deps, params),
+    listSettings: (params) =>
+      timedPlatformRead(logger, 'settings', () => listSettings(deps, params)),
     resolveDeployment: (params, hooks) =>
-      resolveDeployment(deps, params, hooks),
+      timedPlatformRead(logger, 'resolve-deployment', () =>
+        resolveDeployment(deps, params, hooks)
+      ),
 
     /**
      * The changes to the configured environments' pins: those in progress and
@@ -570,8 +600,10 @@ export function createPlatformService({
      * @throws {Error} 502 `upstream-unavailable` when a pin cannot be read
      */
     listChanges: ({ limit }) =>
-      upstream(logger, () =>
-        changes.list({ environments: settings.environments, limit })
+      timedPlatformRead(logger, 'change-history', () =>
+        upstream(logger, () =>
+          changes.list({ environments: settings.environments, limit })
+        )
       )
   }
 }

@@ -232,11 +232,12 @@ async function readRunReport(access, { repository, runId, environment }) {
     return null
   }
 
-  const { client } = access.target(repository)
-  const { data } = await client.request({
-    method: 'GET',
-    url: artifact.archive_download_url
-  })
+  const { client, repo } = access.target(repository)
+  const data = await access.reader.read(
+    client,
+    'GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}/{archive_format}',
+    { ...repo, artifact_id: artifact.id, archive_format: 'zip' }
+  )
 
   return parseReport(data)
 }
