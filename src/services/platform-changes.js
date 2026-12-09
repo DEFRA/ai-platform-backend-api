@@ -13,7 +13,7 @@ import {
 } from '#/operations/operation-repository.js'
 import { rankOf } from '#/operations/operation-state-machine.js'
 import { finishedAtOf } from '#/operations/operation-view.js'
-import { ORDER } from '#/services/platform-order.js'
+import { ORDER, settingsOrderOfChange } from '#/services/platform-order.js'
 
 // The changes the Platform deployments tab lists (design F, the Contract's
 // `change`): what an environment's pin was set to, by whom or what, newest
@@ -99,6 +99,7 @@ function portalChange(operation) {
     settings: settings ?? null,
     previousSettings: previousSettings ?? null,
     order,
+    settingsOrder: settingsOrderOfChange({ settings, previousSettings }),
     state: operation.state,
     source: SOURCE.PORTAL,
     requestedByUserId: operation.requestedByUserId,
@@ -122,6 +123,7 @@ function externalChange(
     settings,
     previousSettings,
     order: orderOf(release, previousRelease),
+    settingsOrder: settingsOrderOfChange({ settings, previousSettings }),
     state: operation.state,
     source,
     createdAt: operation.createdAt,

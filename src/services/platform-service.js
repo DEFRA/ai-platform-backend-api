@@ -3,7 +3,12 @@ import { createLogger } from '#/common/helpers/logging/logger.js'
 import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
 import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
-import { isOutOfOrder, ORDER, orderOf } from '#/services/platform-order.js'
+import {
+  isOutOfOrder,
+  ORDER,
+  orderOf,
+  settingsOrderOf
+} from '#/services/platform-order.js'
 import { createPlatformChanges } from '#/services/platform-changes.js'
 import { findRunning as readRunning } from '#/services/platform-runs.js'
 
@@ -261,14 +266,16 @@ function invalidInclude() {
 
 // The release as the list shows it: the tag, its commit, when it was
 // published (null for the pin's own settings when no longer published: they
-// are listed whatever the source says), and whether the pin and the run name it.
+// are listed whatever the source says), whether the pin and the run name it,
+// and its order against the pin's settings (a rollback when earlier).
 function settingsView(release, { pinned, running }) {
   return {
     tag: release.tag,
     sha: release.sha,
     publishedAt: release.publishedAt ?? null,
     current: release.tag === pinned,
-    runs: release.tag === running
+    runs: release.tag === running,
+    order: settingsOrderOf({ settings: release.tag, pinned })
   }
 }
 
@@ -347,11 +354,12 @@ async function offeredSettings({ settingsSource }, environment, params) {
  * pin's own settings are always listed, with `publishedAt` null and the
  * pin's commit when the source no longer lists them (a deployment of them is
  * accepted); the release it runs and an `include` are listed only when
- * published, as a deployment of any other unpublished tag is refused. No
+ * published, as a deployment of any other unpublished tag is refused. Each
+ * carries its `order` against the pin's settings (`rollback` when earlier). No
  * release notes and no author.
  * @param {object} deps
  * @param {{environment: string, limit?: number, include?: string}} params - `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
- * @returns {Promise<{environment: string, pinned: {settings: string|null, settingsSha: string|null}, runs: {settings: string, settingsSha: string|null}|null, settings: Array<{tag: string, sha: string, publishedAt: string|null, current: boolean, runs: boolean}>, hasMore: boolean}>}
+ * @returns {Promise<{environment: string, pinned: {settings: string|null, settingsSha: string|null}, runs: {settings: string, settingsSha: string|null}|null, settings: Array<{tag: string, sha: string, publishedAt: string|null, current: boolean, runs: boolean, order: string}>, hasMore: boolean}>}
  * @throws {Error} 400 `invalid-request`, 404 `environment-not-found`, 502 `upstream-unavailable`
  */
 async function listSettings(
@@ -416,14 +424,15 @@ async function resolveSettings({ settingsSource }, environment, tag) {
  * commit is on `main`, D20, D23) with its commit, and the `order` and
  * `outOfOrder` (D7). The release may be any published one, however far down
  * the list. A settings-only change, the release the pin already names, is in
- * order and never out of order: it asks for no reason. Settings that are the
+ * order and never out of order, and asks for a reason only when its settings
+ * are earlier than the pin's (`settingsOrder` `rollback`, design F). Settings that are the
  * pin's own keep the pin's commit, read from nowhere. `onPinRead`, when given,
  * is called with the pin as soon as the environment is read, before anything
  * can refuse, so a caller can record what the pin held with a refusal.
  * @param {object} deps
  * @param {{environment: string, release: string, settings: string}} params - `settings` a `vX.Y.Z` release tag
  * @param {{onPinRead?: (pin: object|null) => void}} [hooks]
- * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, outOfOrder: boolean, promotesFrom: string|null}>}
+ * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, outOfOrder: boolean, settingsOrder: string, promotesFrom: string|null}>}
  * @throws {Error} 404 `environment-not-found`, `release-not-found`, `settings-not-found`, 502 `upstream-unavailable`
  */
 async function resolveDeployment(
@@ -455,6 +464,10 @@ async function resolveDeployment(
       ...(tag === environment.pinned?.release
         ? { order: ORDER.IN_ORDER, outOfOrder: false }
         : orderingOf(environment, found.tag)),
+      settingsOrder: settingsOrderOf({
+        settings,
+        pinned: environment.pinned?.settings
+      }),
       promotesFrom: environment.promotesFrom
     }
   })

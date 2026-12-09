@@ -540,9 +540,26 @@ describe('toAdminOperationView', () => {
       settingsSha: null,
       previousSettings: null,
       order: null,
+      settingsOrder: null,
       reason: null
     })
   })
+
+  test.each([
+    ['earlier settings than the ones replaced', 'v0.1.0', 'rollback'],
+    ['newer settings', 'v0.3.0', 'in-order']
+  ])(
+    'tells settingsOrder from the settings and the ones they replaced, never stored: %s',
+    (_name, settings, expected) => {
+      const { platform } = toAdminOperationView(
+        pinThrough(['requested'], {
+          pin: { ...PIN, settings, previousSettings: 'v0.2.0' }
+        })
+      )
+
+      expect(platform.settingsOrder).toBe(expected)
+    }
+  )
 
   test('carries the settings chosen with their commit and the settings they replaced, and null for a pin recorded before settings were chosen (P7a), never a made-up value', () => {
     const { platform } = toAdminOperationView(pinThrough(['requested']))

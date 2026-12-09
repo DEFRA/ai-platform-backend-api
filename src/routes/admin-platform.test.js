@@ -380,6 +380,7 @@ describe('#admin platform routes', () => {
           settings: CHOSEN,
           previousSettings: OLDER,
           order: 'in-order',
+          settingsOrder: 'in-order',
           state: 'deploying',
           source: 'portal',
           requestedByName: 'Jo Bloggs',
@@ -455,6 +456,7 @@ describe('#admin platform routes', () => {
           settings: null,
           previousSettings: null,
           order: 'in-order',
+          settingsOrder: null,
           state: 'deployed',
           source: 'release',
           requestedByName: null,
@@ -856,7 +858,8 @@ describe('#admin platform routes', () => {
         settings: FIXTURE_SETTINGS_RELEASES.slice(0, 6).map((release) => ({
           ...releaseOf(release),
           current: false,
-          runs: false
+          runs: false,
+          order: 'in-order'
         })),
         hasMore: true
       })
@@ -925,9 +928,32 @@ describe('#admin platform routes', () => {
       expect(result.settings.at(-1)).toEqual({
         ...releaseOf(older),
         current: true,
-        runs: true
+        runs: true,
+        order: 'in-order'
       })
       expect(result.hasMore).toBe(true)
+    })
+
+    test('marks the releases earlier than the settings the pin holds a rollback, and the pin’s own and newer ones in order', async () => {
+      await seedCommittedPin('infradev', 'v0.14.0', {
+        schemaVersion: 2,
+        settings: 'v0.9.0',
+        committedAt: '2026-11-25T10:00:00.000Z',
+        commit: 3
+      })
+
+      const { result } = await get(settingsUrl('infradev', { limit: '12' }))
+
+      expect(
+        Object.fromEntries(
+          result.settings.map(({ tag, order }) => [tag, order])
+        )
+      ).toMatchObject({
+        'v0.12.0': 'in-order',
+        'v0.9.0': 'in-order',
+        'v0.8.0': 'rollback',
+        'v0.1.0': 'rollback'
+      })
     })
 
     test('lists an include that is published and outside the page, and leaves out one that is not published', async () => {
@@ -940,7 +966,8 @@ describe('#admin platform routes', () => {
       expect(listed.result.settings.at(-1)).toEqual({
         ...releaseOf(outside),
         current: false,
-        runs: false
+        runs: false,
+        order: 'in-order'
       })
       expect(listed.result.settings).toHaveLength(7)
       expect(absent.statusCode).toBe(200)
@@ -1574,6 +1601,103 @@ describe('#admin platform routes', () => {
 
       expect(statusCode).toBe(202)
       expect(result.operation).toMatchObject({ order: 'in-order' })
+    })
+
+    describe('earlier settings, a settings rollback (design F, Rollback)', () => {
+      beforeEach(async () => {
+        await seedCommittedPin('infradev', 'v0.14.0', {
+          schemaVersion: 2,
+          settings: CHOSEN,
+          committedAt: '2026-11-25T10:00:00.000Z',
+          commit: 3
+        })
+      })
+
+      test('need a reason: 400 reason-required with nothing written, then 202 with the reason, the release in order and the previous settings', async () => {
+        const refused = await deploy('infradev', {
+          release: 'v0.14.0',
+          settings: OLDER
+        })
+
+        expect(refused.statusCode).toBe(400)
+        expect(refused.result.code).toBe('reason-required')
+        expect(await portalPins()).toEqual([])
+
+        const accepted = await deploy('infradev', {
+          release: 'v0.14.0',
+          settings: OLDER,
+          reason: '  The new quota broke the gateway  '
+        })
+
+        expect(accepted.statusCode).toBe(202)
+        expect(accepted.result.operation).toMatchObject({
+          order: 'in-order',
+          settings: OLDER,
+          previousSettings: CHOSEN
+        })
+        expect((await portalPins())[0].pin.reason).toBe(
+          'The new quota broke the gateway'
+        )
+        expect(await audits()).toEqual([
+          expect.objectContaining({
+            outcome: 'failure',
+            code: 'reason-required',
+            settings: OLDER,
+            previousSettings: CHOSEN
+          }),
+          expect.objectContaining({
+            outcome: 'success',
+            reason: 'The new quota broke the gateway',
+            settings: OLDER,
+            previousSettings: CHOSEN
+          })
+        ])
+      })
+
+      test('need a reason with a newer release too, and a blank reason is none', async () => {
+        const blank = await deploy('infradev', {
+          release: 'v0.15.0',
+          settings: OLDER,
+          reason: '   '
+        })
+        const accepted = await deploy('infradev', {
+          release: 'v0.15.0',
+          settings: OLDER,
+          reason: 'Newer release, older quota'
+        })
+
+        expect(blank.statusCode).toBe(400)
+        expect(blank.result.code).toBe('reason-required')
+        expect(accepted.statusCode).toBe(202)
+        expect(accepted.result.operation).toMatchObject({ order: 'in-order' })
+      })
+
+      test('refuse a reason of 501 characters with 400 reason-too-long', async () => {
+        const { statusCode, result } = await deploy('infradev', {
+          release: 'v0.14.0',
+          settings: OLDER,
+          reason: 'x'.repeat(501)
+        })
+
+        expect(statusCode).toBe(400)
+        expect(result.code).toBe('reason-too-long')
+        expect(await portalPins()).toEqual([])
+      })
+
+      test('answer a repeat of an accepted request with the same operation, whatever the reason, before asking for one', async () => {
+        const headers = { 'idempotency-key': randomUUID() }
+        const payload = {
+          release: 'v0.14.0',
+          settings: OLDER,
+          reason: 'Back to the old quota'
+        }
+        const first = await deploy('infradev', payload, headers)
+        const again = await deploy('infradev', payload, headers)
+
+        expect(again.statusCode).toBe(first.statusCode)
+        expect(again.result.operation.id).toBe(first.result.operation.id)
+        expect(await portalPins()).toHaveLength(1)
+      })
     })
 
     test('is 404 settings-not-found for a settings release that is not published, or whose commit is not on main, after the release is found, audited with the settings and no commit, writing nothing', async () => {
