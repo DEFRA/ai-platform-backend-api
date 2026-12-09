@@ -24,7 +24,7 @@ export const GITHUB_READ_PERMISSIONS = Object.freeze({
 
 const READ_METHODS = new Set(['GET', 'HEAD'])
 
-function assertScope(repositoryNames, permissions) {
+function assertScope (repositoryNames, permissions) {
   if (
     !Array.isArray(repositoryNames) ||
     repositoryNames.length === 0 ||
@@ -56,7 +56,7 @@ function assertScope(repositoryNames, permissions) {
  * @param {string | null} base64PrivateKey
  * @returns {string | null}
  */
-export function toPemPrivateKey(base64PrivateKey) {
+export function toPemPrivateKey (base64PrivateKey) {
   return base64PrivateKey
     ? Buffer.from(base64PrivateKey, 'base64').toString('utf8')
     : null
@@ -66,7 +66,7 @@ export function toPemPrivateKey(base64PrivateKey) {
 // good mirror, the readers back off on a rate limit), so octokit's bundled
 // retry and throttling plugins - which would sleep inside a request for
 // minutes on a rate limit - are both off.
-function createBaseOctokit(auth) {
+function createBaseOctokit (auth) {
   const octokit = new Octokit({
     auth,
     request: { retries: 0 },
@@ -84,7 +84,7 @@ function createBaseOctokit(auth) {
 // whatever token the client holds. Octokit runs the hook registered last
 // first, so this is registered after the others and refuses before a token
 // is minted.
-function refuseWrites(octokit) {
+function refuseWrites (octokit) {
   octokit.hook.before('request', (options) => {
     if (!READ_METHODS.has(options.method)) {
       const error = new Error(
@@ -110,7 +110,7 @@ function refuseWrites(octokit) {
  * @param {{repositoryNames: string[], permissions: Record<string, 'read'>}} scope
  * @returns {Octokit}
  */
-export function createGithubAppClient({ repositoryNames, permissions } = {}) {
+export function createGithubAppClient ({ repositoryNames, permissions } = {}) {
   assertScope(repositoryNames, permissions)
 
   // Client ID is GitHub's current recommendation over the numeric App ID -

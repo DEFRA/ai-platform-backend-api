@@ -5,22 +5,22 @@ import { createKeyVaultCredentialVault as createVaultFor } from '#/adapters/azur
 import { readRequest } from '#/common/test-helpers/nock-request.js'
 
 // One vault, whatever the environment - the per-environment routing has its own tests below.
-function createKeyVaultCredentialVault({ client }) {
+function createKeyVaultCredentialVault ({ client }) {
   return createVaultFor({
     createClient: () => client,
     resolveEnvironment: () => ({ tenantsVault: 'kv-test' })
   })
 }
 
-function fakeClient() {
+function fakeClient () {
   const secrets = new Map()
 
   return {
-    async setSecret(name, value, options) {
+    async setSecret (name, value, options) {
       secrets.set(name, { value, options, version: 'v1' })
       return { value, properties: { name } }
     },
-    async getSecret(name) {
+    async getSecret (name) {
       const found = secrets.get(name)
 
       if (!found) {
@@ -35,11 +35,11 @@ function fakeClient() {
         properties: { name, version: found.version }
       }
     },
-    async updateSecretProperties(name, version, options) {
+    async updateSecretProperties (name, version, options) {
       const found = secrets.get(name)
       secrets.set(name, { ...found, options: { ...found.options, ...options } })
     },
-    async beginDeleteSecret(name) {
+    async beginDeleteSecret (name) {
       secrets.delete(name)
       return { pollUntilDone: async () => {} }
     }
@@ -151,12 +151,12 @@ describe('#createKeyVaultCredentialVault', () => {
 
     // A minimal Key Vault data plane behind nock, so the real SecretClient
     // (challenge auth, serialisation, delete polling) runs against each host.
-    function interceptVault(name) {
+    function interceptVault (name) {
       const host = `https://${name}.vault.azure.net`
       const secrets = new Map()
       const deleted = new Set()
 
-      function bundle(secretName, secret) {
+      function bundle (secretName, secret) {
         return {
           id: `${host}/secrets/${secretName}/v1`,
           value: secret.value,
@@ -165,7 +165,7 @@ describe('#createKeyVaultCredentialVault', () => {
         }
       }
 
-      function respond(method) {
+      function respond (method) {
         return async function (request) {
           const { uri, headers, body } = await readRequest(request)
 
@@ -237,7 +237,7 @@ describe('#createKeyVaultCredentialVault', () => {
       return secrets
     }
 
-    function createRoutedVault() {
+    function createRoutedVault () {
       const createClient = vi.fn(
         (url) =>
           new SecretClient(url, tokenCredential, {

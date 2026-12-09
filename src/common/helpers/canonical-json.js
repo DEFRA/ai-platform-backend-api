@@ -6,7 +6,7 @@
  * @param {string} b
  * @returns {number} Negative, zero or positive, as `sort()` expects.
  */
-export function compareCodeUnits(a, b) {
+export function compareCodeUnits (a, b) {
   if (a === b) {
     return 0
   }
@@ -21,7 +21,7 @@ export function compareCodeUnits(a, b) {
  * @param {unknown} value - Any JSON value.
  * @returns {unknown} The same value with every object's keys sorted.
  */
-export function sortKeys(value) {
+export function sortKeys (value) {
   if (Array.isArray(value)) {
     return value.map(sortKeys)
   }
@@ -45,7 +45,7 @@ export function sortKeys(value) {
  * @param {unknown} value - The document to serialise.
  * @returns {string} The canonical JSON text.
  */
-export function canonicalJson(value) {
+export function canonicalJson (value) {
   return `${JSON.stringify(sortKeys(value), null, 2)}\n`
 }
 
@@ -54,7 +54,7 @@ export function canonicalJson(value) {
  * @param {string} text - The file contents.
  * @returns {boolean} True when re-serialising changes nothing.
  */
-export function isCanonical(text) {
+export function isCanonical (text) {
   try {
     return canonicalJson(JSON.parse(text)) === text
   } catch {

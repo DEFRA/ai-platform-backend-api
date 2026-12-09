@@ -11,7 +11,7 @@ export const TOKEN_APP = 'app'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-function hasLifetimeWithinCeiling({ iat, exp }, nowSeconds) {
+function hasLifetimeWithinCeiling ({ iat, exp }, nowSeconds) {
   return (
     Number.isInteger(iat) &&
     Number.isInteger(exp) &&
@@ -22,11 +22,11 @@ function hasLifetimeWithinCeiling({ iat, exp }, nowSeconds) {
 
 // A confidential client proved itself to Entra: `azpacr` 1 (secret) or 2
 // (certificate or federated credential), never 0, never absent.
-function isConfidentialClient({ azpacr }) {
+function isConfidentialClient ({ azpacr }) {
   return azpacr !== undefined && azpacr !== null && String(azpacr) !== '0'
 }
 
-function passesCommonChecks(claims, { tenantId, clientId }, nowSeconds) {
+function passesCommonChecks (claims, { tenantId, clientId }, nowSeconds) {
   return (
     claims.tid === tenantId &&
     claims.ver === '2.0' &&
@@ -43,7 +43,7 @@ function passesCommonChecks(claims, { tenantId, clientId }, nowSeconds) {
  * @param {object} claims
  * @returns {'user'|'app'|null}
  */
-export function tokenTypeOf({ idtyp, scp }) {
+export function tokenTypeOf ({ idtyp, scp }) {
   if (idtyp === 'user' && typeof scp === 'string') {
     return scp.split(' ').includes(PORTAL_SCOPE) ? TOKEN_USER : null
   }
@@ -52,11 +52,11 @@ export function tokenTypeOf({ idtyp, scp }) {
 }
 
 // `acct` is the user's account status in the tenant: 0 a member, 1 a guest.
-function isTenantMember({ acct }) {
+function isTenantMember ({ acct }) {
   return acct !== undefined && String(acct) === '0'
 }
 
-function personOf(claims) {
+function personOf (claims) {
   return {
     oid: claims.oid,
     tid: claims.tid,
@@ -69,7 +69,7 @@ function personOf(claims) {
 
 const INVALID = Object.freeze({ isValid: false })
 
-async function delegatedIdentity(claims, request, access) {
+async function delegatedIdentity (claims, request, access) {
   if (!isTenantMember(claims) || !GUID.test(claims.oid)) {
     return INVALID
   }
@@ -96,7 +96,7 @@ async function delegatedIdentity(claims, request, access) {
 
 // The frontend's own token carries no person: `acct`, `oid` and the display
 // claims are never read and no record is made. It reads the catalogue only.
-function appIdentity(claims, access) {
+function appIdentity (claims, access) {
   if (access !== ACCESS.catalogue) {
     return INVALID
   }
@@ -125,12 +125,12 @@ function appIdentity(claims, access) {
  * declares none refuses every token.
  * @param {{tenantId: string, clientId: string, now?: () => number}} settings
  */
-export function createIdentityValidator({
+export function createIdentityValidator ({
   tenantId,
   clientId,
   now = () => Date.now()
 }) {
-  return async function validateIdentity(artifacts, request) {
+  return async function validateIdentity (artifacts, request) {
     const claims = artifacts.decoded.payload
     const access = request.route.settings.app?.access
 

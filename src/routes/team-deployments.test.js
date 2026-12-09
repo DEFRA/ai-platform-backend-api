@@ -13,7 +13,7 @@ const FORCED_FAILURE_OID_RANGES = {
 // it has sent every event it has been given (the argument is not a duration).
 let settleEvents
 
-function wait() {
+function wait () {
   return settleEvents()
 }
 
@@ -41,7 +41,7 @@ describe('#team-deployments routes', () => {
     vi.unstubAllEnvs()
   })
 
-  async function createTeam(label) {
+  async function createTeam (label) {
     await signIn(label)
 
     const { result } = await server.inject({
@@ -60,7 +60,7 @@ describe('#team-deployments routes', () => {
   // in the mock orchestrator's reserved range for that failure.
   const userIds = new Map()
 
-  function oidFor(label) {
+  function oidFor (label) {
     const [, range] =
       Object.entries(FORCED_FAILURE_OID_RANGES).find(([prefix]) =>
         label.startsWith(prefix)
@@ -69,7 +69,7 @@ describe('#team-deployments routes', () => {
     return range ? `${range}${randomUUID().slice(-12)}` : randomUUID()
   }
 
-  async function signIn(label) {
+  async function signIn (label) {
     const { result } = await signInAs(server, {
       oid: oidFor(label),
       tid: ENTRA_TENANT_ID,
@@ -80,16 +80,16 @@ describe('#team-deployments routes', () => {
     userIds.set(label, result.user._id.toString())
   }
 
-  function userHeaders(label) {
+  function userHeaders (label) {
     return { 'x-user-id': userIds.get(label) ?? label }
   }
 
-  function postHeaders(label) {
+  function postHeaders (label) {
     return { ...userHeaders(label), 'idempotency-key': randomUUID() }
   }
 
   // Requests models for a team as the named member.
-  function requestModels(
+  function requestModels (
     teamId,
     label,
     modelSlugs,
@@ -105,7 +105,7 @@ describe('#team-deployments routes', () => {
 
   // The single-model case, which most tests make: the response keeps its one
   // deployment as `result.deployment`.
-  async function requestModel(
+  async function requestModel (
     teamId,
     label,
     modelSlug = 'gpt-4o',
@@ -196,7 +196,7 @@ describe('#team-deployments routes', () => {
   })
 
   describe('team eligibility', () => {
-    async function memberOf(teamId, label, role) {
+    async function memberOf (teamId, label, role) {
       await signIn(label)
       await server.db.collection('teamMembers').insertOne({
         teamId: teamId.toString(),
@@ -206,7 +206,7 @@ describe('#team-deployments routes', () => {
       })
     }
 
-    async function storedDeployments(teamId) {
+    async function storedDeployments (teamId) {
       return server.db
         .collection('teamDeployments')
         .findOne({ teamId: teamId.toString() })
@@ -862,7 +862,7 @@ describe('#team-deployments routes', () => {
   })
 
   describe('DELETE /v1/teams/{teamId}/deployments/{id}', () => {
-    async function activeDeployment(label) {
+    async function activeDeployment (label) {
       const teamId = await createTeam(label)
       const created = await requestModel(teamId, label)
       const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
@@ -973,7 +973,7 @@ describe('#team-deployments routes', () => {
   })
 
   describe('addressing the team by its slug', () => {
-    async function slugOf(teamId) {
+    async function slugOf (teamId) {
       const team = await server.db.collection('teams').findOne({ _id: teamId })
 
       return team.slug

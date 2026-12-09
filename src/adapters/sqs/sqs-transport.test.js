@@ -16,7 +16,7 @@ describe('sqs-transport', () => {
   let handle
   let logger
 
-  function create(overrides = {}) {
+  function create (overrides = {}) {
     return createSqsTransport({ handle, logger }, { ...parts, ...overrides })
   }
 

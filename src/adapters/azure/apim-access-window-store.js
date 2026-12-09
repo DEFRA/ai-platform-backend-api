@@ -25,12 +25,12 @@ import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
  * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment, writeWaitMs?: number}} [deps]
  * @returns {import('#/adapters/access-window-store.js').AccessWindowStore}
  */
-export function createApimAccessWindowStore({
+export function createApimAccessWindowStore ({
   armClient = createArmClient(),
   resolveEnvironment = resolveAipEnvironment,
   writeWaitMs = config.get('accessWindowWaitMs')
 } = {}) {
-  function namedValuePath(environment, teamSlug) {
+  function namedValuePath (environment, teamSlug) {
     const name = accessWindowNamedValueName(teamSlug)
     const base = serviceBasePath(resolveEnvironment(environment))
 
@@ -38,7 +38,7 @@ export function createApimAccessWindowStore({
   }
 
   return {
-    async read({ environment, teamSlug }) {
+    async read ({ environment, teamSlug }) {
       const namedValue = await armClient.request(
         'GET',
         namedValuePath(environment, teamSlug)
@@ -47,7 +47,7 @@ export function createApimAccessWindowStore({
       return parseAccessWindow(namedValue?.properties?.value)
     },
 
-    async write({ environment, teamSlug, entries }) {
+    async write ({ environment, teamSlug, entries }) {
       const path = namedValuePath(environment, teamSlug)
 
       await armClient.request('PATCH', path, {

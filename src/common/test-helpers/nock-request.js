@@ -4,7 +4,7 @@
  * @param {Request} request
  * @returns {Promise<{uri: string, method: string, headers: Record<string, string>, body: any}>}
  */
-export async function readRequest(request) {
+export async function readRequest (request) {
   const url = new URL(request.url)
   const text = await request.clone().text()
   const headers = Object.fromEntries(request.headers.entries())
@@ -17,7 +17,7 @@ export async function readRequest(request) {
   }
 }
 
-function parseBody(text, contentType) {
+function parseBody (text, contentType) {
   if (contentType.includes('application/x-www-form-urlencoded')) {
     return Object.fromEntries(new URLSearchParams(text))
   }

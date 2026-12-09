@@ -21,7 +21,7 @@ const NO_SUCH_COMMIT = new Set([
   statusCodes.unprocessableEntity
 ])
 
-function upstreamUnavailable() {
+function upstreamUnavailable () {
   return boomWithCode(
     Boom.badGateway,
     'The environment settings could not be read',
@@ -29,7 +29,7 @@ function upstreamUnavailable() {
   )
 }
 
-function requireSha(sha) {
+function requireSha (sha) {
   if (typeof sha !== 'string' || !SHA.test(sha)) {
     throw new TypeError(`Not a commit SHA: ${String(sha)}`)
   }
@@ -38,7 +38,7 @@ function requireSha(sha) {
 // Whether the commit is on `main`: the compare says so (`ahead`, `identical`);
 // a commit GitHub does not hold is not (false, an answer); any other failure
 // is `502 upstream-unavailable`, never a guess.
-async function readIsOnMain(read, sha) {
+async function readIsOnMain (read, sha) {
   requireSha(sha)
 
   try {
@@ -77,7 +77,7 @@ async function readIsOnMain(read, sha) {
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
  * @returns {import('#/adapters/release-source.js').SettingsSource}
  */
-export function createGithubSettingsSource({
+export function createGithubSettingsSource ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -87,7 +87,7 @@ export function createGithubSettingsSource({
 
   // The one client for the list and the compare: the same repository and the
   // same permission, so the token is asked for once.
-  function sharedClient(options) {
+  function sharedClient (options) {
     client ??= createClient(options)
 
     return client

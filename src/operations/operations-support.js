@@ -27,7 +27,7 @@ const UNSUBMITTABLE = new Set([
  * The conflict for a team file another change holds.
  * @returns {Error}
  */
-export function busyConflict() {
+export function busyConflict () {
   return boomWithCode(
     Boom.conflict,
     'Another change to this team is in progress; try again shortly',
@@ -39,7 +39,7 @@ export function busyConflict() {
  * The conflict for an environment whose platform pin another deployment holds.
  * @returns {Error}
  */
-export function platformBusyConflict() {
+export function platformBusyConflict () {
   return boomWithCode(
     Boom.conflict,
     'A platform deployment to this environment is already in progress',
@@ -52,7 +52,7 @@ export function platformBusyConflict() {
  * @param {{code?: string, data?: {code?: string}}|undefined} error
  * @returns {boolean}
  */
-export function isPolicyRefusal(error) {
+export function isPolicyRefusal (error) {
   return UNSUBMITTABLE.has(error?.data?.code ?? error?.code)
 }
 
@@ -63,7 +63,7 @@ export function isPolicyRefusal(error) {
  * @param {string} operationId
  * @returns {Promise<void>}
  */
-export async function publish({ relay, logger }, operationId) {
+export async function publish ({ relay, logger }, operationId) {
   try {
     await relay.publishOperation(operationId)
   } catch (error) {
@@ -82,7 +82,7 @@ export async function publish({ relay, logger }, operationId) {
  * @param {number} [attempt]
  * @returns {{set: object, push: {outbox: object}}}
  */
-export function withHeldSubmit(operation, attempt = operation.attempt) {
+export function withHeldSubmit (operation, attempt = operation.attempt) {
   return {
     set: { outboxPending: true },
     push: { outbox: newOutboxEntry('submit', { attempt }) }
@@ -97,7 +97,7 @@ export function withHeldSubmit(operation, attempt = operation.attempt) {
  * @param {number} [attempt]
  * @returns {{set: object, push: {outbox: object}}}
  */
-export function withSubmit(operation, submission, attempt = operation.attempt) {
+export function withSubmit (operation, submission, attempt = operation.attempt) {
   return {
     set: {
       ...submissionFields(submission),

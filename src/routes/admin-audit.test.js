@@ -48,7 +48,7 @@ describe('#admin audit log read', () => {
 
   const asAdmin = () => authFor(ADMIN, { roles: ADMIN_ROLES })
 
-  function get(query = '', headers = asAdmin()) {
+  function get (query = '', headers = asAdmin()) {
     return server.inject({
       method: 'GET',
       url: `/v1/admin/audit${query}`,
@@ -60,7 +60,7 @@ describe('#admin audit log read', () => {
   const newTeamId = () => new ObjectId().toString()
 
   // An event the way `recordAuditEvent` stores it; `minutes` after the base time.
-  function event(overrides = {}) {
+  function event (overrides = {}) {
     const { minutes = 0, ...fields } = overrides
 
     return {
@@ -82,13 +82,13 @@ describe('#admin audit log read', () => {
     }
   }
 
-  async function seed(...docs) {
+  async function seed (...docs) {
     if (docs.length > 0) {
       await events().insertMany(docs.map((doc) => event(doc)))
     }
   }
 
-  async function insertPerson(label, displayName) {
+  async function insertPerson (label, displayName) {
     await server.db.collection('users').insertOne({
       _id: label,
       oid: oidFor(label),
@@ -101,7 +101,7 @@ describe('#admin audit log read', () => {
     return label
   }
 
-  async function insertTeam(name) {
+  async function insertTeam (name) {
     const { insertedId } = await server.db.collection('teams').insertOne({
       name,
       normalisedName: name.toLowerCase().replaceAll(' ', '-'),

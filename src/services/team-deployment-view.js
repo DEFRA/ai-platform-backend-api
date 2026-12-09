@@ -43,7 +43,7 @@ const PROGRESS_STEP_INDEX_BY_STATUS = {
 // A held operation has no steps either: the frontend shows its own messaging.
 const NO_STEPS = new Set([...TERMINAL_FAILURE_STATUSES, 'timed-out'])
 
-function stepState(index, currentIndex) {
+function stepState (index, currentIndex) {
   if (index < currentIndex) {
     return 'done'
   }
@@ -58,7 +58,7 @@ function stepState(index, currentIndex) {
 // `deploying` after `deployed` was reached must not move the steps before
 // it); entries from before times were recorded fall back to when they were
 // created and activated, and otherwise have none (null).
-function stepBoundaries(entry) {
+function stepBoundaries (entry) {
   const times = entry.statusTimes ?? {}
   const boundaries = [times.active ?? entry.activatedAt ?? null]
 
@@ -88,7 +88,7 @@ function stepBoundaries(entry) {
  * @param {string} modelName - the model's display name
  * @returns {Array<{label: string, state: string, at: string|null}>|null}
  */
-export function buildProgressSteps(entry, modelName) {
+export function buildProgressSteps (entry, modelName) {
   const { status } = entry
 
   if (NO_STEPS.has(status) || status === REMOVING || status === REMOVED) {
@@ -122,7 +122,7 @@ export function buildProgressSteps(entry, modelName) {
  * @param {string} [modelName] - the model's display name, for the step labels; the slug when not given
  * @returns {object}
  */
-export function toDeploymentView(
+export function toDeploymentView (
   doc,
   entry,
   registry = credentialIssuerRegistry,

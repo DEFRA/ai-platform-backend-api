@@ -48,7 +48,7 @@ export const TERMINAL_FAILURE_STATUSES = new Set([CHECKS_FAILED, DEPLOY_FAILED])
  * @param {string} id
  * @returns {object|undefined}
  */
-export function findEntry(doc, id) {
+export function findEntry (doc, id) {
   return doc?.deployments?.find((deployment) => deployment.id === id)
 }
 
@@ -61,7 +61,7 @@ export function findEntry(doc, id) {
  * @param {string} at - ISO time
  * @returns {Record<string, string>}
  */
-export function withStatusTime(statusTimes, status, at) {
+export function withStatusTime (statusTimes, status, at) {
   return { ...statusTimes, [status]: statusTimes?.[status] ?? at }
 }
 
@@ -74,7 +74,7 @@ export function withStatusTime(statusTimes, status, at) {
  * @param {string} entryId
  * @returns {Promise<{teamId?: string, environment?: string}>}
  */
-async function locateEntry(db, entryId) {
+async function locateEntry (db, entryId) {
   try {
     const file = await db
       .collection('teamDeployments')
@@ -100,7 +100,7 @@ async function locateEntry(db, entryId) {
  * @param {{id: string}} entry
  * @param {{action: string, outcome?: string, actor?: object, role?: string, actorUserId?: string, code?: string, reason?: string, eventId?: string, teamId?: string, environment?: string}} event
  */
-export async function auditDeployment(
+export async function auditDeployment (
   db,
   entry,
   {

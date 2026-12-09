@@ -22,7 +22,7 @@ import {
 
 const TEAM = 'team-1'
 
-function actorOf(overrides = {}) {
+function actorOf (overrides = {}) {
   return {
     kind: 'user',
     userId: new ObjectId().toString(),
@@ -56,13 +56,13 @@ describe('#access', () => {
     await db.collection('auditEvents').deleteMany({ resource: /./ })
   })
 
-  async function join(teamId, userId, role, status = 'active') {
+  async function join (teamId, userId, role, status = 'active') {
     await db
       .collection('teamMembers')
       .insertOne({ teamId, userId, role, status, email: null })
   }
 
-  async function denials() {
+  async function denials () {
     return db
       .collection('auditEvents')
       .find({ action: 'access.denied' })
@@ -212,7 +212,7 @@ describe('#access', () => {
     })
 
     describe('the team the refusal names', () => {
-      async function insertTeam() {
+      async function insertTeam () {
         const slug = `named-${new ObjectId().toString().slice(-10)}`
         const { insertedId } = await db
           .collection('teams')
@@ -449,7 +449,7 @@ describe('#access', () => {
 describe('#access is the only rights check', () => {
   const SRC = joinPath(import.meta.dirname, '..', '..', '..')
 
-  function sourceFiles(dir) {
+  function sourceFiles (dir) {
     return readdirSync(dir).flatMap((name) => {
       const path = joinPath(dir, name)
 

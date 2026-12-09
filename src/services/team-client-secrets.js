@@ -18,7 +18,7 @@ const ACTIVE = 'active'
 // secret still working, and one whose time has run out.
 const LISTED_STATUSES = [ACTIVE, EXPIRED]
 
-function isExpired(secret, now) {
+function isExpired (secret, now) {
   return (
     secret.status === EXPIRED ||
     (Boolean(secret.expiresAt) && secret.expiresAt <= now.toISOString())
@@ -34,7 +34,7 @@ function isExpired(secret, now) {
  * @param {Date} [now]
  * @returns {Promise<number>}
  */
-export function countUnexpiredSecrets(
+export function countUnexpiredSecrets (
   db,
   { teamId, environment },
   now = new Date()
@@ -54,7 +54,7 @@ export function countUnexpiredSecrets(
  * @param {{teamId: string, environments: string[]}} scope
  * @returns {Promise<Map<string, object[]>>}
  */
-export async function clientSecretsOf(db, { teamId, environments }) {
+export async function clientSecretsOf (db, { teamId, environments }) {
   const secrets = await credentialsCollection(db)
     .find({
       teamId,
@@ -81,7 +81,7 @@ export async function clientSecretsOf(db, { teamId, environments }) {
  * @param {Date} [now]
  * @returns {{allowed: boolean, used: number, limit: number}}
  */
-export function clientSecretsSummaryOf(environment, secrets, now = new Date()) {
+export function clientSecretsSummaryOf (environment, secrets, now = new Date()) {
   return {
     allowed: clientSecretsAllowedIn(environment),
     used: secrets.filter((secret) => !isExpired(secret, now)).length,
@@ -95,7 +95,7 @@ export function clientSecretsSummaryOf(environment, secrets, now = new Date()) {
  * @param {Date} [now]
  * @returns {{id: string, keyHint: string, expiresAt: string|null, status: 'active'|'expired', name: string|null}}
  */
-export function clientSecretViewOf(secret, now = new Date()) {
+export function clientSecretViewOf (secret, now = new Date()) {
   return {
     id: secret._id.toString(),
     keyHint: secret.keyHint,

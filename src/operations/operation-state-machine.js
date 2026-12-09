@@ -63,7 +63,7 @@ const PIN_RETRYABLE_CHECK_CODES = new Set(['paused', 'commit-conflict'])
  * @param {{state: string, leftState?: string}} operation
  * @returns {number}
  */
-export function rankOf({ state, leftState }) {
+export function rankOf ({ state, leftState }) {
   return RANK[state === TIMED_OUT ? leftState : state]
 }
 
@@ -75,7 +75,7 @@ export function rankOf({ state, leftState }) {
  * @param {{type?: string}} [operation]
  * @returns {boolean}
  */
-export function isRetryableRefusal(event, operation) {
+export function isRetryableRefusal (event, operation) {
   const codes =
     operation?.type === OPERATION_TYPES.PIN
       ? PIN_RETRYABLE_CHECK_CODES
@@ -92,7 +92,7 @@ export function isRetryableRefusal(event, operation) {
  * @param {object} event
  * @returns {Record<string, unknown>}
  */
-export function factsOf(event) {
+export function factsOf (event) {
   const facts = {}
   const fromSubmit = ['requested', 'checks-failed', 'committed'].includes(
     event.status
@@ -113,34 +113,34 @@ export function factsOf(event) {
 }
 
 // Only the facts the operation does not hold yet.
-function missingFacts(operation, facts) {
+function missingFacts (operation, facts) {
   return Object.fromEntries(
     Object.entries(facts).filter(([key]) => operation.gitops?.[key] == null)
   )
 }
 
-function fill(operation, facts) {
+function fill (operation, facts) {
   return { kind: 'fill', facts: missingFacts(operation, facts) }
 }
 
-function advance(state, facts, extra = {}) {
+function advance (state, facts, extra = {}) {
   return { kind: 'advance', state, facts, ...extra }
 }
 
 // A run older than the one recorded for the apply is not this attempt's.
-function olderThanRecorded(operation, event) {
+function olderThanRecorded (operation, event) {
   const recorded = operation.gitops?.applyRunId
 
   return recorded != null && event.runId < recorded
 }
 
-function sameRunAsLastFailure(operation, event) {
+function sameRunAsLastFailure (operation, event) {
   const last = operation.lastFailure
 
   return last?.runId === event.runId && last?.runAttempt === event.runAttempt
 }
 
-function decideChecksFailed(operation, event, facts) {
+function decideChecksFailed (operation, event, facts) {
   if (rankOf(operation) >= RANK[CHECKS_FAILED]) {
     return fill(operation, facts)
   }
@@ -150,7 +150,7 @@ function decideChecksFailed(operation, event, facts) {
     : advance(CHECKS_FAILED, facts)
 }
 
-function decideDeployFailed(operation, event, facts) {
+function decideDeployFailed (operation, event, facts) {
   if (olderThanRecorded(operation, event)) {
     return { kind: 'ignore', reason: 'older-run' }
   }
@@ -174,7 +174,7 @@ function decideDeployFailed(operation, event, facts) {
   return advance(DEPLOY_FAILED, facts)
 }
 
-function decideDeployed(operation, event, facts) {
+function decideDeployed (operation, event, facts) {
   if (operation.state === DEPLOY_FAILED) {
     return olderThanRecorded(operation, event)
       ? { kind: 'ignore', reason: 'older-run' }
@@ -186,7 +186,7 @@ function decideDeployed(operation, event, facts) {
     : fill(operation, facts)
 }
 
-function decideDeploying(operation, event, facts) {
+function decideDeploying (operation, event, facts) {
   const rank = rankOf(operation)
 
   if (rank < RANK[DEPLOYING]) {
@@ -226,7 +226,7 @@ function decideDeploying(operation, event, facts) {
  * @param {object} event - a validated `aip.gitops.event/1`
  * @returns {{kind: string, state?: string, facts?: object, code?: string, reason?: string, recount?: boolean, recovered?: boolean}}
  */
-export function decideEvent(operation, event) {
+export function decideEvent (operation, event) {
   if (operation.history?.some(({ eventId }) => eventId === event.eventId)) {
     return { kind: 'duplicate' }
   }
@@ -259,7 +259,7 @@ export function decideEvent(operation, event) {
  * @param {{attributable?: boolean}} event
  * @returns {'retry-apply'|'revert'|'alert'}
  */
-export function failurePolicy(operation, event) {
+export function failurePolicy (operation, event) {
   if (!event.attributable || operation.type === OPERATION_TYPES.PIN) {
     return 'alert'
   }
@@ -274,7 +274,7 @@ export function failurePolicy(operation, event) {
  * @param {number} [now]
  * @returns {string|null} ISO time
  */
-export function deadlineFor(state, settings, now = Date.now()) {
+export function deadlineFor (state, settings, now = Date.now()) {
   const ms = settings.deadlines[state]
 
   return ms ? new Date(now + ms).toISOString() : null
@@ -288,7 +288,7 @@ export function deadlineFor(state, settings, now = Date.now()) {
  * @param {number} [now]
  * @returns {'wait'|'reconcile'|'time-out'}
  */
-export function overdueAction(operation, now = Date.now()) {
+export function overdueAction (operation, now = Date.now()) {
   if (!operation.deadlineAt || Date.parse(operation.deadlineAt) > now) {
     return 'wait'
   }
@@ -324,7 +324,7 @@ export const VERIFY_BACKOFF_MS = Object.freeze([
  * @param {number} [now]
  * @returns {{kind: 'retry', nextAt: string}|{kind: 'fail'}}
  */
-export function verifyOutcome(attempts, maxAttempts, now = Date.now()) {
+export function verifyOutcome (attempts, maxAttempts, now = Date.now()) {
   if (attempts >= maxAttempts) {
     return { kind: 'fail' }
   }
@@ -351,7 +351,7 @@ export const RESUBMIT_DELAYS_MS = Object.freeze([
  * @param {number} [now]
  * @returns {string|null}
  */
-export function nextResubmitAt(used, max, now = Date.now()) {
+export function nextResubmitAt (used, max, now = Date.now()) {
   if (used >= max) {
     return null
   }
@@ -372,7 +372,7 @@ const FOUR_HOURS_MS = 4 * 60 * 60 * 1000
  * @param {number} [now]
  * @returns {string}
  */
-export function heldDeadline(baseMs, passes = 0, now = Date.now()) {
+export function heldDeadline (baseMs, passes = 0, now = Date.now()) {
   return new Date(
     now + Math.min(baseMs * 2 ** passes, FOUR_HOURS_MS)
   ).toISOString()

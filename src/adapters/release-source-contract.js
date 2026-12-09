@@ -19,7 +19,7 @@ const UNKNOWN_SHA = 'f'.repeat(SHA_LENGTH)
  * @param {() => import('./release-source.js').ReleaseSource & Partial<import('./release-source.js').SettingsSource>} createSource
  * @param {{arrange?: () => void, withPinSchema?: boolean, withOnMain?: boolean}} [options] - `arrange` makes the backing store hold at least three published releases
  */
-export function describeReleaseSourceContract(
+export function describeReleaseSourceContract (
   name,
   createSource,
   { arrange = () => {}, withPinSchema = true, withOnMain = false } = {}

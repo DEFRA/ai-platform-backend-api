@@ -31,7 +31,7 @@ describe('#admin-pending-audit', () => {
     )
   })
 
-  async function holder(fields = {}) {
+  async function holder (fields = {}) {
     const { insertedId } = await db
       .collection('pendingAuditHolders')
       .insertOne({ group: randomUUID(), ...fields })

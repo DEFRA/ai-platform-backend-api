@@ -12,10 +12,10 @@ const TOKEN = 'eyJhbGciOiJSUzI1NiJ9.secret-payload.secret-signature'
 // coverage run.
 const SLOW_IMPORT_MS = 30000
 
-function logRequestWith(redact) {
+function logRequestWith (redact) {
   const lines = []
   const stream = new Writable({
-    write(chunk, _encoding, done) {
+    write (chunk, _encoding, done) {
       lines.push(chunk.toString())
       done()
     }
@@ -31,11 +31,11 @@ function logRequestWith(redact) {
 
 // The request log of a real hapi server with the real logger options, as
 // the service writes it: what the log holds of a request's query string.
-async function requestLogFor(url) {
+async function requestLogFor (url) {
   const { loggerOptions } = await import('#/plugins/logger-options.js')
   const lines = []
   const stream = new Writable({
-    write(chunk, _encoding, done) {
+    write (chunk, _encoding, done) {
       lines.push(chunk.toString())
       done()
     }

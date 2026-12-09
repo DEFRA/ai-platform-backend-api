@@ -13,7 +13,7 @@ const row = (day, model, requests, prompt, completion) => ({
   completionTokens: completion
 })
 
-function overview(rows, options = {}) {
+function overview (rows, options = {}) {
   return overviewOf(
     { infradev: rows, ...(options.extra ?? {}) },
     {

@@ -13,7 +13,7 @@ export const ITEM_KINDS = Object.freeze({
  * @param {{kind?: string}} item
  * @returns {string}
  */
-export function itemKindOf(item) {
+export function itemKindOf (item) {
   return item.kind ?? ITEM_KINDS.MODEL
 }
 
@@ -21,7 +21,7 @@ export function itemKindOf(item) {
  * @param {{kind?: string}} item
  * @returns {boolean}
  */
-export function isModelItem(item) {
+export function isModelItem (item) {
   return itemKindOf(item) === ITEM_KINDS.MODEL
 }
 
@@ -29,7 +29,7 @@ export function isModelItem(item) {
  * @param {{kind?: string}} item
  * @returns {boolean}
  */
-export function isLimitsItem(item) {
+export function isLimitsItem (item) {
   return itemKindOf(item) === ITEM_KINDS.LIMITS
 }
 
@@ -37,7 +37,7 @@ export function isLimitsItem(item) {
  * @param {{kind?: string}} item
  * @returns {boolean}
  */
-export function isFederationItem(item) {
+export function isFederationItem (item) {
   return itemKindOf(item) === ITEM_KINDS.FEDERATION
 }
 
@@ -48,6 +48,6 @@ export function isFederationItem(item) {
  * @param {Array<{kind?: string, limits?: {tokensPerMinute: number, requestsPerMinute: number}}>} items
  * @returns {{tokensPerMinute: number, requestsPerMinute: number}|undefined}
  */
-export function requestedLimitsOf(items) {
+export function requestedLimitsOf (items) {
   return items.findLast(isLimitsItem)?.limits
 }

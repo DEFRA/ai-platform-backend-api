@@ -29,7 +29,7 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 // shown through named fields, so the marker never reaches a read. The removal
 // stages it first and sets the marker in its own update, so a failed write
 // either way leaves no event to be recorded for a removal that was not made.
-async function stageRemoval(db, scope, federationId, staged) {
+async function stageRemoval (db, scope, federationId, staged) {
   const id = `federation-remove:${scope.teamId}:${scope.environment}:${federationId}`
 
   await stageAudit(db, id, staged)
@@ -41,7 +41,7 @@ async function stageRemoval(db, scope, federationId, staged) {
 // to record, then clears the marker. A marker whose removal was never made (the
 // request failed and could not give it back) drops its event instead. Runs
 // under the deployment's lock.
-async function settleRemoval(db, scope, federationId) {
+async function settleRemoval (db, scope, federationId) {
   const doc = await db
     .collection('teamDeployments')
     .findOne(scope, { projection: { federations: 1 } })
@@ -67,7 +67,7 @@ async function settleRemoval(db, scope, federationId) {
     )
 }
 
-function removalAuditOf({ actor, teamId, environment }, resourceId) {
+function removalAuditOf ({ actor, teamId, environment }, resourceId) {
   return {
     actor,
     role: PLATFORM_ADMIN_ROLE,
@@ -80,7 +80,7 @@ function removalAuditOf({ actor, teamId, environment }, resourceId) {
 }
 
 // A refused or failed removal is audited as a failure, then the refusal is thrown.
-async function removeAndAudit(db, context, federationId, { reason, eventId }) {
+async function removeAndAudit (db, context, federationId, { reason, eventId }) {
   const { teamId, environment } = context
 
   try {
@@ -107,7 +107,7 @@ async function removeAndAudit(db, context, federationId, { reason, eventId }) {
 }
 
 // The removal itself, under the deployment's lock.
-async function removeOnce(db, context, { federationId, reason, eventId }) {
+async function removeOnce (db, context, { federationId, reason, eventId }) {
   const scope = { teamId: context.teamId, environment: context.environment }
 
   await settleRemoval(db, scope, federationId)
@@ -154,7 +154,7 @@ async function removeOnce(db, context, { federationId, reason, eventId }) {
  * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, operationId: string|null, done: boolean, replay: boolean}>}
  */
-export async function removeFederationAsPlatformAdmin(
+export async function removeFederationAsPlatformAdmin (
   db,
   locker,
   {

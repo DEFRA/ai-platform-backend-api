@@ -22,11 +22,11 @@ const REPO = 'DEFRA/ai-platform-infra'
 const RELEASES_PATH = `/repos/${REPO}/releases`
 const TAGS_PATH = `/repos/${REPO}/tags`
 
-function sha(n) {
+function sha (n) {
   return n.toString(16).padStart(40, '0')
 }
 
-function release(tag, publishedAt, extra = {}) {
+function release (tag, publishedAt, extra = {}) {
   return {
     tag_name: tag,
     published_at: publishedAt,
@@ -36,7 +36,7 @@ function release(tag, publishedAt, extra = {}) {
   }
 }
 
-function tag(name, n) {
+function tag (name, n) {
   return { name, commit: { sha: sha(n) } }
 }
 
@@ -49,7 +49,7 @@ const TAGS = [tag('v0.3.0', 3), tag('v0.2.0', 2), tag('v0.1.0', 1)]
 
 const SCHEMA_URL_PATH = `/repos/${REPO}/contents/schemas/pin.schema.json`
 
-function pinSchema(schemaVersion) {
+function pinSchema (schemaVersion) {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',
@@ -57,7 +57,7 @@ function pinSchema(schemaVersion) {
   }
 }
 
-function schemaFile(schema) {
+function schemaFile (schema) {
   return {
     type: 'file',
     encoding: 'base64',
@@ -67,7 +67,7 @@ function schemaFile(schema) {
   }
 }
 
-function mockSchema(tagName, schemaVersion, { etag, times = 1 } = {}) {
+function mockSchema (tagName, schemaVersion, { etag, times = 1 } = {}) {
   return nock(GITHUB_API)
     .get(SCHEMA_URL_PATH)
     .query({ ref: tagName })
@@ -81,13 +81,13 @@ function mockSchema(tagName, schemaVersion, { etag, times = 1 } = {}) {
 
 // Every release accepts schema 1; v0.3.0 and v0.2.0 also accept schema 2. The
 // contract suite reads each twice (once per question).
-function mockSchemas() {
+function mockSchemas () {
   mockSchema('v0.3.0', { enum: [1, 2] }, { times: 2 })
   mockSchema('v0.2.0', { enum: [1, 2] }, { times: 2 })
   mockSchema('v0.1.0', { const: 1 }, { times: 2 })
 }
 
-function mockLists({ releases = PUBLISHED, tags = TAGS } = {}) {
+function mockLists ({ releases = PUBLISHED, tags = TAGS } = {}) {
   nock(GITHUB_API)
     .get(RELEASES_PATH)
     .query({ per_page: '100', page: '1' })
@@ -98,7 +98,7 @@ function mockLists({ releases = PUBLISHED, tags = TAGS } = {}) {
     .reply(200, tags)
 }
 
-function createSource(options = {}) {
+function createSource (options = {}) {
   return createGithubReleaseSource({
     repo: REPO,
     createClient: () =>
@@ -112,7 +112,7 @@ function createSource(options = {}) {
 // signal may already have aborted when the request is made (a slow first
 // call), or abort while it waits, and either settles the call. Given no
 // signal, the call never settles and the test times out.
-function createSourceOfSilentGithub(timeoutMs) {
+function createSourceOfSilentGithub (timeoutMs) {
   return createSource({
     timeoutMs,
     createClient: () =>

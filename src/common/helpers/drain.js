@@ -12,7 +12,7 @@ export const DRAIN_TIMEOUT_MS = 5000
  * @param {number} [timeoutMs]
  * @returns {Promise<void>}
  */
-export async function drain(work, timeoutMs = DRAIN_TIMEOUT_MS) {
+export async function drain (work, timeoutMs = DRAIN_TIMEOUT_MS) {
   const pending = [...work]
 
   if (pending.length === 0) {

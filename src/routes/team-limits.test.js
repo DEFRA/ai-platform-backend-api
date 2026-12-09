@@ -49,7 +49,7 @@ describe('#team-limits routes', () => {
 
   // A team with gpt-4o deployed in the Sandbox: its file is on `main` (as
   // the mock holds it) with the starting limits.
-  async function deployedTeam(label) {
+  async function deployedTeam (label) {
     const team = await fixtures.newTeam(label)
     const { statusCode } = await server.inject({
       method: 'POST',
@@ -64,7 +64,7 @@ describe('#team-limits routes', () => {
     return team
   }
 
-  function put(
+  function put (
     team,
     label,
     payload,
@@ -78,14 +78,14 @@ describe('#team-limits routes', () => {
     })
   }
 
-  function limitOperations(team) {
+  function limitOperations (team) {
     return server.db
       .collection('operations')
       .find({ teamId: team.teamId, 'items.kind': 'limits' })
       .toArray()
   }
 
-  function auditOf(team, filter) {
+  function auditOf (team, filter) {
     return server.db
       .collection('auditEvents')
       .find({ resourceId: team.teamId, ...filter })
@@ -510,7 +510,7 @@ describe('#team-limits routes', () => {
     const OTHER = { tokensPerMinute: 3000, requestsPerMinute: 30 }
 
     // A change holds the file, so the limits requests wait and merge.
-    async function teamWithBusyFile(label) {
+    async function teamWithBusyFile (label) {
       const team = await deployedTeam(label)
 
       await fixtures.seedOperation(team, {

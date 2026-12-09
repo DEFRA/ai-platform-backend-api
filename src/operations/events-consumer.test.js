@@ -114,13 +114,13 @@ describe('createEventsConsumer', () => {
   let received
   let deleted
 
-  function bodyOf(body) {
+  function bodyOf (body) {
     return typeof body === 'string' ? JSON.parse(body) : body
   }
 
   // nock 15 may run a body matcher against requests meant for other
   // interceptors, so each request is recorded where it is answered.
-  function answer(record, status, payload) {
+  function answer (record, status, payload) {
     return async (request) => {
       record.push(bodyOf((await readRequest(request)).body))
 
@@ -128,7 +128,7 @@ describe('createEventsConsumer', () => {
     }
   }
 
-  function message(event, id = 'm-1') {
+  function message (event, id = 'm-1') {
     const Body = JSON.stringify(event)
 
     return {
@@ -141,7 +141,7 @@ describe('createEventsConsumer', () => {
 
   // Serves the given replies to the first receives, then empty ones, slowly
   // enough that the consumer's poll loop does not spin.
-  function serveReceives(...replies) {
+  function serveReceives (...replies) {
     const scope = nock(ENDPOINT, {
       reqheaders: { 'x-amz-target': 'AmazonSQS.ReceiveMessage' }
     })
@@ -159,7 +159,7 @@ describe('createEventsConsumer', () => {
       .reply(answer(received, 200, {}))
   }
 
-  function serveDeletes() {
+  function serveDeletes () {
     nock(ENDPOINT, {
       reqheaders: { 'x-amz-target': 'AmazonSQS.DeleteMessage' }
     })
@@ -168,7 +168,7 @@ describe('createEventsConsumer', () => {
       .reply(answer(deleted, 200, {}))
   }
 
-  function create(overrides = {}) {
+  function create (overrides = {}) {
     consumer = createEventsConsumer({
       queueUrl: QUEUE_URL,
       sqs: createSqsClient({ endpoint: ENDPOINT, region: 'eu-west-2' }),
@@ -181,7 +181,7 @@ describe('createEventsConsumer', () => {
     return consumer
   }
 
-  async function until(assertion) {
+  async function until (assertion) {
     await vi.waitFor(assertion, { timeout: 4000, interval: 20 })
   }
 
@@ -321,7 +321,7 @@ describe('createEventsConsumer', () => {
 
     // A poll already in flight when a consumer is stopped and started again
     // finishes against the empty reply; waiting lets it end before the next test.
-    async function settle() {
+    async function settle () {
       await new Promise((resolve) => setTimeout(resolve, 150))
     }
 

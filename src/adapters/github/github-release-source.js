@@ -27,7 +27,7 @@ const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
  * @param {number} [deps.timeoutMs]
  * @returns {(route: string, params?: object) => Promise<any>}
  */
-export function createRepoRead({
+export function createRepoRead ({
   repo,
   createClient,
   reader,
@@ -36,7 +36,7 @@ export function createRepoRead({
   const [owner, name] = repo.split('/')
   let client = null
 
-  return function read(route, params) {
+  return function read (route, params) {
     client ??= createClient({
       repositoryNames: [name],
       permissions: RELEASE_READ_PERMISSIONS
@@ -51,7 +51,7 @@ export function createRepoRead({
   }
 }
 
-function upstreamUnavailable() {
+function upstreamUnavailable () {
   return boomWithCode(
     Boom.badGateway,
     'The releases could not be read',
@@ -59,7 +59,7 @@ function upstreamUnavailable() {
   )
 }
 
-function parsePinSchema(file) {
+function parsePinSchema (file) {
   try {
     return JSON.parse(Buffer.from(file.content, file.encoding).toString('utf8'))
   } catch {
@@ -67,7 +67,7 @@ function parsePinSchema(file) {
   }
 }
 
-async function readAllPages(read, route) {
+async function readAllPages (read, route) {
   const items = []
 
   for (let page = 1; ; page++) {
@@ -98,7 +98,7 @@ async function readAllPages(read, route) {
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
  * @returns {import('#/adapters/release-source.js').ReleaseSource}
  */
-export function createGithubReleaseSource({
+export function createGithubReleaseSource ({
   repo = config.get('platform.releasesRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -107,7 +107,7 @@ export function createGithubReleaseSource({
   const read = createRepoRead({ repo, createClient, reader, timeoutMs })
 
   return {
-    async listReleases() {
+    async listReleases () {
       try {
         const [releases, tags] = await Promise.all([
           readAllPages(read, 'GET /repos/{owner}/{repo}/releases'),
@@ -135,7 +135,7 @@ export function createGithubReleaseSource({
       }
     },
 
-    async acceptsPinSchema(tag, schemaVersion) {
+    async acceptsPinSchema (tag, schemaVersion) {
       if (!isReleaseTag(tag)) {
         throw new TypeError(`Not a release tag: ${String(tag)}`)
       }

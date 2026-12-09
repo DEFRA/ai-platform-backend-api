@@ -40,13 +40,13 @@ describe('#teams routes', () => {
     await server.stop({ timeout: 0 })
   })
 
-  function postHeaders(userId) {
+  function postHeaders (userId) {
     return { 'x-user-id': userId, 'idempotency-key': randomUUID() }
   }
 
   // A person who has signed in, as sign-in makes them; returns their
   // x-user-id, which is their `users` id.
-  async function signInAs(label) {
+  async function signInAs (label) {
     const { result } = await signInWithToken(server, {
       oid: randomUUID(),
       tid: ENTRA_TENANT_ID,
@@ -58,7 +58,7 @@ describe('#teams routes', () => {
   }
 
   // A team created by a person who has signed in, so they can add people.
-  async function teamWithAdmin(label) {
+  async function teamWithAdmin (label) {
     const adminId = await signInAs(label)
     const created = await server.inject({
       method: 'POST',
@@ -79,7 +79,7 @@ describe('#teams routes', () => {
 
   // Role is always stated, as the API requires; a test of a missing role posts
   // with `server.inject` itself.
-  function addPerson(team, actorId, payload, by = 'id') {
+  function addPerson (team, actorId, payload, by = 'id') {
     return server.inject({
       method: 'POST',
       url: `/v1/teams/${by === 'slug' ? team.slug : team.teamId}/members`,
@@ -89,7 +89,7 @@ describe('#teams routes', () => {
   }
 
   // Adds a seeded person and returns the member as the API shows it.
-  async function addSeeded(team, person, role = 'user') {
+  async function addSeeded (team, person, role = 'user') {
     const { result, statusCode } = await addPerson(team, team.adminId, {
       oid: SEEDED[person],
       role
@@ -103,7 +103,7 @@ describe('#teams routes', () => {
   // A fixture for tests of what members can do, not of how they are added: a
   // signed-in person who is already an active member, written straight to the
   // database so the team's creator need not be a real person.
-  async function insertActiveMember(teamId, label, role = 'user') {
+  async function insertActiveMember (teamId, label, role = 'user') {
     const now = new Date().toISOString()
     const { insertedId } = await server.db.collection('users').insertOne({
       oid: randomUUID(),
@@ -1153,7 +1153,7 @@ describe('#teams routes', () => {
 
   describe('PATCH /v1/teams/{id}/members/{memberId}', () => {
     // A team with its creator as admin and a second, signed-in member.
-    async function teamWithMember(label) {
+    async function teamWithMember (label) {
       const created = await server.inject({
         method: 'POST',
         url: '/v1/teams',
@@ -1296,7 +1296,7 @@ describe('#teams routes', () => {
 
   describe('team details, member roles, slugs and limits', () => {
     // A team whose creator (the label, as x-user-id) is its admin.
-    async function newTeam(label) {
+    async function newTeam (label) {
       const created = await server.inject({
         method: 'POST',
         url: '/v1/teams',
@@ -1315,13 +1315,13 @@ describe('#teams routes', () => {
 
     // An active, signed-in member; returns their user id, which is their
     // x-user-id.
-    async function activeMember(team, label, role) {
+    async function activeMember (team, label, role) {
       const { userId } = await insertActiveMember(team.teamId, label, role)
 
       return userId
     }
 
-    function patch(team, userId, payload, by = 'id') {
+    function patch (team, userId, payload, by = 'id') {
       return server.inject({
         method: 'PATCH',
         url: `/v1/teams/${by === 'slug' ? team.slug : team.teamId}`,
@@ -1732,7 +1732,7 @@ describe('#teams routes', () => {
       })
 
       // The tenant files `main` holds, by path.
-      function tenantFiles(files) {
+      function tenantFiles (files) {
         vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockImplementation(
           async ({ path }) => ({
             document: files[path] ?? null
@@ -1740,11 +1740,11 @@ describe('#teams routes', () => {
         )
       }
 
-      function fileWithLimits(limits) {
+      function fileWithLimits (limits) {
         return { gateway: { credentialType: 'oauth', limits } }
       }
 
-      function getTeam(team, userId, by = 'slug') {
+      function getTeam (team, userId, by = 'slug') {
         return server.inject({
           method: 'GET',
           url: `/v1/teams/${by === 'slug' ? team.slug : team.teamId}`,
@@ -1935,7 +1935,7 @@ describe('#teams routes', () => {
   })
 
   describe('POST /v1/teams/{id}/people/search', () => {
-    function search(team, actorId, payload, by = 'id') {
+    function search (team, actorId, payload, by = 'id') {
       return server.inject({
         method: 'POST',
         url: `/v1/teams/${by === 'slug' ? team.slug : team.teamId}/people/search`,

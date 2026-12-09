@@ -53,7 +53,7 @@ describe('server-operations', () => {
   let ops
   let teams = 0
 
-  function requestParams(overrides = {}) {
+  function requestParams (overrides = {}) {
     teams += 1
 
     return {
@@ -68,7 +68,7 @@ describe('server-operations', () => {
     }
   }
 
-  function build(overrides = {}) {
+  function build (overrides = {}) {
     return createServerOperations({
       db,
       locker,
@@ -85,7 +85,7 @@ describe('server-operations', () => {
     })
   }
 
-  async function ended(operationId) {
+  async function ended (operationId) {
     await transport.worker.idle()
 
     return findOperation(db, operationId)
@@ -402,7 +402,7 @@ describe('server-operations', () => {
     })
 
     // A deployment of v0.15.0 to Infradev, as the route asks for it.
-    async function deployV015(reason) {
+    async function deployV015 (reason) {
       const pin = await platformOps.platform.getEnvironment('infradev')
       const { operation } = await platformOps.operations.requestPin({
         environment: 'infradev',

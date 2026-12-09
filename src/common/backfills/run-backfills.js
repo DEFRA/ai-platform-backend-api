@@ -14,22 +14,22 @@ const STALE_CLAIM_MS = 10 * 60 * 1000
  * mocking a third-party type.
  * @param {import('mongodb').Db} db
  */
-export function createSchemaMigrationsStore(db) {
+export function createSchemaMigrationsStore (db) {
   const collection = db.collection('schemaMigrations')
 
   return {
     findClaim: (id) => collection.findOne({ _id: id }),
-    async insertClaim(id, description) {
+    async insertClaim (id, description) {
       await collection.insertOne({
         _id: id,
         description,
         startedAt: new Date().toISOString()
       })
     },
-    async releaseClaim(id) {
+    async releaseClaim (id) {
       await collection.deleteOne({ _id: id, appliedAt: { $exists: false } })
     },
-    async reclaimStaleClaim(id, expectedStartedAt) {
+    async reclaimStaleClaim (id, expectedStartedAt) {
       const { deletedCount } = await collection.deleteOne({
         _id: id,
         appliedAt: { $exists: false },
@@ -38,7 +38,7 @@ export function createSchemaMigrationsStore(db) {
 
       return deletedCount > 0
     },
-    async completeClaim(id, result) {
+    async completeClaim (id, result) {
       await collection.updateOne(
         { _id: id },
         {
@@ -58,7 +58,7 @@ export function createSchemaMigrationsStore(db) {
  * @param {ReturnType<typeof createSchemaMigrationsStore>} store
  * @param {typeof backfillRegistry[number]} backfill
  */
-async function claimBackfill(store, backfill) {
+async function claimBackfill (store, backfill) {
   const existing = await store.findClaim(backfill.id)
 
   if (existing?.appliedAt) {
@@ -107,7 +107,7 @@ async function claimBackfill(store, backfill) {
  * @param {typeof backfillRegistry} [registry]
  * @param {ReturnType<typeof createSchemaMigrationsStore>} [store]
  */
-export async function runBackfills(
+export async function runBackfills (
   db,
   logger,
   registry = backfillRegistry,
@@ -126,7 +126,7 @@ export async function runBackfills(
  * @param {import('mongodb').Db} db
  * @param {import('pino').Logger} logger
  */
-async function runBackfill(store, backfill, db, logger) {
+async function runBackfill (store, backfill, db, logger) {
   if (!(await claimBackfill(store, backfill))) {
     return
   }

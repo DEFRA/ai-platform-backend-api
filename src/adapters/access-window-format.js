@@ -24,7 +24,7 @@ const SECONDS_PRECISION = 19
  * @property {string} expiresAt - ISO 8601 UTC time, or `untilRevoked`
  */
 
-function invalidWindow(message) {
+function invalidWindow (message) {
   const error = new Error(message)
   error.code = 'invalid-access-window'
   return error
@@ -36,7 +36,7 @@ function invalidWindow(message) {
  * @param {unknown} teamSlug
  * @returns {string}
  */
-export function accessWindowNamedValueName(teamSlug) {
+export function accessWindowNamedValueName (teamSlug) {
   if (typeof teamSlug !== 'string' || !TEAM_SLUG_PATTERN.test(teamSlug)) {
     const error = new Error('An access window needs a valid team slug')
     error.code = 'invalid-team-slug'
@@ -47,7 +47,7 @@ export function accessWindowNamedValueName(teamSlug) {
 }
 
 // A real calendar time: the round trip rejects 30 February and 24:00, which Date rolls over.
-function isUtcTime(value) {
+function isUtcTime (value) {
   if (typeof value !== 'string' || !UTC_TIME_PATTERN.test(value)) {
     return false
   }
@@ -61,7 +61,7 @@ function isUtcTime(value) {
   )
 }
 
-function validateEntry(entry) {
+function validateEntry (entry) {
   if (!GUID_PATTERN.test(entry?.clientId)) {
     throw invalidWindow('clientId must be a GUID')
   }
@@ -88,7 +88,7 @@ function validateEntry(entry) {
   }
 }
 
-function validateEntries(entries) {
+function validateEntries (entries) {
   if (!Array.isArray(entries)) {
     throw invalidWindow('An access window is a list of entries')
   }
@@ -114,7 +114,7 @@ function validateEntries(entries) {
  * @param {AccessWindowEntry[]} entries
  * @returns {string}
  */
-export function formatAccessWindow(entries) {
+export function formatAccessWindow (entries) {
   validateEntries(entries)
 
   if (entries.length === 0) {
@@ -134,7 +134,7 @@ export function formatAccessWindow(entries) {
  * @param {unknown} value
  * @returns {AccessWindowEntry[]}
  */
-export function parseAccessWindow(value) {
+export function parseAccessWindow (value) {
   if (typeof value !== 'string' || value.length === 0) {
     throw invalidWindow('An access window value is text')
   }

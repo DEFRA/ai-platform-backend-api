@@ -1,4 +1,4 @@
-function fakeDb(dueCredentials) {
+function fakeDb (dueCredentials) {
   const updateOne = vi.fn().mockResolvedValue({})
   const find = vi.fn().mockReturnValue({
     toArray: vi.fn().mockResolvedValue(dueCredentials)
@@ -9,7 +9,7 @@ function fakeDb(dueCredentials) {
   }
 }
 
-function fakeLocker() {
+function fakeLocker () {
   return { lock: vi.fn().mockResolvedValue({ free: vi.fn() }) }
 }
 
@@ -111,7 +111,7 @@ describe('#flagStraySubscriptions', () => {
     vi.resetModules()
   })
 
-  function liveRegistry(findStraySubscriptions) {
+  function liveRegistry (findStraySubscriptions) {
     return {
       isMockedFor: () => false,
       forCredential: vi.fn(() => ({ issuer: { findStraySubscriptions } }))

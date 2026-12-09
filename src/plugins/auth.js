@@ -28,7 +28,7 @@ const KEY_CACHE = {
   dropOnError: false
 }
 
-function withoutTrailingSlashes(url) {
+function withoutTrailingSlashes (url) {
   let end = url.length
 
   while (end > 0 && url[end - 1] === '/') {
@@ -43,7 +43,7 @@ function withoutTrailingSlashes(url) {
  * for local development only, the frontend's mock OpenID provider.
  * @param {{tenantId: string, mockIssuerUrl?: string|null}} settings
  */
-export function tokenSource({ tenantId, mockIssuerUrl }) {
+export function tokenSource ({ tenantId, mockIssuerUrl }) {
   if (mockIssuerUrl) {
     const issuer = withoutTrailingSlashes(mockIssuerUrl)
 
@@ -58,13 +58,13 @@ export function tokenSource({ tenantId, mockIssuerUrl }) {
 
 // Any 401 on a protected route is `invalid-token`; the challenge says only
 // that a token is needed when none was sent, as RFC 6750 asks.
-function challengeFor(request) {
+function challengeFor (request) {
   return request.headers.authorization
     ? `Bearer realm="${REALM}", error="invalid_token"`
     : `Bearer realm="${REALM}"`
 }
 
-function describeUnauthorised(request, h) {
+function describeUnauthorised (request, h) {
   const { response } = request
 
   if (

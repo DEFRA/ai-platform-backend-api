@@ -42,7 +42,7 @@ const STALE_REFUSAL = {
   retryable: true
 }
 
-function pauseEvent(status, overrides = {}) {
+function pauseEvent (status, overrides = {}) {
   return exampleEvent(status, {
     action: 'pause',
     team: null,
@@ -74,7 +74,7 @@ describe('events-handler', () => {
   let teamFileReader
   let teams = 0
 
-  async function seed(state, overrides = {}) {
+  async function seed (state, overrides = {}) {
     teams += 1
 
     return insertOperation(db, {
@@ -98,7 +98,7 @@ describe('events-handler', () => {
   }
 
   // A failed apply, as it stands after the handler counted it.
-  function seedDeploying(overrides = {}) {
+  function seedDeploying (overrides = {}) {
     return seed('deploying', {
       gitops: { commitSha: SHA, applyRunId: APPLY_RUN },
       ...overrides
@@ -106,7 +106,7 @@ describe('events-handler', () => {
   }
 
   // The revert of a failed apply, as the backend created it.
-  function seedRevertChild(overrides = {}) {
+  function seedRevertChild (overrides = {}) {
     return insertOperation(db, {
       ...buildOperation({
         type: 'team-file.revert',
@@ -130,7 +130,7 @@ describe('events-handler', () => {
     })
   }
 
-  function build(database = db, operations = service) {
+  function build (database = db, operations = service) {
     return createEventsHandler({
       ctx: { db: database, settings, logger },
       operations,
@@ -143,19 +143,19 @@ describe('events-handler', () => {
     })
   }
 
-  function event(status, overrides = {}) {
+  function event (status, overrides = {}) {
     return exampleEvent(status, { operationId: OP_ID, ...overrides })
   }
 
-  function deploying(runId = APPLY_RUN, overrides = {}) {
+  function deploying (runId = APPLY_RUN, overrides = {}) {
     return event('deploying', { runId, ...overrides })
   }
 
-  function stored(id = OP_ID) {
+  function stored (id = OP_ID) {
     return findOperation(db, id)
   }
 
-  function setControl(control) {
+  function setControl (control) {
     return db.collection('environmentControls').insertOne({
       _id: 'infradev',
       runId: 25000000019,
@@ -165,7 +165,7 @@ describe('events-handler', () => {
     })
   }
 
-  function expectDueIn(deadlineAt, ms, before) {
+  function expectDueIn (deadlineAt, ms, before) {
     expect(Date.parse(deadlineAt)).toBeGreaterThanOrEqual(before + ms)
     expect(Date.parse(deadlineAt)).toBeLessThanOrEqual(Date.now() + ms)
   }
@@ -173,12 +173,12 @@ describe('events-handler', () => {
   // A database that loses `losses` writes to another writer, after letting
   // `skip` writes through; with `eventId` the other writer has recorded that
   // same event.
-  function racingDb(losses, eventId, skip = 0, moved = null) {
+  function racingDb (losses, eventId, skip = 0, moved = null) {
     let remaining = losses
     let skipped = skip
 
     return {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'operations') {
@@ -692,7 +692,7 @@ describe('events-handler', () => {
     const SETTINGS = 'v0.3.0'
     const SETTINGS_SHA = 'b'.repeat(40)
 
-    function seedPin(overrides = {}) {
+    function seedPin (overrides = {}) {
       return seed('deploying', {
         type: 'pin.write',
         teamId: 'platform',
@@ -713,7 +713,7 @@ describe('events-handler', () => {
       })
     }
 
-    function deployedPin(overrides = {}) {
+    function deployedPin (overrides = {}) {
       return event('deployed', {
         team: 'platform',
         path: PIN_PATH,
@@ -723,7 +723,7 @@ describe('events-handler', () => {
       })
     }
 
-    function pinAt(release, extra = {}) {
+    function pinAt (release, extra = {}) {
       teamFileReader.getDocumentAt.mockResolvedValue({
         document: {
           release,
@@ -1018,7 +1018,7 @@ describe('events-handler', () => {
   })
 
   describe('a retryable refusal', () => {
-    function refusal(failureReason = STALE_REFUSAL, overrides = {}) {
+    function refusal (failureReason = STALE_REFUSAL, overrides = {}) {
       return event('checks-failed', { failureReason, ...overrides })
     }
 
@@ -1068,7 +1068,7 @@ describe('events-handler', () => {
     )
 
     describe('of a revert', () => {
-      async function seedRequestedRevert() {
+      async function seedRequestedRevert () {
         await seed('deploy-failed', { revertId: 'op-revert' })
         await seedRevertChild({ state: 'requested', held: undefined })
       }
@@ -1269,7 +1269,7 @@ describe('events-handler', () => {
   })
 
   describe('a failed apply (deploy-failed)', () => {
-    function failed(runId = APPLY_RUN, overrides = {}) {
+    function failed (runId = APPLY_RUN, overrides = {}) {
       return event('deploy-failed', { runId, ...overrides })
     }
 
@@ -1562,13 +1562,13 @@ describe('events-handler', () => {
     const APPLIED_SHA = 'b'.repeat(40)
 
     // The pin file at the commit the apply ran on, as the reader returns it.
-    function pinAppliedNames(operationId) {
+    function pinAppliedNames (operationId) {
       reader.getDocumentAt.mockResolvedValue({
         document: { environment: 'infradev', operationId, release: 'v0.15.0' }
       })
     }
 
-    async function seedFailedPin(overrides = {}) {
+    async function seedFailedPin (overrides = {}) {
       await seed('deploy-failed', {
         type: 'pin.write',
         teamId: 'platform',
@@ -1596,7 +1596,7 @@ describe('events-handler', () => {
         .updateOne({ _id: OP_ID }, { $unset: { slot: '' } })
     }
 
-    function deployed(overrides = {}) {
+    function deployed (overrides = {}) {
       return event('deployed', {
         runId: RETRY_RUN,
         team: 'platform',
@@ -1800,7 +1800,7 @@ describe('events-handler', () => {
     })
 
     describe('a revert cancelled before its events arrive', () => {
-      async function seedCancelledRevert() {
+      async function seedCancelledRevert () {
         await seed('deployed', { revertId: 'op-revert' })
         await seedRevertChild({
           state: 'checks-failed',
@@ -1898,11 +1898,11 @@ describe('events-handler', () => {
   describe('a projection that fails after the state write', () => {
     // A database whose first read of the team's deployments fails, after the
     // operation's own write has committed.
-    function failingProjection() {
+    function failingProjection () {
       let failed = false
 
       return {
-        collection(name) {
+        collection (name) {
           const collection = db.collection(name)
 
           if (name === 'teamDeployments') {
@@ -1923,7 +1923,7 @@ describe('events-handler', () => {
       }
     }
 
-    async function seedFileWithWaiting(state, overrides = {}) {
+    async function seedFileWithWaiting (state, overrides = {}) {
       const active = await seed(state, overrides)
 
       await seed('queued', {

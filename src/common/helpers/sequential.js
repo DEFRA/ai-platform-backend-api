@@ -8,7 +8,7 @@
  * @param {(item: T, index: number) => Promise<R>|R} step
  * @returns {AsyncGenerator<R>}
  */
-async function* stepsInOrder(items, step) {
+async function * stepsInOrder (items, step) {
   let index = 0
 
   for (const item of items) {
@@ -27,7 +27,7 @@ async function* stepsInOrder(items, step) {
  * @param {(item: T, index: number) => Promise<R>|R} step
  * @returns {Promise<R[]>}
  */
-export async function mapSequentially(items, step) {
+export async function mapSequentially (items, step) {
   const results = []
 
   for await (const result of stepsInOrder(items, step)) {
@@ -44,6 +44,6 @@ export async function mapSequentially(items, step) {
  * @param {(item: T, index: number) => Promise<unknown>|unknown} step
  * @returns {Promise<void>}
  */
-export async function forEachSequentially(items, step) {
+export async function forEachSequentially (items, step) {
   await mapSequentially(items, step)
 }

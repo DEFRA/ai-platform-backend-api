@@ -23,7 +23,7 @@ const RUN_ID = 1001
 const SHA = 'abc123'
 const NOT_FOUND = { message: 'Not Found' }
 
-function apiRun(overrides = {}) {
+function apiRun (overrides = {}) {
   return github.workflowRun({
     name: 'submit',
     path: '.github/workflows/submit.yml',
@@ -38,14 +38,14 @@ function apiRun(overrides = {}) {
   })
 }
 
-function replyWithArtifacts(artifacts) {
+function replyWithArtifacts (artifacts) {
   return nock(GITHUB_API)
     .get(`${TENANTS}/actions/runs/${RUN_ID}/artifacts`)
     .query({ name: 'run-report-infradev.json' })
     .reply(200, artifacts)
 }
 
-function replyWithDownload(body, headers = {}) {
+function replyWithDownload (body, headers = {}) {
   nock(GITHUB_API)
     .get(`${TENANTS}/actions/artifacts/77/zip`)
     .reply(302, '', { location: `${ARTIFACT_HOST}/run-report-infradev.json` })
@@ -55,7 +55,7 @@ function replyWithDownload(body, headers = {}) {
     .reply(200, body, headers)
 }
 
-function createReader(overrides = {}) {
+function createReader (overrides = {}) {
   return createGithubRunReader(overrides)
 }
 
@@ -208,7 +208,7 @@ describe('#createGithubRunReader', () => {
     }
 
     // A run is its id, or the fields of it that differ (`{id, updated_at}`).
-    function replyWithRuns(runs, page = 1) {
+    function replyWithRuns (runs, page = 1) {
       return nock(GITHUB_API)
         .get(WORKFLOW_RUNS)
         .query({
@@ -225,7 +225,7 @@ describe('#createGithubRunReader', () => {
         })
     }
 
-    function replyWithReport(runId, report) {
+    function replyWithReport (runId, report) {
       nock(GITHUB_API)
         .get(`${DEPLOYMENTS}/actions/runs/${runId}/artifacts`)
         .query({ name: 'run-report-infradev.json' })
@@ -245,7 +245,7 @@ describe('#createGithubRunReader', () => {
         .reply(200, report)
     }
 
-    function platformReport(overrides = {}) {
+    function platformReport (overrides = {}) {
       return github.runReport({
         repository: DEPLOYMENTS_REPOSITORY,
         state: 'platform',
@@ -432,7 +432,7 @@ describe('#createGithubRunReader', () => {
             updated_at: '2026-11-19T08:00:00.000Z'
           }))
 
-        function matchOnPageOne() {
+        function matchOnPageOne () {
           replyWithRuns(
             [{ id: 900, updated_at: minutes('10') }, ...settled(1).slice(1)],
             1

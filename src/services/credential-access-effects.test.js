@@ -69,7 +69,7 @@ describe('#credential-access-effects through the admin credential service', () =
     await db.collection('auditEvents').deleteMany({})
   })
 
-  async function team({ registration = REGISTRATION } = {}) {
+  async function team ({ registration = REGISTRATION } = {}) {
     const slug = `eff-${randomUUID().slice(0, 8)}`
     const { insertedId } = await db
       .collection('teams')
@@ -88,21 +88,21 @@ describe('#credential-access-effects through the admin credential service', () =
     return { teamId, slug }
   }
 
-  async function deploymentOf(teamId, environment = DEV) {
+  async function deploymentOf (teamId, environment = DEV) {
     return db.collection('teamDeployments').findOne({ teamId, environment })
   }
 
-  async function flagged(teamId, environment = DEV) {
+  async function flagged (teamId, environment = DEV) {
     return (await deploymentOf(teamId, environment)).adminBlocked === true
   }
 
-  function events(teamId, action) {
+  function events (teamId, action) {
     return db.collection('auditEvents').find({ teamId, action }).toArray()
   }
 
   // The mock store and switch, with every call logged beside whether the block
   // was set when it was made, and a way to make the next call fail.
-  function rig(teamId, { ordinary = null, connection } = {}) {
+  function rig (teamId, { ordinary = null, connection } = {}) {
     const store = createMockAccessWindowStore()
     const principal = createMockServicePrincipalSwitch()
     const log = []
@@ -110,7 +110,7 @@ describe('#credential-access-effects through the admin credential service', () =
     const failNext = { window: false, principal: false }
     const logger = { warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
 
-    function refuseOnce(step) {
+    function refuseOnce (step) {
       if (failNext[step]) {
         failNext[step] = false
 
@@ -120,7 +120,7 @@ describe('#credential-access-effects through the admin credential service', () =
 
     const watchedStore = {
       read: (params) => store.read(params),
-      async write(params) {
+      async write (params) {
         refuseOnce('window')
         await store.write(params)
         log.push({
@@ -131,7 +131,7 @@ describe('#credential-access-effects through the admin credential service', () =
       }
     }
     const watchedPrincipal = {
-      async setAccountEnabled(params) {
+      async setAccountEnabled (params) {
         refuseOnce('principal')
 
         const done = await principal.setAccountEnabled(params)
@@ -159,7 +159,7 @@ describe('#credential-access-effects through the admin credential service', () =
       log,
       failNext,
       logger,
-      useOrdinary(entry) {
+      useOrdinary (entry) {
         state.ordinary = entry
       },
       deps: { accessChanged, logger }
@@ -498,7 +498,7 @@ describe('#credential-access-effects through the admin credential service', () =
   })
 
   describe('Enable credentials', () => {
-    async function disabledTeam(options) {
+    async function disabledTeam (options) {
       const made = await team(options)
       const r = rig(made.teamId, options)
 
@@ -686,7 +686,7 @@ describe('#credential-access-effects through the admin credential service', () =
 
     // The named value starts as none; its write is accepted, and the operation
     // reports `status` until it is changed.
-    function gateway(status) {
+    function gateway (status) {
       nock.cleanAll()
       nock(ARM)
         .persist()

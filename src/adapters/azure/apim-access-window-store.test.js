@@ -35,7 +35,7 @@ const environments = {
   }
 }
 
-function resolveEnvironment(name) {
+function resolveEnvironment (name) {
   const environment = environments[name]
 
   if (!environment) {
@@ -47,7 +47,7 @@ function resolveEnvironment(name) {
   return environment
 }
 
-function createStore() {
+function createStore () {
   const armClient = createArmClient({
     getCredential: () => ({ getToken: async () => ({ token: 'fake-token' }) })
   })
@@ -64,7 +64,7 @@ let values
 let requests
 let missing
 
-function stubArm() {
+function stubArm () {
   nock(ARM_BASE_URL)
     .persist()
     .get(NAMED_VALUE)
@@ -193,7 +193,7 @@ describe('createApimAccessWindowStore', () => {
         entries: [entry]
       })
 
-    function accept() {
+    function accept () {
       nock.cleanAll()
       nock(ARM_BASE_URL)
         .patch(NAMED_VALUE)

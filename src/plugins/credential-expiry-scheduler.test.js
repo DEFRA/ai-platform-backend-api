@@ -1,4 +1,4 @@
-function fakeServer(overrides = {}) {
+function fakeServer (overrides = {}) {
   return {
     db: {},
     locker: {},
@@ -9,7 +9,7 @@ function fakeServer(overrides = {}) {
 }
 
 // The sweep's services, mocked: each test says what they find.
-function mockServices({
+function mockServices ({
   expire = { expired: 0, suspended: 0 },
   reconcile = { reconciled: 0, vaultReconciled: 0 },
   credentials = 0,
@@ -32,7 +32,7 @@ describe('#credentialExpiryScheduler', () => {
     vi.useRealTimers()
   })
 
-  function enableEveryTick() {
+  function enableEveryTick () {
     vi.useFakeTimers()
     vi.stubEnv('MAINTENANCE_SCHEDULER_ENABLED', 'true')
     vi.stubEnv('MAINTENANCE_SCHEDULER_INTERVAL_MS', '1000')

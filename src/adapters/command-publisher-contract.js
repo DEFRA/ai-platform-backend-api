@@ -10,7 +10,7 @@ import { exampleCommand } from '#/common/test-helpers/gitops-messages.js'
  * @param {() => import('./command-publisher.js').CommandPublisher} createPublisher
  * @param {{arrange?: () => void, failTransport: (publisher: import('./command-publisher.js').CommandPublisher) => void}} options - `arrange` makes the transport accept sends; `failTransport` makes it fail them
  */
-export function describeCommandPublisherContract(
+export function describeCommandPublisherContract (
   name,
   createPublisher,
   { arrange = () => {}, failTransport }

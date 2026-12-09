@@ -30,14 +30,14 @@ const PIN_AUDITED = new Set([...FAILED, DEPLOYED])
 const PIN_TRANSITION_ACTION = 'platformPin.transition'
 const PIN_RESOURCE = 'platform-pin'
 
-function dotted(prefix, facts) {
+function dotted (prefix, facts) {
   return Object.fromEntries(
     Object.entries(facts).map(([key, value]) => [`${prefix}.${key}`, value])
   )
 }
 
 // A state move records its history entry and resets the reconcile count.
-function applyTransition({ set, unset, push }, operation, change, now) {
+function applyTransition ({ set, unset, push }, operation, change, now) {
   set.state = change.state
   set.reconcileCount = 0
 
@@ -57,7 +57,7 @@ function applyTransition({ set, unset, push }, operation, change, now) {
 // undefined leaves the deadline as it is. A change that ends the operation
 // (`finishes`) falls due at the next sweep, which completes its follow-up
 // work if the handler could not.
-function deadlineOf(change, settings) {
+function deadlineOf (change, settings) {
   if (change.finishes) {
     return new Date(Date.now() + settings.sweepIntervalMs).toISOString()
   }
@@ -71,7 +71,7 @@ function deadlineOf(change, settings) {
 
 // The follow-up persisted with an ending transition: freeing the file and
 // promoting the waiting request, left pending until `finish` completes it.
-function followUpOf(change) {
+function followUpOf (change) {
   return change.finishes ? { followUp: 'finish' } : {}
 }
 
@@ -87,7 +87,7 @@ function followUpOf(change) {
  * @param {{state?: string, facts?: object, set?: object, unset?: string[], push?: object, addToSet?: object, source?: string, eventId?: string|null, eventAt?: string, deadlineAt?: string|null, finishes?: boolean, audit?: {action: string, outcome?: string, code?: string, reason?: string}}} change
  * @returns {Promise<object|null>} The operation as written, or null when it had moved.
  */
-export async function writeOperation(ctx, operation, change) {
+export async function writeOperation (ctx, operation, change) {
   const { db, settings } = ctx
   const now = new Date().toISOString()
   const set = {
@@ -135,7 +135,7 @@ export async function writeOperation(ctx, operation, change) {
   return written
 }
 
-function sameRun(before, after) {
+function sameRun (before, after) {
   return (
     before?.runId === after?.runId && before?.runAttempt === after?.runAttempt
   )
@@ -144,7 +144,7 @@ function sameRun(before, after) {
 // A move into a failed state is a new failure, and so is the failure of an
 // automatic retry, which leaves the operation `deploy-failed` but records the
 // run that failed. A write that changes nothing about the failure is not.
-function isNewFailure(before, written) {
+function isNewFailure (before, written) {
   if (!FAILED.has(written.state)) {
     return false
   }
@@ -157,7 +157,7 @@ function isNewFailure(before, written) {
 
 // One error line, with the support reference in its text and its fields, each
 // time an operation fails; what a person quotes to support finds it here.
-function logFailure({ logger }, before, written) {
+function logFailure ({ logger }, before, written) {
   if (
     !isNewFailure(before, written) ||
     written.error?.code === FAILURE_CODES.REVERT_CANCELLED
@@ -175,7 +175,7 @@ function logFailure({ logger }, before, written) {
 // audited when it is made. A platform pin has no items: it is audited as a
 // whole, once it has failed or deployed, because its request is audited as
 // accepted and never changes (`admin.platform.deploy`).
-async function auditTransition(ctx, before, written, change) {
+async function auditTransition (ctx, before, written, change) {
   if (written.type === OPERATION_TYPES.PIN) {
     return auditPinTransition(ctx, before, written)
   }
@@ -183,7 +183,7 @@ async function auditTransition(ctx, before, written, change) {
   return auditItemTransitions(ctx, before, written, change)
 }
 
-async function auditPinTransition({ db, logger }, before, written) {
+async function auditPinTransition ({ db, logger }, before, written) {
   if (!PIN_AUDITED.has(written.state) || !written.pin) {
     return
   }
@@ -211,7 +211,7 @@ async function auditPinTransition({ db, logger }, before, written) {
   }
 }
 
-async function auditItemTransitions({ db, logger }, before, written, change) {
+async function auditItemTransitions ({ db, logger }, before, written, change) {
   const failed = FAILED.has(written.state)
 
   await Promise.all(
@@ -248,7 +248,7 @@ async function auditItemTransitions({ db, logger }, before, written, change) {
  * @param {number} [attempts]
  * @returns {Promise<object|null>} The operation as written, or null when there was nothing to write.
  */
-export async function writeWithRetry(ctx, operationId, changeOf, attempts = 4) {
+export async function writeWithRetry (ctx, operationId, changeOf, attempts = 4) {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const operation = await findOperation(ctx.db, operationId)
     const change = operation ? changeOf(operation) : null

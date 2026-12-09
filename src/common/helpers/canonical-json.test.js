@@ -15,14 +15,14 @@ const EXAMPLES = [
   'ai-platform-deployments/environments/infradev/platform.json'
 ]
 
-function readExample(path) {
+function readExample (path) {
   return readFileSync(
     new URL(`../fixtures/gitops/${path}`, import.meta.url),
     'utf8'
   )
 }
 
-function shuffleKeys(value) {
+function shuffleKeys (value) {
   if (Array.isArray(value)) {
     return value.map(shuffleKeys)
   }

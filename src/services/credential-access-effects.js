@@ -17,20 +17,20 @@ const DEPLOYMENTS = 'teamDeployments'
 const SECONDS_ONLY = /\.\d{3}Z$/
 
 // The ordinary window is none until B18 activates one; B18 supplies this.
-async function noOrdinaryEntry() {
+async function noOrdinaryEntry () {
   return null
 }
 
-function sameClient(a, b) {
+function sameClient (a, b) {
   return a.toLowerCase() === b.toLowerCase()
 }
 
-function inSeconds(time) {
+function inSeconds (time) {
   return time.toISOString().replace(SECONDS_ONLY, 'Z')
 }
 
 // Whether the ordinary entry lets the client in at `at`.
-function allows(entry, at) {
+function allows (entry, at) {
   return (
     entry?.status === 'active' &&
     new Date(entry.validFrom) <= at &&
@@ -38,13 +38,13 @@ function allows(entry, at) {
   )
 }
 
-function unknownClient() {
+function unknownClient () {
   const error = new Error("The registration's client ID is not known")
   error.code = 'registration-client-unknown'
   return error
 }
 
-async function targetOf(db, { teamId, environment }) {
+async function targetOf (db, { teamId, environment }) {
   const [doc, team] = await Promise.all([
     db
       .collection(DEPLOYMENTS)
@@ -54,8 +54,8 @@ async function targetOf(db, { teamId, environment }) {
       ),
     ObjectId.isValid(teamId)
       ? db
-          .collection('teams')
-          .findOne({ _id: new ObjectId(teamId) }, { projection: { slug: 1 } })
+        .collection('teams')
+        .findOne({ _id: new ObjectId(teamId) }, { projection: { slug: 1 } })
       : null
   ])
 
@@ -65,7 +65,7 @@ async function targetOf(db, { teamId, environment }) {
   }
 }
 
-async function clientIdOf({ registration, teamSlug, environment }, connection) {
+async function clientIdOf ({ registration, teamSlug, environment }, connection) {
   return (
     registration?.clientId ??
     (await connection({ team: { slug: teamSlug }, environment }))?.clientId ??
@@ -75,7 +75,7 @@ async function clientIdOf({ registration, teamSlug, environment }, connection) {
 
 // The entry the window holds for the client: suspended while blocked, else the
 // ordinary one (none removes it).
-function entryFor({ blocked, clientId, ordinary, current, at }) {
+function entryFor ({ blocked, clientId, ordinary, current, at }) {
   if (!blocked) {
     return ordinary
   }
@@ -89,7 +89,7 @@ function entryFor({ blocked, clientId, ordinary, current, at }) {
   return { ...base, clientId, status: 'suspended' }
 }
 
-async function writeWindow(
+async function writeWindow (
   { environment, teamSlug, clientId, ordinary, blocked, at },
   store
 ) {
@@ -110,7 +110,7 @@ async function writeWindow(
 }
 
 // Enable switches the principal on only where the ordinary window allows it.
-async function switchPrincipal(
+async function switchPrincipal (
   { db, teamId, environment, registration, ordinary, blocked, at, now },
   servicePrincipal
 ) {
@@ -150,7 +150,7 @@ async function switchPrincipal(
  * @param {{store?: import('#/adapters/access-window-store.js').AccessWindowStore, servicePrincipal?: import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch, ordinaryEntry?: (params: {environment: string, teamSlug: string, clientId: string}) => Promise<import('#/adapters/access-window-format.js').AccessWindowEntry|null>, connection?: typeof connectionDetailsOf, now?: () => Date}} [deps]
  * @returns {Promise<void>}
  */
-export async function credentialsAccessChanged(
+export async function credentialsAccessChanged (
   db,
   { teamId, environment, change },
   {

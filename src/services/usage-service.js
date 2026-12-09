@@ -31,7 +31,7 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const UPSTREAM_UNAVAILABLE_MESSAGE = 'Usage could not be read just now'
 const MS_PER_DAY = 86_400_000
 
-function upstreamUnavailable() {
+function upstreamUnavailable () {
   return boomWithCode(
     Boom.badGateway,
     UPSTREAM_UNAVAILABLE_MESSAGE,
@@ -39,7 +39,7 @@ function upstreamUnavailable() {
   )
 }
 
-function costBasisOf() {
+function costBasisOf () {
   return {
     estimate: true,
     currency: PRICE_CURRENCY,
@@ -47,7 +47,7 @@ function costBasisOf() {
   }
 }
 
-async function readUsage(reader, query) {
+async function readUsage (reader, query) {
   try {
     return await reader.readUsage(query)
   } catch (error) {
@@ -72,7 +72,7 @@ async function readUsage(reader, query) {
  * @param {{teamId: string, environment: string, days: number, actor: {userId: string}}} params
  * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getTeamUsage(
+export async function getTeamUsage (
   db,
   { teamId, environment, days, actor },
   {
@@ -122,7 +122,7 @@ export async function getTeamUsage(
  * @param {{environment: string, days: number, actor: {isPlatformAdmin?: boolean}}} params
  * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getAdminUsage(
+export async function getAdminUsage (
   db,
   { environment, days, actor },
   {
@@ -200,17 +200,17 @@ const REFUSAL_DAYS = 7
 const OVERVIEW_CACHE_MS = 60_000
 const overviewCache = new Map()
 
-function carbonRules() {
+function carbonRules () {
   return { enabled: config.get('usage.carbonEnabled'), factors: MODEL_CARBON }
 }
 
-function dayBefore(day, days) {
+function dayBefore (day, days) {
   return new Date(Date.parse(`${day}T00:00:00Z`) - days * MS_PER_DAY)
     .toISOString()
     .slice(0, 10)
 }
 
-function laterDay(first, second) {
+function laterDay (first, second) {
   return new Date(Math.max(Date.parse(first), Date.parse(second)))
     .toISOString()
     .slice(0, 10)
@@ -218,7 +218,7 @@ function laterDay(first, second) {
 
 // One environment's rows and refused calls, or `null` when it has no usage
 // source. Any other failure is a failed read: nothing partial is shown.
-async function readEnvironment(reader, { environment, window, teamSlug }) {
+async function readEnvironment (reader, { environment, window, teamSlug }) {
   try {
     const refusalFrom = laterDay(
       dayBefore(window.to, REFUSAL_DAYS),
@@ -250,7 +250,7 @@ async function readEnvironment(reader, { environment, window, teamSlug }) {
   }
 }
 
-async function overviewOfTeam(team, { reader, now, prices }) {
+async function overviewOfTeam (team, { reader, now, prices }) {
   const window = monthsWindow(now, OVERVIEW_MONTHS)
   const environments = teamEnvironments()
   const reads = await Promise.all(
@@ -299,7 +299,7 @@ async function overviewOfTeam(team, { reader, now, prices }) {
 // Home and the Usage pages ask for the same team within a minute; the answer
 // is for one team, so the cache key is the team and the day. Expired entries
 // are dropped on every ask, so a long-running instance never keeps old days.
-function cachedOverview(team, deps) {
+function cachedOverview (team, deps) {
   const at = deps.now.getTime()
   const key = `${team.teamId}:${deps.reader.source}:${isoDay(deps.now)}`
 
@@ -326,14 +326,14 @@ function cachedOverview(team, deps) {
   return value
 }
 
-function isoDay(date) {
+function isoDay (date) {
   return date.toISOString().slice(0, 10)
 }
 
 /**
  * Forgets every cached overview (tests, and a change of source).
  */
-export function clearUsageOverviewCache() {
+export function clearUsageOverviewCache () {
   overviewCache.clear()
 }
 
@@ -341,7 +341,7 @@ export function clearUsageOverviewCache() {
  * How many overviews are cached (tests).
  * @returns {number}
  */
-export function usageOverviewCacheSize() {
+export function usageOverviewCacheSize () {
   return overviewCache.size
 }
 
@@ -355,7 +355,7 @@ export function usageOverviewCacheSize() {
  * @param {{teamId: string, actor: {userId: string}}} params
  * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getTeamUsageOverview(
+export async function getTeamUsageOverview (
   db,
   { teamId, actor },
   {
@@ -388,7 +388,7 @@ export async function getTeamUsageOverview(
  * @param {{actor: {userId: string}}} params
  * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getUserUsageSummary(
+export async function getUserUsageSummary (
   db,
   { actor },
   {
@@ -463,7 +463,7 @@ export async function getUserUsageSummary(
  * @param {{id: string, days: number, actor: {userId: string}}} params
  * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getKeyUsage(
+export async function getKeyUsage (
   db,
   { id, days, actor },
   {

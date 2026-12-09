@@ -13,7 +13,7 @@ const SUBSCRIPTION_ID = /^[0-9a-fA-F-]{36}$/
 const RESOURCE_GROUP = /^[\w.()-]{1,90}$/
 const APIM_NAME = /^[A-Za-z0-9-]{1,50}$/
 
-function requireDate(value) {
+function requireDate (value) {
   const parsed = ISO_DATE.test(value) ? new Date(`${value}T00:00:00Z`) : null
 
   if (
@@ -31,7 +31,7 @@ function requireDate(value) {
 // text is checked first: a slug, a date or an API Management resource ID built
 // from checked parts, nothing else. Two instances may log to one workspace, so
 // both tables are limited to this environment's own API Management.
-function queryOf({ from, to, teamSlug, subscriptionId, resourceId }) {
+function queryOf ({ from, to, teamSlug, subscriptionId, resourceId }) {
   const team = teamSlug === undefined ? '' : `| where ApiId == '${teamSlug}'`
   const key =
     subscriptionId === undefined
@@ -56,7 +56,7 @@ ApiManagementGatewayLlmLog
 
 // Calls the team's API refused with 429, a day at a time: the gateway's own
 // answer to a caller over its limit.
-function refusalsQueryOf({ from, to, teamSlug, resourceId }) {
+function refusalsQueryOf ({ from, to, teamSlug, resourceId }) {
   return `ApiManagementGatewayLogs
 | where TimeGenerated >= datetime(${from}) and TimeGenerated < datetime(${to})
 | where _ResourceId =~ '${resourceId}'
@@ -68,7 +68,7 @@ function refusalsQueryOf({ from, to, teamSlug, resourceId }) {
 
 // The resource ID the gateway logs carry for this environment's API Management,
 // in the lower case Azure Monitor writes it (compared without case anyway).
-function apimResourceIdOf(target) {
+function apimResourceIdOf (target) {
   if (
     !SUBSCRIPTION_ID.test(target.subscriptionId ?? '') ||
     !RESOURCE_GROUP.test(target.resourceGroup ?? '') ||
@@ -82,7 +82,7 @@ function apimResourceIdOf(target) {
 
 // Log Analytics may answer 200 with some tables missing and an `error` beside
 // them (`PartialError`); totals from that would understate usage and cost.
-function requireComplete(body) {
+function requireComplete (body) {
   if (body?.error ?? body?.Error) {
     throw new Error('Log Analytics returned a partial or failed result')
   }
@@ -90,7 +90,7 @@ function requireComplete(body) {
 
 // ARM answers `Tables`/`Columns`/`Rows` on this API version; accept the
 // camel-case shape too so a change of version does not blank every page.
-function rowsOf(body) {
+function rowsOf (body) {
   const table = (body?.Tables ?? body?.tables)?.[0]
   const columns = (table?.Columns ?? table?.columns ?? []).map(
     (column) => column.ColumnName ?? column.name
@@ -101,7 +101,7 @@ function rowsOf(body) {
   )
 }
 
-function usageRowOf(row) {
+function usageRowOf (row) {
   return {
     day: String(row.Day).slice(0, DAY_LENGTH),
     teamSlug: row.ApiId,
@@ -112,7 +112,7 @@ function usageRowOf(row) {
   }
 }
 
-function requireWindow(from, to) {
+function requireWindow (from, to) {
   requireDate(from)
   requireDate(to)
 
@@ -121,7 +121,7 @@ function requireWindow(from, to) {
   }
 }
 
-function requireFilters({ teamSlug, subscriptionId }) {
+function requireFilters ({ teamSlug, subscriptionId }) {
   if (teamSlug !== undefined && !SLUG.test(teamSlug)) {
     throw new Error('Usage team slug must be a slug')
   }
@@ -140,11 +140,11 @@ function requireFilters({ teamSlug, subscriptionId }) {
  * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string, apimName: string, logAnalyticsWorkspace?: string}>}} [deps]
  * @returns {import('#/adapters/usage-reader.js').UsageReader}
  */
-export function createLogAnalyticsUsageReader({
+export function createLogAnalyticsUsageReader ({
   armClient = createArmClient(),
   environments = config.get('aipEnvironments')
 } = {}) {
-  function targetOf(environment) {
+  function targetOf (environment) {
     const target = Object.hasOwn(environments, environment)
       ? environments[environment]
       : undefined
@@ -158,7 +158,7 @@ export function createLogAnalyticsUsageReader({
     return target
   }
 
-  async function run(target, query, signal) {
+  async function run (target, query, signal) {
     const body = await armClient.request(
       'POST',
       `/subscriptions/${target.subscriptionId}/resourceGroups/${target.resourceGroup}/providers/Microsoft.OperationalInsights/workspaces/${target.logAnalyticsWorkspace}/api/query?api-version=${QUERY_API_VERSION}`,
@@ -173,7 +173,7 @@ export function createLogAnalyticsUsageReader({
   return {
     source: 'log-analytics',
 
-    async readUsage({
+    async readUsage ({
       environment,
       from,
       to,
@@ -200,7 +200,7 @@ export function createLogAnalyticsUsageReader({
       return rows.map(usageRowOf)
     },
 
-    async readRefusals({ environment, from, to, teamSlug, signal }) {
+    async readRefusals ({ environment, from, to, teamSlug, signal }) {
       requireWindow(from, to)
 
       if (!SLUG.test(teamSlug ?? '')) {

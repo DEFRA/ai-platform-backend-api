@@ -1,7 +1,7 @@
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 // Entra IDs are lowercase GUIDs; a token's claim is compared with them exactly.
-function guidOrNull(value) {
+function guidOrNull (value) {
   if (value !== null && !GUID.test(value)) {
     throw new Error('must be a GUID')
   }

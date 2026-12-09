@@ -12,7 +12,7 @@ const LIMITS = { tokensPerMinute: 2000, requestsPerMinute: 30 }
 const LIMITS_ITEM = { kind: 'limits', change: 'set', limits: LIMITS }
 
 // An operation that went through `states`, one minute apart from minute 0.
-function operationThrough(states, overrides = {}) {
+function operationThrough (states, overrides = {}) {
   const history = states.map((state, index) => ({
     state,
     at: T(index),
@@ -37,7 +37,7 @@ function operationThrough(states, overrides = {}) {
   }
 }
 
-function statusesOf(view) {
+function statusesOf (view) {
   return view.steps.map(({ status }) => status)
 }
 
@@ -473,7 +473,7 @@ describe('toAdminOperationView', () => {
     reason: 'Back out the plan change'
   }
 
-  function pinThrough(states, overrides = {}) {
+  function pinThrough (states, overrides = {}) {
     return operationThrough(states, {
       type: 'pin.write',
       teamId: 'platform',
@@ -587,7 +587,7 @@ describe('toAdminOperationView', () => {
   })
 
   describe('what the apply put in the pin (Q3 A)', () => {
-    function appliedThrough(applied) {
+    function appliedThrough (applied) {
       return toAdminOperationView(pinThrough(['deployed'], { applied }))
         .platform
     }

@@ -32,7 +32,7 @@ describe('team-credential-grant', () => {
   const justNow = () => new Date().toISOString()
 
   // An entry as the deployment flow stores it, in a team document of its own.
-  function deploymentEntry(fields = {}) {
+  function deploymentEntry (fields = {}) {
     return {
       id: randomUUID(),
       modelSlug: 'gpt-4o',
@@ -43,7 +43,7 @@ describe('team-credential-grant', () => {
     }
   }
 
-  async function insertDocument(...deployments) {
+  async function insertDocument (...deployments) {
     const doc = {
       teamId: `credential-team-${randomUUID()}`,
       environment: 'sandbox',
@@ -54,7 +54,7 @@ describe('team-credential-grant', () => {
     return { ...doc, _id: insertedId }
   }
 
-  async function auditEvents(entry) {
+  async function auditEvents (entry) {
     return db
       .collection('auditEvents')
       .find({ resourceId: entry.id })
@@ -62,7 +62,7 @@ describe('team-credential-grant', () => {
       .toArray()
   }
 
-  function insertCredential(doc, fields) {
+  function insertCredential (doc, fields) {
     return db.collection('credentials').insertOne({
       teamId: doc.teamId,
       environment: 'sandbox',
@@ -72,14 +72,14 @@ describe('team-credential-grant', () => {
     })
   }
 
-  function credentialsOf(doc, filter = {}) {
+  function credentialsOf (doc, filter = {}) {
     return db
       .collection('credentials')
       .find({ teamId: doc.teamId, ...filter })
       .toArray()
   }
 
-  function settingsWith(fields = {}) {
+  function settingsWith (fields = {}) {
     return {
       ensureCredential: vi.fn().mockResolvedValue({ created: true }),
       locker: server.locker,
@@ -91,14 +91,14 @@ describe('team-credential-grant', () => {
 
   // The parameters of the calls made for one team: others in the shared
   // database are neither failed nor created for.
-  function callsFor(ensureCredential, doc) {
+  function callsFor (ensureCredential, doc) {
     return ensureCredential.mock.calls
       .map(([, , params]) => params)
       .filter(({ teamId }) => teamId === doc.teamId)
   }
 
   describe('the team credential on activation', () => {
-    function activating(overrides = {}) {
+    function activating (overrides = {}) {
       return deploymentEntry({ activatedAt: justNow(), ...overrides })
     }
 
@@ -398,7 +398,7 @@ describe('team-credential-grant', () => {
   })
 
   describe('recovering team credentials on the maintenance sweep', () => {
-    function activeEntry(fields = {}) {
+    function activeEntry (fields = {}) {
       return deploymentEntry(fields)
     }
 
@@ -573,7 +573,7 @@ describe('team-credential-grant', () => {
   })
 
   describe('the credential granter of the operations runtime', () => {
-    function operationOf(doc, entries, fields = {}) {
+    function operationOf (doc, entries, fields = {}) {
       return {
         _id: randomUUID(),
         teamId: doc.teamId,

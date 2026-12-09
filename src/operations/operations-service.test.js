@@ -29,7 +29,7 @@ const PHI = { entryId: 'entry-2', modelSlug: 'phi-4', change: 'add' }
 const TRACEPARENT = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'
 const CDP_REQUEST = '3f2b8d1c-6a4e-4c7b-9d2a-1e5f0a7b8c9d'
 
-function duplicateKeyError() {
+function duplicateKeyError () {
   return Object.assign(new Error('E11000 duplicate key'), { code: 11000 })
 }
 
@@ -55,7 +55,7 @@ describe('operations-service', () => {
   let teams = 0
   let keys = 0
 
-  function create(overrides = {}) {
+  function create (overrides = {}) {
     return createOperationsService({
       db,
       settings,
@@ -68,7 +68,7 @@ describe('operations-service', () => {
     })
   }
 
-  function params(overrides = {}) {
+  function params (overrides = {}) {
     keys += 1
 
     return {
@@ -85,7 +85,7 @@ describe('operations-service', () => {
     }
   }
 
-  async function seed(state, overrides = {}) {
+  async function seed (state, overrides = {}) {
     teams += 1
 
     return insertOperation(db, {
@@ -107,26 +107,26 @@ describe('operations-service', () => {
     })
   }
 
-  function stored(id) {
+  function stored (id) {
     return findOperation(db, id)
   }
 
-  function expectDueIn(deadlineAt, ms, before) {
+  function expectDueIn (deadlineAt, ms, before) {
     expect(Date.parse(deadlineAt)).toBeGreaterThanOrEqual(before + ms)
     expect(Date.parse(deadlineAt)).toBeLessThanOrEqual(Date.now() + ms)
   }
 
-  function entryTypes(operation) {
+  function entryTypes (operation) {
     return operation.outbox.map(({ type }) => type)
   }
 
   // A database whose operations collection loses its first `losses` writes
   // to another writer, as a concurrent instance would win them.
-  function losing(losses) {
+  function losing (losses) {
     let remaining = losses
 
     return {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'operations') {
@@ -151,9 +151,9 @@ describe('operations-service', () => {
   }
 
   // A database whose inserts into operations always fail with `error`.
-  function failingInserts(error) {
+  function failingInserts (error) {
     return {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'operations') {
@@ -500,7 +500,7 @@ describe('operations-service', () => {
   })
 
   describe('promoteWaiting', () => {
-    function waitingFor(active, overrides = {}) {
+    function waitingFor (active, overrides = {}) {
       return seed('queued', {
         slot: 'waiting',
         teamId: active.teamId,
@@ -818,7 +818,7 @@ describe('operations-service', () => {
     })
 
     describe('the end of a revert', () => {
-      async function parentWithRevert(childState) {
+      async function parentWithRevert (childState) {
         const parent = await seed('deploy-failed', {
           revertId: 'op-child-1',
           retrying: true,
@@ -896,7 +896,7 @@ describe('operations-service', () => {
   })
 
   describe('resubmit', () => {
-    function held(overrides = {}) {
+    function held (overrides = {}) {
       return seed('queued', {
         held: { code: 'stale-revision', since: '2026-10-26T12:00:00Z' },
         deferred: undefined,
@@ -1003,7 +1003,7 @@ describe('operations-service', () => {
     )
 
     describe('a revert child refused and resubmitted', () => {
-      async function refusedRevert(previous) {
+      async function refusedRevert (previous) {
         const parent = await seed('deploy-failed', {
           attempt: 2,
           deferred: 'revert',
@@ -1073,7 +1073,7 @@ describe('operations-service', () => {
       })
 
       describe('when the parent no longer holds the failure', () => {
-        async function expectCancelled(child) {
+        async function expectCancelled (child) {
           relay.publishOperation.mockClear()
 
           const written = await service.resubmit(child._id)
@@ -1320,7 +1320,7 @@ describe('operations-service', () => {
   })
 
   describe('startRevert', () => {
-    function failedParent(overrides = {}) {
+    function failedParent (overrides = {}) {
       return seed('deploy-failed', {
         attempt: 2,
         deferred: 'revert',
@@ -1331,7 +1331,7 @@ describe('operations-service', () => {
       })
     }
 
-    function childOf(parent) {
+    function childOf (parent) {
       return db.collection('operations').findOne({ parentId: parent._id })
     }
 
@@ -1479,7 +1479,7 @@ describe('operations-service', () => {
 
     describe('a claim on the failed parent', () => {
       // The parent moves on while the file is read from GitHub.
-      function recoveringDuringRead() {
+      function recoveringDuringRead () {
         reader.getPreviousDocument.mockImplementation(async () => {
           await db
             .collection('operations')
@@ -1512,7 +1512,7 @@ describe('operations-service', () => {
         const parent = await failedParent()
         const stopped = create({
           db: {
-            collection(name) {
+            collection (name) {
               const collection = db.collection(name)
 
               collection.insertOne = async () => {
@@ -1550,7 +1550,7 @@ describe('operations-service', () => {
         let writes = 0
         const stopped = create({
           db: {
-            collection(name) {
+            collection (name) {
               const collection = db.collection(name)
 
               if (name === 'operations') {
@@ -1784,7 +1784,7 @@ describe('operations-service', () => {
       const ended = await stored(operation._id)
       service = create({
         db: {
-          collection(name) {
+          collection (name) {
             const collection = db.collection(name)
 
             if (name === 'operations') {

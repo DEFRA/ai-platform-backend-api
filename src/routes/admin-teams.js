@@ -53,7 +53,7 @@ const disablePayload = Joi.object({ reason: reasonField }).unknown(false)
 // Enable takes no reason and no environment: an empty body, or none.
 const enablePayload = Joi.object({}).unknown(false).allow(null)
 
-function lifecycleRoute(action, { description, validate, perform }) {
+function lifecycleRoute (action, { description, validate, perform }) {
   return {
     method: 'POST',
     path: `/v1/admin/teams/{id}/${action}`,

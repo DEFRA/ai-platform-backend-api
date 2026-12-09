@@ -8,11 +8,11 @@ export const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
  * @param {unknown} tag
  * @returns {boolean} whether `tag` is a `vX.Y.Z` release tag
  */
-export function isReleaseTag(tag) {
+export function isReleaseTag (tag) {
   return typeof tag === 'string' && RELEASE_TAG.test(tag)
 }
 
-function partsOf(tag) {
+function partsOf (tag) {
   return RELEASE_TAG.exec(tag).slice(1).map(Number)
 }
 
@@ -23,7 +23,7 @@ function partsOf(tag) {
  * @param {string} b - a `vX.Y.Z` tag
  * @returns {number}
  */
-export function compareReleases(a, b) {
+export function compareReleases (a, b) {
   const left = partsOf(a)
   const right = partsOf(b)
   const index = left.findIndex((part, position) => part !== right[position])

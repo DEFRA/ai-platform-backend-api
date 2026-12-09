@@ -32,7 +32,7 @@ import {
  * The hold of an operation requested while its environment is paused.
  * @returns {{code: 'paused', since: string}}
  */
-export function heldSince() {
+export function heldSince () {
   return { code: 'paused', since: new Date().toISOString() }
 }
 
@@ -41,7 +41,7 @@ export function heldSince() {
  * @param {{deadlines: {requested: number}}} settings
  * @returns {string} ISO time
  */
-export function requestedDeadline(settings) {
+export function requestedDeadline (settings) {
   return new Date(Date.now() + settings.deadlines.requested).toISOString()
 }
 
@@ -54,7 +54,7 @@ export function requestedDeadline(settings) {
  * @param {Error} error
  * @returns {Promise<object>}
  */
-export async function endRefused(ctx, operation, error) {
+export async function endRefused (ctx, operation, error) {
   const written = await writeWithRetry(ctx, operation._id, () => ({
     state: 'checks-failed',
     set: {
@@ -74,7 +74,7 @@ export async function endRefused(ctx, operation, error) {
   return written
 }
 
-async function insertActive(ctx, base, held) {
+async function insertActive (ctx, base, held) {
   const { db, settings, buildDocument } = ctx
   const operation = buildOperation({
     ...base,
@@ -97,7 +97,7 @@ async function insertActive(ctx, base, held) {
   return insertOperation(db, operation)
 }
 
-async function queueBehind(ctx, base) {
+async function queueBehind (ctx, base) {
   const { db } = ctx
   const { teamId, environment, items, idempotencyKeys, requestFingerprints } =
     base
@@ -130,7 +130,7 @@ async function queueBehind(ctx, base) {
   return merged ? { operation: merged, replay: false, waiting: true } : null
 }
 
-async function tryRequest(ctx, base, paused) {
+async function tryRequest (ctx, base, paused) {
   const { teamId, environment } = base
   const active = await findSlotHolder(ctx.db, {
     environment,
@@ -174,7 +174,7 @@ async function tryRequest(ctx, base, paused) {
  * @param {{teamId: string, environment: string, target: object, items: Array<{entryId: string, modelSlug: string, change: 'add'|'remove'}|{kind: 'limits', change: 'set', limits: {tokensPerMinute: number, requestsPerMinute: number}}>, requestedBy: string, requestedByUserId: string, idempotencyKey: string, requestFingerprint?: string, traceparent?: string|null, cdpRequestId?: string|null}} params
  * @returns {Promise<{operation: object, replay: boolean, waiting: boolean}>}
  */
-export async function requestOperation(ctx, params) {
+export async function requestOperation (ctx, params) {
   const { teamId, environment, idempotencyKey, requestFingerprint } = params
   const base = {
     ...params,
@@ -210,7 +210,7 @@ export async function requestOperation(ctx, params) {
   throw busyConflict()
 }
 
-async function promotionOf(ctx, waiting, paused) {
+async function promotionOf (ctx, waiting, paused) {
   if (paused) {
     return {
       set: { slot: 'active', held: heldSince() },
@@ -233,7 +233,7 @@ const LOST = Symbol('another writer moved the waiting operation')
 
 // One try at promoting: LOST when another writer (a request merging into the
 // waiting operation) moved it between the read and the write.
-async function tryPromote(ctx, { environment, teamId }) {
+async function tryPromote (ctx, { environment, teamId }) {
   const waiting = await findSlotHolder(ctx.db, {
     environment,
     teamId,
@@ -282,7 +282,7 @@ async function tryPromote(ctx, { environment, teamId }) {
  * @param {{environment: string, teamId: string}} file
  * @returns {Promise<object|null>} The promoted operation, or null.
  */
-export async function promoteWaiting(ctx, file) {
+export async function promoteWaiting (ctx, file) {
   for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
     const promoted = await tryPromote(ctx, file)
 
@@ -299,7 +299,7 @@ export async function promoteWaiting(ctx, file) {
 // What follows a revert's end for the operation it reverts (plan 5): a
 // revert that landed ends the parent as reverted; one that failed leaves the
 // file with the parent until an engineer acts, as a failed revert does today.
-async function settleParent(ctx, child) {
+async function settleParent (ctx, child) {
   const succeeded = child.state === 'active'
 
   await writeWithRetry(ctx, child.parentId, () =>
@@ -331,7 +331,7 @@ async function settleParent(ctx, child) {
 
 // Frees the file: the slot goes first, because the waiting operation cannot
 // take it before. The deadline goes with it unless a follow-up is pending.
-function releaseSlot(ctx, operation) {
+function releaseSlot (ctx, operation) {
   return writeWithRetry(ctx, operation._id, (current) => {
     if (!current.slot) {
       return null
@@ -343,7 +343,7 @@ function releaseSlot(ctx, operation) {
   })
 }
 
-function clearFollowUp(ctx, operation) {
+function clearFollowUp (ctx, operation) {
   return writeWithRetry(ctx, operation._id, (current) =>
     current.followUp ? { unset: ['followUp'], deadlineAt: null } : null
   )
@@ -358,7 +358,7 @@ function clearFollowUp(ctx, operation) {
  * @param {object} operation - as written, in an ending state
  * @returns {Promise<void>}
  */
-export async function finish(ctx, operation) {
+export async function finish (ctx, operation) {
   if (operation.slot) {
     await releaseSlot(ctx, operation)
   }

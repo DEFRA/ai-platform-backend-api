@@ -16,11 +16,11 @@ const SHA_LENGTH = 40
 
 // A stand-in commit id: 40 hex characters, as a Git SHA is, from a SHA-256 so
 // no weak hash is used (a fixture, not a security control).
-function shaOf(text) {
+function shaOf (text) {
   return createHash('sha256').update(text).digest('hex').slice(0, SHA_LENGTH)
 }
 
-function sha(tag) {
+function sha (tag) {
   return shaOf(`ai-platform-infra ${tag}`)
 }
 
@@ -82,7 +82,7 @@ export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
 /** The settings release tag each fixture environment's pin holds, or none. */
 export const FIXTURE_PIN_SETTINGS = Object.freeze({ infradev: 'v0.9.0' })
 
-function settingsShaOf(environment) {
+function settingsShaOf (environment) {
   const tag = FIXTURE_PIN_SETTINGS[environment]
 
   return tag
@@ -109,7 +109,7 @@ const FIXTURE_PIN_TAGS = Object.freeze({
  * @param {string} environment
  * @returns {{document: object, sha: string}|null} null for an environment with no fixture
  */
-export function fixturePinOf(environment) {
+export function fixturePinOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
 
   if (!entry) {
@@ -146,7 +146,7 @@ export function fixturePinOf(environment) {
  * @param {string} environment
  * @returns {{release: string, settings: string|null, settingsSha: string|null, deployedAt: string}|null}
  */
-export function fixtureApplyOf(environment) {
+export function fixtureApplyOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
 
   return entry

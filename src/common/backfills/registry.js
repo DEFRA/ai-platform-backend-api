@@ -73,7 +73,7 @@ export const backfillRegistry = [
   {
     id: '2026-09-25-credentials-environment-default',
     description: 'Sets environment: null on credentials docs missing it',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
         .updateMany(
@@ -92,7 +92,7 @@ export const backfillRegistry = [
   {
     id: '2026-10-01-credentials-issuer-key-default',
     description: 'Sets issuerKey: "mock" on credentials docs missing it',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
         .updateMany(
@@ -111,7 +111,7 @@ export const backfillRegistry = [
     id: '2026-10-01-models-catalogue-metadata-default',
     description:
       'Sets default lifecycle/catalogueSha/release/syncedAt on models docs predating catalogue sync',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db.collection(MODELS).updateMany(
         { lifecycle: { $exists: false } },
         {
@@ -137,7 +137,7 @@ export const backfillRegistry = [
     id: '2026-10-02-credentials-external-gateway-subscription-id',
     description:
       'Copies apimSubscriptionId into the new externalGatewaySubscriptionId field on credentials docs missing it',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
         .updateMany({ externalGatewaySubscriptionId: { $exists: false } }, [
@@ -154,7 +154,7 @@ export const backfillRegistry = [
     id: '2026-10-07-models-cloud-adapter-default',
     description:
       'Sets cloud: "azure" and adapter: "azure-apim" on models docs missing them',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(MODELS)
         .updateMany(
@@ -181,7 +181,7 @@ export const backfillRegistry = [
     id: '2026-10-08-credentials-gateway',
     description:
       'Copies adapter into gateway on credentials docs that have no gateway yet',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
         .updateMany({ gateway: { $exists: false } }, [
@@ -198,7 +198,7 @@ export const backfillRegistry = [
     id: '2026-10-08-models-hosting-gateway',
     description:
       'Replaces flat cloud/adapter with nested hosting and gateway on models docs that have no gateway yet',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(MODELS)
         .updateMany({ gateway: { $exists: false } }, [
@@ -225,7 +225,7 @@ export const backfillRegistry = [
     id: '2026-10-13-team-deployments-orchestrator',
     description:
       'Sets orchestrator: "mock" on teamDeployments entries missing it',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection('teamDeployments')
         .updateMany(
@@ -256,7 +256,7 @@ export const backfillRegistry = [
     id: '2026-10-19-team-deployments-oauth-registration',
     description:
       'Sets oauthClient.registration on teamDeployments docs missing it, from a deployment entry’s run report resources, else null',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection('teamDeployments')
         .updateMany({ 'oauthClient.registration': { $exists: false } }, [
@@ -316,7 +316,7 @@ export const backfillRegistry = [
     id: '2026-10-20-research-credentials-environment',
     description:
       'Sets environment: "sandbox" on research credentials docs with no environment',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
         .updateMany({ tier: 'research', environment: null }, [
@@ -357,7 +357,7 @@ export const backfillRegistry = [
   {
     id: '2026-11-12-teams-status-default',
     description: 'Sets status: "active" on teams docs missing it',
-    async run(db) {
+    async run (db) {
       const { modifiedCount } = await db
         .collection('teams')
         .updateMany(

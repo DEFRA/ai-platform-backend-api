@@ -28,12 +28,12 @@ const COLUMNS = [
   'CompletionTokens'
 ].map((name) => ({ ColumnName: name }))
 
-function tableOf(rows) {
+function tableOf (rows) {
   return { Tables: [{ Columns: COLUMNS, Rows: rows }] }
 }
 
 // The reader's answer for a query: rows for whichever team the query names.
-function answerFor(rowsByTeam) {
+function answerFor (rowsByTeam) {
   return vi.fn(async (_method, _path, { body }) => {
     const team = /ApiId == '([^']+)'/.exec(body.query)?.[1]
 
@@ -64,7 +64,7 @@ describe('#createLogAnalyticsUsageReader', () => {
     to: '2026-11-08'
   }
 
-  function readerOver(request) {
+  function readerOver (request) {
     return createLogAnalyticsUsageReader({
       armClient: { request },
       environments: ENVIRONMENTS

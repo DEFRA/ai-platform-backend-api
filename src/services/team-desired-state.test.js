@@ -23,7 +23,7 @@ const validateTeamFile = addFormats(new Ajv2020({ allErrors: true })).compile(
 )
 const PRINCIPAL = 'entra:00000000-0000-0000-0000-000000000001'
 
-function schemaProblems(document) {
+function schemaProblems (document) {
   validateTeamFile({ ...document, updatedBy: PRINCIPAL })
 
   return (validateTeamFile.errors ?? []).map(
@@ -74,7 +74,7 @@ describe('#createTeamDesiredStateBuilder', () => {
     await server.stop({ timeout: 0 })
   })
 
-  function reader(document = null) {
+  function reader (document = null) {
     return {
       getCurrentDocument: vi.fn(async () => ({ document }))
     }
@@ -82,19 +82,19 @@ describe('#createTeamDesiredStateBuilder', () => {
 
   // The builder takes the operation's items; most tests name one model and
   // its change, so this wraps it for them.
-  function forOneModel(builder) {
+  function forOneModel (builder) {
     return (database, { modelSlug, change = 'add', ...params }) =>
       builder(database, { ...params, items: [{ modelSlug, change }] })
   }
 
-  function build(current) {
+  function build (current) {
     const registry = { reader: reader(current) }
     const builder = forOneModel(createTeamDesiredStateBuilder({ registry }))
 
     return { builder, registry }
   }
 
-  async function team(fields = {}) {
+  async function team (fields = {}) {
     const { insertedId } = await db.collection('teams').insertOne({
       name: 'Desired State Team',
       normalisedName: `desired-state-${randomUUID()}`,
@@ -109,7 +109,7 @@ describe('#createTeamDesiredStateBuilder', () => {
     return { teamId: insertedId.toString(), slug: stored.slug }
   }
 
-  async function buildFor(current, { teamFields, params } = {}) {
+  async function buildFor (current, { teamFields, params } = {}) {
     const { teamId, slug } = await team(teamFields)
     const { builder, registry } = build(current)
     const result = await builder(db, {
@@ -293,7 +293,7 @@ describe('#createTeamDesiredStateBuilder', () => {
       config.set('teamDeployment.environments', configuredEnvironments)
     })
 
-    function fileWithLimits(limits) {
+    function fileWithLimits (limits) {
       return {
         schemaVersion: 1,
         revision: 3,
@@ -302,7 +302,7 @@ describe('#createTeamDesiredStateBuilder', () => {
     }
 
     // The files `main` holds for a team, by environment.
-    async function buildIn(environment, filesByEnvironment) {
+    async function buildIn (environment, filesByEnvironment) {
       const { teamId, slug } = await team()
       const getCurrentDocument = vi.fn(async ({ path }) => {
         const [, env] = path.match(/^environments\/([^/]+)\//)
@@ -637,7 +637,7 @@ describe('#createTeamDesiredStateBuilder', () => {
       invalidateModelsCache()
     })
 
-    async function buildItems(current, items) {
+    async function buildItems (current, items) {
       const { teamId, slug } = await team()
       const builder = createTeamDesiredStateBuilder({
         registry: { reader: reader(current) }
@@ -736,7 +736,7 @@ describe('#createTeamDesiredStateBuilder', () => {
     })
 
     // The held file with these models deployed.
-    function fileHolding(slugs) {
+    function fileHolding (slugs) {
       return {
         ...held,
         deployments: slugs.map((slug) => ({
@@ -777,7 +777,7 @@ describe('#createTeamDesiredStateBuilder', () => {
       updatedAt: '2026-10-13T00:00:00.000Z'
     }
 
-    async function buildLimits(current, items) {
+    async function buildLimits (current, items) {
       const { teamId } = await team()
       const builder = createTeamDesiredStateBuilder({
         registry: { reader: reader(current) }
@@ -997,7 +997,7 @@ describe('#createTeamDesiredStateBuilder', () => {
       updatedAt: '2026-10-13T00:00:00.000Z'
     }
 
-    async function buildFederation(current, items, environment = 'infradev') {
+    async function buildFederation (current, items, environment = 'infradev') {
       const { teamId } = await team()
       const builder = createTeamDesiredStateBuilder({
         registry: { reader: reader(current) }

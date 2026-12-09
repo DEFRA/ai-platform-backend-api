@@ -23,7 +23,7 @@ const TOKENS_PER_MILLION = 1_000_000
  * @param {Record<string, {inputPerMillion: number, outputPerMillion: number}>} [prices]
  * @returns {number|null}
  */
-export function estimatedCostOf(modelSlug, tokens, prices = MODEL_PRICES) {
+export function estimatedCostOf (modelSlug, tokens, prices = MODEL_PRICES) {
   const price = Object.hasOwn(prices, modelSlug) ? prices[modelSlug] : undefined
 
   if (!price) {

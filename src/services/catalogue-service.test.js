@@ -13,7 +13,7 @@ const OPENAI = { provider: 'openai', offering: 'azure-openai' }
 const UK_TEAM_SKU = { name: 'DataZoneStandard', tiers: ['team'] }
 const UK_RESEARCH_SKU = { name: 'Standard', tiers: ['research'] }
 
-function teamModel(fields = {}) {
+function teamModel (fields = {}) {
   return {
     slug: 'rule-model',
     eligible: true,
@@ -24,7 +24,7 @@ function teamModel(fields = {}) {
   }
 }
 
-function researchModel(fields = {}) {
+function researchModel (fields = {}) {
   return {
     slug: 'research-rule-model',
     eligible: true,
@@ -246,18 +246,18 @@ describe('research eligibility rule', () => {
   })
 })
 
-function stubSource(result) {
+function stubSource (result) {
   return { fetchCatalogue: vi.fn().mockResolvedValue(result) }
 }
 
-function loadProviders(db) {
+function loadProviders (db) {
   return db
     .collection('providers')
     .find({}, { projection: { _id: 0 } })
     .toArray()
 }
 
-function loadModels(db) {
+function loadModels (db) {
   return db
     .collection('models')
     .find({}, { projection: { _id: 0 } })

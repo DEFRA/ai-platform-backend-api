@@ -8,7 +8,7 @@ import { config } from '#/config.js'
  * @type {import('#/adapters/service-code-verifier.js').ServiceCodeVerifier}
  */
 export const mockServiceCodeVerifier = {
-  async verify(serviceCode) {
+  async verify (serviceCode) {
     const known = config
       .get('serviceCode.knownCodes')
       .map((code) => code.trim().toUpperCase())

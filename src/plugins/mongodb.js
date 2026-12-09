@@ -8,7 +8,7 @@ import { syncCatalogue } from '#/services/catalogue-service.js'
 import { runBackfills } from '#/common/backfills/run-backfills.js'
 import { createOperationIndexes } from '#/operations/operation-repository.js'
 
-function resolveCatalogueSource() {
+function resolveCatalogueSource () {
   return config.get('catalogue.source') === 'github'
     ? createGithubCatalogueSource()
     : createFileCatalogueSource()
@@ -84,7 +84,7 @@ const MONGO_NOTHING_TO_DROP_CODES = new Set([
   MONGO_NAMESPACE_NOT_FOUND
 ])
 
-async function ensureIndex(collection, keys, options) {
+async function ensureIndex (collection, keys, options) {
   try {
     await collection.createIndex(keys, options)
   } catch (error) {
@@ -101,7 +101,7 @@ async function ensureIndex(collection, keys, options) {
   }
 }
 
-async function dropIndexIfExists(collection, name) {
+async function dropIndexIfExists (collection, name) {
   try {
     await collection.dropIndex(name)
   } catch (error) {
@@ -111,7 +111,7 @@ async function dropIndexIfExists(collection, name) {
   }
 }
 
-async function createIndexes(db) {
+async function createIndexes (db) {
   await createCatalogueIndexes(db)
   await createTeamIndexes(db)
   await createDeploymentIndexes(db)
@@ -119,7 +119,7 @@ async function createIndexes(db) {
   await createAuditIndexes(db)
 }
 
-async function createCatalogueIndexes(db) {
+async function createCatalogueIndexes (db) {
   await db.collection('mongo-locks').createIndex({ id: 1 })
 
   await db.collection('models').createIndex({ slug: 1 }, { unique: true })
@@ -129,7 +129,7 @@ async function createCatalogueIndexes(db) {
   await db.collection('providers').createIndex({ id: 1 }, { unique: true })
 }
 
-async function createTeamIndexes(db) {
+async function createTeamIndexes (db) {
   // People are keyed on their Entra object and tenant IDs (design F).
   // Partial: a record with no `oid` (from before that keying; nothing binds
   // one now, and the 2026-11-03 backfill deletes them) stays out of the index.
@@ -186,7 +186,7 @@ async function createTeamIndexes(db) {
   )
 }
 
-async function createDeploymentIndexes(db) {
+async function createDeploymentIndexes (db) {
   await db
     .collection('teamDeployments')
     .createIndex({ teamId: 1, environment: 1 }, { unique: true })
@@ -209,7 +209,7 @@ async function createDeploymentIndexes(db) {
   )
 }
 
-async function createCredentialIndexes(db) {
+async function createCredentialIndexes (db) {
   // Partial: excludes legacy/null idempotencyKey docs from the uniqueness check.
   await ensureIndex(
     db.collection('credentials'),
@@ -232,7 +232,7 @@ async function createCredentialIndexes(db) {
   await dropIndexIfExists(db.collection('credentials'), 'adapter_1_status_1')
 }
 
-async function createAuditIndexes(db) {
+async function createAuditIndexes (db) {
   await db.collection('auditEvents').createIndex({ actorUserId: 1, at: 1 })
   // The Platform Admin Audit log lists newest first, then by `_id`, with or
   // without a team: both indexes match that order, so a page is read in index

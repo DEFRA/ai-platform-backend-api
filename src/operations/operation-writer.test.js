@@ -31,7 +31,7 @@ describe('operation-writer', () => {
   let client
   let db
 
-  async function seedOperation(overrides = {}) {
+  async function seedOperation (overrides = {}) {
     const operation = {
       ...buildOperation({
         type: 'team-file.write',
@@ -53,7 +53,7 @@ describe('operation-writer', () => {
     return insertOperation(db, operation)
   }
 
-  function ctx(overrides = {}) {
+  function ctx (overrides = {}) {
     return {
       db,
       settings,
@@ -62,7 +62,7 @@ describe('operation-writer', () => {
     }
   }
 
-  function auditEvents() {
+  function auditEvents () {
     return db
       .collection('auditEvents')
       .find({})
@@ -72,11 +72,11 @@ describe('operation-writer', () => {
 
   // A database whose operations collection loses the first `losses` writes
   // to another writer, as a concurrent instance would.
-  function racingDb(losses) {
+  function racingDb (losses) {
     let remaining = losses
 
     return {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'operations') {
@@ -485,7 +485,7 @@ describe('operation-writer', () => {
           lastFailure: { runId: 7, runAttempt: 1 }
         }
 
-        function failedWith(overrides) {
+        function failedWith (overrides) {
           return { state: 'deploy-failed', set: { ...FAILURE, ...overrides } }
         }
 
@@ -628,7 +628,7 @@ describe('operation-writer', () => {
       })
 
       describe('for a platform pin', () => {
-        function seedPin(overrides = {}) {
+        function seedPin (overrides = {}) {
           return seedOperation({
             type: 'pin.write',
             teamId: 'platform',
@@ -727,9 +727,9 @@ describe('operation-writer', () => {
       })
 
       describe('when the audit write fails', () => {
-        function failingAuditDb() {
+        function failingAuditDb () {
           return {
-            collection(name) {
+            collection (name) {
               return name === 'auditEvents'
                 ? {
                     insertOne: () => Promise.reject(new Error('audit is down'))

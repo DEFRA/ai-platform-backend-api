@@ -29,7 +29,7 @@ const VERSION_FILE = 'VERSION'
  * @param {string} file
  * @returns {string}
  */
-export function contractUrl(ref, file) {
+export function contractUrl (ref, file) {
   return SOURCE.replace('{ref}', ref).replace('{file}', file)
 }
 
@@ -38,7 +38,7 @@ export function contractUrl(ref, file) {
  * @param {string} [dir]
  * @returns {Promise<string>}
  */
-export async function readVersion(dir = CONTRACT_DIR) {
+export async function readVersion (dir = CONTRACT_DIR) {
   const text = await readFile(`${dir}${VERSION_FILE}`, 'utf8')
 
   return text.trim()
@@ -46,7 +46,7 @@ export async function readVersion(dir = CONTRACT_DIR) {
 
 // Downloads every contract file at the ref, failing on any non-200 so a typo
 // in the ref can never write an error page over a schema.
-async function downloadContracts(ref, fetchFn) {
+async function downloadContracts (ref, fetchFn) {
   return Promise.all(
     CONTRACT_FILES.map(async (file) => {
       const response = await fetchFn(contractUrl(ref, file))
@@ -66,7 +66,7 @@ async function downloadContracts(ref, fetchFn) {
  * @param {{ref: string, dir?: string, fetchFn?: typeof fetch}} params
  * @returns {Promise<string[]>} The files written.
  */
-export async function syncContracts({
+export async function syncContracts ({
   ref,
   dir = CONTRACT_DIR,
   fetchFn = fetch
@@ -94,7 +94,7 @@ export async function syncContracts({
  * @param {{dir?: string, fetchFn?: typeof fetch}} [params]
  * @returns {Promise<{ref: string, differing: string[]}>} The files that differ; none when in sync.
  */
-export async function checkContracts({
+export async function checkContracts ({
   dir = CONTRACT_DIR,
   fetchFn = fetch
 } = {}) {

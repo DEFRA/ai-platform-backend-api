@@ -12,8 +12,8 @@ import { AZURE_APIM } from '#/adapters/gateway-keys.js'
  * @param {Record<string, import('#/adapters/credential-vault.js').CredentialVault>} vaultsByKey
  * @returns {import('#/adapters/credential-vault.js').CredentialVault}
  */
-export function createCredentialVaultRegistry(vaultsByKey) {
-  function resolve(issuerKey = 'mock') {
+export function createCredentialVaultRegistry (vaultsByKey) {
+  function resolve (issuerKey = 'mock') {
     const vault = vaultsByKey[issuerKey]
 
     if (!vault) {

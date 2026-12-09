@@ -86,7 +86,7 @@ describe('#admin platform routes', () => {
 
   // A pin as `main` holds it after a commit, and so what that environment
   // runs: an operation that reached `active`, with the pin it committed.
-  async function seedCommittedPin(
+  async function seedCommittedPin (
     environment,
     release,
     { committedAt, schemaVersion = 1, settings = null, commit = 1 } = {}
@@ -122,7 +122,7 @@ describe('#admin platform routes', () => {
   }
 
   // A portal deployment the way `requestPin` leaves it, open or ended.
-  async function seedPortalPin(
+  async function seedPortalPin (
     environment,
     {
       state = 'deploying',
@@ -165,7 +165,7 @@ describe('#admin platform routes', () => {
 
   // A run the portal did not start that wrote the pin (the release autoPin),
   // with the pin it committed, as the mock reads it at that commit.
-  async function seedAutoPin(
+  async function seedAutoPin (
     environment,
     {
       release,
@@ -205,7 +205,7 @@ describe('#admin platform routes', () => {
     return id
   }
 
-  async function seedUser() {
+  async function seedUser () {
     await server.db.collection('users').insertOne({
       _id: new ObjectId(USER_ID),
       displayName: 'Jo Bloggs',
@@ -227,11 +227,11 @@ describe('#admin platform routes', () => {
     vi.restoreAllMocks()
   })
 
-  function get(url, headers = asAdmin()) {
+  function get (url, headers = asAdmin()) {
     return server.inject({ method: 'GET', url, headers })
   }
 
-  function deploy(environment, payload, headers = {}) {
+  function deploy (environment, payload, headers = {}) {
     return server.inject({
       method: 'POST',
       url: `/v1/admin/platform/environments/${environment}/deployments`,
@@ -247,7 +247,7 @@ describe('#admin platform routes', () => {
     })
   }
 
-  function manyReleases(count = 14) {
+  function manyReleases (count = 14) {
     return Array.from({ length: count }, (_, index) => {
       const minor = count - index
 
@@ -260,7 +260,7 @@ describe('#admin platform routes', () => {
   }
 
   // Fourteen published releases, every one at or above the floor.
-  function stubManyReleases() {
+  function stubManyReleases () {
     vi.spyOn(fixtureReleaseSource, 'listReleases').mockResolvedValue(
       manyReleases()
     )
@@ -585,7 +585,7 @@ describe('#admin platform routes', () => {
   })
 
   describe('GET /v1/admin/platform/releases', () => {
-    function releasesUrl(query) {
+    function releasesUrl (query) {
       return `/v1/admin/platform/releases?${new URLSearchParams(query)}`
     }
 
@@ -837,7 +837,7 @@ describe('#admin platform routes', () => {
   })
 
   describe('GET /v1/admin/platform/environments/{environment}/settings', () => {
-    function settingsUrl(environment, query = {}) {
+    function settingsUrl (environment, query = {}) {
       return `/v1/admin/platform/environments/${environment}/settings?${new URLSearchParams(query)}`
     }
 
@@ -2164,7 +2164,7 @@ describe('#admin platform routes', () => {
     const run =
       'https://github.com/DEFRA/ai-platform-deployments/actions/runs/7'
 
-    function seed(overrides = {}) {
+    function seed (overrides = {}) {
       const { extra, ...rest } = overrides
 
       return seedPortalPin('infradev', {

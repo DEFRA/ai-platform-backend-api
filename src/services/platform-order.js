@@ -20,7 +20,7 @@ export const ORDER = Object.freeze({
  * @param {string|null} input.sourceRunning - the release `promotesFrom` runs now, or null when unknown
  * @returns {boolean}
  */
-export function isOutOfOrder({ release, promotesFrom, sourceRunning }) {
+export function isOutOfOrder ({ release, promotesFrom, sourceRunning }) {
   if (!promotesFrom) {
     return false
   }
@@ -49,7 +49,7 @@ export function isOutOfOrder({ release, promotesFrom, sourceRunning }) {
  * @param {string|null} input.sourceRunning - the release `promotesFrom` runs now, or null when unknown
  * @returns {'in-order'|'rollback'|'out-of-order'}
  */
-export function orderOf({ release, running, promotesFrom, sourceRunning }) {
+export function orderOf ({ release, running, promotesFrom, sourceRunning }) {
   if (isReleaseTag(running) && compareReleases(release, running) < 0) {
     return ORDER.ROLLBACK
   }
@@ -70,7 +70,7 @@ export function orderOf({ release, running, promotesFrom, sourceRunning }) {
  * @param {string|null|undefined} input.pinned - the settings the pin names, or null
  * @returns {'in-order'|'rollback'}
  */
-export function settingsOrderOf({ settings, pinned }) {
+export function settingsOrderOf ({ settings, pinned }) {
   return isReleaseTag(settings) &&
     isReleaseTag(pinned) &&
     compareReleases(settings, pinned) < 0
@@ -88,7 +88,7 @@ export function settingsOrderOf({ settings, pinned }) {
  * @param {string|null|undefined} change.previousSettings
  * @returns {'in-order'|'rollback'|null}
  */
-export function settingsOrderOfChange({ settings, previousSettings }) {
+export function settingsOrderOfChange ({ settings, previousSettings }) {
   return settings
     ? settingsOrderOf({ settings, pinned: previousSettings })
     : null

@@ -3,7 +3,7 @@ import { MODEL_PRICES, estimatedCostOf } from '#/services/model-prices.js'
 const MS_PER_DAY = 86_400_000
 const DAY_LENGTH = 10
 
-function isoDay(milliseconds) {
+function isoDay (milliseconds) {
   return new Date(milliseconds).toISOString().slice(0, DAY_LENGTH)
 }
 
@@ -14,14 +14,14 @@ function isoDay(milliseconds) {
  * @param {number} days
  * @returns {{from: string, to: string, days: number}}
  */
-export function usagePeriod(now, days) {
+export function usagePeriod (now, days) {
   const today = Date.parse(`${isoDay(now.getTime())}T00:00:00Z`)
   const end = today + MS_PER_DAY
 
   return { from: isoDay(end - days * MS_PER_DAY), to: isoDay(end), days }
 }
 
-function daysOf({ from, to }) {
+function daysOf ({ from, to }) {
   const start = Date.parse(`${from}T00:00:00Z`)
   const count = (Date.parse(`${to}T00:00:00Z`) - start) / MS_PER_DAY
 
@@ -30,11 +30,11 @@ function daysOf({ from, to }) {
   )
 }
 
-function zero() {
+function zero () {
   return { requests: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0 }
 }
 
-function add(total, row) {
+function add (total, row) {
   total.requests += row.requests
   total.promptTokens += row.promptTokens
   total.completionTokens += row.completionTokens
@@ -47,7 +47,7 @@ function add(total, row) {
  * @param {string} teamSlug
  * @returns {string}
  */
-export function modelSlugOf(deployment, teamSlug) {
+export function modelSlugOf (deployment, teamSlug) {
   const prefix = `${teamSlug}-`
 
   return deployment.startsWith(prefix)
@@ -63,7 +63,7 @@ export function modelSlugOf(deployment, teamSlug) {
  * @param {import('#/adapters/usage-reader.js').UsageRow[]} rows
  * @param {{period: {from: string, to: string}, teamSlug: string, prices?: typeof MODEL_PRICES}} options
  */
-export function summariseUsage(
+export function summariseUsage (
   rows,
   { period, teamSlug, prices = MODEL_PRICES }
 ) {

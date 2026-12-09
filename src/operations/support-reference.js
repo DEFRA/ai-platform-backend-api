@@ -11,7 +11,7 @@ const REFERENCE_LENGTH = 5
  * @param {string | null | undefined} operationId
  * @returns {string | null}
  */
-export function supportReferenceOf(operationId) {
+export function supportReferenceOf (operationId) {
   if (typeof operationId !== 'string' || operationId.length === 0) {
     return null
   }
@@ -19,7 +19,7 @@ export function supportReferenceOf(operationId) {
   return `${REFERENCE_PREFIX}${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
 }
 
-function entriesOf(operation) {
+function entriesOf (operation) {
   return (operation.items ?? [])
     .filter(isModelItem)
     .map(({ entryId, modelSlug, change }) => ({
@@ -29,14 +29,14 @@ function entriesOf(operation) {
     }))
 }
 
-function errorFieldsOf({ error }) {
+function errorFieldsOf ({ error }) {
   return {
     errorCode: error?.code ?? null,
     errorMessage: error?.message ?? null
   }
 }
 
-function gitopsFieldsOf({ gitops = {} }) {
+function gitopsFieldsOf ({ gitops = {} }) {
   return {
     submitRunUrl: gitops.submitRunUrl ?? null,
     applyRunUrl: gitops.applyRunUrl ?? null,
@@ -44,7 +44,7 @@ function gitopsFieldsOf({ gitops = {} }) {
   }
 }
 
-function traceFieldsOf(operation) {
+function traceFieldsOf (operation) {
   return {
     requestedByUserId: operation.requestedByUserId ?? null,
     traceparent: operation.traceparent ?? null,
@@ -60,7 +60,7 @@ function traceFieldsOf(operation) {
  * @param {string} previousState - the state it moved from
  * @returns {Record<string, unknown>}
  */
-export function failureLogFields(operation, previousState) {
+export function failureLogFields (operation, previousState) {
   return {
     supportReference: supportReferenceOf(operation._id),
     operationId: operation._id,

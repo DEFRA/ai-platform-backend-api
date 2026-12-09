@@ -49,7 +49,7 @@ describe('#admin team-deployments Deployments tab routes', () => {
     authFor(ADMIN, { roles: ['research-user', 'platform-admin'] })
   const asPerson = () => authFor('deployments-route-person')
 
-  function call(method, url, { headers = asAdmin(), payload } = {}) {
+  function call (method, url, { headers = asAdmin(), payload } = {}) {
     return server.inject({ method, url, headers, payload })
   }
 
@@ -58,7 +58,7 @@ describe('#admin team-deployments Deployments tab routes', () => {
     'idempotency-key': key
   })
 
-  async function seedTeam() {
+  async function seedTeam () {
     const name = `Route Team ${randomUUID().slice(0, 8)}`
     const { insertedId } = await server.db.collection('teams').insertOne({
       name,
@@ -85,7 +85,7 @@ describe('#admin team-deployments Deployments tab routes', () => {
     return { teamId, name }
   }
 
-  async function seedCredential(teamId, environment) {
+  async function seedCredential (teamId, environment) {
     const { insertedId } = await server.db.collection('credentials').insertOne({
       userId: 'requester',
       teamId,
@@ -291,7 +291,7 @@ describe('#admin team-deployments Deployments tab routes', () => {
     const url = (teamId, environment = DEV) =>
       `${BASE}/${teamId}/${environment}/credentials/disable`
 
-    function post(
+    function post (
       teamId,
       { reason = REASON, headers = withKey(), ...rest } = {}
     ) {

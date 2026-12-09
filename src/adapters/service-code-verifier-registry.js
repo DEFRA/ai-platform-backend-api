@@ -10,7 +10,7 @@ import { mockServiceCodeVerifier } from '#/adapters/mock-service-code-verifier.j
  * @param {string} mode
  * @returns {import('#/adapters/service-code-verifier.js').ServiceCodeVerifier}
  */
-export function selectServiceCodeVerifier(verifiersByMode, mode) {
+export function selectServiceCodeVerifier (verifiersByMode, mode) {
   const verifier = verifiersByMode[mode]
 
   if (!verifier) {

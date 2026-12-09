@@ -59,7 +59,7 @@ describe('#admin-deployment-service', () => {
     invalidateModelsCache()
   })
 
-  async function team(name, fields = {}) {
+  async function team (name, fields = {}) {
     const { insertedId } = await db.collection('teams').insertOne({
       name,
       normalisedName: name.toLowerCase().replaceAll(/\s+/g, '-'),
@@ -70,7 +70,7 @@ describe('#admin-deployment-service', () => {
     return insertedId.toString()
   }
 
-  function entry(fields = {}) {
+  function entry (fields = {}) {
     return {
       id: randomUUID(),
       modelSlug: 'dep-gpt',
@@ -81,7 +81,7 @@ describe('#admin-deployment-service', () => {
     }
   }
 
-  async function deployment(teamId, environment, entries, fields = {}) {
+  async function deployment (teamId, environment, entries, fields = {}) {
     const doc = {
       teamId,
       environment,
@@ -94,7 +94,7 @@ describe('#admin-deployment-service', () => {
     return doc
   }
 
-  function credentialOf(teamId, environment, fields = {}) {
+  function credentialOf (teamId, environment, fields = {}) {
     return db.collection('credentials').insertOne({
       teamId,
       environment,
@@ -643,7 +643,7 @@ describe('#admin-deployment-service', () => {
     const detail = (params) =>
       service.getTeamDeployment(db, { actor: ADMIN, ...params })
 
-    async function seedDetail() {
+    async function seedDetail () {
       const id = await team('Detail Team', { status: 'disabled' })
 
       await db.collection('teamMembers').insertMany([
@@ -905,7 +905,7 @@ describe('#admin-deployment-service', () => {
     })
 
     describe('retryable comes from the model’s operation', () => {
-      async function withOperation(entryFields, operation) {
+      async function withOperation (entryFields, operation) {
         const id = await team(`Retry ${randomUUID().slice(0, 6)}`)
         const operationId = randomUUID()
 

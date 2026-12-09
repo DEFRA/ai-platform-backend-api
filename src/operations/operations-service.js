@@ -20,7 +20,7 @@ import {
 // The principal the backend's own operations (a revert) are attributed to.
 export { SYSTEM_ACTOR as SYSTEM_PRINCIPAL } from '#/services/team-deployment-entries.js'
 
-function bindTo(ctx, operationFn) {
+function bindTo (ctx, operationFn) {
   return (...args) => operationFn(ctx, ...args)
 }
 
@@ -43,7 +43,7 @@ function bindTo(ctx, operationFn) {
  * @param {{isPaused: (environment: string) => Promise<boolean>}} deps.controls
  * @param {import('pino').Logger} [deps.logger]
  */
-export function createOperationsService(deps) {
+export function createOperationsService (deps) {
   const ctx = { ...deps }
 
   return {

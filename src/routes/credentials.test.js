@@ -18,7 +18,7 @@ describe('#credentials routes', () => {
 
   // The mock orchestrator sends its events in the background: this waits
   // until it has sent every one it has been given.
-  function settled() {
+  function settled () {
     return server.app.operations.transport.worker.idle()
   }
 
@@ -255,7 +255,7 @@ describe('#credentials routes', () => {
   })
 
   describe('research eligibility (no Global, UK or EU only)', () => {
-    async function insertResearchModel(slug, skus) {
+    async function insertResearchModel (slug, skus) {
       const gpt4o = await server.db
         .collection('models')
         .findOne({ slug: 'gpt-4o' }, { projection: { _id: 0 } })
@@ -270,7 +270,7 @@ describe('#credentials routes', () => {
       invalidateModelsCache()
     }
 
-    function issue(modelSlug) {
+    function issue (modelSlug) {
       return server.inject({
         method: 'POST',
         url: '/v1/credentials',
@@ -672,7 +672,7 @@ describe('#credentials routes', () => {
     expect(statusCode).toBe(404)
   })
 
-  async function createTeamWithActiveDeployment(userId, modelSlug = 'gpt-4o') {
+  async function createTeamWithActiveDeployment (userId, modelSlug = 'gpt-4o') {
     const team = await server.inject({
       method: 'POST',
       url: '/v1/teams',
@@ -694,7 +694,7 @@ describe('#credentials routes', () => {
     return teamId
   }
 
-  async function requestActiveDeployment(teamId, requesterId, modelSlug) {
+  async function requestActiveDeployment (teamId, requesterId, modelSlug) {
     await server.inject({
       method: 'POST',
       url: `/v1/teams/${teamId}/deployments`,
@@ -707,13 +707,13 @@ describe('#credentials routes', () => {
 
   // Nobody receives a team secret from a request: it goes to the vault when a
   // deployment turns active, and an admin reveals it with a reason.
-  async function teamCredentialOf(teamId, environment = 'sandbox') {
+  async function teamCredentialOf (teamId, environment = 'sandbox') {
     return server.db
       .collection('credentials')
       .findOne({ teamId, environment, tier: 'team' })
   }
 
-  async function activeTeamCredentials(teamId, environment = 'sandbox') {
+  async function activeTeamCredentials (teamId, environment = 'sandbox') {
     return server.db
       .collection('credentials')
       .find({ teamId, environment, tier: 'team', status: 'active' })
@@ -930,7 +930,7 @@ describe('#credentials routes', () => {
   })
 
   describe('a team credential covers what the team is granted', () => {
-    async function listedCredential(userId, id) {
+    async function listedCredential (userId, id) {
       const { result } = await server.inject({
         method: 'GET',
         url: '/v1/credentials',
@@ -941,7 +941,7 @@ describe('#credentials routes', () => {
     }
 
     // A removal is attributed to the person, so a signed-in admin makes it.
-    async function signedInAdmin(teamId, creatorId, label) {
+    async function signedInAdmin (teamId, creatorId, label) {
       const userId = await inviteAndSignIn(
         teamId,
         creatorId,
@@ -956,7 +956,7 @@ describe('#credentials routes', () => {
       return userId
     }
 
-    async function removeActiveModel(teamId, creatorId, modelSlug) {
+    async function removeActiveModel (teamId, creatorId, modelSlug) {
       const adminId = await signedInAdmin(
         teamId,
         creatorId,
@@ -1161,7 +1161,7 @@ describe('#credentials routes', () => {
   // membership written straight to the database so the team's creator (a
   // made-up id in these tests) need not be a real person. The name is from
   // when this invited by email.
-  async function inviteAndSignIn(teamId, _adminUserId, email, displayName) {
+  async function inviteAndSignIn (teamId, _adminUserId, email, displayName) {
     const signIn = await signInAs(server, {
       oid: randomUUID(),
       tid: ENTRA_TENANT_ID,

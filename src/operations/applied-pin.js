@@ -24,7 +24,7 @@ import { textOrNull } from '#/common/helpers/text-or-null.js'
  * @param {object|null|undefined} document - the pin file
  * @returns {{release: string, settings: string|null, settingsSha: string|null, operationId: string|null}|null}
  */
-export function appliedOf(document) {
+export function appliedOf (document) {
   if (typeof document?.release !== 'string') {
     return null
   }
@@ -49,7 +49,7 @@ export function appliedOf(document) {
  * @param {string} state - the state the event moves it to
  * @returns {{applied?: null}}
  */
-export function appliedUnreadOn(operation, state) {
+export function appliedUnreadOn (operation, state) {
   return state === DEPLOYED &&
     operation.type === OPERATION_TYPES.PIN &&
     operation.applied === undefined
@@ -69,7 +69,7 @@ export function appliedUnreadOn(operation, state) {
  * @param {object} operation - the operation as written by its `deployed` event
  * @returns {Promise<void>}
  */
-export async function recordAppliedPin(deps, operation) {
+export async function recordAppliedPin (deps, operation) {
   if (operation.type !== OPERATION_TYPES.PIN || !operation.gitops?.appliedSha) {
     return
   }
@@ -93,7 +93,7 @@ export async function recordAppliedPin(deps, operation) {
 }
 
 // The pin at the applied commit, or null when it cannot be read.
-async function readApplied({ ctx, teamFileReader }, operation) {
+async function readApplied ({ ctx, teamFileReader }, operation) {
   try {
     const { document } = await teamFileReader.getDocumentAt({
       path: operation.target.path,

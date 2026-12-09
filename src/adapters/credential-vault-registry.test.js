@@ -1,6 +1,6 @@
 import { createCredentialVaultRegistry } from '#/adapters/credential-vault-registry.js'
 
-function fakeVault() {
+function fakeVault () {
   return {
     put: vi.fn().mockResolvedValue(undefined),
     get: vi.fn().mockResolvedValue('secret'),

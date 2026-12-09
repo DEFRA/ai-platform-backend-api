@@ -9,7 +9,7 @@ const OBJECT_ID = '5eed0000-0000-4000-8000-000000000001'
  * @param {() => import('./service-principal-switch.js').ServicePrincipalSwitch} createSwitch
  * @param {{environment?: string}} [options]
  */
-export function describeServicePrincipalSwitchContract(
+export function describeServicePrincipalSwitchContract (
   name,
   createSwitch,
   { environment = 'infradev' } = {}

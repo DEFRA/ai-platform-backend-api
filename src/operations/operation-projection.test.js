@@ -16,7 +16,7 @@ const EARLIER = '2026-10-26T11:00:00.000Z'
 const ADD = { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' }
 const REMOVE = { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'remove' }
 
-function operationAt(state, overrides = {}) {
+function operationAt (state, overrides = {}) {
   return {
     _id: 'op-1',
     teamId: 'team-1',
@@ -445,7 +445,7 @@ describe('projectOperation', () => {
   let client
   let db
 
-  function entry(id, modelSlug, overrides = {}) {
+  function entry (id, modelSlug, overrides = {}) {
     return {
       id,
       modelSlug,
@@ -455,7 +455,7 @@ describe('projectOperation', () => {
     }
   }
 
-  async function seed(deployments, gateway = ['other-model']) {
+  async function seed (deployments, gateway = ['other-model']) {
     await db.collection('teamDeployments').insertOne({
       teamId: 'team-1',
       environment: 'infradev',
@@ -464,7 +464,7 @@ describe('projectOperation', () => {
     })
   }
 
-  function read() {
+  function read () {
     return db
       .collection('teamDeployments')
       .findOne({ teamId: 'team-1', environment: 'infradev' })
@@ -517,7 +517,7 @@ describe('projectOperation', () => {
 
     let writes = 0
     const counting = {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'teamDeployments') {

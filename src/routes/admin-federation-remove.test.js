@@ -58,7 +58,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
   })
 
   // A team with a CDP application ready in the Sandbox.
-  async function readyApplication(label, service = CDP.service) {
+  async function readyApplication (label, service = CDP.service) {
     const team = await fixtures.newTeam(label)
     const deployed = await server.inject({
       method: 'POST',
@@ -85,7 +85,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
   const url = (teamId, id, environment = 'sandbox') =>
     `/v1/admin/team-deployments/${teamId}/${environment}/federations/${id}/remove`
 
-  function remove(
+  function remove (
     teamId,
     id,
     { headers = withKey(), payload = { reason: REASON }, environment } = {}
@@ -317,7 +317,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
 
   describe('when a write that stages or marks the removal fails', () => {
     // Fails the first matching write to a collection, then lets writes through.
-    function failOnce(collectionName, method, matches) {
+    function failOnce (collectionName, method, matches) {
       const original = server.db.collection.bind(server.db)
       let failed = false
 
@@ -329,7 +329,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
         }
 
         return new Proxy(collection, {
-          get(target, property) {
+          get (target, property) {
             if (property === method) {
               return (...args) => {
                 if (!failed && matches(...args)) {
@@ -480,7 +480,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
 
   describe('when the audit event cannot be written after the removal is projected', () => {
     // Makes the success event of the removal fail to be written, once.
-    function failSuccessAuditOnce() {
+    function failSuccessAuditOnce () {
       const original = server.db.collection.bind(server.db)
       let failed = false
 
@@ -492,7 +492,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
         }
 
         return new Proxy(collection, {
-          get(target, property) {
+          get (target, property) {
             if (property === 'insertOne') {
               return (event, ...args) => {
                 if (!failed && event.action === ACTION) {

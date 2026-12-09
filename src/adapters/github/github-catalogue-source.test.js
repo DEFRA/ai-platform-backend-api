@@ -17,14 +17,14 @@ const { Octokit } = await import('octokit')
 const GITHUB_API = 'https://api.github.com'
 const REPO = 'DEFRA/ai-platform-infra'
 
-function createSource() {
+function createSource () {
   return createGithubCatalogueSource({
     octokit: new Octokit({ auth: 'fake-token', request: { retries: 0 } }),
     repo: REPO
   })
 }
 
-function mockSuccessfulFetch({ ref = 'v0.1.0', etag = 'etag-1' } = {}) {
+function mockSuccessfulFetch ({ ref = 'v0.1.0', etag = 'etag-1' } = {}) {
   nock(GITHUB_API)
     .get(`/repos/${REPO}/git/ref/tags%2F${ref}`)
     .reply(200, { object: { sha: 'commit-sha-1' } }, { etag })

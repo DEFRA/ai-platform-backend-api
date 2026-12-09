@@ -19,15 +19,15 @@ beforeAll(() => {
 const GITHUB_API = 'https://api.github.com'
 const ROUTE = 'GET /repos/{owner}/{repo}/actions/runs/{run_id}'
 
-function createOctokit() {
+function createOctokit () {
   return new Octokit({ request: { retries: 0 }, throttle: { enabled: false } })
 }
 
-function params(runId = 1) {
+function params (runId = 1) {
   return { owner: 'DEFRA', repo: 'ai-platform-tenants', run_id: runId }
 }
 
-function runPath(runId = 1) {
+function runPath (runId = 1) {
   return `/repos/DEFRA/ai-platform-tenants/actions/runs/${runId}`
 }
 
@@ -42,7 +42,7 @@ describe('#createConditionalReader', () => {
     nock.cleanAll()
   })
 
-  function createReader(options = {}) {
+  function createReader (options = {}) {
     return createConditionalReader({ now: () => clock, ...options })
   }
 

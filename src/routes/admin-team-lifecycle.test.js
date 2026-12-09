@@ -36,7 +36,7 @@ describe('#admin team lifecycle routes', () => {
     authFor(ADMIN, { roles: ['research-user', 'platform-admin'] })
   const asPerson = () => authFor('team-lifecycle-person')
 
-  async function seedTeam(fields = {}) {
+  async function seedTeam (fields = {}) {
     const name = `Lifecycle ${randomUUID().slice(0, 8)}`
     const slug = name.toLowerCase().replaceAll(' ', '-')
     const { insertedId } = await server.db.collection('teams').insertOne({
@@ -51,7 +51,7 @@ describe('#admin team lifecycle routes', () => {
     return { id: insertedId.toString(), slug }
   }
 
-  function post(
+  function post (
     team,
     action,
     payload,
@@ -82,7 +82,7 @@ describe('#admin team lifecycle routes', () => {
       .find({ teamId: team.id, action })
       .toArray()
 
-  async function seedDeployment(team, environment, fields = {}) {
+  async function seedDeployment (team, environment, fields = {}) {
     await server.db.collection('teamDeployments').insertOne({
       teamId: team.id,
       environment,
@@ -522,7 +522,7 @@ describe('#admin team lifecycle routes', () => {
     })
 
     // Makes the audit event of one action fail to be written, once.
-    function failAuditOnce(action) {
+    function failAuditOnce (action) {
       const original = server.db.collection.bind(server.db)
       let failed = false
 
@@ -534,7 +534,7 @@ describe('#admin team lifecycle routes', () => {
         }
 
         return new Proxy(collection, {
-          get(target, property) {
+          get (target, property) {
             if (property === 'insertOne') {
               return (event, ...args) => {
                 if (!failed && event.action === action) {

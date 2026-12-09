@@ -34,7 +34,7 @@ describe('#recordAuditEvent', () => {
     authorization: 'Bearer eyJ.secret.token'
   }
 
-  async function lastEvent(resourceId) {
+  async function lastEvent (resourceId) {
     return db.collection('auditEvents').findOne({ resourceId })
   }
 

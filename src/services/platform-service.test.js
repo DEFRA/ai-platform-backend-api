@@ -11,7 +11,7 @@ const SETTINGS = {
   environments: ['infradev', 'qa']
 }
 
-function sha(n) {
+function sha (n) {
   return n.toString(16).padStart(40, '0')
 }
 
@@ -26,7 +26,7 @@ const RELEASES = Array.from({ length: 14 }, (_, index) => {
   }
 })
 
-function pin(release, extra = {}) {
+function pin (release, extra = {}) {
   return {
     document: { schemaVersion: 1, environment: 'infradev', release, ...extra },
     sha: 'blob-sha'
@@ -35,11 +35,11 @@ function pin(release, extra = {}) {
 
 // Fourteen settings releases of the environments repository, newest first:
 // v0.14.0 down to v0.1.0 (one version for the whole repository, D17).
-function settingsTag(n) {
+function settingsTag (n) {
   return `v0.${n}.0`
 }
 
-function settingsRelease(n) {
+function settingsRelease (n) {
   return {
     tag: settingsTag(n),
     sha: sha(1000 + n),
@@ -53,7 +53,7 @@ const SETTINGS_RELEASES = Array.from({ length: 14 }, (_, index) =>
 
 // What a run of settings is as `findRunning` hands it over: the tag and the
 // commit it read.
-function runsSettings(n) {
+function runsSettings (n) {
   return { tag: settingsTag(n), sha: sha(1000 + n) }
 }
 
@@ -67,7 +67,7 @@ describe('#createPlatformService', () => {
   let teamFileReader
   let service
 
-  function create(overrides = {}) {
+  function create (overrides = {}) {
     return createPlatformService({
       db: {},
       teamFileReader,
@@ -247,7 +247,7 @@ describe('#createPlatformService', () => {
 
       service = create({
         db: {
-          collection() {
+          collection () {
             throw new Error('the database is down')
           }
         },
@@ -284,7 +284,7 @@ describe('#createPlatformService', () => {
   })
 
   describe('listReleases paging (D12)', () => {
-    async function list(limit) {
+    async function list (limit) {
       return service.listReleases({ environment: 'infradev', limit })
     }
 
@@ -451,7 +451,7 @@ describe('#createPlatformService', () => {
   })
 
   describe("each release's order (D7)", () => {
-    async function orders(environment) {
+    async function orders (environment) {
       const { releases } = await service.listReleases({
         environment,
         limit: 18
@@ -508,7 +508,7 @@ describe('#createPlatformService', () => {
   })
 
   describe("each release's outOfOrder flag (D7, 27 Nov)", () => {
-    async function flags(environment) {
+    async function flags (environment) {
       const { releases } = await service.listReleases({
         environment,
         limit: 18
@@ -731,7 +731,7 @@ describe('#createPlatformService', () => {
     })
 
     describe('when the tag is the settings the pin already names', () => {
-      function pinnedAt(n, extra = {}) {
+      function pinnedAt (n, extra = {}) {
         pins.qa = pin('v0.10.0', {
           schemaVersion: 2,
           settings: settingsTag(n),
@@ -941,7 +941,7 @@ describe('#createPlatformService', () => {
   })
 
   describe('the release floor at every pin schema (D6, D14)', () => {
-    function atSchema2(release) {
+    function atSchema2 (release) {
       pins.infradev = pin(release, {
         schemaVersion: 2,
         settings: 'a'.repeat(40)
@@ -949,7 +949,7 @@ describe('#createPlatformService', () => {
       running.infradev = { release, deployedAt: null }
     }
 
-    function accepting(...tags) {
+    function accepting (...tags) {
       releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
         tags.includes(tag)
       )
@@ -1154,7 +1154,7 @@ describe('#createPlatformService', () => {
   })
 
   describe('listSettings (D23, D15)', () => {
-    function atSettings(n, extra = {}) {
+    function atSettings (n, extra = {}) {
       pins.infradev = pin('v0.12.0', {
         schemaVersion: 2,
         settings: settingsTag(n),
@@ -1163,7 +1163,7 @@ describe('#createPlatformService', () => {
       })
     }
 
-    async function list(params = {}) {
+    async function list (params = {}) {
       return service.listSettings({ environment: 'infradev', ...params })
     }
 

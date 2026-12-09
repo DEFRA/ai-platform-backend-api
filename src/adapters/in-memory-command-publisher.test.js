@@ -8,7 +8,7 @@ describeCommandPublisherContract(
   'in-memory queue',
   () => createInMemoryCommandPublisher(),
   {
-    failTransport(publisher) {
+    failTransport (publisher) {
       publisher.setAvailable(false)
     }
   }

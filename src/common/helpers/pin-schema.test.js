@@ -5,7 +5,7 @@ import {
   acceptsSchemaVersion
 } from '#/common/helpers/pin-schema.js'
 
-function pinSchema(schemaVersion) {
+function pinSchema (schemaVersion) {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',

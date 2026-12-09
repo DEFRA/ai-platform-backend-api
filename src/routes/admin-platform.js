@@ -35,7 +35,7 @@ const invalidRequest = failActionWithCode(
 // A deployment request with a bad header or environment is audited as a
 // refused deployment, as any other refusal of it is (the person is a
 // Platform Admin by now: `platformAdminFirst` ran before validation).
-async function invalidDeployRequest(request, h, error) {
+async function invalidDeployRequest (request, h, error) {
   await recordInvalidDeployRequest(request.db, {
     actor: request.auth.credentials,
     environment: request.params.environment
@@ -51,7 +51,7 @@ const environmentParam = Joi.string().pattern(ENVIRONMENT_PARAM_PATTERN)
 // Platform Admin check therefore runs here too, ahead of the refusal: a person
 // who is not one is `403` and audited as `access.denied`, never told the body
 // is wrong.
-async function invalidDeployBody(request, h, error) {
+async function invalidDeployBody (request, h, error) {
   await requirePlatformAdmin(request.db, request.auth.credentials, {
     resource: 'platform-pin',
     resourceId: auditedEnvironmentOf(request.params.environment)

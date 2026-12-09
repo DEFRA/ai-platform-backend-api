@@ -11,7 +11,7 @@ import { createLogAnalyticsUsageReader } from '#/adapters/azure/log-analytics-us
  * @param {string} cdpEnvironment
  * @returns {import('#/adapters/usage-reader.js').UsageReader}
  */
-export function selectUsageReader(readersByMode, mode, cdpEnvironment) {
+export function selectUsageReader (readersByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === 'mock') {
     throw new Error('USAGE_MODE must not be "mock" in the prod environment')
   }

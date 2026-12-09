@@ -23,7 +23,7 @@ const ARM_RESOURCE_ID =
   /^\/subscriptions\/[^/]+\/resourcegroups\/[^/]+\/providers\//i
 
 // The values nested in an array or object; none for anything else.
-function childValuesOf(value) {
+function childValuesOf (value) {
   if (Array.isArray(value)) {
     return value
   }
@@ -38,10 +38,10 @@ function childValuesOf(value) {
  * @param {unknown} outputs
  * @returns {string[]}
  */
-export function collectResourceIds(outputs) {
+export function collectResourceIds (outputs) {
   const ids = new Set()
 
-  function visit(value) {
+  function visit (value) {
     if (typeof value === 'string') {
       if (ARM_RESOURCE_ID.test(value)) {
         ids.add(value)
@@ -56,7 +56,7 @@ export function collectResourceIds(outputs) {
   return [...ids]
 }
 
-function resourceTypeOf(resourceId) {
+function resourceTypeOf (resourceId) {
   const segments = resourceId.split('/providers/').pop().split('/')
   const [namespace, ...rest] = segments
   const types = rest.filter((_, index) => index % 2 === 0)
@@ -64,7 +64,7 @@ function resourceTypeOf(resourceId) {
   return [namespace, ...types].join('/').toLowerCase()
 }
 
-function isInEnvironment(resourceId, { subscriptionId, resourceGroup }) {
+function isInEnvironment (resourceId, { subscriptionId, resourceGroup }) {
   return resourceId
     .toLowerCase()
     .startsWith(
@@ -81,11 +81,11 @@ function isInEnvironment(resourceId, { subscriptionId, resourceGroup }) {
  * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string}>}} [deps]
  * @returns {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export function createArmTenantResourceVerifier({
+export function createArmTenantResourceVerifier ({
   armClient = createArmClient(),
   environments = config.get('aipEnvironments')
 } = {}) {
-  async function verifyResource(resourceId) {
+  async function verifyResource (resourceId) {
     const apiVersion = API_VERSION_BY_RESOURCE_TYPE[resourceTypeOf(resourceId)]
 
     if (!apiVersion) {
@@ -117,7 +117,7 @@ export function createArmTenantResourceVerifier({
   }
 
   return {
-    async verify({ environment, resources }) {
+    async verify ({ environment, resources }) {
       const settings = environments[environment]
 
       if (!settings) {

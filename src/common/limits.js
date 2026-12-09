@@ -39,7 +39,7 @@ export const MODELS_PER_REQUEST_MAX = config.get('limits.modelsPerRequest')
  *   research: { credentialDays: number, renewalCap: number }
  * }}
  */
-export function getLimits() {
+export function getLimits () {
   return {
     team: {
       nameMax: TEAM_NAME_MAX,

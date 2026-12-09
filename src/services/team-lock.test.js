@@ -69,7 +69,7 @@ describe('#team-lock', () => {
 
     const actor = actorFor('lock-member')
 
-    async function teamWith(fields) {
+    async function teamWith (fields) {
       const name = `Lock team ${randomUUID().slice(0, 8)}`
       const { insertedId } = await db.collection('teams').insertOne({
         name,
@@ -81,7 +81,7 @@ describe('#team-lock', () => {
       return insertedId.toString()
     }
 
-    function attempt(teamId, scope, environment = 'dev') {
+    function attempt (teamId, scope, environment = 'dev') {
       return requireTeamChangeAllowed(db, {
         actor,
         role: 'admin',
@@ -91,7 +91,7 @@ describe('#team-lock', () => {
       })
     }
 
-    function denials(teamId) {
+    function denials (teamId) {
       return db
         .collection('auditEvents')
         .find({ action: 'access.denied', teamId })

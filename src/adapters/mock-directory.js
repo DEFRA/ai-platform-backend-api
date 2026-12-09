@@ -8,7 +8,7 @@ import { escapeRegex } from '#/common/helpers/escape-regex.js'
  * Translate a database failure into the directory-unavailable 503.
  * @returns {Error}
  */
-function directoryUnavailable() {
+function directoryUnavailable () {
   return boomWithCode(
     Boom.serverUnavailable,
     'The directory is unavailable',
@@ -34,7 +34,7 @@ const seededPeople = JSON.parse(
  * @param {import('mongodb').Document} userDoc
  * @returns {import('#/adapters/directory.js').DirectoryPerson}
  */
-function userDocToDirectoryPerson(userDoc) {
+function userDocToDirectoryPerson (userDoc) {
   return {
     oid: userDoc.oid,
     displayName: userDoc.displayName,
@@ -44,7 +44,7 @@ function userDocToDirectoryPerson(userDoc) {
   }
 }
 
-function words(text) {
+function words (text) {
   return text.toLowerCase().split(/\s+/).filter(Boolean)
 }
 
@@ -55,7 +55,7 @@ function words(text) {
  * @param {import('#/adapters/directory.js').DirectoryPerson} person
  * @param {string} query
  */
-function matches(person, query) {
+function matches (person, query) {
   const queryWords = words(query)
 
   if (queryWords.length === 0) {
@@ -81,9 +81,9 @@ function matches(person, query) {
  * @param {{people?: import('#/adapters/directory.js').DirectoryPerson[], db?: import('mongodb').Db}} [options]
  * @returns {import('#/adapters/directory.js').Directory}
  */
-export function createMockDirectory({ people = seededPeople, db } = {}) {
+export function createMockDirectory ({ people = seededPeople, db } = {}) {
   return {
-    async searchPeople({ query }) {
+    async searchPeople ({ query }) {
       const queryWords = words(query)
 
       const results = structuredClone(
@@ -128,7 +128,7 @@ export function createMockDirectory({ people = seededPeople, db } = {}) {
 
       return results
     },
-    async getPerson({ oid }) {
+    async getPerson ({ oid }) {
       const person = people.find((candidate) => candidate.oid === oid)
 
       if (person) {

@@ -12,7 +12,7 @@ import {
   verifyOutcome
 } from '#/operations/operation-state-machine.js'
 
-function operation(state, extra = {}) {
+function operation (state, extra = {}) {
   return { state, attempt: 1, gitops: {}, history: [], ...extra }
 }
 

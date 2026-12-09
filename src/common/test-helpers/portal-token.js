@@ -39,7 +39,7 @@ export const unknownSigningKey = otherKeyPair.privateKey
  * The JWKS Entra would publish: the tests' one signing key.
  * @param {{kid?: string}} [options]
  */
-export function publicJwks({ kid = KID } = {}) {
+export function publicJwks ({ kid = KID } = {}) {
   return {
     keys: [{ ...publicKey.export({ format: 'jwk' }), use: 'sig', kid }]
   }
@@ -48,7 +48,7 @@ export function publicJwks({ kid = KID } = {}) {
 /**
  * Serves the JWKS at the Entra address for the rest of the file.
  */
-export function serveJwks() {
+export function serveJwks () {
   return nock(ENTRA_HOST)
     .persist()
     .get(JWKS_PATH)
@@ -65,7 +65,7 @@ const base64url = (value) =>
  * @param {object} claims
  * @param {{kid?: string, alg?: string, key?: import('node:crypto').KeyObject, header?: object}} [options]
  */
-export function mintToken(
+export function mintToken (
   claims,
   { kid = KID, alg = 'RS256', key = privateKey, header } = {}
 ) {
@@ -102,7 +102,7 @@ const nowSeconds = () => Math.floor(Date.now() / 1000)
  * claim; `undefined` removes it.
  * @param {object} [overrides]
  */
-export function delegatedClaims(overrides = {}) {
+export function delegatedClaims (overrides = {}) {
   const iat = nowSeconds()
 
   return withOverrides(
@@ -134,7 +134,7 @@ export function delegatedClaims(overrides = {}) {
  * `acct`, and a service principal's `oid`.
  * @param {object} [overrides]
  */
-export function appClaims(overrides = {}) {
+export function appClaims (overrides = {}) {
   const iat = nowSeconds()
 
   return withOverrides(
@@ -157,7 +157,7 @@ export function appClaims(overrides = {}) {
   )
 }
 
-function withOverrides(claims, overrides) {
+function withOverrides (claims, overrides) {
   const merged = { ...claims, ...overrides }
 
   return Object.fromEntries(
@@ -174,7 +174,7 @@ const UUID_FROM_HASH = /^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/
  * A stable Entra object ID for a test person.
  * @param {string} label
  */
-export function oidFor(label) {
+export function oidFor (label) {
   return hashOf(label).replace(UUID_FROM_HASH, '$1-$2-4$3-8$4-$5')
 }
 
@@ -184,7 +184,7 @@ export function oidFor(label) {
  * forced-failure hook (a user ID starting `test-fail-`) see.
  * @param {string} label
  */
-export function userIdFor(label) {
+export function userIdFor (label) {
   return label
 }
 
@@ -197,7 +197,7 @@ const pendingLabels = new Map()
  * @param {string} label
  * @param {object} [claims]
  */
-export function authFor(label, { roles, ...claims } = {}) {
+export function authFor (label, { roles, ...claims } = {}) {
   pendingLabels.set(label, { roles })
 
   return {
@@ -218,7 +218,7 @@ export function authFor(label, { roles, ...claims } = {}) {
  * @param {string} userId
  * @param {object} [overrides]
  */
-export function actorFor(userId, overrides = {}) {
+export function actorFor (userId, overrides = {}) {
   return {
     kind: 'user',
     userId,
@@ -237,18 +237,18 @@ export function actorFor(userId, overrides = {}) {
  * The Authorization header of the frontend's own app-only token.
  * @param {object} [claims]
  */
-export function appAuth(claims = {}) {
+export function appAuth (claims = {}) {
   return { authorization: `Bearer ${mintToken(appClaims(claims))}` }
 }
 
-function emailFor(label) {
+function emailFor (label) {
   return `${label.toLowerCase().replaceAll(/[^a-z0-9]+/g, '.')}@defra.gov.uk`
 }
 
 const OBJECT_ID = /^[0-9a-f]{24}$/
 
 // The record of a test person, made on first use, with the label as its id.
-async function ensurePerson(db, label, roles = ['research-user']) {
+async function ensurePerson (db, label, roles = ['research-user']) {
   const now = new Date().toISOString()
 
   return db.collection('users').findOneAndUpdate(
@@ -272,7 +272,7 @@ async function ensurePerson(db, label, roles = ['research-user']) {
  * Creates the `users` records of the people `authFor` has named.
  * @param {import('mongodb').Db} db
  */
-export async function provisionUsers(db) {
+export async function provisionUsers (db) {
   await Promise.all(
     [...pendingLabels].map(([label, { roles }]) =>
       ensurePerson(db, label, roles)
@@ -289,7 +289,7 @@ export async function provisionUsers(db) {
  * @param {import('mongodb').Db} db
  * @param {string} value
  */
-async function headersForUser(db, value) {
+async function headersForUser (db, value) {
   const signedIn = OBJECT_ID.test(value)
     ? await db.collection('users').findOne({ _id: new ObjectId(value) })
     : null
@@ -313,7 +313,7 @@ async function headersForUser(db, value) {
  * @param {import('@hapi/hapi').Server} server
  * @param {Record<string, string>} headers
  */
-export function withDefaultHeaders(server, headers) {
+export function withDefaultHeaders (server, headers) {
   const inject = server.inject.bind(server)
 
   server.inject = (options) =>
@@ -329,7 +329,7 @@ export function withDefaultHeaders(server, headers) {
  * person's token and never reaches the backend, which ignores it.
  * @param {import('@hapi/hapi').Server} server
  */
-export function withTestUsers(server) {
+export function withTestUsers (server) {
   const inject = server.inject.bind(server)
 
   server.inject = async (options) => {
@@ -356,7 +356,7 @@ export function withTestUsers(server) {
  * @param {import('@hapi/hapi').Server} server
  * @param {{oid: string, tid?: string, email: string, displayName: string}} person
  */
-export function signInAs(server, { oid, tid = TENANT_ID, email, displayName }) {
+export function signInAs (server, { oid, tid = TENANT_ID, email, displayName }) {
   return server.inject({
     method: 'PUT',
     url: '/v1/users/me',

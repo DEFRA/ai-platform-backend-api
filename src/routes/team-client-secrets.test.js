@@ -58,7 +58,7 @@ describe('#team-client-secrets routes', () => {
   // A team with gpt-4o deployed in the Sandbox: its file is on `main` (as the
   // mock holds it), so the Sandbox is set up, and the team's own credential
   // for it was made when the model turned active.
-  async function deployedTeam(label) {
+  async function deployedTeam (label) {
     const team = await fixtures.newTeam(label)
     const { statusCode } = await server.inject({
       method: 'POST',
@@ -75,7 +75,7 @@ describe('#team-client-secrets routes', () => {
 
   // The Sandbox and Infradev are offered, and the team has a file in Infradev
   // too (the mock holds the Sandbox's from the deployment).
-  function withInfradev(team) {
+  function withInfradev (team) {
     config.set('teamDeployment.environments', ['sandbox', 'infradev'])
 
     const original =
@@ -105,7 +105,7 @@ describe('#team-client-secrets routes', () => {
     )
   }
 
-  function add(
+  function add (
     team,
     label,
     { key = randomUUID(), environment = 'sandbox', payload } = {}
@@ -118,7 +118,7 @@ describe('#team-client-secrets routes', () => {
     })
   }
 
-  function secretsOf(team, environment = 'sandbox') {
+  function secretsOf (team, environment = 'sandbox') {
     return server.db
       .collection('credentials')
       .find({ teamId: team.teamId, environment, tier: 'team' })
@@ -126,7 +126,7 @@ describe('#team-client-secrets routes', () => {
       .toArray()
   }
 
-  function reveal(credentialId, label) {
+  function reveal (credentialId, label) {
     return server.inject({
       method: 'POST',
       url: `/v1/credentials/${credentialId}/reveal`,
@@ -135,7 +135,7 @@ describe('#team-client-secrets routes', () => {
     })
   }
 
-  function auditOf(filter) {
+  function auditOf (filter) {
     return server.db.collection('auditEvents').find(filter).toArray()
   }
 
@@ -627,7 +627,7 @@ describe('#team-client-secrets routes', () => {
           await import('#/adapters/mock-credential-issuer.js'))
       })
 
-      function issuedFor(team) {
+      function issuedFor (team) {
         return mockIssuer.issue.mock.calls
           .map(([params]) => params)
           .filter(({ teamId }) => teamId === team.teamId)
@@ -812,7 +812,7 @@ describe('#team-client-secrets routes', () => {
   })
 
   describe('reveal, rotate and revoke of a team secret', () => {
-    async function teamWithSecret(label) {
+    async function teamWithSecret (label) {
       const team = await deployedTeam(label)
 
       await fixtures.addMember(team, `${label}-member`)
@@ -921,7 +921,7 @@ describe('#team-client-secrets routes', () => {
       }
     })
 
-    function revoke(credentialId, label) {
+    function revoke (credentialId, label) {
       return server.inject({
         method: 'DELETE',
         url: `/v1/credentials/${credentialId}`,
@@ -930,7 +930,7 @@ describe('#team-client-secrets routes', () => {
     }
 
     // The team's first-model credential, revoked, then an addition that fails.
-    async function revokedThenFailedAddition(label, key) {
+    async function revokedThenFailedAddition (label, key) {
       const team = await deployedTeam(label)
       const [automatic] = await secretsOf(team)
 
@@ -943,7 +943,7 @@ describe('#team-client-secrets routes', () => {
       return team
     }
 
-    function recover(team, activatedAt) {
+    function recover (team, activatedAt) {
       return service.ensureTeamCredential(
         server.db,
         server.locker,
@@ -1006,7 +1006,7 @@ describe('#team-client-secrets routes', () => {
       ).toBe('failed')
     })
 
-    function reissuesOf(team) {
+    function reissuesOf (team) {
       return mockIssuer.issue.mock.calls
         .map(([params]) => params)
         .filter(({ teamId }) => teamId === team.teamId)

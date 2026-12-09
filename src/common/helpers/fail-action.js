@@ -3,7 +3,7 @@ import { boomWithCode, Boom } from './boom-with-code.js'
 
 const logger = createLogger()
 
-function logRefusal(error) {
+function logRefusal (error) {
   const details = error?.details ?? error?.data?.details
 
   if (Array.isArray(details)) {
@@ -27,7 +27,7 @@ function logRefusal(error) {
  * @param {import('@hapi/hapi').ResponseToolkit} _h
  * @param {Error & {details?: object[], data?: {details?: object[]}}} error
  */
-export function failAction(_request, _h, error) {
+export function failAction (_request, _h, error) {
   logRefusal(error)
 
   throw error
@@ -42,8 +42,8 @@ export function failAction(_request, _h, error) {
  * @param {string} message
  * @returns {import('@hapi/hapi').Lifecycle.FailAction}
  */
-export function failActionWithCode(code, message) {
-  return function failWithCode(_request, _h, error) {
+export function failActionWithCode (code, message) {
+  return function failWithCode (_request, _h, error) {
     logRefusal(error)
 
     throw boomWithCode(Boom.badRequest, message, code)

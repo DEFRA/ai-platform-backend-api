@@ -19,7 +19,7 @@ import { createSqsTransport } from '#/adapters/sqs/sqs-transport.js'
 export const MOCK_ORCHESTRATOR = 'mock'
 export const SQS_ORCHESTRATOR = 'sqs'
 
-function noOutcome() {
+function noOutcome () {
   return null
 }
 
@@ -46,7 +46,7 @@ function noOutcome() {
  * @param {string} cdpEnvironment
  * @returns {TenantOrchestratorRegistry}
  */
-export function createTenantOrchestratorRegistry(
+export function createTenantOrchestratorRegistry (
   adaptersByMode,
   mode,
   cdpEnvironment

@@ -15,7 +15,7 @@ const KEY_HINT_LENGTH = 4
  * @param {() => import('./credential-issuer.js').CredentialIssuer} createIssuer
  * @param {{issueParams?: object}} [options]
  */
-export function describeCredentialIssuerContract(
+export function describeCredentialIssuerContract (
   gatewayName,
   createIssuer,
   options = {}

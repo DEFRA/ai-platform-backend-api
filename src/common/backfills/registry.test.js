@@ -19,7 +19,7 @@ describe('#backfillRegistry', () => {
     await server.stop({ timeout: 0 })
   })
 
-  function findBackfill(id) {
+  function findBackfill (id) {
     return backfillRegistry.find((backfill) => backfill.id === id)
   }
 
@@ -803,7 +803,7 @@ describe('#backfillRegistry', () => {
       await db.collection('teams').deleteMany({})
     })
 
-    async function insertTeam(name) {
+    async function insertTeam (name) {
       const slug = name.toLowerCase().replaceAll(' ', '-')
       const { insertedId } = await db
         .collection('teams')
@@ -812,7 +812,7 @@ describe('#backfillRegistry', () => {
       return insertedId.toString()
     }
 
-    async function members(teamId) {
+    async function members (teamId) {
       return db.collection('teamMembers').find({ teamId }).toArray()
     }
 

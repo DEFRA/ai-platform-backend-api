@@ -56,7 +56,7 @@ const FLOCI_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'floci'])
  * @param {string} name - the setting, for the message
  * @param {string} value - the endpoint or queue URL
  */
-export function assertFlociEndpoint(name, value) {
+export function assertFlociEndpoint (name, value) {
   let hostname
 
   try {
@@ -72,7 +72,7 @@ export function assertFlociEndpoint(name, value) {
   }
 }
 
-function intervalMsOf(text) {
+function intervalMsOf (text) {
   const seconds = Number(text)
 
   if (!(seconds > 0 && seconds <= MAX_INTERVAL_SECONDS)) {
@@ -91,7 +91,7 @@ function intervalMsOf(text) {
  * @param {{env?: Record<string, string|undefined>, argv?: string[]}} [input]
  * @returns {{sqsEndpoint: string, snsEndpoint: string, queueUrl: string, topicArn: string, intervalMs: number}}
  */
-export function optionsOf({ env = process.env, argv = [] } = {}) {
+export function optionsOf ({ env = process.env, argv = [] } = {}) {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -132,7 +132,7 @@ export function optionsOf({ env = process.env, argv = [] } = {}) {
  * @param {{type: string, state?: string, operationId: string|null}} command
  * @returns {string[]}
  */
-export function statusesOf(command) {
+export function statusesOf (command) {
   if (command.operationId === null) {
     return []
   }
@@ -159,20 +159,20 @@ export function statusesOf(command) {
  * @param {{operationId: string}} event
  * @returns {string}
  */
-export function eventGroupId({ operationId }) {
+export function eventGroupId ({ operationId }) {
   return operationId
 }
 
 // The same fake commit for every event of an operation. The commit does not
 // exist on GitHub: that is what the helper's README section says it limits.
-function fakeShaOf(operationId) {
+function fakeShaOf (operationId) {
   return createHash('sha256')
     .update(operationId)
     .digest('hex')
     .slice(0, SHA_HEX_LENGTH)
 }
 
-function factsOf(status, { sha, committedAt }) {
+function factsOf (status, { sha, committedAt }) {
   if (status === 'requested') {
     return {}
   }
@@ -192,7 +192,7 @@ function factsOf(status, { sha, committedAt }) {
  * @param {() => number} [now]
  * @returns {{statuses: string[], build: (status: string) => object}}
  */
-export function createEventBuilder(command, now = Date.now) {
+export function createEventBuilder (command, now = Date.now) {
   const sha = fakeShaOf(command.operationId ?? '')
   const submitRunId = now()
   const runIds = { submit: submitRunId, apply: submitRunId + 1 }
@@ -200,7 +200,7 @@ export function createEventBuilder(command, now = Date.now) {
 
   return {
     statuses: statusesOf(command),
-    build(status) {
+    build (status) {
       const source = SUBMIT_STATUSES.has(status) ? 'submit' : 'apply'
       const runId = runIds[source]
 
@@ -243,7 +243,7 @@ export function createEventBuilder(command, now = Date.now) {
  * @param {(line: string) => void} params.log
  * @param {() => number} [params.now]
  */
-export async function playCommand({
+export async function playCommand ({
   command,
   publish,
   sleep,
@@ -287,7 +287,7 @@ export async function playCommand({
  * @param {(command: object) => void} params.start
  * @param {(line: string) => void} params.log
  */
-export async function takeMessage({ message, acknowledge, start, log }) {
+export async function takeMessage ({ message, acknowledge, start, log }) {
   await acknowledge()
 
   let command
@@ -314,7 +314,7 @@ export async function takeMessage({ message, acknowledge, start, log }) {
   start(command)
 }
 
-async function failFastUnlessQueueExists(sqs, queueUrl) {
+async function failFastUnlessQueueExists (sqs, queueUrl) {
   try {
     await sqs.send(
       new GetQueueAttributesCommand({ QueueUrl: queueUrl, AttributeNames: [] })
@@ -331,7 +331,7 @@ async function failFastUnlessQueueExists(sqs, queueUrl) {
  * @param {ReturnType<typeof optionsOf>} options
  * @param {{signal: AbortSignal, log?: (line: string) => void}} run
  */
-export async function run(options, { signal, log = console.log }) {
+export async function run (options, { signal, log = console.log }) {
   const sqs = createSqsClient({ endpoint: options.sqsEndpoint })
   const sns = createSnsClient({ endpoint: options.snsEndpoint })
   const sleep = (ms) => sleepFor(ms, undefined, { signal })
@@ -400,7 +400,7 @@ export async function run(options, { signal, log = console.log }) {
   }
 }
 
-async function main() {
+async function main () {
   const controller = new AbortController()
 
   process.once('SIGINT', () => controller.abort())

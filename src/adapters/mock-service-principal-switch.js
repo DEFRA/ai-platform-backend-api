@@ -6,11 +6,11 @@ import { assertSwitchRequest } from '#/adapters/service-principal-switch.js'
  * is not part of the port.
  * @returns {import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch & {enabledState: (environment: string, objectId: string) => boolean|undefined}}
  */
-export function createMockServicePrincipalSwitch() {
+export function createMockServicePrincipalSwitch () {
   const states = new Map()
 
   return {
-    async setAccountEnabled({ environment, objectId, enabled }) {
+    async setAccountEnabled ({ environment, objectId, enabled }) {
       assertSwitchRequest({ environment, objectId, enabled })
 
       states.set(`${environment}/${objectId.toLowerCase()}`, enabled)
@@ -18,7 +18,7 @@ export function createMockServicePrincipalSwitch() {
       return { objectId, enabled }
     },
 
-    enabledState(environment, objectId) {
+    enabledState (environment, objectId) {
       return states.get(`${environment}/${objectId.toLowerCase()}`)
     }
   }

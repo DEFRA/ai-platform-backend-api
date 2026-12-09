@@ -36,7 +36,7 @@ import {
 // What a resubmission records besides the new submit. At a held deadline
 // (`passed`) it counts the pass, so the next hold doubles, and keeps the
 // first hold time for the alarm; any other resubmission starts afresh.
-function resubmitRecord(operation, { counted, passed }) {
+function resubmitRecord (operation, { counted, passed }) {
   const set = {
     resubmitCount: (operation.resubmitCount ?? 0) + (counted ? 1 : 0)
   }
@@ -63,7 +63,7 @@ function resubmitRecord(operation, { counted, passed }) {
 // parent still holds the failure (else it is `ended`, cancelled); any other
 // write is rebuilt from main. A request that can no longer be built comes
 // back as the refusal that ends it.
-async function resubmission(ctx, operation) {
+async function resubmission (ctx, operation) {
   if (operation.type === OPERATION_TYPES.PIN) {
     return { submit: withHeldSubmit(operation) }
   }
@@ -95,7 +95,7 @@ async function resubmission(ctx, operation) {
  * @param {{counted?: boolean, passed?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-export async function resubmit(
+export async function resubmit (
   ctx,
   operationId,
   { counted = false, passed = false } = {}
@@ -139,7 +139,7 @@ export async function resubmit(
 // The change that publishes a fresh apply. At a deferred deadline (`passed`)
 // it counts the pass, so a paused apply's next deferral doubles. Completing
 // a persisted retry (`pending`) also ends the deadline that fell due for it.
-function applyChange(operation, { attempt, state, reset, passed, pending }) {
+function applyChange (operation, { attempt, state, reset, passed, pending }) {
   const next = attempt ?? operation.deferredAttempt ?? operation.attempt
 
   return {
@@ -173,7 +173,7 @@ function applyChange(operation, { attempt, state, reset, passed, pending }) {
  * @param {{attempt?: number, state?: string, reset?: boolean, passed?: boolean, pending?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-export async function publishApply(ctx, operationId, options = {}) {
+export async function publishApply (ctx, operationId, options = {}) {
   const written = await writeWithRetry(ctx, operationId, (operation) =>
     options.pending && !isRetryPending(operation)
       ? null
@@ -187,14 +187,14 @@ export async function publishApply(ctx, operationId, options = {}) {
   return written
 }
 
-function isRetryPending(operation) {
+function isRetryPending (operation) {
   return operation.followUp === RETRY_APPLY && operation.state === DEPLOY_FAILED
 }
 
 // The retry persisted with a counted failure, done: paused, it is deferred
 // to the held deadline (its attempt already counted, so a failure after the
 // pause still leads to the revert); otherwise its apply is published.
-async function completeRetry(ctx, operation) {
+async function completeRetry (ctx, operation) {
   if (await ctx.controls.isPaused(operation.environment)) {
     return writeWithRetry(ctx, operation._id, (current) =>
       isRetryPending(current)
@@ -217,7 +217,7 @@ async function completeRetry(ctx, operation) {
  * @param {object} operation
  * @returns {Promise<unknown>}
  */
-export function completeFollowUp(ctx, operation) {
+export function completeFollowUp (ctx, operation) {
   return operation.followUp === RETRY_APPLY
     ? completeRetry(ctx, operation)
     : finish(ctx, operation)
@@ -231,7 +231,7 @@ export function completeFollowUp(ctx, operation) {
  * @param {{extendDeadline?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-export async function reconcile(
+export async function reconcile (
   ctx,
   operationId,
   { extendDeadline = false } = {}
@@ -267,7 +267,7 @@ export async function reconcile(
  * @param {object} ctx
  * @param {object} operation
  */
-async function reacquireSlot(ctx, operation) {
+async function reacquireSlot (ctx, operation) {
   if (operation.slot) {
     return operation
   }
@@ -296,7 +296,7 @@ async function reacquireSlot(ctx, operation) {
  * @param {{state: string, held?: object}} operation
  * @returns {boolean}
  */
-export function isRetryable(operation) {
+export function isRetryable (operation) {
   return (
     operation.state === TIMED_OUT ||
     operation.state === DEPLOY_FAILED ||
@@ -304,7 +304,7 @@ export function isRetryable(operation) {
   )
 }
 
-function assertRetryable(operation) {
+function assertRetryable (operation) {
   if (!isRetryable(operation)) {
     throw boomWithCode(
       Boom.conflict,
@@ -314,7 +314,7 @@ function assertRetryable(operation) {
   }
 }
 
-async function assertPinNotSuperseded({ reader }, operation) {
+async function assertPinNotSuperseded ({ reader }, operation) {
   if (
     operation.type !== OPERATION_TYPES.PIN ||
     operation.state !== DEPLOY_FAILED
@@ -344,7 +344,7 @@ async function assertPinNotSuperseded({ reader }, operation) {
  * @param {object} operation
  * @returns {Promise<object>}
  */
-export async function retry(ctx, operation) {
+export async function retry (ctx, operation) {
   const leftOf =
     operation.state === TIMED_OUT ? operation.leftState : operation.state
 

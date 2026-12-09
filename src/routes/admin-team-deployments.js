@@ -65,7 +65,7 @@ const emptyPayload = Joi.object({}).unknown(false).allow(null)
 // Admins only: a retry by state (a fresh apply once committed, a submit
 // before), a reconcile asks the worker what GitHub holds (D6, D14). 202: the
 // command runs asynchronously and the deployment's status shows its progress.
-function redispatchRoute(kind) {
+function redispatchRoute (kind) {
   return {
     method: 'POST',
     path: `${BASE}/{id}/${kind}`,
@@ -91,7 +91,7 @@ function redispatchRoute(kind) {
 
 // An action on a team's credentials in one environment. A person who ticks
 // several environments makes one call for each (B31 "Several environments").
-function credentialRoute(action, { takesReason, perform }) {
+function credentialRoute (action, { takesReason, perform }) {
   return {
     method: 'POST',
     path: `${BASE}/{teamId}/{environment}/credentials/${action}`,

@@ -10,7 +10,7 @@ import { createArmTenantResourceVerifier } from '#/adapters/azure/arm-tenant-res
  * @param {'mock'|'live'} mode
  * @returns {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export function selectTenantResourceVerifier(verifiersByMode, mode) {
+export function selectTenantResourceVerifier (verifiersByMode, mode) {
   const verifier = verifiersByMode[mode]
 
   if (!verifier) {

@@ -6,7 +6,7 @@ import { entryFieldsOf } from '#/operations/operation-projection.js'
 
 const doc = { teamId: 'team-1', environment: 'infradev' }
 
-function entry(fields) {
+function entry (fields) {
   return { id: 'entry-1', modelSlug: 'gpt-4o', status: 'active', ...fields }
 }
 

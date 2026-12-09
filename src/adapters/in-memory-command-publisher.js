@@ -17,7 +17,7 @@ const FIVE_MINUTES_MS = DEDUP_WINDOW_MINUTES * MINUTES_IN_MS
  * @param {{now?: () => number, dedupWindowMs?: number, onDeliver?: (command: object) => Promise<void>|void}} [options]
  * @returns {import('#/adapters/command-publisher.js').CommandPublisher & {published: object[], delivered: object[], setAvailable: (available: boolean) => void}}
  */
-export function createInMemoryCommandPublisher({
+export function createInMemoryCommandPublisher ({
   now = Date.now,
   dedupWindowMs = FIVE_MINUTES_MS,
   onDeliver
@@ -28,7 +28,7 @@ export function createInMemoryCommandPublisher({
   const groupTails = new Map()
   let available = true
 
-  async function deliver(command) {
+  async function deliver (command) {
     delivered.push(command)
 
     try {
@@ -42,11 +42,11 @@ export function createInMemoryCommandPublisher({
     published,
     delivered,
 
-    setAvailable(value) {
+    setAvailable (value) {
       available = value
     },
 
-    async publish(command) {
+    async publish (command) {
       assertPublishable(command)
 
       if (!available) {

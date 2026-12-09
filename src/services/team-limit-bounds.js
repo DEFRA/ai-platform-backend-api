@@ -29,7 +29,7 @@ const MINIMUM = 1
 // The most capacity the catalogue lets a team hold of the model here: the
 // environment's own maximum, else the model's, else what its team SKU lists,
 // else one unit (the order `deploymentOf` takes the default in).
-function capacityMaxOf(model, environment) {
+function capacityMaxOf (model, environment) {
   const policy = model.capacityPolicy ?? {}
 
   return (
@@ -50,7 +50,7 @@ function capacityMaxOf(model, environment) {
  * @param {string} environment
  * @returns {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}}|null}
  */
-export function limitBoundsOf(models, environment) {
+export function limitBoundsOf (models, environment) {
   const known = models.filter(Boolean)
 
   if (known.length === 0) {
@@ -84,7 +84,7 @@ export function limitBoundsOf(models, environment) {
  * @param {{environment: string, document: {deployments?: Array<{slug: string}>}}} file
  * @returns {Promise<ReturnType<typeof limitBoundsOf>>}
  */
-export async function limitBoundsFor(db, { environment, document }) {
+export async function limitBoundsFor (db, { environment, document }) {
   const models = await Promise.all(
     (document.deployments ?? []).map(({ slug }) => findModelBySlug(db, slug))
   )
@@ -98,7 +98,7 @@ export async function limitBoundsFor(db, { environment, document }) {
  * @param {{tokensPerMinute: number, requestsPerMinute: number}} limits
  * @returns {boolean}
  */
-export function withinBounds(bounds, { tokensPerMinute, requestsPerMinute }) {
+export function withinBounds (bounds, { tokensPerMinute, requestsPerMinute }) {
   return (
     tokensPerMinute >= bounds.tokensPerMinute.min &&
     tokensPerMinute <= bounds.tokensPerMinute.max &&

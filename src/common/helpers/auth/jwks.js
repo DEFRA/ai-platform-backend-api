@@ -23,13 +23,13 @@ const MAX_BODY_BYTES = 256 * 1024
  * @param {string} uri
  * @param {NodeJS.ProcessEnv} env
  */
-export function agentFor(uri, env = process.env) {
+export function agentFor (uri, env = process.env) {
   return uri.startsWith('https:')
     ? new https.Agent({ proxyEnv: env })
     : undefined
 }
 
-function getJson(uri, { agent, timeoutMs }) {
+function getJson (uri, { agent, timeoutMs }) {
   const client = uri.startsWith('https:') ? https : http
 
   return new Promise((resolve, reject) => {
@@ -79,7 +79,7 @@ function getJson(uri, { agent, timeoutMs }) {
 // token names it. Checked here so a malformed key never reaches the cache:
 // a refresh left with no usable key throws, and the cache keeps the last good
 // set (`dropOnError: false`).
-function isReadableKey(jwk) {
+function isReadableKey (jwk) {
   try {
     createPublicKey({ key: jwk, format: 'jwk' })
 
@@ -107,7 +107,7 @@ const isSigningKey = (key) => hasSigningFields(key) && isReadableKey(key)
  * @param {{env?: NodeJS.ProcessEnv, timeoutMs?: number}} [options]
  * @returns {Promise<object[]>}
  */
-export async function fetchSigningKeys(
+export async function fetchSigningKeys (
   uri,
   { env = process.env, timeoutMs = REQUEST_TIMEOUT_MS } = {}
 ) {
@@ -129,7 +129,7 @@ export async function fetchSigningKeys(
  * @param {object[]} keys from `fetchSigningKeys`
  * @param {string|undefined} kid
  */
-export function keyFor(keys, kid) {
+export function keyFor (keys, kid) {
   const jwk = kid ? keys.find((key) => key.kid === kid) : undefined
 
   return jwk

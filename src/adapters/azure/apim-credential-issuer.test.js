@@ -39,7 +39,7 @@ const environments = {
   }
 }
 
-function resolveEnvironment(name) {
+function resolveEnvironment (name) {
   const environment = environments[name]
 
   if (!environment) {
@@ -49,16 +49,16 @@ function resolveEnvironment(name) {
   return environment
 }
 
-function stubCredential() {
+function stubCredential () {
   return () => ({ getToken: async () => ({ token: 'fake-arm-token' }) })
 }
 
-function createAzureIssuer() {
+function createAzureIssuer () {
   const armClient = createArmClient({ getCredential: stubCredential() })
   return createApimCredentialIssuer({ armClient, resolveEnvironment })
 }
 
-function subscriptionPattern(suffix = '', basePath = SERVICE_BASE_PATH) {
+function subscriptionPattern (suffix = '', basePath = SERVICE_BASE_PATH) {
   return new RegExp(
     `^${basePath}/subscriptions/[^/]+${suffix}\\?api-version=2024-05-01$`
   )

@@ -21,7 +21,7 @@ const { exampleCommand } =
 const ENDPOINT = 'http://sns.test:4566'
 const TOPIC_ARN = 'arn:aws:sns:eu-west-2:000000000000:commands.fifo'
 
-function createPublisher() {
+function createPublisher () {
   return createSnsCommandPublisher({
     client: createSnsClient({ endpoint: ENDPOINT, region: 'eu-west-2' }),
     topicArn: TOPIC_ARN
@@ -29,14 +29,14 @@ function createPublisher() {
 }
 
 // SNS speaks the AWS query protocol: a form-encoded body, an XML reply.
-function accepted() {
+function accepted () {
   return `<PublishResponse xmlns="http://sns.amazonaws.com/doc/2010-03-31/">
   <PublishResult><MessageId>message-1</MessageId><SequenceNumber>1</SequenceNumber></PublishResult>
   <ResponseMetadata><RequestId>request-1</RequestId></ResponseMetadata>
 </PublishResponse>`
 }
 
-function replyAccepted(captured) {
+function replyAccepted (captured) {
   return nock(ENDPOINT)
     .post('/')
     .reply(async (request) => {
@@ -46,7 +46,7 @@ function replyAccepted(captured) {
     })
 }
 
-function replyFailed() {
+function replyFailed () {
   return nock(ENDPOINT)
     .post('/')
     .reply(
@@ -63,10 +63,10 @@ afterEach(() => {
 })
 
 describeCommandPublisherContract('sns (nocked endpoint)', createPublisher, {
-  arrange() {
+  arrange () {
     nock(ENDPOINT).persist().post('/').reply(200, accepted)
   },
-  failTransport() {
+  failTransport () {
     nock.cleanAll()
     replyFailed()
   }

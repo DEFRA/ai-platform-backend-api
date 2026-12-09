@@ -23,7 +23,7 @@ const CHANGE_OF_ACTION = new Map([
  * @param {{teamId: string, actor: {userId: string}, environment?: string, limit?: number}} params - `teamId` is the team's id or slug
  * @returns {Promise<{items: Array<{change: 'disabled'|'enabled', environments: string[], at: string}>}>}
  */
-export async function listStatusChanges(
+export async function listStatusChanges (
   db,
   { teamId: teamRef, actor, environment, limit = DEFAULT_STATUS_CHANGES_LIMIT }
 ) {

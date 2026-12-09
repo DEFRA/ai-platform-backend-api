@@ -46,7 +46,7 @@ const REVOKED_CODE = 'credential-revoked'
  * The `credentials` collection.
  * @param {import('mongodb').Db} db
  */
-export function credentialsCollection(db) {
+export function credentialsCollection (db) {
   return db.collection('credentials')
 }
 
@@ -60,7 +60,7 @@ export function credentialsCollection(db) {
  * @param {{tier?: string, environment?: string|null}} credential
  * @returns {string|null}
  */
-export function environmentOf(credential) {
+export function environmentOf (credential) {
   return (
     credential.environment ??
     (credential.tier === 'research' ? LEGACY_RESEARCH_ENVIRONMENT : null)
@@ -74,7 +74,7 @@ export function environmentOf(credential) {
  * @param {string} environment
  * @returns {object}
  */
-export function researchEnvironmentFilter(environment) {
+export function researchEnvironmentFilter (environment) {
   return environment === LEGACY_RESEARCH_ENVIRONMENT
     ? {
         $or: [
@@ -93,7 +93,7 @@ export function researchEnvironmentFilter(environment) {
  * `maintenance-service.js` reads the same fallback, not a second copy of it.
  * @param {object} credential
  */
-export function externalGatewaySubscriptionIdOf(credential) {
+export function externalGatewaySubscriptionIdOf (credential) {
   return (
     credential.externalGatewaySubscriptionId ?? credential.apimSubscriptionId
   )
@@ -107,7 +107,7 @@ export function externalGatewaySubscriptionIdOf(credential) {
  * @param {string|import('mongodb').ObjectId} id
  * @returns {string}
  */
-export function credentialLockName(id) {
+export function credentialLockName (id) {
   return `credential:${ObjectId.isValid(id) ? new ObjectId(id).toHexString() : id}`
 }
 
@@ -116,7 +116,7 @@ export function credentialLockName(id) {
  * `409 credential-revoked`.
  * @param {{status: string}} credential
  */
-export function assertNotRevoked(credential) {
+export function assertNotRevoked (credential) {
   if (credential.status === 'revoked') {
     throw boomWithCode(Boom.conflict, REVOKED_MESSAGE, REVOKED_CODE)
   }
@@ -126,7 +126,7 @@ export function assertNotRevoked(credential) {
  * The gateway issuer for a model, with an issuer that is not enabled here
  * reported as `501 gateway-not-enabled`.
  */
-export function resolveIssuer(registry, model, tier) {
+export function resolveIssuer (registry, model, tier) {
   try {
     return registry.forModel(model, tier)
   } catch (error) {
@@ -146,7 +146,7 @@ export function resolveIssuer(registry, model, tier) {
 // acting with the owner's right, or, when no request did (a team's credential
 // issued as its first model turns active), the system, whose role the audit
 // service records. The person the credential is for is on the credential.
-export function issuanceAuditActor(actor, role = ROLE_OWNER) {
+export function issuanceAuditActor (actor, role = ROLE_OWNER) {
   return actor ? { actor, role } : { actor: systemActor }
 }
 
@@ -156,16 +156,16 @@ export function issuanceAuditActor(actor, role = ROLE_OWNER) {
 // being retried is locked, then read again: if it has been revoked since it
 // was found, a fresh row is made instead, and that row's id is locked before
 // the row exists, so it is never visible unlocked.
-export async function withCredentialRow(db, locker, unfinished, work) {
+export async function withCredentialRow (db, locker, unfinished, work) {
   const rowId = unfinished?._id ?? new ObjectId()
   const lock = await requireLock(locker, credentialLockName(rowId))
 
   try {
     const reusable = unfinished
       ? await credentialsCollection(db).findOne({
-          _id: rowId,
-          status: { $in: UNFINISHED_STATUSES }
-        })
+        _id: rowId,
+        status: { $in: UNFINISHED_STATUSES }
+      })
       : null
 
     if (!unfinished || reusable) {

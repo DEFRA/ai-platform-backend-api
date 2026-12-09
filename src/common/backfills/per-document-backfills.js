@@ -11,7 +11,7 @@ const AZURE_APIM = 'azure-apim'
  * @param {import('mongodb').Db} db
  * @returns {Promise<{modifiedCount: number}>}
  */
-export async function snapshotCredentialProviderCloudAdapter(db) {
+export async function snapshotCredentialProviderCloudAdapter (db) {
   const models = new Map(
     (await db.collection('models').find({}).toArray()).map((model) => [
       model.slug,
@@ -51,7 +51,7 @@ export async function snapshotCredentialProviderCloudAdapter(db) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{modifiedCount: number}>}
  */
-export async function addTeamSlugs(db) {
+export async function addTeamSlugs (db) {
   const teams = db.collection('teams')
   const missing = await teams.find({ slug: { $exists: false } }).toArray()
 

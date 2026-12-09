@@ -65,7 +65,7 @@ describe('#team lock: every change a disabled team or environment refuses', () =
 
   // A team with gpt-4o deployed in the Sandbox (so it has a document, a
   // credential and a file there), a second Admin and a plain member.
-  async function seedContext(label) {
+  async function seedContext (label) {
     const team = await fixtures.newTeam(label)
     const deployed = await server.inject({
       method: 'POST',
@@ -94,14 +94,14 @@ describe('#team lock: every change a disabled team or environment refuses', () =
     }
   }
 
-  function setLock(team, fields) {
+  function setLock (team, fields) {
     return server.db
       .collection('teams')
       .updateOne({ _id: new ObjectId(team.teamId) }, { $set: fields })
   }
 
   // Everything of the team a change could write, as it is stored.
-  async function snapshot(team) {
+  async function snapshot (team) {
     const where = { teamId: team.teamId }
     const [members, deployments, operations, credentials, stored] =
       await Promise.all([
@@ -123,7 +123,7 @@ describe('#team lock: every change a disabled team or environment refuses', () =
     })
   }
 
-  function refusals(team, filter = {}) {
+  function refusals (team, filter = {}) {
     return server.db
       .collection('auditEvents')
       .find({ teamId: team.teamId, code: 'team-disabled', ...filter })
@@ -360,7 +360,7 @@ describe('#team lock: every change a disabled team or environment refuses', () =
   )
 
   describe('an application requested in a disabled environment', () => {
-    function federate(team, body = cdpFor(team)) {
+    function federate (team, body = cdpFor(team)) {
       return server.inject({
         method: 'POST',
         url: `/v1/teams/${team.slug}/federations`,

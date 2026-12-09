@@ -17,7 +17,7 @@ import { config } from '#/config.js'
  * @param {Record<string, AipEnvironment>} [environments]
  * @returns {AipEnvironment}
  */
-export function resolveAipEnvironment(
+export function resolveAipEnvironment (
   name,
   environments = config.get('aipEnvironments')
 ) {

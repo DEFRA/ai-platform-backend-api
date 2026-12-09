@@ -42,7 +42,7 @@ const deployPayload = Joi.object({
   reason: reasonField
 }).unknown(false)
 
-function invalidRequest() {
+function invalidRequest () {
   return boomWithCode(
     Boom.badRequest,
     'The request is not valid',
@@ -50,7 +50,7 @@ function invalidRequest() {
   )
 }
 
-function reasonTooLong() {
+function reasonTooLong () {
   return boomWithCode(
     Boom.badRequest,
     `The reason must be ${REASON_MAX} characters or fewer`,
@@ -63,7 +63,7 @@ function reasonTooLong() {
 // (a commit SHA is not accepted for either), and a reason, when given, is text
 // of at most REASON_MAX characters once trimmed (nothing given, or only spaces, is
 // none). The reason is taken when it is valid, so a refusal can record it.
-function parsePayload(payload) {
+function parsePayload (payload) {
   const { error, value } = deployPayload.validate(payload, {
     convert: true
   })
@@ -89,7 +89,7 @@ function parsePayload(payload) {
 
 // A rollback, a release the environment before has not applied, or settings
 // earlier than the pin's needs a reason (design F Rules; AC2, AC3).
-function needsReason({ order, outOfOrder, settingsOrder }) {
+function needsReason ({ order, outOfOrder, settingsOrder }) {
   return (
     order === ORDER.ROLLBACK || outOfOrder || settingsOrder === ORDER.ROLLBACK
   )
@@ -98,7 +98,7 @@ function needsReason({ order, outOfOrder, settingsOrder }) {
 // A change as the tab lists it: the change the platform service reads, with
 // the name of the person who asked (the portal's own deployments only; a run
 // the portal did not start has no person).
-function changeView({ requestedByUserId, ...change }, names) {
+function changeView ({ requestedByUserId, ...change }, names) {
   return {
     ...change,
     requestedByName: names.get(requestedByUserId) ?? null
@@ -107,7 +107,7 @@ function changeView({ requestedByUserId, ...change }, names) {
 
 // The deployment open for an environment, as the page needs it for the note on
 // the card: what it deploys and what it replaces, tags only (D24).
-function openOperationOf(change) {
+function openOperationOf (change) {
   return {
     id: change.id,
     release: change.release,
@@ -119,7 +119,7 @@ function openOperationOf(change) {
   }
 }
 
-function environmentView(environment, openByEnvironment) {
+function environmentView (environment, openByEnvironment) {
   const open = openByEnvironment.get(environment.name)
 
   return {
@@ -152,7 +152,7 @@ function environmentView(environment, openByEnvironment) {
  * @returns {Promise<{environments: object[], inProgress: object[], recent: object[]}>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 502 `upstream-unavailable`
  */
-export async function getPlatform(db, { actor }, { platform }) {
+export async function getPlatform (db, { actor }, { platform }) {
   await requirePlatformAdmin(db, actor)
 
   const [environments, changes] = await Promise.all([
@@ -188,7 +188,7 @@ export async function getPlatform(db, { actor }, { platform }) {
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
-export async function getPlatformReleases(
+export async function getPlatformReleases (
   db,
   { actor, environment, limit },
   { platform }
@@ -213,7 +213,7 @@ export async function getPlatformReleases(
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
-export async function getPlatformSettings(
+export async function getPlatformSettings (
   db,
   { actor, environment, limit, include },
   { platform }
@@ -230,7 +230,7 @@ export async function getPlatformSettings(
   })
 }
 
-function viewOfOperation(operation) {
+function viewOfOperation (operation) {
   const {
     release,
     previousRelease,
@@ -256,7 +256,7 @@ function viewOfOperation(operation) {
 // The audit row of a deployment request, whatever is known of it so far. The
 // environment is named only when it is shaped like one: on a request refused
 // as malformed it is the caller's text, which never reaches the audit log.
-function auditor(db, { actor, environment }) {
+function auditor (db, { actor, environment }) {
   const named = auditedEnvironmentOf(environment)
   const known = {}
   const base = {
@@ -269,14 +269,14 @@ function auditor(db, { actor, environment }) {
   }
 
   return {
-    know(facts) {
+    know (facts) {
       Object.assign(known, facts)
     },
 
     // A refusal, with whatever the request had shown of itself by then. The
     // refusal is what the caller is told: an audit write that fails here is
     // logged and never replaces it.
-    async recordFailure(error) {
+    async recordFailure (error) {
       try {
         await recordAuditEvent(db, {
           ...base,
@@ -297,7 +297,7 @@ function auditor(db, { actor, environment }) {
     // not (an audit that failed after the insert). One row for each
     // operation: the id of the row is the operation's, so a second write
     // is a duplicate and is left.
-    async recordSuccess(operation) {
+    async recordSuccess (operation) {
       const {
         release,
         previousRelease,
@@ -337,13 +337,13 @@ function auditor(db, { actor, environment }) {
  * @param {unknown} value
  * @returns {string|undefined}
  */
-export function auditedEnvironmentOf(value) {
+export function auditedEnvironmentOf (value) {
   return typeof value === 'string' && ENVIRONMENT_PARAM_PATTERN.test(value)
     ? value
     : undefined
 }
 
-async function deploy(
+async function deploy (
   { platform, operations },
   { environment, payload, actor, idempotencyKey, traceparent, cdpRequestId },
   audit
@@ -421,7 +421,7 @@ async function deploy(
  * @returns {Promise<{operation: {id: string, state: string, environment: string, release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string}}>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`, `reason-required`, `reason-too-long`; 404 `environment-not-found`, `release-not-found`, `settings-not-found`; 409 `platform-deploy-in-progress`, `pin-unchanged`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`
  */
-export async function deployPlatformRelease(db, params, deps) {
+export async function deployPlatformRelease (db, params, deps) {
   const { actor, environment } = params
 
   await requirePlatformAdmin(db, actor, {
@@ -451,6 +451,6 @@ export async function deployPlatformRelease(db, params, deps) {
  * @param {import('mongodb').Db} db
  * @param {{actor: object, environment: unknown}} params - `environment` is the request's text; it is named in the audit log only when it is shaped like one
  */
-export function recordInvalidDeployRequest(db, { actor, environment }) {
+export function recordInvalidDeployRequest (db, { actor, environment }) {
   return auditor(db, { actor, environment }).recordFailure(invalidRequest())
 }

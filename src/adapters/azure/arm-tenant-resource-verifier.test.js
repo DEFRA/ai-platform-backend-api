@@ -24,7 +24,7 @@ const API_ID = `${SCOPE}/Microsoft.ApiManagement/service/apim-placeholder/apis/a
 
 // The shape of one team's `outputs.teams.value[slug]` in a run report: IDs
 // alongside names and non-ARM identifiers the verifier must ignore.
-function teamOutputs(overrides = {}) {
+function teamOutputs (overrides = {}) {
   return {
     project: { id: PROJECT_ID, name: 'aip-alpha' },
     deployments: { 'gpt-5-nano': { id: DEPLOYMENT_ID } },
@@ -34,7 +34,7 @@ function teamOutputs(overrides = {}) {
   }
 }
 
-function createVerifier() {
+function createVerifier () {
   return createArmTenantResourceVerifier({
     armClient: createArmClient({
       getCredential: () => ({
@@ -53,7 +53,7 @@ function createVerifier() {
   })
 }
 
-function replyWithState(resourceId, apiVersion, provisioningState) {
+function replyWithState (resourceId, apiVersion, provisioningState) {
   return nock(ARM_BASE_URL)
     .get(resourceId)
     .query({ 'api-version': apiVersion })

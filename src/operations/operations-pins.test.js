@@ -75,7 +75,7 @@ describe('operations-pins', () => {
   let service
   let keys = 0
 
-  function params(overrides = {}) {
+  function params (overrides = {}) {
     keys += 1
 
     return {
@@ -94,15 +94,15 @@ describe('operations-pins', () => {
     }
   }
 
-  function stored(id) {
+  function stored (id) {
     return findOperation(db, id)
   }
 
-  function countOperations(filter = {}) {
+  function countOperations (filter = {}) {
     return db.collection('operations').countDocuments(filter)
   }
 
-  async function requestAndRead(overrides) {
+  async function requestAndRead (overrides) {
     const { operation } = await service.requestPin(params(overrides))
 
     return stored(operation._id)
@@ -348,7 +348,7 @@ describe('operations-pins', () => {
     })
 
     describe('a mock marker in the reason', () => {
-      function serviceWith(mockOutcomeOf) {
+      function serviceWith (mockOutcomeOf) {
         return createOperationsService({
           db,
           settings,
@@ -667,9 +667,9 @@ describe('operations-pins', () => {
     })
 
     // A database whose inserts into operations always fail with `error`.
-    function failingInserts(error) {
+    function failingInserts (error) {
       return {
-        collection(name) {
+        collection (name) {
           const collection = db.collection(name)
 
           if (name === 'operations') {
@@ -683,7 +683,7 @@ describe('operations-pins', () => {
       }
     }
 
-    function serviceOver(database) {
+    function serviceOver (database) {
       return createOperationsService({
         db: database,
         settings,
@@ -811,7 +811,7 @@ describe('operations-pins', () => {
       // insert had not landed), then the slot is held by that request.
       let stale = true
       const staleReads = {
-        collection(name) {
+        collection (name) {
           const collection = db.collection(name)
 
           if (name === 'operations') {
@@ -925,7 +925,7 @@ describe('operations-pins', () => {
     let external
     let handler
 
-    function seedPin(state, overrides = {}) {
+    function seedPin (state, overrides = {}) {
       return insertOperation(db, {
         ...buildOperation({
           type: 'pin.write',
@@ -944,7 +944,7 @@ describe('operations-pins', () => {
       })
     }
 
-    function seedTeamFile(state, overrides = {}) {
+    function seedTeamFile (state, overrides = {}) {
       return insertOperation(db, {
         ...buildOperation({
           type: 'team-file.write',
@@ -965,7 +965,7 @@ describe('operations-pins', () => {
       })
     }
 
-    function pinEvent(status, overrides = {}) {
+    function pinEvent (status, overrides = {}) {
       return exampleEvent(status, {
         operationId: OP_ID,
         team: 'platform',
@@ -1102,7 +1102,7 @@ describe('operations-pins', () => {
     })
 
     describe('a failed apply', () => {
-      async function seedDeploying() {
+      async function seedDeploying () {
         await seedPin('deploying', {
           gitops: { commitSha: SHA, applyRunId: 25000000010 }
         })

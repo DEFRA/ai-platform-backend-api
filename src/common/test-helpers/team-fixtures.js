@@ -15,12 +15,12 @@ const NAME_SUFFIX_LENGTH = 6
  * holds or held. Call it with a server wrapped by `withTestUsers`.
  * @param {import('@hapi/hapi').Server} server
  */
-export function createTeamFixtures(server) {
+export function createTeamFixtures (server) {
   const userIds = new Map()
 
   // Signs a person in as sign-in does; their record id is then their
   // `x-user-id` (the label stands for a person nobody signed in).
-  async function signIn(label) {
+  async function signIn (label) {
     const { result } = await signInAs(server, {
       oid: randomUUID(),
       tid: ENTRA_TENANT_ID,
@@ -31,16 +31,16 @@ export function createTeamFixtures(server) {
     userIds.set(label, result.user._id.toString())
   }
 
-  function as(label) {
+  function as (label) {
     return { 'x-user-id': userIds.get(label) ?? label }
   }
 
-  function asWithKey(label) {
+  function asWithKey (label) {
     return { ...as(label), 'idempotency-key': randomUUID() }
   }
 
   // A team created by the named person, who is its Admin.
-  async function newTeam(label) {
+  async function newTeam (label) {
     await signIn(label)
 
     const { result } = await server.inject({
@@ -60,7 +60,7 @@ export function createTeamFixtures(server) {
     }
   }
 
-  async function addMember(team, label, role = 'user') {
+  async function addMember (team, label, role = 'user') {
     await signIn(label)
     await server.db.collection('teamMembers').insertOne({
       teamId: team.teamId,
@@ -72,7 +72,7 @@ export function createTeamFixtures(server) {
 
   // An operation on the team's file, created `minute` minutes into the hour
   // of 2026-11-12 10:00; `requestedBy` names a signed-in person.
-  function seedOperation(team, options) {
+  function seedOperation (team, options) {
     return insertOperation(server, userIds, team, options)
   }
 
@@ -86,7 +86,7 @@ export function createTeamFixtures(server) {
   }
 }
 
-async function insertOperation(
+async function insertOperation (
   server,
   userIds,
   team,

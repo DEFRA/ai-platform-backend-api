@@ -21,7 +21,7 @@ const MODEL = {
 }
 const LIMITS = { tokensPerMinute: 1000, requestsPerMinute: 60 }
 
-function teamFile(slug, environment, limits = LIMITS) {
+function teamFile (slug, environment, limits = LIMITS) {
   return {
     schemaVersion: 1,
     revision: 3,
@@ -83,7 +83,7 @@ describe('#team-environments routes', () => {
   })
 
   // The tenant files `main` holds for a team, by environment.
-  function filesOf(team, byEnvironment) {
+  function filesOf (team, byEnvironment) {
     vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockImplementation(
       async ({ path }) => {
         const [, environment, slug] =
@@ -98,7 +98,7 @@ describe('#team-environments routes', () => {
   }
 
   // A team's deployment entries in an environment, as the projection keeps them.
-  async function deploymentsIn(team, environment, entries) {
+  async function deploymentsIn (team, environment, entries) {
     await server.db.collection('teamDeployments').insertOne({
       teamId: team.teamId,
       environment,
@@ -120,7 +120,7 @@ describe('#team-environments routes', () => {
 
   // A team's applications in an environment, as the projection keeps them
   // (the document may already exist from a model request).
-  async function federationsIn(team, environment, entries) {
+  async function federationsIn (team, environment, entries) {
     await server.db.collection('teamDeployments').updateOne(
       { teamId: team.teamId, environment },
       {
@@ -139,7 +139,7 @@ describe('#team-environments routes', () => {
     )
   }
 
-  function getAll(team, label) {
+  function getAll (team, label) {
     return server.inject({
       method: 'GET',
       url: `/v1/teams/${team.slug}/environments`,
@@ -147,7 +147,7 @@ describe('#team-environments routes', () => {
     })
   }
 
-  function getOne(team, environment, label) {
+  function getOne (team, environment, label) {
     return server.inject({
       method: 'GET',
       url: `/v1/teams/${team.slug}/environments/${environment}`,

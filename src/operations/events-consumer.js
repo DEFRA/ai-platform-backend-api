@@ -19,8 +19,8 @@ const DEFAULT_ERROR_PAUSE_MS = 10000
  * @param {import('pino').Logger} [logger]
  * @returns {(message: {Body?: string, MessageId?: string}) => Promise<void>}
  */
-export function createMessageHandler(handler, logger) {
-  return async function handleMessage(message) {
+export function createMessageHandler (handler, logger) {
+  return async function handleMessage (message) {
     let event
 
     try {
@@ -48,7 +48,7 @@ export function createMessageHandler(handler, logger) {
  * @param {import('pino').Logger} [deps.logger]
  * @returns {{start: () => void, stop: (options?: {abort?: boolean}) => Promise<void>, isRunning: boolean}}
  */
-export function createEventsConsumer({
+export function createEventsConsumer ({
   queueUrl,
   sqs,
   handler,
@@ -70,7 +70,7 @@ export function createEventsConsumer({
     // After a failed receive the library waits this long before it polls again.
     authenticationErrorTimeout: settings.errorPauseMs ?? DEFAULT_ERROR_PAUSE_MS,
     handleMessageTimeout: settings.handlerTimeoutMs,
-    handleMessage(message) {
+    handleMessage (message) {
       const running = handleMessage(message)
 
       inFlight.add(running)
@@ -106,7 +106,7 @@ export function createEventsConsumer({
   })
 
   return {
-    start() {
+    start () {
       consumer.start()
     },
     /**
@@ -118,12 +118,12 @@ export function createEventsConsumer({
      * @param {{abort?: boolean}} [options]
      * @returns {Promise<void>}
      */
-    stop(options) {
+    stop (options) {
       consumer.stop(options)
 
       return drain(inFlight, settings.drainTimeoutMs)
     },
-    get isRunning() {
+    get isRunning () {
       return consumer.status.isRunning
     }
   }

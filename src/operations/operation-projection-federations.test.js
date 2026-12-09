@@ -16,7 +16,7 @@ const REMOVE = { ...ADD, change: 'remove' }
 const OLDER = '0193a000-0000-7000-8000-000000000001'
 const NEWER = '0193b000-0000-7000-8000-000000000001'
 
-function operationAt(state, items, overrides = {}) {
+function operationAt (state, items, overrides = {}) {
   return {
     _id: '0193a000-0000-7000-8000-0000000abcde',
     teamId: 'team-1',
@@ -34,7 +34,7 @@ describe('projecting an operation onto the federations of a team document', () =
   let client
   let db
 
-  async function seed(federations, extra = {}) {
+  async function seed (federations, extra = {}) {
     await db.collection('teamDeployments').deleteMany({})
     await db.collection('teamDeployments').insertOne({
       teamId: 'team-1',
@@ -45,7 +45,7 @@ describe('projecting an operation onto the federations of a team document', () =
     })
   }
 
-  async function entry(id = 'fed-1') {
+  async function entry (id = 'fed-1') {
     const doc = await db
       .collection('teamDeployments')
       .findOne({ teamId: 'team-1', environment: 'infradev' })

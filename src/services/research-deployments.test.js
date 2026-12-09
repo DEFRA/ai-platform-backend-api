@@ -8,7 +8,7 @@ import {
 
 const RESEARCH_PATH = 'environments/infradev/research.json'
 
-function registryServing(document) {
+function registryServing (document) {
   return {
     key: 'test',
     reader: {
@@ -18,7 +18,7 @@ function registryServing(document) {
 }
 
 // A registry whose read stays pending until `finish` is called.
-function registryWithDeferredRead(document) {
+function registryWithDeferredRead (document) {
   let finish
   const registry = {
     key: 'test',
@@ -35,7 +35,7 @@ function registryWithDeferredRead(document) {
   return { registry, finish: () => finish() }
 }
 
-function researchFile(deployments) {
+function researchFile (deployments) {
   return { team: { slug: 'research' }, deployments }
 }
 
@@ -183,7 +183,7 @@ describe('#readResearchDeployments', () => {
   })
 
   describe('when the file cannot be read', () => {
-    function failingRegistry() {
+    function failingRegistry () {
       return {
         key: 'test',
         reader: {

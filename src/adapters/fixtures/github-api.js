@@ -15,7 +15,7 @@ const APPLY_RUN_ID = 2002
  * Body of `GET .../actions/runs/{run_id}`.
  * @param {object} [overrides]
  */
-export function workflowRun(overrides = {}) {
+export function workflowRun (overrides = {}) {
   return {
     id: DISPATCHED_RUN_ID,
     status: 'in_progress',
@@ -29,7 +29,7 @@ export function workflowRun(overrides = {}) {
  * Body of `GET .../compare/{base}...{head}`.
  * @param {'ahead'|'behind'|'diverged'|'identical'} status
  */
-export function comparison(status) {
+export function comparison (status) {
   return { status, ahead_by: status === 'ahead' ? 1 : 0, commits: [] }
 }
 
@@ -37,7 +37,7 @@ export function comparison(status) {
  * Body of `GET .../actions/runs/{run_id}/artifacts?name=run-report-{env}.json`.
  * @param {object[]} [artifacts]
  */
-export function artifactList(
+export function artifactList (
   artifacts = [
     {
       id: 77,
@@ -55,7 +55,7 @@ export function artifactList(
  * Body of `GET .../commits/{ref}`.
  * @param {object} [overrides]
  */
-export function commit(overrides = {}) {
+export function commit (overrides = {}) {
   return { sha: 'merge-sha', parents: [{ sha: 'parent-sha' }], ...overrides }
 }
 
@@ -63,7 +63,7 @@ export function commit(overrides = {}) {
  * Body of `GET .../contents/{path}?ref=...` for a file.
  * @param {string} text
  */
-export function fileContents(text) {
+export function fileContents (text) {
   return {
     type: 'file',
     encoding: 'base64',
@@ -76,7 +76,7 @@ export function fileContents(text) {
  * operation and the `alpha` team's resources.
  * @param {object} [overrides]
  */
-export function runReport(overrides = {}) {
+export function runReport (overrides = {}) {
   return {
     schemaVersion: 1,
     repository: 'DEFRA/ai-platform-tenants',
@@ -131,7 +131,7 @@ export function runReport(overrides = {}) {
  * @param {{signal?: AbortSignal}} [options]
  * @returns {Promise<never>}
  */
-export function silentFetch(_url, { signal } = {}) {
+export function silentFetch (_url, { signal } = {}) {
   return new Promise((_resolve, reject) => {
     if (signal?.aborted) {
       reject(signal.reason)

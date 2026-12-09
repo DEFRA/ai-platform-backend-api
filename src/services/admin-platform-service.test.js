@@ -17,7 +17,7 @@ describe('#admin-platform-service', () => {
   let db
 
   // The audit rows written so far, oldest first.
-  function auditRows() {
+  function auditRows () {
     return db.collection('auditEvents').find().sort({ _id: 1 }).toArray()
   }
 
@@ -95,7 +95,7 @@ describe('#admin-platform-service', () => {
     const CHOSEN_SHA = 'd'.repeat(40)
     const REPLACED = 'v0.4.0'
 
-    function deps(overrides = {}) {
+    function deps (overrides = {}) {
       return {
         platform: {
           resolveDeployment: vi.fn(async () => ({
@@ -133,7 +133,7 @@ describe('#admin-platform-service', () => {
       }
     }
 
-    function request(payload = { release: 'v0.1.0', settings: CHOSEN }) {
+    function request (payload = { release: 'v0.1.0', settings: CHOSEN }) {
       return {
         actor: ADMIN,
         environment: 'infradev',

@@ -47,7 +47,7 @@ describe('#audit: credential, federation and limits events carry the team and en
     })
 
   // The events the Audit log finds for the team and environment, by action.
-  async function found(action) {
+  async function found (action) {
     const { result } = await server.inject({
       method: 'GET',
       url: `/v1/admin/audit?team=${team.teamId}&environment=${ENVIRONMENT}&action=${action}`,
@@ -57,7 +57,7 @@ describe('#audit: credential, federation and limits events carry the team and en
     return result.events
   }
 
-  async function setUp() {
+  async function setUp () {
     team = await fixtures.newTeam(`audit-cred-${randomUUID().slice(0, 6)}`)
 
     const deployed = await send(

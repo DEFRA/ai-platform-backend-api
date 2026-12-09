@@ -26,7 +26,7 @@ describe('#mockTeamFileReader with a database', () => {
   // An operation as the operations hold it: the document is canonical JSON,
   // and each is created, and committed, a minute after the last. `gitops`
   // overrides its commit facts.
-  function operation(overrides = {}) {
+  function operation (overrides = {}) {
     const { document = { revision: 1 }, gitops, ...rest } = overrides
     const createdAt = nextMinute()
 
@@ -42,13 +42,13 @@ describe('#mockTeamFileReader with a database', () => {
     }
   }
 
-  function nextMinute() {
+  function nextMinute () {
     clock += 60000
 
     return new Date(clock).toISOString()
   }
 
-  async function arrange(...operations) {
+  async function arrange (...operations) {
     await db.collection('operations').deleteMany({})
 
     if (operations.length > 0) {
@@ -194,7 +194,7 @@ describe('#mockTeamFileReader with a database', () => {
     const FIRST_SHA = '1'.repeat(40)
     const SECOND_SHA = '2'.repeat(40)
 
-    function twoChanges() {
+    function twoChanges () {
       return [
         operation({
           state: 'active',

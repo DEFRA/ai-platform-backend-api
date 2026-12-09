@@ -52,7 +52,7 @@ describe('#usage overview routes', () => {
 
   const today = () => new Date().toISOString().slice(0, 10)
 
-  function getOverview(team, label) {
+  function getOverview (team, label) {
     return server.inject({
       method: 'GET',
       url: `/v1/teams/${team.slug}/usage`,
@@ -324,7 +324,7 @@ describe('#usage overview routes', () => {
   })
 
   describe("a personal key's usage", () => {
-    async function insertKey(label, overrides = {}) {
+    async function insertKey (label, overrides = {}) {
       await fixtures.signIn(label)
 
       const user = await server.db
@@ -346,7 +346,7 @@ describe('#usage overview routes', () => {
       return insertedId.toString()
     }
 
-    function getKey(id, label, query = '') {
+    function getKey (id, label, query = '') {
       return server.inject({
         method: 'GET',
         url: `/v1/credentials/${id}/usage${query}`,

@@ -104,7 +104,7 @@ describe('#auth', () => {
   const known = (overrides) =>
     delegatedClaims({ oid: oidFor('known-person'), ...overrides })
 
-  function get(url, headers) {
+  function get (url, headers) {
     return server.inject({ method: 'GET', url, headers })
   }
 
@@ -218,7 +218,7 @@ describe('#auth', () => {
   })
 
   describe('a request that is refused', () => {
-    function expectInvalidToken({ statusCode, result, headers }) {
+    function expectInvalidToken ({ statusCode, result, headers }) {
       expect(statusCode).toBe(401)
       expect(result.code).toBe('invalid-token')
       expect(headers['www-authenticate']).toContain('Bearer')
@@ -518,7 +518,7 @@ describe('#auth key refresh', () => {
   })
 
   // Only the clock moves, and the token is minted after it has
-  async function tokenAfter(milliseconds) {
+  async function tokenAfter (milliseconds) {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + milliseconds })
 
     return mintToken(appClaims())
@@ -601,7 +601,7 @@ describe('#auth key fetch through the CDP proxy', () => {
 
   // nock replaces Node's request creation, which would hide the agent: a real
   // socket to the local proxy is the point of this test.
-  async function startUp() {
+  async function startUp () {
     nock.cleanAll()
     nock.restore()
     process.env.HTTPS_PROXY = `http://127.0.0.1:${proxy.address().port}`

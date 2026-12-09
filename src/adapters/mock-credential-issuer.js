@@ -9,15 +9,15 @@ import { keyHintFor } from '#/adapters/key-hint.js'
 // production catalogue seed.
 const FORCED_FAILURE_USER_PREFIX = 'test-fail-'
 
-function randomToken() {
+function randomToken () {
   return randomUUID().replaceAll('-', '')
 }
 
-function mockOauthSecret() {
+function mockOauthSecret () {
   return `mock-oauth-${randomToken()}`
 }
 
-function mockApiKey() {
+function mockApiKey () {
   return `mock_${randomToken()}`
 }
 
@@ -26,7 +26,7 @@ function mockApiKey() {
 // tier is OAuth only, so its secret is an OAuth client secret. A secret an
 // Admin adds names itself by its credential id, so each is its own to
 // rotate and revoke.
-function teamCredential({ teamId, environment, credentialId }, expiresAt) {
+function teamCredential ({ teamId, environment, credentialId }, expiresAt) {
   const secret = mockOauthSecret()
   const suffix = credentialId ? `-${credentialId}` : ''
 
@@ -47,7 +47,7 @@ function teamCredential({ teamId, environment, credentialId }, expiresAt) {
  * @type {import('./credential-issuer.js').CredentialIssuer}
  */
 export const mockCredentialIssuer = {
-  async issue({
+  async issue ({
     userId,
     modelSlug,
     tier = 'research',
@@ -79,11 +79,11 @@ export const mockCredentialIssuer = {
     }
   },
 
-  async renew({ externalId }) {
+  async renew ({ externalId }) {
     return { externalId }
   },
 
-  async rotate({ externalId }) {
+  async rotate ({ externalId }) {
     const secret = externalId.startsWith('team-')
       ? mockOauthSecret()
       : mockApiKey()
@@ -91,15 +91,15 @@ export const mockCredentialIssuer = {
     return { externalId, secret, keyHint: keyHintFor(secret) }
   },
 
-  async revoke({ externalId }) {
+  async revoke ({ externalId }) {
     return { externalId }
   },
 
-  async suspend({ externalId }) {
+  async suspend ({ externalId }) {
     return { externalId }
   },
 
-  async findStraySubscriptions() {
+  async findStraySubscriptions () {
     return []
   }
 }

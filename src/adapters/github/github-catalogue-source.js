@@ -1,7 +1,7 @@
 import { config } from '#/config.js'
 import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
 
-function isCatalogueJson(entry) {
+function isCatalogueJson (entry) {
   return (
     entry.type === 'blob' &&
     entry.path.startsWith('catalogue/') &&
@@ -22,7 +22,7 @@ function isCatalogueJson(entry) {
  * @param {{octokit?: import('octokit').Octokit, repo?: string, createClient?: typeof createGithubAppClient}} [deps]
  * @returns {import('../catalogue-source.js').CatalogueSource}
  */
-export function createGithubCatalogueSource({
+export function createGithubCatalogueSource ({
   repo = config.get('catalogue.repo'),
   createClient = createGithubAppClient,
   octokit = createClient({
@@ -34,7 +34,7 @@ export function createGithubCatalogueSource({
   let lastGood = null
   let lastEtag = null
 
-  async function fetchCatalogue({ ref = config.get('catalogue.ref') } = {}) {
+  async function fetchCatalogue ({ ref = config.get('catalogue.ref') } = {}) {
     try {
       const refResponse = await octokit.request(
         'GET /repos/{owner}/{repo}/git/ref/{ref}',

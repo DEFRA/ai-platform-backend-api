@@ -58,7 +58,7 @@ describe('#admin-credential-service', () => {
     await db.collection('auditEvents').deleteMany({})
   })
 
-  async function team() {
+  async function team () {
     const name = `Credential Team ${randomUUID().slice(0, 8)}`
     const { insertedId } = await db.collection('teams').insertOne({
       name,
@@ -76,7 +76,7 @@ describe('#admin-credential-service', () => {
     return teamId
   }
 
-  async function credential(teamId, environment, fields = {}) {
+  async function credential (teamId, environment, fields = {}) {
     const record = {
       userId: 'requester',
       teamId,
@@ -94,18 +94,18 @@ describe('#admin-credential-service', () => {
     return { ...record, _id: insertedId }
   }
 
-  function stored(id) {
+  function stored (id) {
     return db.collection('credentials').findOne({ _id: id })
   }
 
-  function events(teamId, action) {
+  function events (teamId, action) {
     return db
       .collection('auditEvents')
       .find({ teamId, ...(action && { action }) })
       .toArray()
   }
 
-  function deps(fields = {}) {
+  function deps (fields = {}) {
     const issuer = { revoke: vi.fn().mockResolvedValue(undefined) }
 
     return {
@@ -141,7 +141,7 @@ describe('#admin-credential-service', () => {
       withDeps
     )
 
-  function blocked(teamId, environment = DEV) {
+  function blocked (teamId, environment = DEV) {
     return db
       .collection('teamDeployments')
       .findOne({ teamId, environment })
@@ -661,7 +661,7 @@ describe('#admin-credential-service', () => {
     })
 
     // Makes the success event of one action fail to be written, once.
-    function failAuditOnce(action) {
+    function failAuditOnce (action) {
       const original = db.collection.bind(db)
       let failed = false
 
@@ -673,7 +673,7 @@ describe('#admin-credential-service', () => {
         }
 
         return new Proxy(collection, {
-          get(target, property) {
+          get (target, property) {
             if (property === 'insertOne') {
               return (event, ...args) => {
                 if (!failed && event.action === action) {

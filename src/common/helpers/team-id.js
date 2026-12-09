@@ -11,7 +11,7 @@ const TEAM_ID_PATTERN = /^[0-9a-f]{24}$/
  * @param {string} id
  * @returns {Promise<string|null>}
  */
-export async function existingTeamId(db, id) {
+export async function existingTeamId (db, id) {
   if (!TEAM_ID_PATTERN.test(id)) {
     return null
   }

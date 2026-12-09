@@ -33,7 +33,7 @@ describe('#team-operations routes', () => {
     await server.stop({ timeout: 0 })
   })
 
-  function list(team, label, query = '') {
+  function list (team, label, query = '') {
     return server.inject({
       method: 'GET',
       url: `/v1/teams/${team.slug}/operations${query}`,
@@ -247,7 +247,7 @@ describe('#team-operations routes', () => {
   })
 
   describe('GET /v1/teams/{teamId}/operations/{operationId}', () => {
-    function one(team, id, label) {
+    function one (team, id, label) {
       return server.inject({
         method: 'GET',
         url: `/v1/teams/${team.slug}/operations/${id}`,

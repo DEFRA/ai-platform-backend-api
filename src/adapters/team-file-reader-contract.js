@@ -7,7 +7,7 @@
  * @param {() => import('./team-file-reader.js').TeamFileReader} createReader
  * @param {{arrange?: () => void}} [options] - `arrange` makes the backing store hold no team file and no previous version
  */
-export function describeTeamFileReaderContract(
+export function describeTeamFileReaderContract (
   name,
   createReader,
   { arrange = () => {} } = {}

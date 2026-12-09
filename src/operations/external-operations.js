@@ -17,7 +17,7 @@ import { resolveTeamId } from '#/services/team-service.js'
 // portal has one history of every change. It is corroborated first; an event
 // that is not is dropped.
 
-function newExternal(event, { type, externalKey }) {
+function newExternal (event, { type, externalKey }) {
   const now = new Date().toISOString()
 
   return {
@@ -63,7 +63,7 @@ const MAX_ATTEMPTS = 4
 // rule, and has no other effect. When another writer moves the operation
 // first the decision is made again on what it wrote; an event whose update
 // was never persisted is never reported as advanced, so it is redelivered.
-async function advanceExternal(ctx, first, event) {
+async function advanceExternal (ctx, first, event) {
   let operation = first
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
@@ -95,13 +95,13 @@ async function advanceExternal(ctx, first, event) {
  * Records runs and commits the portal did not start.
  * @param {{db: import('mongodb').Db, corroborator: object, settings: object, logger?: import('pino').Logger}} deps
  */
-export function createExternalOperations({
+export function createExternalOperations ({
   db,
   corroborator,
   settings,
   logger
 }) {
-  async function audit(operation, event) {
+  async function audit (operation, event) {
     // The operation names its team by slug (or, for a commit that names no
     // team, by environment), so the team's id is looked up; a team no one
     // holds is not named.
@@ -120,11 +120,11 @@ export function createExternalOperations({
     })
   }
 
-  function advance(operation, event) {
+  function advance (operation, event) {
     return advanceExternal({ db, settings, logger }, operation, event)
   }
 
-  async function recordOnce(event, { type, externalKey, verdict }) {
+  async function recordOnce (event, { type, externalKey, verdict }) {
     const existing = await operationsOf(db).findOne({ externalKey })
 
     if (existing) {
@@ -164,7 +164,7 @@ export function createExternalOperations({
    * `{repository}:{runId}` as `external.{action}`.
    * @param {object} event
    */
-  function record(event) {
+  function record (event) {
     return recordOnce(event, {
       type: `external.${event.action}`,
       externalKey: `${event.repository}:${event.runId}`,
@@ -178,7 +178,7 @@ export function createExternalOperations({
    * next portal write reads the new revision.
    * @param {object} event
    */
-  function recordBreakGlass(event) {
+  function recordBreakGlass (event) {
     return recordOnce(event, {
       type: 'break-glass',
       externalKey: `${event.repository}:${event.commitSha}`,

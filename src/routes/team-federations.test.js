@@ -57,7 +57,7 @@ describe('#team-federations routes', () => {
 
   // A team with gpt-4o deployed in the Sandbox: its file is on `main` (as the
   // mock holds it), so the Sandbox is set up.
-  async function deployedTeam(label) {
+  async function deployedTeam (label) {
     const team = await fixtures.newTeam(label)
     const { statusCode } = await server.inject({
       method: 'POST',
@@ -74,7 +74,7 @@ describe('#team-federations routes', () => {
 
   // The Sandbox and Infradev are offered, and the team has a file in Infradev
   // too (the mock holds the Sandbox's from the deployment).
-  function withInfradev(team) {
+  function withInfradev (team) {
     config.set('teamDeployment.environments', ['sandbox', 'infradev'])
 
     const original =
@@ -104,7 +104,7 @@ describe('#team-federations routes', () => {
     )
   }
 
-  function post(team, label, body, { key = randomUUID(), path = '' } = {}) {
+  function post (team, label, body, { key = randomUUID(), path = '' } = {}) {
     return server.inject({
       method: 'POST',
       url: `/v1/teams/${team.slug}/federations${path}`,
@@ -113,7 +113,7 @@ describe('#team-federations routes', () => {
     })
   }
 
-  function check(team, label, body) {
+  function check (team, label, body) {
     return server.inject({
       method: 'POST',
       url: `/v1/teams/${team.slug}/federations/check`,
@@ -122,7 +122,7 @@ describe('#team-federations routes', () => {
     })
   }
 
-  function patch(
+  function patch (
     team,
     label,
     id,
@@ -137,7 +137,7 @@ describe('#team-federations routes', () => {
     })
   }
 
-  function remove(team, label, id, { environment = 'sandbox' } = {}) {
+  function remove (team, label, id, { environment = 'sandbox' } = {}) {
     return server.inject({
       method: 'DELETE',
       url: `/v1/teams/${team.slug}/environments/${environment}/federations/${id}`,
@@ -145,7 +145,7 @@ describe('#team-federations routes', () => {
     })
   }
 
-  async function entriesOf(team, environment = 'sandbox') {
+  async function entriesOf (team, environment = 'sandbox') {
     const doc = await server.db
       .collection('teamDeployments')
       .findOne({ teamId: team.teamId, environment })
@@ -153,7 +153,7 @@ describe('#team-federations routes', () => {
     return doc?.federations ?? []
   }
 
-  function operationsOf(team) {
+  function operationsOf (team) {
     return server.db
       .collection('operations')
       .find({ teamId: team.teamId, 'items.kind': 'federation' })
@@ -161,7 +161,7 @@ describe('#team-federations routes', () => {
       .toArray()
   }
 
-  async function fileOf(team, environment = 'sandbox') {
+  async function fileOf (team, environment = 'sandbox') {
     const { document } = await mockTeamFileReader.getCurrentDocument({
       path: `environments/${environment}/${team.slug}.json`
     })
@@ -171,7 +171,7 @@ describe('#team-federations routes', () => {
 
   // The team's own audit events: those against the team, and against its
   // applications.
-  async function auditOf(team, filter) {
+  async function auditOf (team, filter) {
     const ids = await server.db
       .collection('teamDeployments')
       .find({ teamId: team.teamId })
@@ -194,7 +194,7 @@ describe('#team-federations routes', () => {
   }
 
   // An application already in the team's registration, as the projection keeps it.
-  async function seedEntries(team, environment, entries) {
+  async function seedEntries (team, environment, entries) {
     await server.db.collection('teamDeployments').updateOne(
       { teamId: team.teamId, environment },
       {
@@ -951,7 +951,7 @@ describe('#team-federations routes', () => {
   })
 
   describe('PATCH /v1/teams/{teamId}/environments/{environment}/federations/{id}', () => {
-    async function readyApplication(label, request = CDP) {
+    async function readyApplication (label, request = CDP) {
       const team = await deployedTeam(label)
       const { result } = await post(team, label, request)
 
@@ -1149,7 +1149,7 @@ describe('#team-federations routes', () => {
     describe('a change that fails', () => {
       const FAILING = { service: 'mock-checks-failed-api' }
 
-      async function failedChange(label) {
+      async function failedChange (label) {
         const { team, id } = await readyApplication(label)
         const { statusCode, result } = await patch(team, label, id, FAILING)
 
@@ -1443,7 +1443,7 @@ describe('#team-federations routes', () => {
   })
 
   describe('DELETE /v1/teams/{teamId}/environments/{environment}/federations/{id}', () => {
-    async function readyApplication(label) {
+    async function readyApplication (label) {
       const team = await deployedTeam(label)
       const { result } = await post(team, label, CDP)
 
@@ -1593,7 +1593,7 @@ describe('#team-federations routes', () => {
   })
 
   describe('while a Platform Admin has disabled the team’s credentials in the environment', () => {
-    function disableCredentials(team, environment = 'sandbox') {
+    function disableCredentials (team, environment = 'sandbox') {
       return server.db
         .collection('teamDeployments')
         .updateOne(
@@ -1663,7 +1663,7 @@ describe('#team-federations routes', () => {
 
     // A Disable that holds the block lock when the request has passed its
     // first look at the block, and lands before the request queues.
-    async function withDisableInFlight(team, request) {
+    async function withDisableInFlight (team, request) {
       const held = await server.locker.lock(
         `credentials-block:${team.teamId}:sandbox`
       )
@@ -1745,7 +1745,7 @@ describe('#team-federations routes', () => {
   describe('what review of the federation service found', () => {
     // Makes the operation save and then fail, as a failure of what follows
     // the save (its own projection or publish) does.
-    function failAfterSave() {
+    function failAfterSave () {
       const operations = server.app.operations.operations
       const original = operations.request.bind(operations)
 
@@ -1759,7 +1759,7 @@ describe('#team-federations routes', () => {
     }
 
     // Makes the audit event of an action's success fail to be written.
-    function failSuccessAudit(action) {
+    function failSuccessAudit (action) {
       const original = server.db.collection.bind(server.db)
 
       vi.spyOn(server.db, 'collection').mockImplementation((name, ...rest) => {
@@ -1770,7 +1770,7 @@ describe('#team-federations routes', () => {
         }
 
         return new Proxy(collection, {
-          get(target, property) {
+          get (target, property) {
             if (property === 'insertOne') {
               return (event, ...args) =>
                 event.action === action && event.outcome === 'success'
@@ -1788,7 +1788,7 @@ describe('#team-federations routes', () => {
 
     // Two requests of different teams that read the files at the same pace,
     // so each checks before the other has recorded anything.
-    function slowFileReads() {
+    function slowFileReads () {
       const original =
         mockTeamFileReader.getCurrentDocument.bind(mockTeamFileReader)
 
@@ -1801,7 +1801,7 @@ describe('#team-federations routes', () => {
       )
     }
 
-    async function holdTheFile(team) {
+    async function holdTheFile (team) {
       await fixtures.seedOperation(team, {
         minute: 1,
         environment: 'sandbox',
@@ -2075,7 +2075,7 @@ describe('#team-federations routes', () => {
     // Runs `work` once the operation of the next request is saved and its
     // lock released, as its projection begins: the window in which only what
     // the request recorded stands between another team and the workload.
-    function duringProjection(work) {
+    function duringProjection (work) {
       const operations = server.app.operations.operations
       const original = operations.request.bind(operations)
       const collection = server.db.collection.bind(server.db)
@@ -2096,7 +2096,7 @@ describe('#team-federations routes', () => {
         }
 
         return new Proxy(found, {
-          get(target, property) {
+          get (target, property) {
             if (property === 'findOne') {
               return async (...args) => {
                 if (armed) {
@@ -2174,7 +2174,7 @@ describe('#team-federations routes', () => {
     describe('what a change reserves before it releases the lock on the workload', () => {
       const SHARED = { ...CDP, service: 'shared-api' }
 
-      async function readyApplicationOf(label) {
+      async function readyApplicationOf (label) {
         const team = await deployedTeam(label)
         const { result } = await post(team, label, {
           ...CDP,
@@ -2186,7 +2186,7 @@ describe('#team-federations routes', () => {
         return { team, id: result.federations[0].id }
       }
 
-      function expectRefused({ statusCode, result }) {
+      function expectRefused ({ statusCode, result }) {
         expect(statusCode).toBe(409)
         expect(result).toMatchObject({
           code: 'federation-refused',
@@ -2354,7 +2354,7 @@ describe('#team-federations routes', () => {
     })
 
     describe('an environment whose team file has status removed', () => {
-      function withRemovedFile(team) {
+      function withRemovedFile (team) {
         const original =
           mockTeamFileReader.getCurrentDocument.bind(mockTeamFileReader)
 

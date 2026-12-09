@@ -19,7 +19,7 @@ import {
 
 const OPERATION_ID = 'op-7f3c9a1e'
 
-function pinCommand(overrides = {}) {
+function pinCommand (overrides = {}) {
   return exampleCommand({
     operationId: 'a0b1c2d3-pin-operation',
     environment: 'infradev',
@@ -33,7 +33,7 @@ function pinCommand(overrides = {}) {
   })
 }
 
-function applyCommand(overrides = {}) {
+function applyCommand (overrides = {}) {
   const {
     action: _action,
     document: _document,
@@ -184,7 +184,7 @@ describe('statusesOf', () => {
 })
 
 describe('createEventBuilder', () => {
-  function buildAll(command) {
+  function buildAll (command) {
     let clock = Date.parse('2026-11-30T12:00:00Z')
     const { statuses, build } = createEventBuilder(
       command,
@@ -300,7 +300,7 @@ describe('eventGroupId', () => {
 })
 
 describe('playCommand', () => {
-  function setup(command, { failOn } = {}) {
+  function setup (command, { failOn } = {}) {
     const calls = []
     const sleeps = []
     const logs = []
@@ -398,7 +398,7 @@ describe('playCommand', () => {
 })
 
 describe('takeMessage', () => {
-  function setup(body) {
+  function setup (body) {
     const logs = []
     const acknowledge = vi.fn(async () => {})
     const start = vi.fn()

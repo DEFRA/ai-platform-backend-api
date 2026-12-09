@@ -22,7 +22,7 @@ const suspended = {
   expiresAt: 'untilRevoked'
 }
 
-function invalid(message) {
+function invalid (message) {
   return expect.objectContaining({ code: 'invalid-access-window', message })
 }
 

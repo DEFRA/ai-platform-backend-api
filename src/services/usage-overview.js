@@ -8,11 +8,11 @@ const ATTENTION_DAYS = 7
 const TOKENS_PER_MILLION = 1_000_000
 const GRAMS_PER_KILOGRAM = 1000
 
-function isoDay(milliseconds) {
+function isoDay (milliseconds) {
   return new Date(milliseconds).toISOString().slice(0, DAY_LENGTH)
 }
 
-function monthKeyOf(year, month) {
+function monthKeyOf (year, month) {
   return `${year}-${String(month + 1).padStart(2, '0')}`
 }
 
@@ -23,7 +23,7 @@ function monthKeyOf(year, month) {
  * @param {number} months
  * @returns {{from: string, to: string}}
  */
-export function monthsWindow(now, months) {
+export function monthsWindow (now, months) {
   const first = Date.UTC(
     now.getUTCFullYear(),
     now.getUTCMonth() - (months - 1),
@@ -34,7 +34,7 @@ export function monthsWindow(now, months) {
   return { from: isoDay(first), to: isoDay(today + MS_PER_DAY) }
 }
 
-function monthKeys(now, months) {
+function monthKeys (now, months) {
   return Array.from({ length: months }, (_, index) => {
     const date = new Date(
       Date.UTC(
@@ -48,11 +48,11 @@ function monthKeys(now, months) {
   })
 }
 
-function tokensOf() {
+function tokensOf () {
   return { requests: 0, promptTokens: 0, completionTokens: 0, tokens: 0 }
 }
 
-function add(total, row) {
+function add (total, row) {
   total.requests += row.requests
   total.promptTokens += row.promptTokens
   total.completionTokens += row.completionTokens
@@ -61,7 +61,7 @@ function add(total, row) {
 
 // What a set of models' tokens come to: a total is `null` as soon as one model
 // has no price (or no factor), never a sum that leaves usage out.
-function figuresOf(models, { prices, carbon }) {
+function figuresOf (models, { prices, carbon }) {
   const unpriced = []
   let cost = 0
   let kilograms = 0
@@ -97,7 +97,7 @@ function figuresOf(models, { prices, carbon }) {
   }
 }
 
-function modelMapOf(rows, teamSlug) {
+function modelMapOf (rows, teamSlug) {
   const models = new Map()
 
   for (const row of rows) {
@@ -113,7 +113,7 @@ function modelMapOf(rows, teamSlug) {
   return models
 }
 
-function mergeModelMaps(maps) {
+function mergeModelMaps (maps) {
   const merged = new Map()
 
   for (const map of maps) {
@@ -134,17 +134,17 @@ function mergeModelMaps(maps) {
   return merged
 }
 
-function perMillion(value, tokens) {
+function perMillion (value, tokens) {
   return value === null || tokens === 0
     ? null
     : (value / tokens) * TOKENS_PER_MILLION
 }
 
-function scale(value, factor) {
+function scale (value, factor) {
   return value === null ? null : value * factor
 }
 
-function attentionOf(refusals, today) {
+function attentionOf (refusals, today) {
   const since = isoDay(
     Date.parse(`${today}T00:00:00Z`) - (ATTENTION_DAYS - 1) * MS_PER_DAY
   )
@@ -165,7 +165,7 @@ function attentionOf(refusals, today) {
     .sort((a, b) => b.count - a.count)
 }
 
-function monthsViewOf(keys, inWindow, teamSlug, rules) {
+function monthsViewOf (keys, inWindow, teamSlug, rules) {
   return keys.map((key) => {
     const rows = inWindow.flatMap(([, list]) =>
       list.filter((row) => row.day.startsWith(key))
@@ -186,11 +186,11 @@ function monthsViewOf(keys, inWindow, teamSlug, rules) {
   })
 }
 
-function shareOf(part, whole) {
+function shareOf (part, whole) {
   return whole === 0 ? 0 : part / whole
 }
 
-function byEnvironmentOf(currentByEnvironment, totals, teamSlug, rules) {
+function byEnvironmentOf (currentByEnvironment, totals, teamSlug, rules) {
   return currentByEnvironment
     .map(([environment, list]) => {
       const tokens = tokensOf()
@@ -210,7 +210,7 @@ function byEnvironmentOf(currentByEnvironment, totals, teamSlug, rules) {
     .sort((a, b) => b.tokens - a.tokens)
 }
 
-function byModelOf(currentModels, totals, rules) {
+function byModelOf (currentModels, totals, rules) {
   return [...currentModels.entries()]
     .map(([modelSlug, tokens]) => {
       const one = figuresOf(new Map([[modelSlug, tokens]]), rules)
@@ -229,7 +229,7 @@ function byModelOf(currentModels, totals, rules) {
     .sort((a, b) => b.tokens - a.tokens)
 }
 
-function byDayOf(currentKey, daysElapsed, currentByEnvironment) {
+function byDayOf (currentKey, daysElapsed, currentByEnvironment) {
   return Array.from({ length: daysElapsed }, (_, index) => {
     const day = `${currentKey}-${String(index + 1).padStart(2, '0')}`
     const perEnvironment = {}
@@ -254,7 +254,7 @@ function byDayOf(currentKey, daysElapsed, currentByEnvironment) {
   })
 }
 
-function rowsInWindow(rowsByEnvironment, window) {
+function rowsInWindow (rowsByEnvironment, window) {
   return Object.entries(rowsByEnvironment).map(([environment, rows]) => [
     environment,
     rows.filter(
@@ -267,7 +267,7 @@ function rowsInWindow(rowsByEnvironment, window) {
 
 // This month: the totals, a forecast at the rate so far, and the shares by
 // environment and model, with the tokens of each day.
-function currentOf({
+function currentOf ({
   currentByEnvironment,
   currentKey,
   daysElapsed,
@@ -321,7 +321,7 @@ function currentOf({
  * @param {Record<string, import('#/adapters/usage-reader.js').UsageRow[]>} rowsByEnvironment
  * @param {{now: Date, months: number, teamSlug: string, prices?: typeof MODEL_PRICES, carbon?: {enabled: boolean, factors?: typeof MODEL_CARBON}, unavailable: string[], refusals: Array<{environment: string, days: Array<{day: string, refused: number}>}>}} options
  */
-export function overviewOf(
+export function overviewOf (
   rowsByEnvironment,
   {
     now,

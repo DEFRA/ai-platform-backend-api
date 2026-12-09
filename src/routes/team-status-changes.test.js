@@ -26,7 +26,7 @@ describe('#team status-changes route', () => {
   const asPlatformAdmin = () =>
     authFor(ADMIN, { roles: ['research-user', 'platform-admin'] })
 
-  async function teamWithMember(label) {
+  async function teamWithMember (label) {
     const team = await fixtures.newTeam(label)
 
     await fixtures.addMember(team, `${label}-member`, 'user')
@@ -35,7 +35,7 @@ describe('#team status-changes route', () => {
   }
 
   // An audit row as the admin routes write it, `minute` minutes into the hour.
-  function seedRow(team, { minute, action, environments, outcome, reason }) {
+  function seedRow (team, { minute, action, environments, outcome, reason }) {
     return server.db.collection('auditEvents').insertOne({
       at: new Date(Date.UTC(2026, 10, 16, 10, minute)),
       actorUserId: ADMIN,
@@ -51,7 +51,7 @@ describe('#team status-changes route', () => {
     })
   }
 
-  function read(team, label, query = '') {
+  function read (team, label, query = '') {
     return server.inject({
       method: 'GET',
       url: `/v1/teams/${team.slug}/status-changes${query}`,

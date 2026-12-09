@@ -15,7 +15,7 @@ import { operations } from '#/plugins/operations.js'
 import { directoryPlugin } from '#/plugins/directory.js'
 import { metrics } from '@defra/cdp-metrics'
 
-export async function createServer() {
+export async function createServer () {
   const server = Hapi.server({
     host: config.get('host'),
     port: config.get('port'),

@@ -28,7 +28,7 @@ describe('#users routes', () => {
   })
 
   // Signs in as the person the token's claims describe, sending no body.
-  function signIn({ oid = randomUUID(), ...claims } = {}) {
+  function signIn ({ oid = randomUUID(), ...claims } = {}) {
     return server.inject({
       method: 'PUT',
       url: '/v1/users/me',
@@ -43,7 +43,7 @@ describe('#users routes', () => {
     })
   }
 
-  function usersWithEmail(email) {
+  function usersWithEmail (email) {
     return server.db.collection('users').find({ email }).toArray()
   }
 
@@ -259,7 +259,7 @@ describe('#users routes', () => {
   })
 
   describe('a token that must not sign anyone in', () => {
-    async function expectNoRecordFor(oid, response) {
+    async function expectNoRecordFor (oid, response) {
       expect(response.statusCode).toBe(401)
       expect(response.result.code).toBe('invalid-token')
       expect(await server.db.collection('users').countDocuments({ oid })).toBe(
@@ -342,7 +342,7 @@ describe('#users routes', () => {
 
   describe('isPlatformAdmin', () => {
     // A person the portal's database holds as a Platform Admin.
-    async function makePlatformAdmin(oid, email) {
+    async function makePlatformAdmin (oid, email) {
       await server.db.collection('users').insertOne({
         oid,
         tid: TENANT_ID,
@@ -352,7 +352,7 @@ describe('#users routes', () => {
       })
     }
 
-    function getMe(oid) {
+    function getMe (oid) {
       return server.inject({
         method: 'GET',
         url: '/v1/users/me',

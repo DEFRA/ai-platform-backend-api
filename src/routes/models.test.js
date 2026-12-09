@@ -95,7 +95,7 @@ describe('#models routes', () => {
   })
 
   describe('tier=team', () => {
-    async function slugsOf(query) {
+    async function slugsOf (query) {
       const { result, statusCode } = await server.inject({
         method: 'GET',
         url: `/v1/models?${query}`
@@ -176,7 +176,7 @@ describe('#models routes', () => {
   })
 
   describe('tier=research', () => {
-    async function researchSlugs(query = 'tier=research') {
+    async function researchSlugs (query = 'tier=research') {
       const { result, statusCode } = await server.inject({
         method: 'GET',
         url: `/v1/models?${query}`
@@ -261,7 +261,7 @@ describe('#models routes', () => {
   })
 
   describe('researchAvailable in the plain list', () => {
-    async function availability() {
+    async function availability () {
       const { result } = await server.inject({
         method: 'GET',
         url: '/v1/models?includeIneligible=true'

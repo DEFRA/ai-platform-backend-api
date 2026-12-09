@@ -19,7 +19,7 @@ const GITHUB_API = 'https://api.github.com'
 const REPO = 'DEFRA/ai-platform-environments'
 const REGISTRY_PATH = `/repos/${REPO}/contents/registry.json`
 
-function registryFile(registry) {
+function registryFile (registry) {
   return {
     sha: 'blob-sha',
     encoding: 'base64',
@@ -27,7 +27,7 @@ function registryFile(registry) {
   }
 }
 
-function createRegistry(options = {}) {
+function createRegistry (options = {}) {
   return createGithubEnvironmentRegistry({
     repo: REPO,
     createClient: () =>

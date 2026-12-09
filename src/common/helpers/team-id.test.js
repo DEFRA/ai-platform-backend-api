@@ -18,7 +18,7 @@ describe('#existingTeamId', () => {
     await server.stop({ timeout: 0 })
   })
 
-  async function insertTeam() {
+  async function insertTeam () {
     const slug = `id-${new ObjectId().toString().slice(-10)}`
     const { insertedId } = await db
       .collection('teams')

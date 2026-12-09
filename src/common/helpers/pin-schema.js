@@ -15,7 +15,7 @@ export const MAX_COMPILED_RULES = 100
 // emptied with this one.
 const validators = new Map()
 
-function validatorFor(rule) {
+function validatorFor (rule) {
   const key = JSON.stringify(rule)
 
   if (validators.has(key)) {
@@ -53,7 +53,7 @@ export const SETTINGS_PIN_SCHEMA = 2
  * @param {number} version - a pin `schemaVersion`
  * @returns {boolean}
  */
-export function acceptsSchemaVersion(schema, version) {
+export function acceptsSchemaVersion (schema, version) {
   const rule = schema?.properties?.schemaVersion
 
   if (typeof rule !== 'object' || rule === null) {

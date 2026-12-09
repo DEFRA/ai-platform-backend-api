@@ -49,7 +49,7 @@ describe('#admin operations: retry and reconcile', () => {
   const asAdmin = () =>
     authFor(ADMIN, { roles: ['research-user', 'platform-admin'] })
 
-  function call(kind, id, headers = asAdmin()) {
+  function call (kind, id, headers = asAdmin()) {
     return server.inject({
       method: 'POST',
       url: `/v1/admin/operations/${id}/${kind}`,
@@ -58,7 +58,7 @@ describe('#admin operations: retry and reconcile', () => {
   }
 
   // A team's operation in the Sandbox, seeded in the given state.
-  async function seeded(label, { items, ...overrides }) {
+  async function seeded (label, { items, ...overrides }) {
     const team = await fixtures.newTeam(label)
     const operation = await fixtures.seedOperation(team, {
       minute: 1,
@@ -217,7 +217,7 @@ describe('#admin operations: retry and reconcile', () => {
 
     // A portal pin of the environment, as `requestPin` leaves it. A pin that
     // has ended holds no slot, so it has none unless `slot` is given.
-    async function seedPin(environment, overrides = {}) {
+    async function seedPin (environment, overrides = {}) {
       const built = buildOperation({
         type: 'pin.write',
         state: 'deploy-failed',
@@ -408,7 +408,7 @@ describe('#admin operations: retry and reconcile', () => {
   })
 
   describe('the deployment read', () => {
-    async function readOf(team) {
+    async function readOf (team) {
       const { result } = await server.inject({
         method: 'GET',
         url: `/v1/admin/team-deployments/${team.teamId}/${ENVIRONMENT}`,
@@ -418,7 +418,7 @@ describe('#admin operations: retry and reconcile', () => {
       return result
     }
 
-    async function withFederations(team, federations) {
+    async function withFederations (team, federations) {
       await server.db.collection('teamDeployments').insertOne({
         teamId: team.teamId,
         environment: ENVIRONMENT,

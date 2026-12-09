@@ -7,6 +7,6 @@ const KEY_HINT_LENGTH = 4
  * @param {string} secret
  * @returns {string} The last four characters of the secret.
  */
-export function keyHintFor(secret) {
+export function keyHintFor (secret) {
   return secret.slice(-KEY_HINT_LENGTH)
 }

@@ -25,7 +25,7 @@ const PIN_TARGET = {
 }
 const ITEMS = [{ entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' }]
 
-function teamOperation(overrides = {}) {
+function teamOperation (overrides = {}) {
   return {
     ...buildOperation({
       type: 'team-file.write',
@@ -47,7 +47,7 @@ function teamOperation(overrides = {}) {
   }
 }
 
-function pinOperation(overrides = {}) {
+function pinOperation (overrides = {}) {
   return {
     ...buildOperation({
       type: 'pin.write',
@@ -68,7 +68,7 @@ function pinOperation(overrides = {}) {
   }
 }
 
-function entryOf(type, overrides = {}) {
+function entryOf (type, overrides = {}) {
   return { ...newOutboxEntry(type, { attempt: 1 }, { now: NOW }), ...overrides }
 }
 
@@ -545,7 +545,7 @@ describe('buildCommand', () => {
       const RESUBMITTED = '2026-10-26T12:20:00.000Z'
       const RECONCILE_AT = '2026-10-26T12:30:00.000Z'
 
-      function submittedTwice() {
+      function submittedTwice () {
         return teamOperation({
           attempt: 2,
           outbox: [

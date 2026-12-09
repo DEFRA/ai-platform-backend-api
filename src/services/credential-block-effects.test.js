@@ -31,7 +31,7 @@ describe('credential block effects', () => {
 
   const admin = { userId: 'platform-admin-1' }
 
-  async function teamDocument({
+  async function teamDocument ({
     environment = 'sandbox',
     blocked = false
   } = {}) {
@@ -59,7 +59,7 @@ describe('credential block effects', () => {
     return doc
   }
 
-  function settings(fields = {}) {
+  function settings (fields = {}) {
     return {
       ensureCredential: vi.fn().mockResolvedValue({ created: true }),
       locker,
@@ -69,7 +69,7 @@ describe('credential block effects', () => {
     }
   }
 
-  async function auditEventsFor(teamId) {
+  async function auditEventsFor (teamId) {
     return db.collection('auditEvents').find({ teamId }).toArray()
   }
 
@@ -207,7 +207,7 @@ describe('credential block effects', () => {
   })
 
   describe('rotating, revealing and revoking a team credential', () => {
-    function stubVault() {
+    function stubVault () {
       const secrets = new Map()
 
       return {
@@ -220,7 +220,7 @@ describe('credential block effects', () => {
       }
     }
 
-    function stubRegistry() {
+    function stubRegistry () {
       const issuer = {
         rotate: vi
           .fn()
@@ -234,7 +234,7 @@ describe('credential block effects', () => {
       }
     }
 
-    async function teamCredential(doc, fields = {}) {
+    async function teamCredential (doc, fields = {}) {
       const userId = `team-admin-${randomUUID()}`
       const record = {
         userId,
@@ -263,7 +263,7 @@ describe('credential block effects', () => {
       return { id: insertedId.toString(), actor: { userId } }
     }
 
-    function eventsOf(doc, action) {
+    function eventsOf (doc, action) {
       return db
         .collection('auditEvents')
         .find({ teamId: doc.teamId, action })
@@ -411,7 +411,7 @@ describe('credential block effects', () => {
     })
 
     // A locker whose every lock is taken just before the credential is deleted.
-    function lockerThatRemoves(id) {
+    function lockerThatRemoves (id) {
       return {
         lock: async (name) => {
           const held = await locker.lock(name)
@@ -478,7 +478,7 @@ describe('credential block effects', () => {
         (_deps, vault) => vault.get
       ]
     ])('%s and a Disable at the same moment', (name, act, secretCall) => {
-      async function setUp() {
+      async function setUp () {
         const doc = await teamDocument()
         const credential = await teamCredential(doc)
         const deps = { ...stubRegistry(), vault: stubVault() }

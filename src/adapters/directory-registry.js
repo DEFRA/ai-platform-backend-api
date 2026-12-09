@@ -15,7 +15,7 @@ import {
  * @param {string} cdpEnvironment
  * @returns {import('#/adapters/directory.js').Directory}
  */
-export function selectDirectory(directoriesByMode, mode, cdpEnvironment) {
+export function selectDirectory (directoriesByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === 'mock') {
     throw new Error('DIRECTORY_MODE must not be "mock" in the prod environment')
   }
@@ -51,7 +51,7 @@ const directoryRegistry = {
  * Reads the current directory (seeded by default, database-aware after plugin init).
  * @returns {import('#/adapters/directory.js').Directory}
  */
-export function getDirectory() {
+export function getDirectory () {
   return directoryRegistry.current
 }
 
@@ -61,7 +61,7 @@ export function getDirectory() {
  * while keeping tests compatible (they can mock the singleton).
  * @param {import('#/adapters/directory.js').Directory} newDirectory
  */
-export function setDirectory(newDirectory) {
+export function setDirectory (newDirectory) {
   directoryRegistry.current = newDirectory
 }
 
@@ -72,6 +72,6 @@ export function setDirectory(newDirectory) {
  * @param {import('mongodb').Db} db - the MongoDB database instance
  * @returns {import('#/adapters/directory.js').Directory}
  */
-export function createMockDirectoryWithDb(db) {
+export function createMockDirectoryWithDb (db) {
   return createMockDirectory({ db })
 }

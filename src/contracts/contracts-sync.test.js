@@ -11,7 +11,7 @@ import {
   syncContracts
 } from '#/contracts/contracts-sync.js'
 
-function fetchOf(files, status = 200) {
+function fetchOf (files, status = 200) {
   const requested = []
   const fetchFn = async (url) => {
     requested.push(url)

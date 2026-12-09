@@ -11,7 +11,7 @@ const LOCAL_CREDENTIAL = 'test'
  * @param {{endpoint?: string, region?: string}} [options]
  * @returns {{region: string, endpoint?: string, credentials?: {accessKeyId: string, secretAccessKey: string}}}
  */
-export function awsClientOptions({ endpoint, region } = {}) {
+export function awsClientOptions ({ endpoint, region } = {}) {
   return {
     region: region ?? process.env.AWS_REGION ?? DEFAULT_REGION,
     ...(endpoint

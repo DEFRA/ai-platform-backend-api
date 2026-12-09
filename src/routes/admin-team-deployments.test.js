@@ -35,14 +35,14 @@ describe('#admin team-deployments routes', () => {
 
   // The mock orchestrator sends its events in the background: this waits
   // until it has sent every one it has been given.
-  function settled() {
+  function settled () {
     return server.app.operations.transport.worker.idle()
   }
 
   // A mock-orchestrated deployment. With `failing` its requester's object ID
   // is in the mock's reserved deploy-failed range, so it lands on
   // deploy-failed; otherwise it goes on to active.
-  async function deployment({ failing = false } = {}) {
+  async function deployment ({ failing = false } = {}) {
     const oid = failing
       ? `00000000-0000-0000-0002-${randomUUID().slice(-12)}`
       : randomUUID()
@@ -81,7 +81,7 @@ describe('#admin team-deployments routes', () => {
     return polled.deployment
   }
 
-  async function failedDeployment() {
+  async function failedDeployment () {
     const failed = await deployment({ failing: true })
 
     expect(failed.status).toBe('deploy-failed')
@@ -89,7 +89,7 @@ describe('#admin team-deployments routes', () => {
     return failed
   }
 
-  function admin(id, action) {
+  function admin (id, action) {
     return server.inject({
       method: 'POST',
       url: `/v1/admin/team-deployments/${id}/${action}`,

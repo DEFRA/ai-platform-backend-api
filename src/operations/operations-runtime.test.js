@@ -18,7 +18,7 @@ const TARGET = {
 }
 const ITEM = { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' }
 
-function run(overrides = {}) {
+function run (overrides = {}) {
   return {
     headBranch: 'main',
     path: '.github/workflows/submit.yml',
@@ -53,7 +53,7 @@ describe('operations-runtime', () => {
   let runtime
   let teams = 0
 
-  function build(overrides = {}) {
+  function build (overrides = {}) {
     return createOperationsRuntime({
       db,
       locker,
@@ -69,7 +69,7 @@ describe('operations-runtime', () => {
     })
   }
 
-  function requestParams(overrides = {}) {
+  function requestParams (overrides = {}) {
     teams += 1
 
     return {
@@ -84,7 +84,7 @@ describe('operations-runtime', () => {
     }
   }
 
-  function event(operation, status, overrides = {}) {
+  function event (operation, status, overrides = {}) {
     return exampleEvent(status, { operationId: operation._id, ...overrides })
   }
 
@@ -267,7 +267,7 @@ describe('operations-runtime', () => {
   })
 
   describe('pause', () => {
-    function pause(status) {
+    function pause (status) {
       return exampleEvent(status, {
         action: 'pause',
         team: null,

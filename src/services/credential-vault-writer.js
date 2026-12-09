@@ -17,7 +17,7 @@ export const VAULT_UNWRITTEN = 'unwritten'
  * @param {import('mongodb').Db} db
  * @param {{teamId: string|null, tier?: string, environment: string|null}} credential
  */
-async function buildVaultTags(db, credential) {
+async function buildVaultTags (db, credential) {
   const { teamId } = credential
   const environment = environmentOf(credential)
   const tags = {
@@ -47,7 +47,7 @@ async function buildVaultTags(db, credential) {
  * @param {import('mongodb').Db} db
  * @param {{_id: import('mongodb').ObjectId}} credential
  */
-export async function markVaultUnwritten(db, credential) {
+export async function markVaultUnwritten (db, credential) {
   await credentialsCollection(db).updateOne(
     { _id: credential._id },
     { $set: { vaultState: VAULT_UNWRITTEN } }
@@ -59,7 +59,7 @@ export async function markVaultUnwritten(db, credential) {
  * @param {import('mongodb').Db} db
  * @param {{_id: import('mongodb').ObjectId, vaultState?: string}} credential
  */
-export async function clearVaultUnwritten(db, credential) {
+export async function clearVaultUnwritten (db, credential) {
   if (credential.vaultState === VAULT_UNWRITTEN) {
     await credentialsCollection(db).updateOne(
       { _id: credential._id },
@@ -81,7 +81,7 @@ export async function clearVaultUnwritten(db, credential) {
  * @param {string} secret
  * @returns {Promise<boolean>} whether the vault write succeeded
  */
-export async function writeSecretToVault(db, vault, credential, secret) {
+export async function writeSecretToVault (db, vault, credential, secret) {
   try {
     const tags = await buildVaultTags(db, credential)
 

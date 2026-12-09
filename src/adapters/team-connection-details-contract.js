@@ -6,7 +6,7 @@
  * @param {string} name
  * @param {() => import('./team-connection-details.js').TeamConnectionDetails} createAdapter
  */
-export function describeTeamConnectionDetailsContract(name, createAdapter) {
+export function describeTeamConnectionDetailsContract (name, createAdapter) {
   const params = { team: { slug: 'contract-team' }, environment: 'infradev' }
 
   describe(`TeamConnectionDetails contract: ${name}`, () => {

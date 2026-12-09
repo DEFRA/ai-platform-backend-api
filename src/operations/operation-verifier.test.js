@@ -28,7 +28,7 @@ describe('operation-verifier', () => {
   let logger
   let teams = 0
 
-  async function seedDeployed(overrides = {}) {
+  async function seedDeployed (overrides = {}) {
     teams += 1
 
     return insertOperation(db, {
@@ -52,7 +52,7 @@ describe('operation-verifier', () => {
     })
   }
 
-  function build({ database = db, withLogger = true } = {}) {
+  function build ({ database = db, withLogger = true } = {}) {
     return createOperationVerifier({
       ctx: { db: database, settings, logger: withLogger ? logger : undefined },
       verifier,
@@ -61,7 +61,7 @@ describe('operation-verifier', () => {
     })
   }
 
-  function auditEvents() {
+  function auditEvents () {
     return db
       .collection('auditEvents')
       .find({})
@@ -71,12 +71,12 @@ describe('operation-verifier', () => {
 
   // A database whose `nth` write (or each of several) to the operations
   // collection is lost to another writer, as a concurrent instance would win it.
-  function losingWrite(nth) {
+  function losingWrite (nth) {
     const lost = [nth].flat()
     let count = 0
 
     return {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'operations') {
@@ -533,7 +533,7 @@ describe('operation-verifier', () => {
         const operation = await seedDeployed()
         let count = 0
         const moving = {
-          collection(name) {
+          collection (name) {
             const collection = db.collection(name)
 
             if (name === 'operations') {
@@ -603,7 +603,7 @@ describe('operation-verifier', () => {
         const operation = await seedDeployed()
         let reads = 0
         const failing = {
-          collection(name) {
+          collection (name) {
             const collection = db.collection(name)
 
             if (name === 'teamDeployments') {

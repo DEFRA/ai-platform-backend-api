@@ -36,7 +36,7 @@ const DEADLINES = {
   deployed: 900000
 }
 
-function ago(ms) {
+function ago (ms) {
   return new Date(Date.now() - ms).toISOString()
 }
 
@@ -57,7 +57,7 @@ describe('deadline-sweeper', () => {
   let sweeper
   let teams = 0
 
-  async function seed(overrides = {}) {
+  async function seed (overrides = {}) {
     teams += 1
 
     return insertOperation(db, {
@@ -80,7 +80,7 @@ describe('deadline-sweeper', () => {
     })
   }
 
-  function seedHeld(code, overrides = {}) {
+  function seedHeld (code, overrides = {}) {
     return seed({
       state: 'queued',
       held: { code, since: ago(1000) },
@@ -88,7 +88,7 @@ describe('deadline-sweeper', () => {
     })
   }
 
-  function pause(environment = 'infradev') {
+  function pause (environment = 'infradev') {
     return db.collection('environmentControls').insertOne({
       _id: environment,
       paused: true,
@@ -98,7 +98,7 @@ describe('deadline-sweeper', () => {
     })
   }
 
-  function build(overrides = {}) {
+  function build (overrides = {}) {
     const controls = createEnvironmentControls({
       db,
       corroborator: { corroboratePause: vi.fn() }
@@ -126,7 +126,7 @@ describe('deadline-sweeper', () => {
     })
   }
 
-  function entryTypes(operation) {
+  function entryTypes (operation) {
     return operation.outbox.map(({ type }) => type)
   }
 
@@ -375,7 +375,7 @@ describe('deadline-sweeper', () => {
     test('does not alarm or log a timeout it lost to another writer', async () => {
       const operation = await seed({ reconcileCount: 1 })
       const racing = {
-        collection(name) {
+        collection (name) {
           const collection = db.collection(name)
 
           if (name === 'operations') {
@@ -637,7 +637,7 @@ describe('deadline-sweeper', () => {
   })
 
   describe('a failed apply whose retry was left undone', () => {
-    function seedPendingRetry(overrides = {}) {
+    function seedPendingRetry (overrides = {}) {
       return seed({
         state: 'deploy-failed',
         attempt: 1,
@@ -750,7 +750,7 @@ describe('deadline-sweeper', () => {
   })
 
   describe('the alarm for work held too long', () => {
-    function farFromDeadline() {
+    function farFromDeadline () {
       return { deadlineAt: ago(-HOUR_MS) }
     }
 

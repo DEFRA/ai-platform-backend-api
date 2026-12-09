@@ -31,7 +31,7 @@ const TEAM_TIER = 'team'
  * @param {{retryAfterMs?: number, activatedAt?: string|null}} [options] - `retryAfterMs`: how long after an attempt a retry waits, so a persistent failure is not retried on every poll; `activatedAt`: when the team's newest active deployment activated
  * @returns {Promise<boolean>}
  */
-export async function teamCredentialNeedsRetry(
+export async function teamCredentialNeedsRetry (
   db,
   { teamId, environment },
   { retryAfterMs = 0, activatedAt = null } = {}
@@ -81,7 +81,7 @@ export async function teamCredentialNeedsRetry(
 // poll is owed by `teamCredentialNeedsRetry`; the activation itself is owed
 // unless an admin revoked the team's latest credential after it, which
 // `activatedAt` tells apart from a revocation that came first.
-async function teamCredentialOwed(
+async function teamCredentialOwed (
   db,
   team,
   { retryAfterMs, activatedAt = null }
@@ -108,7 +108,7 @@ async function teamCredentialOwed(
 
 // Keeps a record that an attempt never reached an issuer, so the activation
 // can be retried later without recreating a credential an admin revoked.
-async function recordUnissued(db, { reusable, rowId }, pending, error) {
+async function recordUnissued (db, { reusable, rowId }, pending, error) {
   const failed = {
     ...pending,
     status: 'failed',
@@ -125,7 +125,7 @@ async function recordUnissued(db, { reusable, rowId }, pending, error) {
   }
 }
 
-function buildPendingTeamCredential(
+function buildPendingTeamCredential (
   { reusable, model },
   { teamId, environment, requestedBy, operationId }
 ) {
@@ -159,7 +159,7 @@ function buildPendingTeamCredential(
 // with another row's): resolves the issuer, then issues, activates and puts
 // the secret in the vault. An attempt that fails before an issuer is
 // resolved is recorded.
-async function attemptTeamCredential(
+async function attemptTeamCredential (
   db,
   vault,
   registry,
@@ -200,7 +200,7 @@ async function attemptTeamCredential(
 
 // The work done under the credential row's lock: nothing if the credential is
 // no longer owed, otherwise one attempt at it.
-async function createTeamCredentialIfOwed(
+async function createTeamCredentialIfOwed (
   db,
   { vault, registry, row, request, options }
 ) {
@@ -234,7 +234,7 @@ async function createTeamCredentialIfOwed(
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<{credential: object|null, created: boolean, vaultWritten?: boolean}>} `credential` is null when nothing was owed any longer; `vaultWritten` is false when the credential was created but its secret is not in the vault yet (reconciliation retries it)
  */
-export async function ensureTeamCredential(
+export async function ensureTeamCredential (
   db,
   locker,
   { retryAfterMs, activatedAt, ...request },

@@ -28,23 +28,23 @@ describe('#createPlatformChanges', () => {
   let before
   let teamFileReader
 
-  function nextMinute() {
+  function nextMinute () {
     clock += 60000
 
     return new Date(clock).toISOString()
   }
 
-  function sha() {
+  function sha () {
     return uuidv7().replaceAll('-', '').padEnd(40, '0').slice(0, 40)
   }
 
   // What `main` held for the pin at a commit, and at the commit before it.
-  function pinAt(commitSha, document, previous = null) {
+  function pinAt (commitSha, document, previous = null) {
     pins.set(commitSha, document)
     before.set(commitSha, previous)
   }
 
-  function base(overrides = {}) {
+  function base (overrides = {}) {
     const createdAt = nextMinute()
 
     return {
@@ -57,7 +57,7 @@ describe('#createPlatformChanges', () => {
     }
   }
 
-  function portal({ release = 'v0.15.0', ...overrides } = {}) {
+  function portal ({ release = 'v0.15.0', ...overrides } = {}) {
     return base({
       type: 'pin.write',
       teamId: 'platform',
@@ -82,7 +82,7 @@ describe('#createPlatformChanges', () => {
 
   // A run the portal did not start (the release autoPin), with the pin it
   // committed.
-  function run({
+  function run ({
     release = 'v0.16.0',
     previousRelease = 'v0.15.0',
     settings,
@@ -123,7 +123,7 @@ describe('#createPlatformChanges', () => {
     return operation
   }
 
-  function breakGlass({
+  function breakGlass ({
     environment = 'infradev',
     repository = DEPLOYMENTS,
     commitSha = sha(),
@@ -141,7 +141,7 @@ describe('#createPlatformChanges', () => {
     })
   }
 
-  async function arrange(...operations) {
+  async function arrange (...operations) {
     await db.collection('operations').deleteMany({})
 
     if (operations.length > 0) {
@@ -149,7 +149,7 @@ describe('#createPlatformChanges', () => {
     }
   }
 
-  function list(limit = 10, environments = ENVIRONMENTS) {
+  function list (limit = 10, environments = ENVIRONMENTS) {
     return createPlatformChanges({
       db,
       teamFileReader,
@@ -428,7 +428,7 @@ describe('#createPlatformChanges', () => {
 
       // The two events the runs report, recorded as the handler records them:
       // each run is its own operation, and both carry the commit.
-      async function record(...events) {
+      async function record (...events) {
         const external = createExternalOperations({
           db,
           corroborator: { corroborateRun: async () => ({ ok: true }) },
@@ -441,7 +441,7 @@ describe('#createPlatformChanges', () => {
         }
       }
 
-      function reported(status, commitSha, overrides = {}) {
+      function reported (status, commitSha, overrides = {}) {
         return exampleEvent(status, {
           operationId: 'rel-v0-16-0-0000000001',
           team: 'platform',
@@ -547,7 +547,7 @@ describe('#createPlatformChanges', () => {
       describe('when two runs are as far along as each other', () => {
         const at = '2026-11-20T10:00:00.000Z'
 
-        function applying(overrides) {
+        function applying (overrides) {
           return run({ state: 'deploying', ...overrides })
         }
 
@@ -581,7 +581,7 @@ describe('#createPlatformChanges', () => {
       describe('once many submits have been followed by their applies', () => {
         // Each pair is a submit that stays `committed` and the apply that
         // ended after it; the submits come last, so they are the newest open.
-        function pairs(count) {
+        function pairs (count) {
           return Array.from({ length: count }, () => {
             const commitSha = sha()
 
@@ -733,7 +733,7 @@ describe('#createPlatformChanges', () => {
       expect(teamFileReader.getDocumentAt).not.toHaveBeenCalled()
     })
 
-    function commitsThatLeftThePinAlone(count) {
+    function commitsThatLeftThePinAlone (count) {
       return Array.from({ length: count }, () => {
         const commit = breakGlass()
 
@@ -880,7 +880,7 @@ describe('#createPlatformChanges', () => {
   describe('a change whose pin can never be read (F11)', () => {
     const httpError = (status) => Object.assign(new Error('GitHub'), { status })
 
-    function changesWith(logger = { warn: vi.fn() }) {
+    function changesWith (logger = { warn: vi.fn() }) {
       return {
         logger,
         changes: createPlatformChanges({
@@ -1004,7 +1004,7 @@ describe('#createPlatformChanges', () => {
   })
 
   describe('the reads use an index', () => {
-    async function plan(cursor) {
+    async function plan (cursor) {
       const explained = await cursor.explain('queryPlanner')
 
       // A find reports `queryPlanner`; an aggregation, per stage or as one.

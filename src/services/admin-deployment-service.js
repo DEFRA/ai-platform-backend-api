@@ -84,7 +84,7 @@ const GROUP_OF_STATUS = new Map([
 // A model whose operation may be one a retry is accepted for.
 const RETRY_CANDIDATES = new Set([DEPLOY_FAILED, TIMED_OUT, QUEUED])
 
-function invalidQuery() {
+function invalidQuery () {
   return boomWithCode(
     Boom.badRequest,
     'The environment, status, credential or page is not valid',
@@ -92,7 +92,7 @@ function invalidQuery() {
   )
 }
 
-function deploymentNotFound() {
+function deploymentNotFound () {
   return boomWithCode(
     Boom.notFound,
     'There is no deployment for this team in this environment',
@@ -101,16 +101,16 @@ function deploymentNotFound() {
 }
 
 // The models a team still has: a removed one is gone.
-function liveEntries(doc) {
+function liveEntries (doc) {
   return (doc.deployments ?? []).filter(({ status }) => status !== REMOVED)
 }
 
-function groupOf(status) {
+function groupOf (status) {
   return GROUP_OF_STATUS.get(status) ?? SETTING_UP
 }
 
 // The worst state of a team's models in one environment.
-function worstStatusOf(entries) {
+function worstStatusOf (entries) {
   const groups = new Set(entries.map(({ status }) => groupOf(status)))
 
   return DEPLOYMENT_STATUS_FILTERS.find((group) => groups.has(group)) ?? 'ready'
@@ -118,7 +118,7 @@ function worstStatusOf(entries) {
 
 // When a model last changed: the latest status it reached, else when it was
 // activated or requested (entries from before the times were recorded).
-function changedAtOf(entry) {
+function changedAtOf (entry) {
   return (
     latestOf(Object.values(entry.statusTimes ?? {})) ??
     entry.activatedAt ??
@@ -127,7 +127,7 @@ function changedAtOf(entry) {
   )
 }
 
-function latestOf(times) {
+function latestOf (times) {
   return times.reduce(
     (latest, time) => (latest === null || time > latest ? time : latest),
     null
@@ -140,7 +140,7 @@ function latestOf(times) {
  * @param {import('mongodb').Db} db
  * @param {string} environment
  */
-export function deploymentDocumentsCursor(db, environment) {
+export function deploymentDocumentsCursor (db, environment) {
   return db.collection('teamDeployments').find(
     { environment },
     {
@@ -166,7 +166,7 @@ export function deploymentDocumentsCursor(db, environment) {
  * @param {import('mongodb').Db} db
  * @param {{teamIds: string[], environment?: string}} query
  */
-export function teamCredentialsCursor(db, { teamIds, environment }) {
+export function teamCredentialsCursor (db, { teamIds, environment }) {
   return db.collection('credentials').find(
     {
       teamId: { $in: teamIds },
@@ -177,7 +177,7 @@ export function teamCredentialsCursor(db, { teamIds, environment }) {
   )
 }
 
-function groupBy(items, keyOf) {
+function groupBy (items, keyOf) {
   const groups = new Map()
 
   for (const item of items) {
@@ -189,7 +189,7 @@ function groupBy(items, keyOf) {
   return groups
 }
 
-async function teamRecords(db, teamIds) {
+async function teamRecords (db, teamIds) {
   const ids = teamIds
     .filter((teamId) => ObjectId.isValid(teamId))
     .map((teamId) => new ObjectId(teamId))
@@ -206,7 +206,7 @@ async function teamRecords(db, teamIds) {
 
 // A model's display name by slug; the slug itself for one the catalogue no
 // longer holds.
-async function modelNames(db, slugs) {
+async function modelNames (db, slugs) {
   const found = await Promise.all(
     [...slugs].map(async (slug) => [
       slug,
@@ -217,7 +217,7 @@ async function modelNames(db, slugs) {
   return new Map(found)
 }
 
-function sortedModels(slugs, names) {
+function sortedModels (slugs, names) {
   return [...slugs]
     .map((slug) => ({ slug, name: names.get(slug) }))
     .sort(
@@ -225,7 +225,7 @@ function sortedModels(slugs, names) {
     )
 }
 
-function validated({ environment, status, credential, page }) {
+function validated ({ environment, status, credential, page }) {
   const environments = teamEnvironments()
   const chosen = environment ?? environments[0]
 
@@ -241,11 +241,11 @@ function validated({ environment, status, credential, page }) {
   return { environments, environment: chosen }
 }
 
-function isChoiceOrAbsent(value, choices) {
+function isChoiceOrAbsent (value, choices) {
   return value === undefined || choices.includes(value)
 }
 
-function isPage(page) {
+function isPage (page) {
   return Number.isInteger(page) && page >= 1
 }
 
@@ -257,11 +257,11 @@ const ROW_FILTERS = [
   (row, { credential }) => !credential || row.credential === credential
 ]
 
-function matches(row, query) {
+function matches (row, query) {
   return ROW_FILTERS.every((passes) => passes(row, query))
 }
 
-function listRow({ doc, team, credentials, names }) {
+function listRow ({ doc, team, credentials, names }) {
   const entries = liveEntries(doc)
   const name = team?.name ?? doc.teamId
 
@@ -282,7 +282,7 @@ function listRow({ doc, team, credentials, names }) {
 
 // A row for every team with a model in the environment, by team name, and the
 // names of the models they hold.
-async function deploymentRows(db, environment) {
+async function deploymentRows (db, environment) {
   const docs = (
     await deploymentDocumentsCursor(db, environment).toArray()
   ).filter((doc) => liveEntries(doc).length > 0)
@@ -322,7 +322,7 @@ async function deploymentRows(db, environment) {
  * @param {{actor: object, environment?: string, search?: string, model?: string, status?: string, credential?: string, page?: number}} params - `actor` is the token's credentials; `environment` is the first configured one when not given
  * @returns {Promise<{deployments: object[], page: number, pageSize: number, total: number, environment: string, options: {environments: string[], models: Array<{slug: string, name: string}>}}>}
  */
-export async function listTeamDeployments(
+export async function listTeamDeployments (
   db,
   { actor, environment, search, model, status, credential, page = 1 }
 ) {
@@ -365,7 +365,7 @@ export async function listTeamDeployments(
  * @param {{teamId: string, environment: string}} target
  * @returns {Promise<{status: string, blockedAt?: string}>}
  */
-export async function readCredentialStatus(db, { teamId, environment }) {
+export async function readCredentialStatus (db, { teamId, environment }) {
   const [doc, credentials] = await Promise.all([
     db
       .collection('teamDeployments')
@@ -381,7 +381,7 @@ export async function readCredentialStatus(db, { teamId, environment }) {
 
 // Whether a retry is accepted for the model: decided by its operation, which
 // is only read for a model whose state a retry could be for.
-async function retryableOf(db, entry) {
+async function retryableOf (db, entry) {
   const operationId = entry.operation?.id ?? entry.operationId
 
   if (!RETRY_CANDIDATES.has(entry.status) || !operationId) {
@@ -395,7 +395,7 @@ async function retryableOf(db, entry) {
 
 // Whether a retry is accepted for a federated application: decided by its
 // operation, which is only read for one that is not ready.
-async function federationRow(db, entry) {
+async function federationRow (db, entry) {
   const operation =
     entry.operationId && entry.status !== FEDERATION_STATUS.READY
       ? await findOperation(db, entry.operationId)
@@ -412,7 +412,7 @@ const ATTENTION_STATES = new Set([CHECKS_FAILED, DEPLOY_FAILED, TIMED_OUT])
 // The team's latest change that holds only limits, while it has failed, timed
 // out or is held: a limits change has no model row, so this is where a
 // Platform Admin sees it. Absent once it is settled or a newer one has.
-async function limitsAttentionOf(db, { teamId, environment }) {
+async function limitsAttentionOf (db, { teamId, environment }) {
   const operations = await findTeamOperations(db, {
     teamId,
     environment,
@@ -437,7 +437,7 @@ async function limitsAttentionOf(db, { teamId, environment }) {
   }
 }
 
-async function modelRow(db, entry, names) {
+async function modelRow (db, entry, names) {
   return {
     id: entry.id,
     modelSlug: entry.modelSlug,
@@ -458,7 +458,7 @@ async function modelRow(db, entry, names) {
  * @param {{teamId: string, environment: string}} target
  * @returns {Promise<{doc: object, team: object}>}
  */
-export async function findTeamDeployment(db, { teamId, environment }) {
+export async function findTeamDeployment (db, { teamId, environment }) {
   if (!teamEnvironments().includes(environment) || !ObjectId.isValid(teamId)) {
     throw deploymentNotFound()
   }
@@ -485,7 +485,7 @@ export async function findTeamDeployment(db, { teamId, environment }) {
  * @param {{actor: object, teamId: string, environment: string}} params - `actor` is the token's credentials
  * @returns {Promise<object>}
  */
-export async function getTeamDeployment(db, { actor, teamId, environment }) {
+export async function getTeamDeployment (db, { actor, teamId, environment }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'teamDeployment',
     resourceId: teamId

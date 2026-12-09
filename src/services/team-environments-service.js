@@ -39,7 +39,7 @@ import { isCredentialsBlocked } from '#/services/credential-block.js'
  * environment-not-available` (a read of something that is not there).
  * @param {string} environment
  */
-export function requireAvailableEnvironment(environment) {
+export function requireAvailableEnvironment (environment) {
   if (!teamEnvironments().includes(environment)) {
     throw boomWithCode(
       Boom.notFound,
@@ -60,7 +60,7 @@ export function requireAvailableEnvironment(environment) {
  * @param {{role?: 'member'|'admin', action?: string}} [roleOptions]
  * @returns {Promise<{teamId: string, role: string, team: {slug: string, name: string, disabledEnvironments?: string[]}}>}
  */
-export async function findMemberTeam(db, teamRef, actor, roleOptions = {}) {
+export async function findMemberTeam (db, teamRef, actor, roleOptions = {}) {
   const teamId = await requireTeamId(db, teamRef)
   const role = await requireTeamRole(db, actor, teamId, roleOptions)
 
@@ -79,7 +79,7 @@ export async function findMemberTeam(db, teamRef, actor, roleOptions = {}) {
 // the team files, the deployment documents, whether each environment is
 // paused, each one's latest operation, the team's open operations and its
 // client secrets.
-async function gather(
+async function gather (
   db,
   { teamId, team, environments },
   { registry, controls }
@@ -129,7 +129,7 @@ async function gather(
   }))
 }
 
-function limitsOf(file) {
+function limitsOf (file) {
   return file
     ? {
         tokensPerMinute: file.document.gateway?.limits?.tokensPerMinute ?? null,
@@ -141,7 +141,7 @@ function limitsOf(file) {
 
 // The models the team has in the environment: every entry that is not
 // removed, with the ready ones counted.
-function modelsOf(doc) {
+function modelsOf (doc) {
   const entries = (doc?.deployments ?? []).filter(
     ({ status }) => status !== REMOVED
   )
@@ -159,7 +159,7 @@ function modelsOf(doc) {
   }
 }
 
-function summaryOf({
+function summaryOf ({
   environment,
   disabled,
   file,
@@ -199,7 +199,7 @@ function summaryOf({
  * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{team: {id: string, slug: string, name: string}, environments: object[]}>}
  */
-export async function listTeamEnvironments(
+export async function listTeamEnvironments (
   db,
   { teamId: teamRef, actor },
   { controls, registry = tenantOrchestratorRegistry }
@@ -228,7 +228,7 @@ export async function listTeamEnvironments(
  * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<object>}
  */
-export async function getTeamEnvironment(
+export async function getTeamEnvironment (
   db,
   { teamId: teamRef, environment, actor },
   { controls, registry = tenantOrchestratorRegistry }

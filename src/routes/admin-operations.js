@@ -15,7 +15,7 @@ const operationParams = Joi.object({
 
 // 202: the command runs asynchronously and the operation's state shows its
 // progress.
-function operationRoute(kind, description) {
+function operationRoute (kind, description) {
   return {
     method: 'POST',
     path: `/v1/admin/operations/{operationId}/${kind}`,

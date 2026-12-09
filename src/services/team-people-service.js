@@ -21,7 +21,7 @@ const MAX_PEOPLE_RESULTS = 20
  * @param {object} member - the `teamMembers` document
  * @param {{displayName?: string, email?: string}} user
  */
-function toAddedMember(member, user) {
+function toAddedMember (member, user) {
   return {
     _id: member._id,
     teamId: member.teamId,
@@ -34,7 +34,7 @@ function toAddedMember(member, user) {
   }
 }
 
-async function findUserById(db, userId) {
+async function findUserById (db, userId) {
   return db.collection('users').findOne({ _id: new ObjectId(userId) })
 }
 
@@ -51,7 +51,7 @@ async function findUserById(db, userId) {
  * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  * @returns {Promise<{items: {oid: string, displayName: string, email: string}[]}>}
  */
-export async function searchTeamPeople(
+export async function searchTeamPeople (
   db,
   { teamId: teamRef, actor, search, userAssertion },
   deps = {}
@@ -75,7 +75,7 @@ export async function searchTeamPeople(
  * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  * @returns {Promise<{items: {oid: string, displayName: string, email: string}[]}>}
  */
-export async function findAddablePeople(
+export async function findAddablePeople (
   db,
   { teamId, search, userAssertion },
   { directory, allowedDomains = config.get('directory.allowedDomains') } = {}
@@ -112,7 +112,7 @@ export async function findAddablePeople(
  * @param {string} teamId
  * @returns {Promise<Set<string>>}
  */
-async function activeMemberOids(db, teamId) {
+async function activeMemberOids (db, teamId) {
   const memberships = await db
     .collection('teamMembers')
     .find({ teamId, status: 'active' }, { projection: { userId: 1 } })
@@ -139,7 +139,7 @@ async function activeMemberOids(db, teamId) {
  * @param {{oid?: string, displayName?: string, email?: string}|null} user - the member's record
  * @param {{oid: string, role: string}} request
  */
-function replayOf(member, user, { oid, role }) {
+function replayOf (member, user, { oid, role }) {
   if (user?.oid !== oid || member.requestedRole !== role) {
     throw boomWithCode(
       Boom.conflict,
@@ -151,7 +151,7 @@ function replayOf(member, user, { oid, role }) {
   return toAddedMember(member, user)
 }
 
-function memberExists() {
+function memberExists () {
   return boomWithCode(
     Boom.conflict,
     'This person is already a member of the team',
@@ -167,7 +167,7 @@ function memberExists() {
  * @param {{userAssertion?: string, oid: string}} lookup
  * @param {string[]} allowedDomains
  */
-async function requireEligiblePerson(directory, lookup, allowedDomains) {
+async function requireEligiblePerson (directory, lookup, allowedDomains) {
   const person = await directory.getPerson(lookup)
 
   if (!person || !isEligible(person, allowedDomains)) {
@@ -190,7 +190,7 @@ async function requireEligiblePerson(directory, lookup, allowedDomains) {
  * @param {{oid: string, role: string}} request
  * @returns {Promise<{insertedId: import('mongodb').ObjectId}|{replay: object}>}
  */
-async function insertMembership(db, member, request) {
+async function insertMembership (db, member, request) {
   try {
     const { insertedId } = await db.collection('teamMembers').insertOne(member)
 
@@ -226,7 +226,7 @@ async function insertMembership(db, member, request) {
  * @param {string} idempotencyKey
  * @param {{oid: string, role: string}} request
  */
-async function findReplay(db, teamId, idempotencyKey, request) {
+async function findReplay (db, teamId, idempotencyKey, request) {
   const member = await db
     .collection('teamMembers')
     .findOne({ teamId, idempotencyKey })
@@ -241,7 +241,7 @@ async function findReplay(db, teamId, idempotencyKey, request) {
 
 // The claims an add's audit event records for its actor, kept with the
 // membership so a replay by another admin audits the admin who made the add.
-function originOf({ userId, oid, tid, azp, uti }) {
+function originOf ({ userId, oid, tid, azp, uti }) {
   return { userId, oid, tid, azp, uti }
 }
 
@@ -252,7 +252,7 @@ function originOf({ userId, oid, tid, azp, uti }) {
  * key that already has its event is left alone (a duplicate id is the event
  * already there, not a failure).
  */
-async function recordMemberAdded(
+async function recordMemberAdded (
   db,
   { actor, actingRole, teamId, role, oid, idempotencyKey }
 ) {
@@ -282,7 +282,7 @@ async function recordMemberAdded(
  * event names the admin who made the add (`addedBy`), not the one replaying
  * it; a membership with none recorded names the replaying admin.
  */
-async function auditedReplay(db, { member, added }, audit) {
+async function auditedReplay (db, { member, added }, audit) {
   await recordMemberAdded(db, {
     ...audit,
     actor: member.addedBy ?? audit.actor
@@ -307,7 +307,7 @@ async function auditedReplay(db, { member, added }, audit) {
  * @param {{teamId: string, actor: {userId: string, tid: string}, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `teamId` is the team's id or slug; `actor` is the token's credentials, and the person is added to the actor's own tenant
  * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
-export async function addMember(
+export async function addMember (
   db,
   { teamId: teamRef, actor, oid, role, idempotencyKey, userAssertion },
   deps
@@ -350,7 +350,7 @@ export async function addMember(
  * @param {{teamId: string, actor: {userId: string, tid: string}, actingRole: string, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `teamId` is the team's id, already resolved
  * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
-export async function addTeamMember(
+export async function addTeamMember (
   db,
   { teamId, actor, actingRole, oid, role, idempotencyKey, userAssertion },
   {

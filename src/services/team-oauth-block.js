@@ -13,7 +13,7 @@ import { fileEntryOf } from '#/services/team-federation-entries.js'
  * @param {string} environment
  * @returns {boolean}
  */
-export function clientSecretsAllowedIn(environment) {
+export function clientSecretsAllowedIn (environment) {
   return config
     .get('teamDeployment.clientSecretEnvironments')
     .includes(environment)
@@ -22,7 +22,7 @@ export function clientSecretsAllowedIn(environment) {
 // One federation change on the file's entries, by name: an add (or a repeat
 // of one) puts the entry in its place or at the end, a change replaces the
 // entry it names, a removal takes it out. A change that finds nothing adds.
-function withFederationApplied(held, { change, name, federation }) {
+function withFederationApplied (held, { change, name, federation }) {
   if (change === 'remove') {
     return held.filter((existing) => existing.name !== name)
   }
@@ -40,7 +40,7 @@ function withFederationApplied(held, { change, name, federation }) {
  * @param {object[]} items - the operation's items
  * @returns {object[]}
  */
-export function federationsAfter(held, items) {
+export function federationsAfter (held, items) {
   return items
     .filter(isFederationItem)
     .reduce((entries, item) => withFederationApplied(entries, item), held)
@@ -56,7 +56,7 @@ export function federationsAfter(held, items) {
  * @param {string} environment
  * @returns {object}
  */
-export function oauthBlockOf(current, items, environment) {
+export function oauthBlockOf (current, items, environment) {
   return {
     ...current?.oauth,
     federations: federationsAfter(current?.oauth?.federations ?? [], items),

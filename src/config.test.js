@@ -18,7 +18,7 @@ const armEnvFederated = Object.fromEntries(
   Object.entries(armEnv).filter(([key]) => key !== 'AZURE_ARM_CLIENT_SECRET')
 )
 
-async function loadConfig(env) {
+async function loadConfig (env) {
   vi.resetModules()
 
   for (const [key, value] of Object.entries(env)) {

@@ -27,12 +27,12 @@ const CLOCK_SKEW_MS = 60_000
 // commits the commit lacks, so the commit is an ancestor of main.
 const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
 
-function parseRepo(fullName) {
+function parseRepo (fullName) {
   const [owner, repo] = fullName.split('/')
   return { owner, repo }
 }
 
-function timeOf(value) {
+function timeOf (value) {
   const time = Date.parse(value)
 
   return Number.isNaN(time) ? null : time
@@ -41,7 +41,7 @@ function timeOf(value) {
 // Whether a run could hold a report later than the latest found: one last
 // updated before it (allowing for clock skew) cannot. A run that does not say
 // when it was updated might have been.
-function couldReportAfter(run, latest) {
+function couldReportAfter (run, latest) {
   const best = timeOf(latest?.generatedAt)
   const updated = timeOf(run.updated_at)
 
@@ -51,7 +51,7 @@ function couldReportAfter(run, latest) {
 // A report is later than the latest only when it is strictly later, so of two
 // at the same time the run created later stays. One with no time is later than
 // nothing but never than a report with one.
-function isLaterReport(report, latest) {
+function isLaterReport (report, latest) {
   if (!latest) {
     return true
   }
@@ -62,7 +62,7 @@ function isLaterReport(report, latest) {
   return time !== null && (best === null || time > best)
 }
 
-function toApply(report) {
+function toApply (report) {
   return {
     release: report.release,
     settings: typeof report.settings === 'string' ? report.settings : null,
@@ -75,7 +75,7 @@ function toApply(report) {
 }
 
 // One page of the completed runs of a workflow on `main`, newest created first.
-async function readRunsPage(access, { repository, workflow, page }) {
+async function readRunsPage (access, { repository, workflow, page }) {
   const { workflow_runs: runs = [] } = await readOr(
     access,
     {},
@@ -93,14 +93,14 @@ async function readRunsPage(access, { repository, workflow, page }) {
   return runs
 }
 
-function isSuccessfulPlatformReport(report) {
+function isSuccessfulPlatformReport (report) {
   return report?.state === 'platform' && report.outcome === 'success'
 }
 
 // The later of `latest` and the successful platform reports of the runs given.
 // Sequential on purpose: a report is read only for a run that could still
 // hold one later than the best found so far.
-async function latestReportOf(access, { runs, latest, ...target }) {
+async function latestReportOf (access, { runs, latest, ...target }) {
   let best = latest
 
   for (const run of runs) {
@@ -119,7 +119,7 @@ async function latestReportOf(access, { runs, latest, ...target }) {
 // The latest successful platform apply the runs hold a report of, page after
 // page until the first page that is not full, the page after `PAGES_AFTER_MATCH`
 // past the first report found, or `MAX_RUN_PAGES`.
-async function latestPlatformApply(
+async function latestPlatformApply (
   access,
   { repository, workflow, environment }
 ) {
@@ -142,7 +142,7 @@ async function latestPlatformApply(
 
 // Every page up to the cap while nothing is found, then only the few after the
 // page of the first report.
-function lastPageToRead(matchedOn) {
+function lastPageToRead (matchedOn) {
   return matchedOn === null
     ? MAX_RUN_PAGES
     : Math.min(MAX_RUN_PAGES, matchedOn + PAGES_AFTER_MATCH)
@@ -150,7 +150,7 @@ function lastPageToRead(matchedOn) {
 
 // The run report is uploaded unzipped (`archive: false`), so the download is
 // the JSON file itself, whatever content type the storage host labels it.
-function parseReport(data) {
+function parseReport (data) {
   if (typeof data === 'string') {
     return JSON.parse(data)
   }
@@ -162,7 +162,7 @@ function parseReport(data) {
   return data
 }
 
-function toRun(run) {
+function toRun (run) {
   return {
     id: run.id,
     name: run.name,
@@ -180,10 +180,10 @@ function toRun(run) {
 }
 
 // Clients are built lazily, once per repository.
-function createTargetResolver(createClient) {
+function createTargetResolver (createClient) {
   const clients = new Map()
 
-  return function target(repository) {
+  return function target (repository) {
     const { owner, repo } = parseRepo(repository)
 
     if (!clients.has(repository)) {
@@ -201,7 +201,7 @@ function createTargetResolver(createClient) {
 }
 
 // A missing resource reads as `fallback`; any other error propagates.
-async function readOr({ target, reader }, fallback, repository, route, params) {
+async function readOr ({ target, reader }, fallback, repository, route, params) {
   const { client, repo } = target(repository)
 
   try {
@@ -215,7 +215,7 @@ async function readOr({ target, reader }, fallback, repository, route, params) {
   }
 }
 
-async function readRunReport(access, { repository, runId, environment }) {
+async function readRunReport (access, { repository, runId, environment }) {
   const name = `run-report-${environment}.json`
   const { artifacts = [] } = await readOr(
     access,
@@ -250,7 +250,7 @@ async function readRunReport(access, { repository, runId, environment }) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  */
-export function createGithubRunReader({
+export function createGithubRunReader ({
   createClient = createGithubAppClient,
   reader = createConditionalReader()
 } = {}) {
@@ -261,7 +261,7 @@ export function createGithubRunReader({
      * A workflow run, or null when it does not exist.
      * @param {{repository: string, runId: number}} params
      */
-    async getRun({ repository, runId }) {
+    async getRun ({ repository, runId }) {
       const run = await readOr(
         access,
         null,
@@ -278,7 +278,7 @@ export function createGithubRunReader({
      * when the run has no unexpired one.
      * @param {{repository: string, runId: number, environment: string}} params
      */
-    async getRunReport(params) {
+    async getRunReport (params) {
       return readRunReport(access, params)
     },
 
@@ -301,7 +301,7 @@ export function createGithubRunReader({
      * @param {{repository: string, workflow: string, environment: string}} params
      * @returns {Promise<{release: string, settings: string|null, settingsSha: string|null, appliedSha: string, deployedAt: string, runUrl: string}|null>}
      */
-    async getLatestPlatformApply(params) {
+    async getLatestPlatformApply (params) {
       return latestPlatformApply(access, params)
     },
 
@@ -310,7 +310,7 @@ export function createGithubRunReader({
      * @param {{repository: string, sha: string}} params
      * @returns {Promise<boolean>}
      */
-    async isOnMain({ repository, sha }) {
+    async isOnMain ({ repository, sha }) {
       const { status } = await readOr(
         access,
         {},
@@ -328,7 +328,7 @@ export function createGithubRunReader({
      * @param {{repository: string, username: string}} params
      * @returns {Promise<string|null>}
      */
-    async getActorPermission({ repository, username }) {
+    async getActorPermission ({ repository, username }) {
       const collaborator = await readOr(
         access,
         null,

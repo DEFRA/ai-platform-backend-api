@@ -6,6 +6,6 @@ const DUPLICATE_KEY_ERROR = 11000
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isDuplicateKeyError(error) {
+export function isDuplicateKeyError (error) {
   return error?.code === DUPLICATE_KEY_ERROR
 }

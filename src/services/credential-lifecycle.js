@@ -45,7 +45,7 @@ const MS_PER_DAY =
 const CREDENTIALS_DISABLED = 'credentials-disabled'
 
 // `credential` adds the team and environment the Audit log filters by.
-function auditAction(db, { actor, role, action, id, credential, ...extra }) {
+function auditAction (db, { actor, role, action, id, credential, ...extra }) {
   return recordAuditEvent(db, {
     actor,
     role,
@@ -65,7 +65,7 @@ function auditAction(db, { actor, role, action, id, credential, ...extra }) {
 // disabled its environment: `409 team-disabled`, audited as an
 // `access.denied`. Revoking is not locked. Research credentials are personal
 // and never locked.
-async function assertTeamChangeAllowed(db, { credential, actor, role }) {
+async function assertTeamChangeAllowed (db, { credential, actor, role }) {
   if (credential.tier !== 'team') {
     return
   }
@@ -84,7 +84,7 @@ async function assertTeamChangeAllowed(db, { credential, actor, role }) {
 // credentials-disabled`, and audited as the action that was refused. The
 // response and the event say nothing of why; the block's reason is only in
 // its own audit event. Research credentials are personal and never blocked.
-async function assertCredentialsEnabled(
+async function assertCredentialsEnabled (
   db,
   { credential, actor, role, action, id }
 ) {
@@ -118,7 +118,7 @@ async function assertCredentialsEnabled(
 
 // A renewal is refused for a team credential (it never expires), a revoked one
 // and one that has used its renewals.
-function assertRenewable(credential) {
+function assertRenewable (credential) {
   if (credential.tier === 'team') {
     throw boomWithCode(
       Boom.badRequest,
@@ -140,7 +140,7 @@ function assertRenewable(credential) {
 
 // Pushes the extended expiry to the Key Vault secret, tolerating a vault
 // failure by flagging the credential `vaultState: 'unwritten'`.
-async function pushExpiryToVault(
+async function pushExpiryToVault (
   db,
   vault,
   { id, credential, updated, expiresAt }
@@ -172,7 +172,7 @@ async function pushExpiryToVault(
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function renewCredential(
+export async function renewCredential (
   db,
   locker,
   { id, actor },
@@ -240,7 +240,7 @@ export async function renewCredential(
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function rotateCredential(
+export async function rotateCredential (
   db,
   locker,
   { id, actor },
@@ -305,7 +305,7 @@ export async function rotateCredential(
 // before the row lock, the order a Platform Admin's revoke takes them in. The
 // credential is read again once the locks are held. Research credentials are
 // personal and never blocked, so they take only the row lock.
-async function withActionLocks(db, locker, { id, actor, rowLock }, work) {
+async function withActionLocks (db, locker, { id, actor, rowLock }, work) {
   const first = await loadCredentialForAction(db, { id, actor })
 
   if (!first) {
@@ -333,17 +333,17 @@ async function withActionLocks(db, locker, { id, actor, rowLock }, work) {
 
   return credential.tier === 'team'
     ? withCredentialsBlockLock(
-        locker,
-        { teamId: credential.teamId, environment: environmentOf(credential) },
-        locked
-      )
+      locker,
+      { teamId: credential.teamId, environment: environmentOf(credential) },
+      locked
+    )
     : locked()
 }
 
 // Soft-deletes the secret for 90 days. Best-effort: the credential is already
 // revoked in APIM, which is the access control that matters - a vault write
 // failure here is hygiene, not a security hole.
-async function removeSecretFromVault(vault, credential) {
+async function removeSecretFromVault (vault, credential) {
   try {
     await vault.remove({
       credentialId: credential._id.toString(),
@@ -369,7 +369,7 @@ async function removeSecretFromVault(vault, credential) {
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<object>} the revoked record
  */
-export async function revokeCredentialRecord(
+export async function revokeCredentialRecord (
   db,
   credential,
   {
@@ -435,7 +435,7 @@ export async function revokeCredentialRecord(
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function revokeCredential(
+export async function revokeCredential (
   db,
   locker,
   { id, actor },
@@ -487,7 +487,7 @@ export async function revokeCredential(
  * @param {{id: string, actor: {userId: string}, reason: string}} params
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  */
-export function revealCredential(
+export function revealCredential (
   db,
   locker,
   { id, actor, reason },

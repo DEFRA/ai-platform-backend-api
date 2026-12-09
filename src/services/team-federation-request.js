@@ -45,7 +45,7 @@ import {
  * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  * @returns {Promise<{environments: Array<{environment: string, code: string|null}>}>}
  */
-export async function checkFederation(
+export async function checkFederation (
   db,
   { teamId: teamRef, request, actor },
   { registry = tenantOrchestratorRegistry } = {}
@@ -75,7 +75,7 @@ export async function checkFederation(
 }
 
 // The environments in the order this instance lists them, then any other.
-function inFixedOrder(environments) {
+function inFixedOrder (environments) {
   const order = teamEnvironments()
   const rank = (environment) =>
     order.includes(environment) ? order.indexOf(environment) : order.length
@@ -85,7 +85,7 @@ function inFixedOrder(environments) {
 
 // The operation a key already made in an environment, checked to be the same
 // request.
-async function replayIn(db, context, environment) {
+async function replayIn (db, context, environment) {
   const { teamId, idempotencyKey, definition } = context
   const key = `${idempotencyKey}:${environment}`
   const operation = await findByIdempotencyKey(db, { teamId, key })
@@ -108,7 +108,7 @@ async function replayIn(db, context, environment) {
 // operation has its own application there, beside the others). The
 // operation is projected again, so a replay restores what a failure after
 // the save left unprojected.
-async function existingResult(db, context, environment, operation) {
+async function existingResult (db, context, environment, operation) {
   const { teamId, idempotencyKey } = context
   const key = `${idempotencyKey}:${environment}`
   const items = operation.items.filter(isFederationItem)
@@ -136,7 +136,7 @@ async function existingResult(db, context, environment, operation) {
 
 // Records the application and asks for its operation, under the environment's
 // lock. A refusal leaves nothing behind: the entry is dropped.
-async function queueApplication(db, context, environment) {
+async function queueApplication (db, context, environment) {
   const { teamId, definition, idempotencyKey, operations } = context
   const scope = { teamId, environment }
   const key = `${idempotencyKey}:${environment}`
@@ -206,7 +206,7 @@ async function queueApplication(db, context, environment) {
 // What follows the checks of one environment, under the trust lock: the
 // checks again, so that a request of another team that was ahead is seen, and
 // the application queued.
-async function checkedAndQueued(db, context, environment) {
+async function checkedAndQueued (db, context, environment) {
   const registrations = await readRegistrations(db, {
     ...context,
     environments: [environment]
@@ -233,7 +233,7 @@ async function checkedAndQueued(db, context, environment) {
 // requests together see each other, and the application is queued. The
 // credentials-block lock is the outermost, as for a grant, so a Platform
 // Admin's Disable cannot land between the check of the block and the queue.
-async function federateIn(db, context, environment) {
+async function federateIn (db, context, environment) {
   const target = { teamId: context.teamId, environment }
 
   return withCredentialsBlockLock(context.locker, target, () =>
@@ -259,7 +259,7 @@ async function federateIn(db, context, environment) {
 
 // Every environment that has no operation for the key yet must pass the
 // checks, or nothing is queued for any.
-async function requireAllAllowed(db, context, environments) {
+async function requireAllAllowed (db, context, environments) {
   const registrations = await readRegistrations(db, {
     ...context,
     environments
@@ -286,7 +286,7 @@ async function requireAllAllowed(db, context, environments) {
 // Each environment's operation, in order. A refusal found inside an
 // environment's lock (another team took the workload since the checks) is
 // kept, so that a request that queued anything answers with what it did.
-async function queueEach(db, context, environments) {
+async function queueEach (db, context, environments) {
   const federations = []
   const refused = []
 
@@ -305,7 +305,7 @@ async function queueEach(db, context, environments) {
   return { federations, refused }
 }
 
-async function requestUnderTeamLock(db, context, environments) {
+async function requestUnderTeamLock (db, context, environments) {
   const replays = await Promise.all(
     environments.map((environment) => replayIn(db, context, environment))
   )
@@ -358,7 +358,7 @@ async function requestUnderTeamLock(db, context, environments) {
  * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federations: Array<{environment: string, id: string, status: string, operationId: string}>, refused?: Array<{environment: string, code: string}>, replay: boolean}>}
  */
-export async function requestFederations(
+export async function requestFederations (
   db,
   locker,
   { teamId: teamRef, request, actor, idempotencyKey, ...trace },

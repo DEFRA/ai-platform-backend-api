@@ -22,11 +22,11 @@ const REPO = 'DEFRA/ai-platform-environments'
 const RELEASES_PATH = `/repos/${REPO}/releases`
 const TAGS_PATH = `/repos/${REPO}/tags`
 
-function sha(n) {
+function sha (n) {
   return n.toString(16).padStart(40, '0')
 }
 
-function release(tag, publishedAt, extra = {}) {
+function release (tag, publishedAt, extra = {}) {
   return {
     tag_name: tag,
     published_at: publishedAt,
@@ -36,7 +36,7 @@ function release(tag, publishedAt, extra = {}) {
   }
 }
 
-function tag(name, n) {
+function tag (name, n) {
   return { name, commit: { sha: sha(n) } }
 }
 
@@ -47,7 +47,7 @@ const PUBLISHED = [
 ]
 const TAGS = [tag('v0.3.0', 3), tag('v0.2.0', 2), tag('v0.1.0', 1)]
 
-function mockLists({ releases = PUBLISHED, tags = TAGS, headers } = {}) {
+function mockLists ({ releases = PUBLISHED, tags = TAGS, headers } = {}) {
   nock(GITHUB_API)
     .get(RELEASES_PATH)
     .query({ per_page: '100', page: '1' })
@@ -58,7 +58,7 @@ function mockLists({ releases = PUBLISHED, tags = TAGS, headers } = {}) {
     .reply(200, tags, headers?.tags)
 }
 
-function createSource(options = {}) {
+function createSource (options = {}) {
   return createGithubSettingsSource({
     repo: REPO,
     createClient: () =>
@@ -69,7 +69,7 @@ function createSource(options = {}) {
 
 // A GitHub that never answers: the call settles only when the signal the
 // source gives it aborts (see the release source's test).
-function createSourceOfSilentGithub(timeoutMs) {
+function createSourceOfSilentGithub (timeoutMs) {
   return createSource({
     timeoutMs,
     createClient: () =>

@@ -25,7 +25,7 @@ describe('external-operations', () => {
   let logger
   let external
 
-  function build(overrides = {}) {
+  function build (overrides = {}) {
     return createExternalOperations({
       db,
       corroborator,
@@ -35,15 +35,15 @@ describe('external-operations', () => {
     })
   }
 
-  function externalEvent(status, overrides = {}) {
+  function externalEvent (status, overrides = {}) {
     return exampleEvent(status, { operationId: null, ...overrides })
   }
 
-  function operations() {
+  function operations () {
     return db.collection('operations').find({}).toArray()
   }
 
-  function auditEvents() {
+  function auditEvents () {
     return db.collection('auditEvents').find({}).toArray()
   }
 
@@ -191,11 +191,11 @@ describe('external-operations', () => {
     describe('an event for a run already recorded', () => {
       // A database that loses the first write to a competing writer, which
       // records `competing` (an event ID) when given.
-      function racingDb(competing) {
+      function racingDb (competing) {
         let lost = false
 
         return {
-          collection(name) {
+          collection (name) {
             const collection = db.collection(name)
 
             if (name === 'operations') {
@@ -264,7 +264,7 @@ describe('external-operations', () => {
         await external.record(requested)
 
         const always = {
-          collection(name) {
+          collection (name) {
             const collection = db.collection(name)
 
             if (name === 'operations') {
@@ -475,7 +475,7 @@ describe('external-operations', () => {
 
     test('propagates a failure that is not a duplicate key, recording nothing', async () => {
       const failing = {
-        collection(name) {
+        collection (name) {
           const collection = db.collection(name)
 
           return name === 'operations'
@@ -551,7 +551,7 @@ describe('external-operations', () => {
   })
 
   describe('recordBreakGlass', () => {
-    function breakGlass(overrides = {}) {
+    function breakGlass (overrides = {}) {
       return externalEvent('committed', {
         action: 'break-glass',
         team: null,

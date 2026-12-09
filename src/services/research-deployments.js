@@ -13,11 +13,11 @@ const ACTIVE = 'active'
 // One read in flight or recently finished, so a burst of requests shares it.
 let cached = null
 
-function researchFilePath() {
+function researchFilePath () {
   return `environments/${config.get('research.environment')}/${RESEARCH_TEAM_SLUG}.json`
 }
 
-async function readDeployedSlugs(registry, path) {
+async function readDeployedSlugs (registry, path) {
   try {
     const { document } = await registry.reader.getCurrentDocument({
       path
@@ -48,7 +48,7 @@ async function readDeployedSlugs(registry, path) {
  * cache without an expiry while pending, and only once it succeeds does
  * `research.deploymentsCacheMs` start counting; a failed read leaves the cache.
  */
-function startRead(registry, path) {
+function startRead (registry, path) {
   const entry = { registry, path, expiresAt: Infinity }
 
   entry.slugs = readDeployedSlugs(registry, path).then(
@@ -78,7 +78,7 @@ function startRead(registry, path) {
  * @returns {Promise<ReadonlySet<string>>}
  * @throws {Error} `502 research-deployments-unavailable` when the file cannot be read
  */
-export async function readResearchDeployments({
+export async function readResearchDeployments ({
   registry = tenantOrchestratorRegistry
 } = {}) {
   const path = researchFilePath()
@@ -98,6 +98,6 @@ export async function readResearchDeployments({
  * Forgets the cached research deployments, so the next read goes to the
  * team file reader. For tests.
  */
-export function clearResearchDeploymentsCache() {
+export function clearResearchDeploymentsCache () {
   cached = null
 }

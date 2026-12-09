@@ -47,7 +47,7 @@ describe('#admin team members', () => {
 
   const asAdmin = (label = ADMIN) => authFor(label, { roles: ADMIN_ROLES })
 
-  function call({ method, url, headers = asAdmin(), payload, key }) {
+  function call ({ method, url, headers = asAdmin(), payload, key }) {
     return server.inject({
       method,
       url,
@@ -58,7 +58,7 @@ describe('#admin team members', () => {
 
   // A team whose members are written straight to the database, so the
   // platform admin who acts on it is plainly not one of them.
-  async function seedTeam({ status, admins = 1, users = 0 } = {}) {
+  async function seedTeam ({ status, admins = 1, users = 0 } = {}) {
     const label = randomUUID().slice(0, 8)
     const { insertedId } = await server.db.collection('teams').insertOne({
       name: `Admin members ${label}`,
@@ -125,14 +125,14 @@ describe('#admin team members', () => {
       ...options
     })
 
-  function events(teamId, action) {
+  function events (teamId, action) {
     return server.db
       .collection('auditEvents')
       .find({ resourceId: teamId, action })
       .toArray()
   }
 
-  function activeMembers(teamId) {
+  function activeMembers (teamId) {
     return server.db
       .collection('teamMembers')
       .countDocuments({ teamId, status: 'active' })

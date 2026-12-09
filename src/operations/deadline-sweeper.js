@@ -31,7 +31,7 @@ const LOCK_NAME = 'gitops-deadline-sweeper'
  * @param {object} deps.operations - the operations service
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  */
-export function createDeadlineSweeper(deps) {
+export function createDeadlineSweeper (deps) {
   return {
     /**
      * One sweep.
@@ -41,7 +41,7 @@ export function createDeadlineSweeper(deps) {
   }
 }
 
-async function timeOut({ ctx }, operation) {
+async function timeOut ({ ctx }, operation) {
   const written = await writeOperation(ctx, operation, {
     state: TIMED_OUT,
     set: {
@@ -78,7 +78,7 @@ async function timeOut({ ctx }, operation) {
 // too, because the workflows' own read of the pause is authoritative and
 // the `resumed` event may have been lost (plan 5, "Pause"). The submit
 // answers `paused` again if the pause stands, and the hold then doubles.
-async function resolveHeld(deps, operation) {
+async function resolveHeld (deps, operation) {
   const { ctx, operations } = deps
   const paused = operation.held.code === 'paused'
 
@@ -94,7 +94,7 @@ async function resolveHeld(deps, operation) {
 
 // Deferred work at its deadline: a revert re-checks itself; a retry is
 // published at once, and its own pause check answers if the pause stands.
-async function resolveDeferred(deps, operation) {
+async function resolveDeferred (deps, operation) {
   const { operations } = deps
 
   if (operation.deferred === 'revert') {
@@ -104,7 +104,7 @@ async function resolveDeferred(deps, operation) {
   return operations.publishApply(operation._id, { passed: true })
 }
 
-async function sweepOverdue(deps, operation) {
+async function sweepOverdue (deps, operation) {
   // A follow-up left undone: the retry of a failed apply, or the freeing of
   // an ended operation's file and the promotion of the waiting request.
   if (operation.followUp) {
@@ -134,7 +134,7 @@ async function sweepOverdue(deps, operation) {
   return action === 'time-out' ? timeOut(deps, operation) : null
 }
 
-async function alarmOnHeld({ ctx }) {
+async function alarmOnHeld ({ ctx }) {
   const { db, settings, logger } = ctx
   const cutoff = new Date(Date.now() - settings.heldAlarmMs).toISOString()
   const stuck = await operationsOf(db)
@@ -161,7 +161,7 @@ async function alarmOnHeld({ ctx }) {
   return stuck.length
 }
 
-async function sweepLocked(deps) {
+async function sweepLocked (deps) {
   const { db } = deps.ctx
   const totals = { overdue: 0, verified: 0, alarms: 0 }
 
@@ -182,7 +182,7 @@ async function sweepLocked(deps) {
   return totals
 }
 
-async function sweepOnce(deps) {
+async function sweepOnce (deps) {
   const lock = await acquireLock(deps.locker, LOCK_NAME)
 
   if (!lock) {

@@ -4,7 +4,7 @@ import {
   invalidateModelsCache
 } from '#/services/models-service.js'
 
-function fakeDb(models) {
+function fakeDb (models) {
   return {
     collection: () => ({
       find: (query) => ({

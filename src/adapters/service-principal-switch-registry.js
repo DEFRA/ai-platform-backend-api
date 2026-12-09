@@ -13,7 +13,7 @@ export const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
  * @param {string} cdpEnvironment
  * @returns {import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch}
  */
-export function selectServicePrincipalSwitch(
+export function selectServicePrincipalSwitch (
   switchesByMode,
   mode,
   cdpEnvironment

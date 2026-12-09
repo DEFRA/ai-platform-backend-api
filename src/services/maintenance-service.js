@@ -27,7 +27,7 @@ const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
  * @param {import('pino').Logger} [logger]
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  */
-export async function expireCredentials(
+export async function expireCredentials (
   db,
   locker,
   logger,
@@ -53,7 +53,7 @@ export async function expireCredentials(
  * logged, never thrown: one credential's issuer failure must not abort the
  * rest of the batch.
  */
-async function expireCredential(
+async function expireCredential (
   { db, locker, registry, logger, counts },
   credential
 ) {
@@ -103,7 +103,7 @@ async function expireCredential(
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @returns {Promise<number>} how many stray subscriptions were found
  */
-export async function flagStraySubscriptions(
+export async function flagStraySubscriptions (
   logger,
   registry = credentialIssuerRegistry
 ) {
@@ -148,7 +148,7 @@ export async function flagStraySubscriptions(
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function reconcilePendingCredentials(
+export async function reconcilePendingCredentials (
   db,
   locker,
   registry = credentialIssuerRegistry,
@@ -189,7 +189,7 @@ const RECONCILABLE_STATUSES = ['active', 'expired']
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} registry
  * @param {import('#/adapters/credential-vault.js').CredentialVault} vault
  */
-async function reconcileUnwrittenVaultSecrets(db, locker, registry, vault) {
+async function reconcileUnwrittenVaultSecrets (db, locker, registry, vault) {
   const unwritten = await db
     .collection('credentials')
     .find({ vaultState: 'unwritten', status: { $in: RECONCILABLE_STATUSES } })
@@ -206,7 +206,7 @@ async function reconcileUnwrittenVaultSecrets(db, locker, registry, vault) {
  * Retries one flagged credential under its lock.
  * @returns {Promise<boolean>} whether the secret was written to the vault
  */
-async function reconcileUnwrittenVaultSecret(
+async function reconcileUnwrittenVaultSecret (
   { db, locker, registry, vault },
   found
 ) {
@@ -230,7 +230,7 @@ async function reconcileUnwrittenVaultSecret(
 // when it does, with the name the Admin gave it. Reissued without them it
 // would be made, and stored, as another credential. The first model's, and a
 // research key, were made with none of them.
-function issuedAsOf(credential) {
+function issuedAsOf (credential) {
   return credential.origin === ADMIN_ADDED
     ? {
         credentialId: credential._id.toString(),
@@ -240,7 +240,7 @@ function issuedAsOf(credential) {
     : {}
 }
 
-async function reissueToVault({ db, registry, vault }, found) {
+async function reissueToVault ({ db, registry, vault }, found) {
   // Read again under the lock: a revocation that finished first leaves
   // the marker in place, and a revoked credential is never reissued.
   const credential = await db.collection('credentials').findOne({

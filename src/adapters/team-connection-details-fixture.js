@@ -15,7 +15,7 @@ const UUID_GROUPS = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
 
 // A repeatable GUID for a team and environment, so the page does not change
 // on every read.
-function guidFor(text) {
+function guidFor (text) {
   const hex = createHash('sha256').update(text).digest('hex')
   let offset = 0
 
@@ -33,9 +33,9 @@ function guidFor(text) {
  * values, always flagged `placeholder`.
  * @returns {import('./team-connection-details.js').TeamConnectionDetails}
  */
-export function createFixtureConnectionDetails() {
+export function createFixtureConnectionDetails () {
   return {
-    async detailsFor({ team, environment }) {
+    async detailsFor ({ team, environment }) {
       const tenantId = config.get('portalAuth.tenantId') ?? FIXTURE_TENANT
       const clientId = guidFor(`${team.slug}:${environment}`)
 

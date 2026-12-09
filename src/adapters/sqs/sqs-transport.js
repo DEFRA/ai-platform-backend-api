@@ -15,7 +15,7 @@ import { createEventsConsumer } from '#/operations/events-consumer.js'
  * @param {{handle: (event: unknown) => Promise<unknown>, logger?: import('pino').Logger}} deps
  * @param {object} [overrides] - the parts to replace, for a test
  */
-export function createSqsTransport(
+export function createSqsTransport (
   { handle, logger },
   {
     settings = {
@@ -59,12 +59,12 @@ export function createSqsTransport(
       topicArn: settings.commandsTopicArn
     }),
     runReader: createRunReader(),
-    start() {
+    start () {
       consumer.start()
     },
     // Stops polling and waits, within the shared bound, for a handler already
     // running; one that does not finish is redelivered.
-    async stop() {
+    async stop () {
       await consumer.stop({ abort: true })
     }
   }

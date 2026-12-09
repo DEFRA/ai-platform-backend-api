@@ -12,7 +12,7 @@ const APPLY = '.github/workflows/apply.yml'
 const RECONCILE_ALL = '.github/workflows/reconcile-all.yml'
 const PAUSE = '.github/workflows/pause.yml'
 
-function runOf(overrides = {}) {
+function runOf (overrides = {}) {
   return {
     id: 25000000001,
     name: 'Submit alpha (op-7f3c9a1e)',
@@ -31,7 +31,7 @@ describe('corroborator', () => {
   let runReader
   let corroborator
 
-  function readerReturning({
+  function readerReturning ({
     run = runOf(),
     report,
     permission = 'admin',
@@ -45,7 +45,7 @@ describe('corroborator', () => {
     }
   }
 
-  function setUp(options) {
+  function setUp (options) {
     runReader = readerReturning(options)
     corroborator = createCorroborator({
       runReader,

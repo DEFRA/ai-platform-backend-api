@@ -7,7 +7,7 @@ import { ObjectId } from 'mongodb'
  * @param {import('mongodb').Db} db
  * @returns {Promise<{modifiedCount: number}>}
  */
-export async function rebuildDisabledEnvironments(db) {
+export async function rebuildDisabledEnvironments (db) {
   const blocked = await db
     .collection('teamDeployments')
     .aggregate([

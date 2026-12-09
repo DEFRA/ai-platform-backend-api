@@ -142,7 +142,7 @@ describe('team-deployment-service (operations)', () => {
     await db.collection('environmentControls').deleteMany({})
   })
 
-  async function joinTeam(userId, { role = 'admin', slug } = {}) {
+  async function joinTeam (userId, { role = 'admin', slug } = {}) {
     const teamObjectId = new ObjectId()
     const teamId = teamObjectId.toString()
     const team = {
@@ -167,7 +167,7 @@ describe('team-deployment-service (operations)', () => {
 
   // A team member who signed in with an Entra object ID, which a deployment
   // request is attributed to; `fields` overrides the user record.
-  async function signedInMember(fields = {}, teamOptions) {
+  async function signedInMember (fields = {}, teamOptions) {
     const oid = randomUUID()
     const { insertedId } = await db.collection('users').insertOne({
       oid,
@@ -194,7 +194,7 @@ describe('team-deployment-service (operations)', () => {
     }
   }
 
-  function requestModels(
+  function requestModels (
     { teamId, actor, ...params },
     modelSlugs = ['gpt-4o'],
     extra = deps
@@ -214,7 +214,7 @@ describe('team-deployment-service (operations)', () => {
     )
   }
 
-  async function requestOne(member, modelSlug = 'gpt-4o', params, extra) {
+  async function requestOne (member, modelSlug = 'gpt-4o', params, extra) {
     const [deployment] = await requestModels(
       { ...member, ...params },
       [modelSlug],
@@ -224,7 +224,7 @@ describe('team-deployment-service (operations)', () => {
     return deployment
   }
 
-  function operationsOf(teamId) {
+  function operationsOf (teamId) {
     return db
       .collection('operations')
       .find({ teamId })
@@ -232,19 +232,19 @@ describe('team-deployment-service (operations)', () => {
       .toArray()
   }
 
-  async function operationOf(teamId) {
+  async function operationOf (teamId) {
     const [operation] = await operationsOf(teamId)
 
     return operation
   }
 
-  async function storedEntry(teamId, id) {
+  async function storedEntry (teamId, id) {
     const doc = await db.collection('teamDeployments').findOne({ teamId })
 
     return doc?.deployments.find((entry) => entry.id === id)
   }
 
-  async function view(member, id) {
+  async function view (member, id) {
     return service.getDeployment(db, {
       id,
       teamId: member.teamId,
@@ -252,7 +252,7 @@ describe('team-deployment-service (operations)', () => {
     })
   }
 
-  function eventFor(operation, status, overrides = {}) {
+  function eventFor (operation, status, overrides = {}) {
     operationOfRun = operation._id
     teamOfRun = operation.target.team
 
@@ -270,14 +270,14 @@ describe('team-deployment-service (operations)', () => {
     })
   }
 
-  async function deliver(operation, ...statuses) {
+  async function deliver (operation, ...statuses) {
     for (const status of statuses) {
       await runtime.handler.handle(eventFor(operation, status))
     }
   }
 
   // A deployment that has gone all the way to active.
-  async function activeDeployment(member, modelSlug = 'gpt-4o') {
+  async function activeDeployment (member, modelSlug = 'gpt-4o') {
     const deployment = await requestOne(member, modelSlug)
     const operation = await operationOf(member.teamId)
 
@@ -286,7 +286,7 @@ describe('team-deployment-service (operations)', () => {
     return { deployment, operation }
   }
 
-  function commandsOf(operationId, type) {
+  function commandsOf (operationId, type) {
     return publisher.published.filter(
       (command) =>
         command.operationId === operationId &&
@@ -294,7 +294,7 @@ describe('team-deployment-service (operations)', () => {
     )
   }
 
-  async function auditOf(id) {
+  async function auditOf (id) {
     return db
       .collection('auditEvents')
       .find({ resourceId: id })
@@ -304,7 +304,7 @@ describe('team-deployment-service (operations)', () => {
 
   // Counts the reads of a team file, so a test can show an audit event did not
   // look the file up again. Restored when the test ends.
-  function spyOnFileReads() {
+  function spyOnFileReads () {
     const spy = vi.spyOn(
       db.collection('teamDeployments').constructor.prototype,
       'findOne'
@@ -317,7 +317,7 @@ describe('team-deployment-service (operations)', () => {
 
   // The reads that find a file only by the id of one of its entries: what the
   // audit of an entry does when its caller did not say the team.
-  function entryLookups(findOne) {
+  function entryLookups (findOne) {
     return findOne.mock.calls.filter(
       ([filter]) => Object.keys(filter ?? {}).join() === 'deployments.id'
     ).length
@@ -1191,7 +1191,7 @@ describe('team-deployment-service (operations)', () => {
   })
 
   describe('removeDeployment', () => {
-    function remove(member, id, params, extra = deps) {
+    function remove (member, id, params, extra = deps) {
       return removal.removeDeployment(
         db,
         server.locker,
@@ -1206,7 +1206,7 @@ describe('team-deployment-service (operations)', () => {
     }
 
     // The team holds an active deployment, as an earlier operation left it.
-    async function seededActive(member, modelSlug = 'gpt-4o') {
+    async function seededActive (member, modelSlug = 'gpt-4o') {
       const id = new ObjectId().toString()
 
       await db.collection('teamDeployments').insertOne({
@@ -1560,7 +1560,7 @@ describe('team-deployment-service (operations)', () => {
   describe('redispatchApply', () => {
     // A Platform Admin: the role is read from the database when the token is
     // validated, so the actor carries it.
-    async function adminActor() {
+    async function adminActor () {
       const { insertedId } = await db.collection('users').insertOne({
         email: `admin-${randomUUID()}@defra.gov.uk`,
         displayName: 'Platform Admin',
@@ -1570,7 +1570,7 @@ describe('team-deployment-service (operations)', () => {
       return actorFor(insertedId.toString(), { isPlatformAdmin: true })
     }
 
-    async function redispatch(id, kind, actor, extra = deps) {
+    async function redispatch (id, kind, actor, extra = deps) {
       return service.redispatchApply(
         db,
         { id, actor: actor ?? (await adminActor()), kind },
@@ -1579,7 +1579,7 @@ describe('team-deployment-service (operations)', () => {
     }
 
     // An unattributable deploy failure ends the operation for good.
-    async function failedDeployment(member) {
+    async function failedDeployment (member) {
       const deployment = await requestOne(member)
       const operation = await operationOf(member.teamId)
 

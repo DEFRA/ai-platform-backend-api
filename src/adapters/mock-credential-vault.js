@@ -8,19 +8,19 @@ const secretsByCredentialId = new Map()
  * @type {import('./credential-vault.js').CredentialVault}
  */
 export const mockCredentialVault = {
-  async put({ credentialId, secret, expiresOn }) {
+  async put ({ credentialId, secret, expiresOn }) {
     secretsByCredentialId.set(credentialId, { secret, expiresOn })
   },
 
-  async get({ credentialId }) {
+  async get ({ credentialId }) {
     return secretsByCredentialId.get(credentialId)?.secret ?? null
   },
 
-  async remove({ credentialId }) {
+  async remove ({ credentialId }) {
     secretsByCredentialId.delete(credentialId)
   },
 
-  async updateExpiry({ credentialId, expiresOn }) {
+  async updateExpiry ({ credentialId, expiresOn }) {
     const found = secretsByCredentialId.get(credentialId)
 
     if (!found) {

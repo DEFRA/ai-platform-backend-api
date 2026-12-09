@@ -99,7 +99,7 @@ describe('#auditDeployment', () => {
     afterEach(() => {
       vi.restoreAllMocks()
     })
-    async function insertFile(entryId) {
+    async function insertFile (entryId) {
       const teamId = new ObjectId().toString()
 
       await db.collection('teamDeployments').insertOne({

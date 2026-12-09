@@ -16,7 +16,7 @@ const GITHUB_API = 'https://api.github.com'
 
 // A throwaway key generated per run, so the real JWT signing path runs
 // without any key material in the repository.
-function generateBase64PrivateKey() {
+function generateBase64PrivateKey () {
   const { privateKey } = generateKeyPairSync('rsa', {
     modulusLength: 2048,
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -26,7 +26,7 @@ function generateBase64PrivateKey() {
   return Buffer.from(privateKey).toString('base64')
 }
 
-async function loadClientModule(env) {
+async function loadClientModule (env) {
   vi.resetModules()
 
   for (const [key, value] of Object.entries(env)) {

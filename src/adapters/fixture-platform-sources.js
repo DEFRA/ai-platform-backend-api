@@ -11,9 +11,9 @@ import {
  * list of environments and what each promotes from, with no network.
  * @returns {import('./environment-registry.js').EnvironmentRegistry}
  */
-export function createFixtureEnvironmentRegistry() {
+export function createFixtureEnvironmentRegistry () {
   return {
-    async getEnvironments() {
+    async getEnvironments () {
       return FIXTURE_ENVIRONMENTS.map((entry) => ({ ...entry }))
     }
   }
@@ -28,13 +28,13 @@ export const fixtureEnvironmentRegistry = createFixtureEnvironmentRegistry()
  * pin schema 1; those from `FIXTURE_FIRST_PIN_SCHEMA_2` also accept schema 2.
  * @returns {import('./release-source.js').ReleaseSource}
  */
-export function createFixtureReleaseSource() {
+export function createFixtureReleaseSource () {
   return {
-    async listReleases() {
+    async listReleases () {
       return FIXTURE_RELEASES.map((release) => ({ ...release }))
     },
 
-    async acceptsPinSchema(tag, schemaVersion) {
+    async acceptsPinSchema (tag, schemaVersion) {
       if (!FIXTURE_RELEASES.some((release) => release.tag === tag)) {
         return false
       }
@@ -51,7 +51,7 @@ export function createFixtureReleaseSource() {
 /** The shared fixture release source. */
 export const fixtureReleaseSource = createFixtureReleaseSource()
 
-function toRelease({ tag, sha, publishedAt }) {
+function toRelease ({ tag, sha, publishedAt }) {
   return { tag, sha, publishedAt }
 }
 
@@ -61,13 +61,13 @@ function toRelease({ tag, sha, publishedAt }) {
  * with no network, each on `main` (D16, D20, D23).
  * @returns {import('./release-source.js').SettingsSource}
  */
-export function createFixtureSettingsSource() {
+export function createFixtureSettingsSource () {
   return {
-    async listReleases() {
+    async listReleases () {
       return FIXTURE_SETTINGS_RELEASES.map(toRelease)
     },
 
-    async isOnMain(sha) {
+    async isOnMain (sha) {
       return FIXTURE_SETTINGS_RELEASES.some((release) => release.sha === sha)
     }
   }

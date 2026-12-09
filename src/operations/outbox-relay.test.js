@@ -22,7 +22,7 @@ const FIVE_MINUTES_MS = 5 * 60 * 1000
 const DOCUMENT = { environment: 'infradev', revision: 4, secretMarker: 'TOP' }
 const LEASE_MS = 20
 
-function sleep(ms) {
+function sleep (ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
@@ -35,7 +35,7 @@ describe('outbox-relay', () => {
   let teams
 
   // An operation whose outbox holds one unpublished entry per type given.
-  async function seedOperation(types = ['submit'], overrides = {}) {
+  async function seedOperation (types = ['submit'], overrides = {}) {
     teams += 1
 
     const entries = types.map((type) =>
@@ -67,7 +67,7 @@ describe('outbox-relay', () => {
     return operation
   }
 
-  function relayWith(overrides = {}) {
+  function relayWith (overrides = {}) {
     return createOutboxRelay({
       db,
       publisher,
@@ -79,9 +79,9 @@ describe('outbox-relay', () => {
 
   // A database whose first mark of an entry as published fails, as an
   // instance that crashed between publishing and marking would.
-  function crashOnMark() {
+  function crashOnMark () {
     return {
-      collection(name) {
+      collection (name) {
         const collection = db.collection(name)
 
         if (name === 'operations') {
@@ -340,7 +340,7 @@ describe('outbox-relay', () => {
   })
 
   describe('republishing after a crash between publish and mark', () => {
-    async function crashAfterPublishing(operation) {
+    async function crashAfterPublishing (operation) {
       await expect(
         relayWith({ db: crashOnMark() }).publishOperation(operation._id)
       ).rejects.toThrow('instance crashed')

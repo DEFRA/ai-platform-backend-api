@@ -4,7 +4,7 @@ import {
   parseAccessWindow
 } from '#/adapters/access-window-format.js'
 
-function keyOf(environment, teamSlug) {
+function keyOf (environment, teamSlug) {
   if (typeof environment !== 'string' || environment.length === 0) {
     const error = new Error('An access window needs an environment')
     error.code = 'environment-not-configured'
@@ -22,17 +22,17 @@ function keyOf(environment, teamSlug) {
  * APIM adapter. Writes nothing outside the process.
  * @returns {import('#/adapters/access-window-store.js').AccessWindowStore}
  */
-export function createMockAccessWindowStore() {
+export function createMockAccessWindowStore () {
   const values = new Map()
 
   return {
-    async read({ environment, teamSlug }) {
+    async read ({ environment, teamSlug }) {
       return parseAccessWindow(
         values.get(keyOf(environment, teamSlug)) ?? formatAccessWindow([])
       )
     },
 
-    async write({ environment, teamSlug, entries }) {
+    async write ({ environment, teamSlug, entries }) {
       const key = keyOf(environment, teamSlug)
 
       values.set(key, formatAccessWindow(entries))

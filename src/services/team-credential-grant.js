@@ -17,7 +17,7 @@ const CREDENTIAL_FAILED = 'credential-failed'
 
 const DEFAULT_RETRY_AFTER_MS = 30000
 
-function settingsOf({
+function settingsOf ({
   ensureCredential = ensureTeamCredential,
   locker,
   logger,
@@ -43,7 +43,7 @@ function settingsOf({
  * @param {{retry?: boolean}} [options] - `retry` for a later attempt, not the activation
  * @returns {Promise<boolean>} whether a credential was created
  */
-export async function grantTeamCredential(
+export async function grantTeamCredential (
   db,
   doc,
   entry,
@@ -107,7 +107,7 @@ export async function grantTeamCredential(
   }
 }
 
-async function reportCredentialFailure(
+async function reportCredentialFailure (
   db,
   entry,
   logger,
@@ -146,8 +146,8 @@ async function reportCredentialFailure(
  * @param {{db: import('mongodb').Db, ensureCredential?: Function, locker: import('mongo-locks').LockManager, logger?: import('pino').Logger, retryAfterMs?: number}} deps
  * @returns {(operation: {teamId: string, environment: string, items: Array<{entryId: string, change: string}>}) => Promise<void>}
  */
-export function createCredentialGranter({ db, ...settings }) {
-  return async function grantCredentials(operation) {
+export function createCredentialGranter ({ db, ...settings }) {
+  return async function grantCredentials (operation) {
     const doc = await db.collection('teamDeployments').findOne({
       teamId: operation.teamId,
       environment: operation.environment
@@ -165,7 +165,7 @@ export function createCredentialGranter({ db, ...settings }) {
 
 // The team's newest active deployment: the one whose activation a missing
 // credential is owed to, and so the one a retry is made for.
-function newestActive(doc, fallback) {
+function newestActive (doc, fallback) {
   const active = doc.deployments.filter(({ status }) => status === 'active')
 
   // The document read before this change may not show the entry as active yet.
@@ -189,7 +189,7 @@ function newestActive(doc, fallback) {
  * @param {object} [entry] - an entry known to be active that `doc` may not show as such yet
  * @returns {Promise<boolean>} whether a credential was created
  */
-export async function retryTeamCredential(db, doc, settings, entry) {
+export async function retryTeamCredential (db, doc, settings, entry) {
   const resolved = settingsOf(settings)
   const newest = newestActive(doc, entry)
   const needed = await teamCredentialNeedsRetry(db, doc, {
@@ -212,7 +212,7 @@ export async function retryTeamCredential(db, doc, settings, entry) {
  * @param {{logger?: import('pino').Logger, locker?: import('mongo-locks').LockManager, retryAfterMs?: number, ensureCredential?: Function}} [deps]
  * @returns {Promise<number>} how many credentials were created
  */
-export async function recoverTeamCredentials(db, deps = {}) {
+export async function recoverTeamCredentials (db, deps = {}) {
   const docs = await db
     .collection('teamDeployments')
     .find({ deployments: { $elemMatch: { status: 'active' } } })

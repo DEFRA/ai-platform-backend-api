@@ -25,10 +25,10 @@ const environmentsSchema = Joi.object().pattern(
  */
 export const convictValidateAipEnvironments = {
   name: 'aip-environments',
-  validate: function validateAipEnvironments(value) {
+  validate: function validateAipEnvironments (value) {
     Joi.assert(value, environmentsSchema)
   },
-  coerce: function parseAipEnvironments(value) {
+  coerce: function parseAipEnvironments (value) {
     return JSON.parse(value)
   }
 }

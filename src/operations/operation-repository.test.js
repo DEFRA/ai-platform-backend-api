@@ -22,7 +22,7 @@ import {
   markOutboxPublished
 } from '#/operations/operation-repository.js'
 
-function newOperation(overrides = {}) {
+function newOperation (overrides = {}) {
   // The driver stores an undefined field as null, so a field a test wants
   // absent is dropped here.
   return Object.fromEntries(
@@ -70,7 +70,7 @@ describe('#operation-repository', () => {
       order: 'in-order'
     }
 
-    async function seed() {
+    async function seed () {
       const base = '2026-11-20T10:0'
       const rows = [
         newOperation({
@@ -190,7 +190,7 @@ describe('#operation-repository', () => {
   describe('the runs and commits that change a platform pin', () => {
     const REPO = 'DEFRA/ai-platform-deployments'
 
-    function run(id, overrides = {}) {
+    function run (id, overrides = {}) {
       return newOperation({
         _id: id,
         type: 'external.write',
@@ -209,7 +209,7 @@ describe('#operation-repository', () => {
       })
     }
 
-    function commit(id, overrides = {}) {
+    function commit (id, overrides = {}) {
       return newOperation({
         _id: id,
         type: 'break-glass',
@@ -667,7 +667,7 @@ describe('#operation-repository', () => {
 
   describe("a team's operations", () => {
     // Three of team-1's operations, minutes apart, and one of team-2's.
-    async function arrange() {
+    async function arrange () {
       const make = (minute, overrides) =>
         newOperation({
           createdAt: `2026-11-12T10:0${minute}:00.000Z`,

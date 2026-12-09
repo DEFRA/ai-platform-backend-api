@@ -8,7 +8,7 @@ const T1 = '2026-10-26T12:00:00Z'
 const T2 = '2026-10-26T12:05:00Z'
 const T3 = '2026-10-26T12:10:00Z'
 
-function pauseEvent(status, runId, overrides = {}) {
+function pauseEvent (status, runId, overrides = {}) {
   return exampleEvent(status, { runId, ...overrides })
 }
 
@@ -20,21 +20,21 @@ describe('environment-controls', () => {
   let runStartedAts
   let controls
 
-  function newControls(overrides = {}) {
+  function newControls (overrides = {}) {
     return createEnvironmentControls({ db, corroborator, logger, ...overrides })
   }
 
   // The corroborator tells each run's start time, as GitHub would.
-  function startedAt(runId, time) {
+  function startedAt (runId, time) {
     runStartedAts.set(runId, time)
   }
 
-  function stored(environment = 'infradev') {
+  function stored (environment = 'infradev') {
     return db.collection('environmentControls').findOne({ _id: environment })
   }
 
   // A database whose controls collection is replaced by `collection`.
-  function dbWith(collection) {
+  function dbWith (collection) {
     return {
       collection: (name) =>
         name === 'environmentControls' ? collection : db.collection(name)
@@ -327,7 +327,7 @@ describe('environment-controls', () => {
         let raced = false
         const racing = {
           findOne: (...args) => real.findOne(...args),
-          async updateOne(filter, update, options) {
+          async updateOne (filter, update, options) {
             if (!raced) {
               raced = true
               await real.insertOne({

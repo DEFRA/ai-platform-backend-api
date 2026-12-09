@@ -6,7 +6,7 @@
  * @param {() => import('#/adapters/usage-reader.js').UsageReader} createReader
  * @param {{arrange?: () => void}} [options]
  */
-export function describeUsageReaderContract(
+export function describeUsageReaderContract (
   name,
   createReader,
   { arrange = () => {} } = {}

@@ -6,7 +6,7 @@ import {
   withinBounds
 } from '#/services/team-limit-bounds.js'
 
-function model(slug, { max, perEnvironment, requests, sku } = {}) {
+function model (slug, { max, perEnvironment, requests, sku } = {}) {
   return {
     slug,
     tiers: ['team'],

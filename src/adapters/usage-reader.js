@@ -26,6 +26,6 @@ export const USAGE_NOT_AVAILABLE = 'usage-not-available'
  * @param {string} message
  * @returns {Error & {code: string}}
  */
-export function usageNotAvailable(message) {
+export function usageNotAvailable (message) {
   return Object.assign(new Error(message), { code: USAGE_NOT_AVAILABLE })
 }

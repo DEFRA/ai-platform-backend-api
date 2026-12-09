@@ -14,7 +14,7 @@ export const APIM_ACCESS_WINDOW_STORE = 'apim'
  * @param {string} cdpEnvironment
  * @returns {import('#/adapters/access-window-store.js').AccessWindowStore}
  */
-export function selectAccessWindowStore(storesByMode, mode, cdpEnvironment) {
+export function selectAccessWindowStore (storesByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === MOCK_ACCESS_WINDOW_STORE) {
     throw new Error(
       'ACCESS_WINDOW_STORE must not be "mock" in the prod environment'

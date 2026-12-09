@@ -11,7 +11,7 @@ beforeAll(() => {
   globalThis.fetch = realFetch
 })
 
-function stubCredential(token = 'fake-arm-token') {
+function stubCredential (token = 'fake-arm-token') {
   return () => ({ getToken: async () => ({ token }) })
 }
 
@@ -104,7 +104,7 @@ describe('#createArmClient', () => {
         ...options
       })
 
-    async function createArmClientWith(options) {
+    async function createArmClientWith (options) {
       const { createArmClient } = await import('#/adapters/azure/arm-client.js')
 
       return createArmClient({ getCredential: stubCredential(), ...options })

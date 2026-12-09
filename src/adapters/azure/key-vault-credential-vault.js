@@ -6,13 +6,13 @@ import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
 // Opaque, and valid against Key Vault's `^[0-9a-zA-Z-]+$` secret name rule -
 // `credentialId` is this platform's own Mongo `_id`, never derived from a
 // user-visible field.
-function secretNameFor(credentialId) {
+function secretNameFor (credentialId) {
   return `cred-${credentialId}`
 }
 
 const HTTP_NOT_FOUND = 404
 
-function isNotFound(error) {
+function isNotFound (error) {
   return error.statusCode === HTTP_NOT_FOUND || error.code === 'SecretNotFound'
 }
 
@@ -30,13 +30,13 @@ function isNotFound(error) {
  * @param {{createClient?: (vaultUrl: string) => import('@azure/keyvault-secrets').SecretClient, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
  * @returns {import('#/adapters/credential-vault.js').CredentialVault}
  */
-export function createKeyVaultCredentialVault({
+export function createKeyVaultCredentialVault ({
   createClient = (vaultUrl) => new SecretClient(vaultUrl, getArmCredential()),
   resolveEnvironment = resolveAipEnvironment
 } = {}) {
   const clientsByVault = new Map()
 
-  function getClient(environment) {
+  function getClient (environment) {
     const { tenantsVault } = resolveEnvironment(environment)
 
     if (!clientsByVault.has(tenantsVault)) {
@@ -50,7 +50,7 @@ export function createKeyVaultCredentialVault({
   }
 
   return {
-    async put({ credentialId, environment, secret, tags, expiresOn }) {
+    async put ({ credentialId, environment, secret, tags, expiresOn }) {
       await getClient(environment).setSecret(
         secretNameFor(credentialId),
         secret,
@@ -61,7 +61,7 @@ export function createKeyVaultCredentialVault({
       )
     },
 
-    async get({ credentialId, environment }) {
+    async get ({ credentialId, environment }) {
       try {
         const found = await getClient(environment).getSecret(
           secretNameFor(credentialId)
@@ -76,7 +76,7 @@ export function createKeyVaultCredentialVault({
       }
     },
 
-    async remove({ credentialId, environment }) {
+    async remove ({ credentialId, environment }) {
       const client = getClient(environment)
 
       try {
@@ -95,7 +95,7 @@ export function createKeyVaultCredentialVault({
     // `put`, this does NOT create a new secret version, since the value
     // (and so the APIM/Foundry key it represents) hasn't changed, only how
     // long Key Vault considers it valid (a renew, not a rotate).
-    async updateExpiry({ credentialId, environment, expiresOn }) {
+    async updateExpiry ({ credentialId, environment, expiresOn }) {
       const client = getClient(environment)
       const name = secretNameFor(credentialId)
       const current = await client.getSecret(name)

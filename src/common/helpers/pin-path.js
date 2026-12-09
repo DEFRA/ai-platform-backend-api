@@ -5,7 +5,7 @@ const PIN_PATH = /^environments\/([^/]+)\/platform\.json$/
  * @param {string} environment
  * @returns {string}
  */
-export function pinPathOf(environment) {
+export function pinPathOf (environment) {
   return `environments/${environment}/platform.json`
 }
 
@@ -15,7 +15,7 @@ export function pinPathOf(environment) {
  * @param {string|null|undefined} path
  * @returns {string|null}
  */
-export function environmentOfPinPath(path) {
+export function environmentOfPinPath (path) {
   return PIN_PATH.exec(path ?? '')?.[1] ?? null
 }
 
@@ -24,6 +24,6 @@ export function environmentOfPinPath(path) {
  * @param {string|null|undefined} path
  * @returns {boolean}
  */
-export function isPinPath(path) {
+export function isPinPath (path) {
   return environmentOfPinPath(path) !== null
 }

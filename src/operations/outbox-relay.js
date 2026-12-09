@@ -16,8 +16,8 @@ import { buildCommand } from '#/operations/operation-factory.js'
  * deduplicates for five minutes.
  * @param {{db: import('mongodb').Db, publisher: import('#/adapters/command-publisher.js').CommandPublisher, settings: {outboxLeaseMs: number}, logger?: import('pino').Logger}} deps
  */
-export function createOutboxRelay({ db, publisher, settings, logger }) {
-  async function publishEntry(operation, entry) {
+export function createOutboxRelay ({ db, publisher, settings, logger }) {
+  async function publishEntry (operation, entry) {
     const claimed = await claimOutboxEntry(db, {
       operationId: operation._id,
       commandId: entry.commandId,
@@ -58,7 +58,7 @@ export function createOutboxRelay({ db, publisher, settings, logger }) {
    * @param {string} operationId
    * @returns {Promise<number>} How many it published.
    */
-  async function publishOperation(operationId) {
+  async function publishOperation (operationId) {
     const operation = await findOperation(db, operationId)
     let published = 0
 
@@ -83,7 +83,7 @@ export function createOutboxRelay({ db, publisher, settings, logger }) {
    * `GITOPS_OUTBOX_SWEEP_MS`).
    * @returns {Promise<number>} How many it published.
    */
-  async function sweep() {
+  async function sweep () {
     let published = 0
 
     // One operation at a time, so a backlog after an outage reaches SNS at a

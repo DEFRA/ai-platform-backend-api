@@ -15,7 +15,7 @@ const RATE_LIMIT_STATUSES = new Set([
  * @param {{status?: number, response?: {headers?: Record<string, string>}}} error
  * @returns {boolean}
  */
-export function isRateLimited(error) {
+export function isRateLimited (error) {
   const headers = error?.response?.headers ?? {}
 
   return (
@@ -25,7 +25,7 @@ export function isRateLimited(error) {
   )
 }
 
-function hintedWaitMs(error, nowMs) {
+function hintedWaitMs (error, nowMs) {
   const headers = error.response.headers
 
   if (headers['retry-after'] !== undefined) {
@@ -37,7 +37,7 @@ function hintedWaitMs(error, nowMs) {
   return Number.isFinite(resetAtMs) ? resetAtMs - nowMs : 0
 }
 
-function rateLimitedError(retryAtMs) {
+function rateLimitedError (retryAtMs) {
   const error = new Error('GitHub rate limit reached, backing off')
   error.code = 'github-rate-limited'
   error.retryAt = new Date(retryAtMs).toISOString()
@@ -59,7 +59,7 @@ function rateLimitedError(retryAtMs) {
  * @param {{now?: () => number, maxCachedUrls?: number}} [options]
  * @returns {{read: (octokit: import('octokit').Octokit, route: string, params?: object) => Promise<any>}}
  */
-export function createConditionalReader({
+export function createConditionalReader ({
   now = Date.now,
   maxCachedUrls = MAX_CACHED_URLS
 } = {}) {
@@ -67,7 +67,7 @@ export function createConditionalReader({
   let backoffUntil = 0
   let backoffMs = 0
 
-  function remember(url, entry) {
+  function remember (url, entry) {
     cache.delete(url)
     cache.set(url, entry)
 
@@ -76,7 +76,7 @@ export function createConditionalReader({
     }
   }
 
-  async function read(octokit, route, params = {}) {
+  async function read (octokit, route, params = {}) {
     if (now() < backoffUntil) {
       throw rateLimitedError(backoffUntil)
     }

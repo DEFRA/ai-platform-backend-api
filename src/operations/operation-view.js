@@ -58,7 +58,7 @@ const KIND_REVERT = 'revert'
 // the first step and `active` (and `removed`) is past the last, with every
 // step done. A waiting operation is at the first. A state with no rank (a
 // timed-out operation's own) belongs to none.
-function stepIndexOf(state) {
+function stepIndexOf (state) {
   if (state === QUEUED) {
     return 0
   }
@@ -70,7 +70,7 @@ function stepIndexOf(state) {
 // refused change failed its checks; a failed apply failed deploying, unless
 // it was the ARM check that failed, which is the step after; a timed-out
 // operation was waiting for the step after the state it left.
-function failedStepOf(operation) {
+function failedStepOf (operation) {
   switch (operation.state) {
     case CHECKS_FAILED:
       return STEP_CHECKS
@@ -85,7 +85,7 @@ function failedStepOf(operation) {
   }
 }
 
-function statusOf(index, current, failed) {
+function statusOf (index, current, failed) {
   const stopped = failed ?? current
 
   if (index < stopped) {
@@ -105,7 +105,7 @@ function statusOf(index, current, failed) {
 // with the step it stopped at, so a later success is preferred to it: a
 // deployment that recovered reached Deployed when it deployed. Only when
 // nothing but a failure followed does the failure's time stand.
-function timeOf(history, index, status) {
+function timeOf (history, index, status) {
   if (status === 'todo') {
     return null
   }
@@ -120,7 +120,7 @@ function timeOf(history, index, status) {
   return (reachedWell ?? reached[0])?.at ?? null
 }
 
-function stepsOf(operation) {
+function stepsOf (operation) {
   const history = operation.history ?? [
     { state: operation.state, at: operation.createdAt }
   ]
@@ -134,7 +134,7 @@ function stepsOf(operation) {
   })
 }
 
-function changeOf(item) {
+function changeOf (item) {
   const kind = itemKindOf(item)
 
   if (kind === ITEM_KINDS.MODEL) {
@@ -166,7 +166,7 @@ function changeOf(item) {
 // The failure a Platform Admin is shown, or null: the step that failed, a
 // stable code (a refusal because the pin moved is `stale-revision`, its own
 // kind of refusal), the reason, the run to follow and the reference to quote.
-function failureOf(operation, view) {
+function failureOf (operation, view) {
   if (!FAILURE_STATES.has(operation.state)) {
     return null
   }
@@ -186,7 +186,7 @@ function failureOf(operation, view) {
 
 // When the operation ended: the time of its last event, or null while it is
 // open (it holds a slot) or has not reached an end.
-export function finishedAtOf(operation) {
+export function finishedAtOf (operation) {
   if (operation.slot || !ENDED_STATES.has(operation.state)) {
     return null
   }
@@ -202,7 +202,7 @@ export function finishedAtOf(operation) {
 // `replaced` false. An operation recorded before the apply was read has no
 // `applied` and sends neither field, so the portal takes it as deployed (user,
 // 2 Dec 19:07, A).
-function chosenOf(pin) {
+function chosenOf (pin) {
   const {
     release,
     previousRelease,
@@ -226,7 +226,7 @@ function chosenOf(pin) {
 }
 
 // What the apply put in the pin, as stored, or null when it could not be read.
-function appliedViewOf(stored) {
+function appliedViewOf (stored) {
   return stored
     ? {
         release: stored.release,
@@ -238,14 +238,14 @@ function appliedViewOf(stored) {
 
 const REPLACEABLE_KEYS = ['release', 'settings', 'settingsSha']
 
-function isReplaced(applied, chosen) {
+function isReplaced (applied, chosen) {
   return (
     applied !== null &&
     REPLACEABLE_KEYS.some((key) => applied[key] !== chosen[key])
   )
 }
 
-function platformOf(operation) {
+function platformOf (operation) {
   if (operation.type !== OPERATION_TYPES.PIN || !operation.pin) {
     return null
   }
@@ -261,7 +261,7 @@ function platformOf(operation) {
   return { ...chosen, applied, replaced: isReplaced(applied, chosen) }
 }
 
-function kindOf(operation) {
+function kindOf (operation) {
   if (operation.type === OPERATION_TYPES.REVERT) {
     return KIND_REVERT
   }
@@ -277,7 +277,7 @@ function kindOf(operation) {
 
 // The failure text of the model change that led the operation (a removal has
 // its own), or of the operation when it holds no model change.
-function failureTextOf(operation) {
+function failureTextOf (operation) {
   const item = (operation.items ?? []).find(isModelItem) ?? { change: 'set' }
 
   return entryFailureReasonOf(operation, item)
@@ -294,7 +294,7 @@ function failureTextOf(operation) {
  * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
  * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null, settingsSha: string|null}|null, replaced?: boolean}|null}}
  */
-export function toAdminOperationView(
+export function toAdminOperationView (
   operation,
   { requesterName = null, retryable = false } = {}
 ) {
@@ -322,7 +322,7 @@ export function toAdminOperationView(
  * @param {{requesterName?: string|null}} [options] - the requester's display name, from their record
  * @returns {{id: string, environment: string, kind: string, changes: object[], state: string, open: boolean, steps: Array<{key: string, label: string, status: 'done'|'current'|'failed'|'todo', at: string|null}>, requestedBy: {name: string}|null, createdAt: string, updatedAt: string, failureReason: string|null, runUrl: string|null, supportReference: string|null}}
  */
-export function toOperationView(operation, { requesterName = null } = {}) {
+export function toOperationView (operation, { requesterName = null } = {}) {
   return {
     id: operation._id,
     environment: operation.environment,

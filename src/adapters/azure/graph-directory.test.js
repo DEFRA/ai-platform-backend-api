@@ -10,7 +10,7 @@ const LOGIN = 'https://login.microsoftonline.com'
 const GRAPH = 'https://graph.microsoft.com'
 const TOKEN_PATH = `/${TENANT_ID}/oauth2/v2.0/token`
 
-function nockTokenEndpoint() {
+function nockTokenEndpoint () {
   return nock(LOGIN).post(TOKEN_PATH).query(true)
 }
 const SELECT = 'id,displayName,mail,userPrincipalName'
@@ -31,7 +31,7 @@ afterEach(() => {
   nock.cleanAll()
 })
 
-function graphUser(person) {
+function graphUser (person) {
   return {
     id: person.oid,
     displayName: person.displayName,
@@ -40,7 +40,7 @@ function graphUser(person) {
   }
 }
 
-function replyToken({ expiresIn = 3600, onBody } = {}) {
+function replyToken ({ expiresIn = 3600, onBody } = {}) {
   return nock(LOGIN)
     .persist()
     .post(TOKEN_PATH)
@@ -59,7 +59,7 @@ function replyToken({ expiresIn = 3600, onBody } = {}) {
     })
 }
 
-function createDirectory(overrides = {}) {
+function createDirectory (overrides = {}) {
   return createGraphDirectory({
     tenantId: TENANT_ID,
     clientId: CLIENT_ID,
@@ -165,7 +165,7 @@ describe('#createGraphDirectory search pages', () => {
 
   // Graph answers a search one page at a time, each page but the last with
   // the link to the next (`@odata.nextLink`, carrying a `$skiptoken`).
-  function graphPages(pageCount) {
+  function graphPages (pageCount) {
     const seen = { pages: [], consistencyLevels: [] }
 
     nock(GRAPH)
@@ -195,14 +195,14 @@ describe('#createGraphDirectory search pages', () => {
     return seen
   }
 
-  function nextLinkTo(page, base = GRAPH) {
+  function nextLinkTo (page, base = GRAPH) {
     return `${base}/v1.0/users?$search=%22displayName%3Aada%22&$select=${SELECT}&$top=50&$skiptoken=${page}`
   }
 
   const search = (directory) =>
     directory.searchPeople({ userAssertion: USER_TOKEN, query: 'ada' })
 
-  async function expectUnavailable(promise) {
+  async function expectUnavailable (promise) {
     const error = await promise.then(
       () => null,
       (rejected) => rejected
@@ -428,7 +428,7 @@ describe('#createGraphDirectory search request', () => {
 })
 
 describe('#createGraphDirectory failures', () => {
-  async function expectUnavailable(promise) {
+  async function expectUnavailable (promise) {
     const error = await promise.then(
       () => null,
       (rejected) => rejected
@@ -660,13 +660,13 @@ describe('#createGraphDirectory getPerson', () => {
 })
 
 describe('#createGraphDirectory token cache', () => {
-  async function searchTwice(directory, assertions) {
+  async function searchTwice (directory, assertions) {
     for (const userAssertion of assertions) {
       await directory.searchPeople({ userAssertion, query: 'ada' })
     }
   }
 
-  function countTokenCalls() {
+  function countTokenCalls () {
     const counter = { calls: 0 }
 
     replyToken({ onBody: () => (counter.calls += 1) })

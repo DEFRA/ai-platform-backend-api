@@ -37,30 +37,30 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const NOT_FOUND = 'not-found'
 const HTTP_NOT_FOUND = 404
 
-export function conflict(message, code, extra) {
+export function conflict (message, code, extra) {
   return boomWithCode(Boom.conflict, message, code, extra)
 }
 
 // What a request of this kind answers with for a key already used for another
 // request.
-function keyReused() {
+function keyReused () {
   return conflict(
     'This idempotency key was used for a different request',
     'idempotency-key-reused'
   )
 }
 
-export function requireSameRequest(operation, key, fingerprint) {
+export function requireSameRequest (operation, key, fingerprint) {
   if (operation.requestFingerprints?.[key] !== fingerprint) {
     throw keyReused()
   }
 }
 
-function lockNameOf(teamId, environment) {
+function lockNameOf (teamId, environment) {
   return `team-deployment:${teamId}:${environment}`
 }
 
-async function withLock(locker, name, work) {
+async function withLock (locker, name, work) {
   const lock = await acquireLockWithRetry(locker, name)
 
   try {
@@ -70,7 +70,7 @@ async function withLock(locker, name, work) {
   }
 }
 
-export function underLock(locker, teamId, environment, work) {
+export function underLock (locker, teamId, environment, work) {
   return withLock(locker, lockNameOf(teamId, environment), work)
 }
 
@@ -78,7 +78,7 @@ export function underLock(locker, teamId, environment, work) {
 // check that no other team trusts it and the recording of the application
 // that reserves it are one step, so two teams asking for the same workload
 // together cannot both pass the check.
-export function underTrustLock(locker, environment, trustKey, work) {
+export function underTrustLock (locker, environment, trustKey, work) {
   return withLock(
     locker,
     `team-federation-trust:${environment}:${trustKey}`,
@@ -89,13 +89,13 @@ export function underTrustLock(locker, environment, trustKey, work) {
 // One lock for a team's additions and changes, taken before any
 // environment's: a second request waits for the first to finish, so it is
 // checked against what the first queued.
-export function underTeamLock(locker, teamId, work) {
+export function underTeamLock (locker, teamId, work) {
   return withLock(locker, `team-federation:${teamId}`, work)
 }
 
 // The code an audit records for a refusal: the API's own, or what kind of
 // failure it was.
-function codeOf(refusal) {
+function codeOf (refusal) {
   return (
     refusal.data?.code ??
     (refusal.output.statusCode === HTTP_NOT_FOUND
@@ -104,7 +104,7 @@ function codeOf(refusal) {
   )
 }
 
-function auditFederation(db, context, event) {
+function auditFederation (db, context, event) {
   return recordAuditEvent(db, {
     actor: context.actor,
     role: context.role,
@@ -117,7 +117,7 @@ function auditFederation(db, context, event) {
 
 // One audit event for each refusal: against the team, with its code, and for
 // a refusal of several environments one each, naming the environment.
-export async function auditRefusal(db, context, action, refusal) {
+export async function auditRefusal (db, context, action, refusal) {
   const refused = refusal.data?.environments ?? [
     { environment: context.environment, code: codeOf(refusal) }
   ]
@@ -135,7 +135,7 @@ export async function auditRefusal(db, context, action, refusal) {
 }
 
 // Runs the work, and audits a refusal or a failure of it before it is thrown.
-export async function audited(db, context, action, message, work) {
+export async function audited (db, context, action, message, work) {
   try {
     return await work()
   } catch (error) {
@@ -147,7 +147,7 @@ export async function audited(db, context, action, message, work) {
   }
 }
 
-export function auditSuccess(db, context, action, entry, environment) {
+export function auditSuccess (db, context, action, entry, environment) {
   return recordAuditEvent(db, {
     actor: context.actor,
     role: context.role,
@@ -161,7 +161,7 @@ export function auditSuccess(db, context, action, entry, environment) {
   })
 }
 
-export function federationRefused(environments) {
+export function federationRefused (environments) {
   return conflict(
     'The application cannot be federated in every environment asked for',
     'federation-refused',
@@ -176,12 +176,12 @@ export function federationRefused(environments) {
 // operation only if its generation is not behind the last it projected.
 const FIRST_GENERATION = 1
 
-export function nextGenerationOf(entry) {
+export function nextGenerationOf (entry) {
   return (entry.generation ?? 0) + 1
 }
 
 // The entry recorded for an application asked for, before its operation.
-export function newEntry(definition, { actor, idempotencyKey }) {
+export function newEntry (definition, { actor, idempotencyKey }) {
   return {
     id: new ObjectId().toString(),
     name: definition.name,
@@ -200,7 +200,7 @@ export function newEntry(definition, { actor, idempotencyKey }) {
   }
 }
 
-export function recordEntry(db, { teamId, environment }, entry) {
+export function recordEntry (db, { teamId, environment }, entry) {
   return db.collection('teamDeployments').updateOne(
     { teamId, environment },
     {
@@ -217,7 +217,7 @@ export function recordEntry(db, { teamId, environment }, entry) {
   )
 }
 
-export function dropEntry(db, { teamId, environment }, entry) {
+export function dropEntry (db, { teamId, environment }, entry) {
   return db
     .collection('teamDeployments')
     .updateOne(
@@ -226,7 +226,7 @@ export function dropEntry(db, { teamId, environment }, entry) {
     )
 }
 
-export async function findEntry(db, { teamId, environment }, id) {
+export async function findEntry (db, { teamId, environment }, id) {
   const doc = await db
     .collection('teamDeployments')
     .findOne({ teamId, environment })
@@ -235,7 +235,7 @@ export async function findEntry(db, { teamId, environment }, id) {
 }
 
 // The application as the API shows it, as the projection left it.
-export async function viewOfEntry(db, scope, id) {
+export async function viewOfEntry (db, scope, id) {
   const entry = await findEntry(db, scope, id)
 
   return entry ? federationViewOf(entry) : null
@@ -243,7 +243,7 @@ export async function viewOfEntry(db, scope, id) {
 
 // Whether an operation of the key took this application: its item is on the
 // operation (a request merged into a waiting operation adds its own).
-export async function isAcceptedFor(db, { teamId, key }, entry) {
+export async function isAcceptedFor (db, { teamId, key }, entry) {
   const operation = await findByIdempotencyKey(db, { teamId, key })
 
   return (
@@ -255,7 +255,7 @@ export async function isAcceptedFor(db, { teamId, key }, entry) {
 
 // Whether a removal was made of the application: it is removing or removed, or
 // an operation holds the removal item of the generation the entry took.
-export async function isRemovalMade(db, { teamId, environment }, entry) {
+export async function isRemovalMade (db, { teamId, environment }, entry) {
   if (
     entry.status === FEDERATION_STATUS.REMOVING ||
     entry.status === FEDERATION_STATUS.REMOVED
@@ -279,7 +279,7 @@ export async function isRemovalMade(db, { teamId, environment }, entry) {
   return operation !== null
 }
 
-export function operationRequestOf(context, environment, item, extra) {
+export function operationRequestOf (context, environment, item, extra) {
   const { teamId, actor, target, registry } = context
 
   return {
@@ -304,7 +304,7 @@ export function operationRequestOf(context, environment, item, extra) {
 // The team and the application for an Admin's action on one application: a
 // non-member is `404`, a Member `403`, an environment not offered or an
 // application the team has not got (or another team's) `404`.
-export async function adminContext(db, params, action) {
+export async function adminContext (db, params, action) {
   const { teamId, team, role } = await findMemberTeam(
     db,
     params.teamId,
@@ -335,7 +335,7 @@ export async function adminContext(db, params, action) {
   }
 }
 
-export async function requireEntry(db, context, federationId) {
+export async function requireEntry (db, context, federationId) {
   const entry = await findEntry(db, context, federationId)
 
   if (!entry) {
@@ -346,7 +346,7 @@ export async function requireEntry(db, context, federationId) {
 }
 
 // An application to change: one that has been removed is as good as gone.
-export async function requireLiveEntry(db, context, federationId) {
+export async function requireLiveEntry (db, context, federationId) {
   const entry = await requireEntry(db, context, federationId)
 
   if (entry.status === FEDERATION_STATUS.REMOVED) {
@@ -360,7 +360,7 @@ export async function requireLiveEntry(db, context, federationId) {
 // nothing of its own there: an addition that failed, before it committed or
 // was reverted, released its name, and a new application may have taken it.
 // Removing the failed one by name would remove the replacement.
-export async function hasBeenReplaced(db, scope, entry) {
+export async function hasBeenReplaced (db, scope, entry) {
   if (entry.status !== FEDERATION_STATUS.FAILED) {
     return false
   }

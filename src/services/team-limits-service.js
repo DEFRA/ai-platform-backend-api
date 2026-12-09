@@ -24,7 +24,7 @@ import { principalOf } from '#/services/user-service.js'
 const CHANGE_ACTION = 'teamLimits.change'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 
-function notSetUp() {
+function notSetUp () {
   return boomWithCode(
     Boom.conflict,
     'This environment is not set up for the team yet, so there are no limits to change',
@@ -32,7 +32,7 @@ function notSetUp() {
   )
 }
 
-function sameLimits(a, b) {
+function sameLimits (a, b) {
   return (
     a?.tokensPerMinute === b?.tokensPerMinute &&
     a?.requestsPerMinute === b?.requestsPerMinute
@@ -47,7 +47,7 @@ function sameLimits(a, b) {
  * @param {{tokensPerMinute: number, requestsPerMinute: number}} limits
  * @returns {string}
  */
-export function limitsFingerprintOf(
+export function limitsFingerprintOf (
   environment,
   { tokensPerMinute, requestsPerMinute }
 ) {
@@ -58,7 +58,7 @@ export function limitsFingerprintOf(
 // model request, or a different request that merged into the same operation)
 // is refused, never answered with the operation. The operation records what
 // each key asked for.
-function requireSameRequest(
+function requireSameRequest (
   operation,
   { idempotencyKey, environment, limits }
 ) {
@@ -74,7 +74,7 @@ function requireSameRequest(
 }
 
 // The team's file in the environment, from `main`: what the team holds now.
-async function readFile(registry, team, environment) {
+async function readFile (registry, team, environment) {
   const others = teamEnvironments().filter((name) => name !== environment)
   const [file] = await readTeamFiles(registry, team, others)
 
@@ -83,7 +83,7 @@ async function readFile(registry, team, environment) {
 
 // What the team will have once the changes already asked for land: the newest
 // open change that sets limits, else the file's own.
-async function effectiveLimits(db, { teamId, environment, document }) {
+async function effectiveLimits (db, { teamId, environment, document }) {
   const open = await findTeamOperations(db, {
     teamId,
     environment,
@@ -99,7 +99,7 @@ async function effectiveLimits(db, { teamId, environment, document }) {
 
 // The refusals of a request that may be made: the environment is set up,
 // the limits sit within the catalogue's bounds, and they change something.
-async function requireAllowed(db, params, registry) {
+async function requireAllowed (db, params, registry) {
   const { teamId, teamSlug, environment, limits } = params
   const document = await readFile(registry, teamSlug, environment)
   const bounds = document
@@ -133,7 +133,7 @@ async function requireAllowed(db, params, registry) {
   }
 }
 
-function audit(db, { actor, role, teamId, environment, limits }, extra) {
+function audit (db, { actor, role, teamId, environment, limits }, extra) {
   return recordAuditEvent(db, {
     actor,
     role,
@@ -149,7 +149,7 @@ function audit(db, { actor, role, teamId, environment, limits }, extra) {
 
 // Asks for the operation that sets the limits, recording what the key asked
 // for so the key is told apart if it is replayed for another request.
-function requestChange(context, { operations, target }) {
+function requestChange (context, { operations, target }) {
   const { teamId, environment, limits, actor, idempotencyKey } = context
 
   return operations.request({
@@ -168,7 +168,7 @@ function requestChange(context, { operations, target }) {
 // Everything that depends on the file's state, under the team's lock, so two
 // requests asking together see each other's: a replayed key answers with its
 // operation; otherwise the request must be allowed, and is then queued.
-async function decideAndRequest(db, context, deps) {
+async function decideAndRequest (db, context, deps) {
   const { teamId, idempotencyKey } = context
   const replayed = await findByIdempotencyKey(db, {
     teamId,
@@ -214,7 +214,7 @@ async function decideAndRequest(db, context, deps) {
  * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
-export async function changeTeamLimits(
+export async function changeTeamLimits (
   db,
   locker,
   { teamId: teamRef, environment, limits, actor, idempotencyKey, ...trace },

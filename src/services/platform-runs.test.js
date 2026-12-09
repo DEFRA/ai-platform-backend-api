@@ -20,7 +20,7 @@ describe('#findRunning', () => {
   let documents
   let teamFileReader
   let runReader
-  function nextMinute() {
+  function nextMinute () {
     clock += 60000
 
     return new Date(clock).toISOString()
@@ -28,7 +28,7 @@ describe('#findRunning', () => {
 
   // A pin operation as the operations hold it. `release` is what the pin on
   // `main` holds at its commit (the service reads it from there).
-  function operation({
+  function operation ({
     release = 'v0.14.0',
     settings,
     settingsSha,
@@ -68,7 +68,7 @@ describe('#findRunning', () => {
     }
   }
 
-  async function arrange(...operations) {
+  async function arrange (...operations) {
     await db.collection('operations').deleteMany({})
 
     if (operations.length > 0) {
@@ -76,7 +76,7 @@ describe('#findRunning', () => {
     }
   }
 
-  function running() {
+  function running () {
     return findRunning(
       {
         db,

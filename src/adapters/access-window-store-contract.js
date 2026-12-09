@@ -24,7 +24,7 @@ const blocked = {
  * @param {() => import('./access-window-store.js').AccessWindowStore} createStore - a store in which every window starts empty
  * @param {{environment?: string, otherEnvironment?: string}} [options]
  */
-export function describeAccessWindowStoreContract(
+export function describeAccessWindowStoreContract (
   name,
   createStore,
   { environment = 'infradev', otherEnvironment = 'sandbox' } = {}

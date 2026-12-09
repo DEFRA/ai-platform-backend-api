@@ -21,7 +21,7 @@ describe('credential-block', () => {
 
   const actor = { userId: 'platform-admin-1' }
 
-  async function deploymentDocument(fields = {}) {
+  async function deploymentDocument (fields = {}) {
     const doc = {
       teamId: `block-team-${randomUUID()}`,
       environment: 'sandbox',
@@ -34,7 +34,7 @@ describe('credential-block', () => {
     return doc
   }
 
-  function stored(doc) {
+  function stored (doc) {
     return db
       .collection('teamDeployments')
       .findOne({ teamId: doc.teamId, environment: doc.environment })
@@ -144,7 +144,7 @@ describe('credential-block', () => {
   })
 
   describe('the environment lock on the team', () => {
-    async function teamWith(fields = {}) {
+    async function teamWith (fields = {}) {
       const { insertedId } = await db.collection('teams').insertOne({
         name: 'lock',
         normalisedName: `lock-${randomUUID()}`,

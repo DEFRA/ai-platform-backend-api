@@ -10,7 +10,7 @@ const defaultProvidersPath = path.join(
   '../common/seed/providers.seed.json'
 )
 
-function readJson(filePath) {
+function readJson (filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'))
 }
 
@@ -22,12 +22,12 @@ function readJson(filePath) {
  * @param {{modelsPath?: string, providersPath?: string}} [options]
  * @returns {import('./catalogue-source.js').CatalogueSource}
  */
-export function createFileCatalogueSource({
+export function createFileCatalogueSource ({
   modelsPath = defaultModelsPath,
   providersPath = defaultProvidersPath
 } = {}) {
   return {
-    async fetchCatalogue() {
+    async fetchCatalogue () {
       const models = readJson(modelsPath)
       const providers = readJson(providersPath)
       const catalogueSha = createHash('sha256')

@@ -36,7 +36,7 @@ import { principalOf } from '#/services/user-service.js'
 /** The `teamId` and GitOps `team` of every pin operation. */
 export const PLATFORM_TEAM = 'platform'
 
-function beforeFloor() {
+function beforeFloor () {
   return boomWithCode(
     Boom.conflict,
     "This release is before the one that introduced the environment's pin settings",
@@ -44,7 +44,7 @@ function beforeFloor() {
   )
 }
 
-function keyReused() {
+function keyReused () {
   return boomWithCode(
     Boom.conflict,
     'This idempotency key was used for a different request',
@@ -52,7 +52,7 @@ function keyReused() {
   )
 }
 
-function pinUnchanged() {
+function pinUnchanged () {
   return boomWithCode(
     Boom.conflict,
     'The environment is already set to this release and these settings',
@@ -60,7 +60,7 @@ function pinUnchanged() {
   )
 }
 
-function reasonRequired() {
+function reasonRequired () {
   return boomWithCode(
     Boom.badRequest,
     'A reason is required to roll back, to roll settings back or to deploy out of order',
@@ -74,7 +74,7 @@ function reasonRequired() {
  * @param {{environment: string, release: {tag: string}, settings: string, reason?: string}} params
  * @returns {string}
  */
-export function pinFingerprintOf({ environment, release, settings, reason }) {
+export function pinFingerprintOf ({ environment, release, settings, reason }) {
   return JSON.stringify([
     'pin',
     environment,
@@ -96,7 +96,7 @@ export function pinFingerprintOf({ environment, release, settings, reason }) {
  * @param {{release: {tag: string, sha: string}, settings: string, settingsSha: string, pin: {release: string, schemaVersion: number, settings?: string|null}|null}} params
  * @returns {object}
  */
-export function buildPinDocument(
+export function buildPinDocument (
   operation,
   { release, settings, settingsSha, pin }
 ) {
@@ -126,7 +126,7 @@ export function buildPinDocument(
  * @param {{environment: string, release: {tag: string}, settings: string, reason?: string, idempotencyKey: string}} params
  * @returns {Promise<{operation: object, replay: true}|null>}
  */
-export async function findPinReplay(ctx, params) {
+export async function findPinReplay (ctx, params) {
   const { idempotencyKey } = params
   const operation = await findByIdempotencyKey(ctx.db, {
     teamId: PLATFORM_TEAM,
@@ -151,7 +151,7 @@ export async function findPinReplay(ctx, params) {
 // the pin now names what it chose): a deployment that needs a reason and has
 // none, and one that changes neither the release nor the settings the pin
 // names (a schema 1 pin names no settings, so a choice always changes them).
-function requireWorthDeploying({
+function requireWorthDeploying ({
   reason,
   reasonRequired: needsReason,
   release,
@@ -170,7 +170,7 @@ function requireWorthDeploying({
 // Every portal pin is schema 2 (D6), so a release is taken only when its own
 // pin schema accepts it (D14), whatever the schema of the pin it replaces,
 // checked before anything is written.
-async function requireAtOrAfterFloor(ctx, { release }) {
+async function requireAtOrAfterFloor (ctx, { release }) {
   if (
     !(await ctx.releaseSource.acceptsPinSchema(
       release.tag,
@@ -184,7 +184,7 @@ async function requireAtOrAfterFloor(ctx, { release }) {
 // The operation with its pin built and, unless the environment is paused, its
 // submit command: a paused environment holds the pin built, to be submitted as
 // built on resume.
-function newPinOperation(ctx, params, held) {
+function newPinOperation (ctx, params, held) {
   const {
     environment,
     release,
@@ -248,7 +248,7 @@ function newPinOperation(ctx, params, held) {
   return operation
 }
 
-async function tryRequest(ctx, params, paused) {
+async function tryRequest (ctx, params, paused) {
   const active = await findSlotHolder(ctx.db, {
     environment: params.environment,
     teamId: PLATFORM_TEAM,
@@ -300,7 +300,7 @@ async function tryRequest(ctx, params, paused) {
  * @param {{environment: string, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, reason?: string, reasonRequired?: boolean, pin: {release: string, schemaVersion: number, settings?: string|null, settingsSha?: string|null, sha: string}|null, actor: {oid: string, userId: string}, idempotencyKey: string, traceparent?: string|null, cdpRequestId?: string|null}} params - `settings` is the settings release chosen (a `vX.Y.Z` tag) and `settingsSha` its commit (40 lowercase hex; the pin's own when the tag is the pin's `settings`); `pin` is the pin on `main` as read (its blob `sha` is the `expectedBase`), or null for an environment with none
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
-export async function requestPin(ctx, params) {
+export async function requestPin (ctx, params) {
   const replayed = await findPinReplay(ctx, params)
 
   if (replayed) {

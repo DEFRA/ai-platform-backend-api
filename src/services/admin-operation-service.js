@@ -15,7 +15,7 @@ import { requesterNamesOf } from '#/services/team-operations-service.js'
 
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 
-function operationNotFound() {
+function operationNotFound () {
   return boomWithCode(
     Boom.notFound,
     'There is no such change',
@@ -23,7 +23,7 @@ function operationNotFound() {
   )
 }
 
-function notRetryable() {
+function notRetryable () {
   return boomWithCode(
     Boom.conflict,
     'Only a change that failed, timed out or is held can be retried',
@@ -40,7 +40,7 @@ function notRetryable() {
  * @param {{operationId: string, actor: object}} params - `actor` is the token's credentials
  * @returns {Promise<{operation: ReturnType<typeof toAdminOperationView>}>}
  */
-export async function getOperationAsPlatformAdmin(db, { operationId, actor }) {
+export async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'operation',
     resourceId: operationId
@@ -76,7 +76,7 @@ export async function getOperationAsPlatformAdmin(db, { operationId, actor }) {
  * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
  * @returns {Promise<{id: string, state: string}>}
  */
-export async function redispatchOperation(
+export async function redispatchOperation (
   db,
   { operationId, actor, kind },
   { operations }

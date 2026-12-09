@@ -4,6 +4,6 @@
  * @param {string} text
  * @returns {string}
  */
-export function escapeRegex(text) {
+export function escapeRegex (text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }

@@ -27,7 +27,7 @@ const COMMIT_SHA = 'merge-sha'
 const PARENT_SHA = 'parent-sha'
 const NOT_FOUND = { message: 'Not Found' }
 
-function createReader(overrides = {}) {
+function createReader (overrides = {}) {
   return createGithubTeamFileReader({
     tenantsRepo: 'DEFRA/ai-platform-tenants',
     deploymentsRepo: 'DEFRA/ai-platform-deployments',
@@ -35,35 +35,35 @@ function createReader(overrides = {}) {
   })
 }
 
-function file(document) {
+function file (document) {
   return {
     ...github.fileContents(JSON.stringify(document)),
     sha: BLOB_SHA
   }
 }
 
-function replyWithFile(repository, path, query, document) {
+function replyWithFile (repository, path, query, document) {
   return nock(GITHUB_API)
     .get(`${repository}/contents/${path}`)
     .query(query)
     .reply(200, file(document))
 }
 
-function replyNotFound(repository, path, query) {
+function replyNotFound (repository, path, query) {
   return nock(GITHUB_API)
     .get(`${repository}/contents/${path}`)
     .query(query)
     .reply(404, NOT_FOUND)
 }
 
-function replyWithCommit(repository, commit) {
+function replyWithCommit (repository, commit) {
   return nock(GITHUB_API)
     .get(`${repository}/commits/${COMMIT_SHA}`)
     .reply(200, commit)
 }
 
 // Every request that is not a GET fails the test; GETs are recorded.
-function trapWrites() {
+function trapWrites () {
   const writes = []
 
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']) {
@@ -84,7 +84,7 @@ afterEach(() => {
 })
 
 describeTeamFileReaderContract('github (nocked GitHub)', () => createReader(), {
-  arrange() {
+  arrange () {
     nock(GITHUB_API)
       .persist()
       .get(/\/contents\//)

@@ -37,7 +37,7 @@ export const ACCESS = Object.freeze({
  * @param {string} teamId
  * @returns {Promise<'admin'|'user'|null>}
  */
-export async function getTeamRole(db, actor, teamId) {
+export async function getTeamRole (db, actor, teamId) {
   const membership = await db
     .collection('teamMembers')
     .findOne({ teamId, userId: actor.userId, status: 'active' })
@@ -51,7 +51,7 @@ export async function getTeamRole(db, actor, teamId) {
  * @param {{userId: string}} actor
  * @returns {Promise<string[]>}
  */
-export async function getActiveTeamIds(db, actor) {
+export async function getActiveTeamIds (db, actor) {
   const memberships = await db
     .collection('teamMembers')
     .find({ userId: actor.userId, status: 'active' })
@@ -67,7 +67,7 @@ export async function getActiveTeamIds(db, actor) {
  * @param {object} actor
  * @param {{resource: string, resourceId: string, code: string, role?: string|null, teamId?: string, environment?: string, error: Error}} refusal - `teamId` is the id of the team the refusal is about, for a refusal of a team's right; `environment` names the environment when the refusal is about one
  */
-export async function refuse(
+export async function refuse (
   db,
   actor,
   { resource, resourceId, code, role = null, teamId, environment, error }
@@ -98,7 +98,7 @@ export async function refuse(
  * @param {{role?: 'member'|'admin', action?: string}} [options] - `action` completes "Only a team admin can ..."
  * @returns {Promise<'admin'|'user'>} the role the actor holds
  */
-export async function requireTeamRole(
+export async function requireTeamRole (
   db,
   actor,
   teamId,
@@ -145,7 +145,7 @@ export async function requireTeamRole(
  * @param {{isPlatformAdmin?: boolean}|undefined} actor
  * @returns {boolean}
  */
-export function isPlatformAdmin(actor) {
+export function isPlatformAdmin (actor) {
   return actor?.isPlatformAdmin === true
 }
 
@@ -157,7 +157,7 @@ export function isPlatformAdmin(actor) {
  * @param {{isPlatformAdmin?: boolean}} actor
  * @param {{resource?: string, resourceId?: string}} [target]
  */
-export async function requirePlatformAdmin(
+export async function requirePlatformAdmin (
   db,
   actor,
   { resource = 'platform', resourceId = 'platform' } = {}
@@ -186,10 +186,10 @@ export async function requirePlatformAdmin(
  * @param {(request: import('@hapi/hapi').Request) => {resource?: string, resourceId?: string}} [targetOf] - what the refusal is audited about, from the request as it was sent: it must not return text the caller invented without checking it
  * @returns {{onPostAuth: {method: import('@hapi/hapi').Lifecycle.Method}}}
  */
-export function platformAdminFirst(targetOf = () => ({})) {
+export function platformAdminFirst (targetOf = () => ({})) {
   return {
     onPostAuth: {
-      async method(request, h) {
+      async method (request, h) {
         await requirePlatformAdmin(
           request.db,
           request.auth.credentials,
@@ -210,7 +210,7 @@ export function platformAdminFirst(targetOf = () => ({})) {
  * @param {{oid?: string}} actor
  * @param {{teamId: string, oid: string}} target - the team and the Entra object ID being added
  */
-export async function requireNotSelfAdd(db, actor, { teamId, oid }) {
+export async function requireNotSelfAdd (db, actor, { teamId, oid }) {
   if (actor.oid?.toLowerCase() !== oid.toLowerCase()) {
     return
   }

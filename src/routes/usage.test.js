@@ -41,7 +41,7 @@ describe('#usage routes', () => {
     vi.restoreAllMocks()
   })
 
-  function getTeamUsage(
+  function getTeamUsage (
     team,
     label,
     { environment = 'infradev', query = '' } = {}
@@ -53,7 +53,7 @@ describe('#usage routes', () => {
     })
   }
 
-  function getAdminUsage(
+  function getAdminUsage (
     headers,
     { environment = 'infradev', query = '' } = {}
   ) {

@@ -12,7 +12,7 @@ export const TRACEPARENT =
  * A valid submit command; `overrides` replace any field.
  * @param {object} [overrides]
  */
-export function exampleCommand(overrides = {}) {
+export function exampleCommand (overrides = {}) {
   return {
     schema: 'aip.gitops.command/1',
     type: 'submit',
@@ -55,7 +55,7 @@ const SOURCE_OF = {
 const REPOSITORY = 'DEFRA/ai-platform-tenants'
 
 // The fields a status carries beyond the common ones (plan 5, event table).
-function statusFields(status) {
+function statusFields (status) {
   if (['committed', 'deploying', 'deployed'].includes(status)) {
     return { commitSha: SHA, committedAt: '2026-10-26T12:00:24Z' }
   }
@@ -98,7 +98,7 @@ const FAILURES = {
  * @param {string} status
  * @param {object} [overrides]
  */
-export function exampleEvent(status, overrides = {}) {
+export function exampleEvent (status, overrides = {}) {
   const source = overrides.source ?? SOURCE_OF[status]
   const runId = overrides.runId ?? RUNS[source]
   const runAttempt = overrides.runAttempt ?? 1

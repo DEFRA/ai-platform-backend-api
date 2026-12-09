@@ -27,7 +27,7 @@ const REFUSAL_MESSAGE =
  * @param {{disabledEnvironments?: string[]}|null|undefined} team
  * @returns {string[]}
  */
-export function disabledEnvironmentsOf(team) {
+export function disabledEnvironmentsOf (team) {
   return team?.disabledEnvironments ?? []
 }
 
@@ -36,7 +36,7 @@ export function disabledEnvironmentsOf(team) {
  * @param {{status?: string}|null|undefined} team
  * @returns {boolean}
  */
-export function isTeamDisabled(team) {
+export function isTeamDisabled (team) {
   return statusOf(team) === TEAM_STATUS.disabled
 }
 
@@ -46,12 +46,12 @@ export function isTeamDisabled(team) {
  * @param {string} environment
  * @returns {boolean}
  */
-export function isEnvironmentDisabled(team, environment) {
+export function isEnvironmentDisabled (team, environment) {
   return disabledEnvironmentsOf(team).includes(environment)
 }
 
 // A team id that is not an object id names no team, so nothing locks it.
-function findLockState(db, teamId) {
+function findLockState (db, teamId) {
   if (!ObjectId.isValid(teamId)) {
     return null
   }
@@ -82,7 +82,7 @@ function findLockState(db, teamId) {
  * @param {{actor: object, role?: string, teamId: string, environment?: string, scope: 'team'|'environment'}} params - `role` is the right the actor holds, for the audit row; `environment` is needed for the environment scope
  * @returns {Promise<void>}
  */
-export async function requireTeamChangeAllowed(
+export async function requireTeamChangeAllowed (
   db,
   { actor, role, teamId, environment, scope }
 ) {

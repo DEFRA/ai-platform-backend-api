@@ -35,7 +35,7 @@ const OLD_REMOVE_FAILED =
  * @param {string|undefined} operationId - the entry's operation, for the support reference
  * @returns {string|null}
  */
-export function currentFailureText(text, operationId) {
+export function currentFailureText (text, operationId) {
   const rewritten =
     text === OLD_REMOVE_FAILED
       ? `The model could not be removed, so it is still deployed. Contact AI Platform Support, quoting reference ${supportReferenceOf(operationId)}`
@@ -48,7 +48,7 @@ export function currentFailureText(text, operationId) {
   return rewritten === text ? null : rewritten
 }
 
-function updatesFor(doc) {
+function updatesFor (doc) {
   return doc.deployments.flatMap((entry) => {
     const text =
       typeof entry.failureReason === 'string'
@@ -81,7 +81,7 @@ function updatesFor(doc) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{modifiedCount: number}>}
  */
-export async function rewriteFailureTexts(db) {
+export async function rewriteFailureTexts (db) {
   const docs = await db
     .collection('teamDeployments')
     .find({ 'deployments.failureReason': { $type: 'string' } })

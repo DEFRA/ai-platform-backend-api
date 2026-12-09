@@ -71,7 +71,7 @@ const REFUSALS = {
   }
 }
 
-async function auditRefusal(db, context, code) {
+async function auditRefusal (db, context, code) {
   await recordAuditEvent(db, {
     actor: context.actor,
     role: context.role,
@@ -86,7 +86,7 @@ async function auditRefusal(db, context, code) {
   })
 }
 
-async function refuse(db, context, { make, message, code }) {
+async function refuse (db, context, { make, message, code }) {
   await auditRefusal(db, context, code)
 
   return boomWithCode(make, message, code)
@@ -95,7 +95,7 @@ async function refuse(db, context, { make, message, code }) {
 // An environment this instance does not offer is refused as the team's
 // environments read refuse it (`404 environment-not-available`), and, as every
 // other refusal here, audited first.
-async function requireOfferedEnvironment(db, context) {
+async function requireOfferedEnvironment (db, context) {
   try {
     requireAvailableEnvironment(context.environment)
   } catch (error) {
@@ -106,7 +106,7 @@ async function requireOfferedEnvironment(db, context) {
 }
 
 // What is shown of a secret that was made: never the value.
-function viewOf(credential) {
+function viewOf (credential) {
   return {
     id: credential._id.toString(),
     keyHint: credential.keyHint,
@@ -118,14 +118,14 @@ function viewOf(credential) {
 
 // The team's file in the environment, from `main`: the environment is set up
 // when there is one.
-async function isSetUp(registry, team, environment) {
+async function isSetUp (registry, team, environment) {
   const others = teamEnvironments().filter((name) => name !== environment)
   const files = await readTeamFiles(registry, team.slug, others)
 
   return files.some((file) => file.environment === environment)
 }
 
-function buildPending(
+function buildPending (
   { actor, teamId, environment, idempotencyKey, name },
   issuerKey
 ) {
@@ -157,7 +157,7 @@ function buildPending(
 
 // Whether an earlier record is this very request: the team's secret in this
 // environment, whoever asked.
-function isSameRequest(earlier, { teamId, environment }) {
+function isSameRequest (earlier, { teamId, environment }) {
   return (
     earlier.teamId === teamId &&
     earlier.tier === TEAM_TIER &&
@@ -171,7 +171,7 @@ function isSameRequest(earlier, { teamId, environment }) {
 // team, or a research credential: the unique index holds one per person and
 // key, whatever it was for), and an attempt that did not finish is made again
 // on the same record.
-async function earlierRequest(db, context) {
+async function earlierRequest (db, context) {
   const { actor, teamId, idempotencyKey } = context
   const found = await credentialsCollection(db)
     .find({
@@ -190,7 +190,7 @@ async function earlierRequest(db, context) {
 // The issuer for the team tier. When none is enabled the resolution refuses
 // (`501 gateway-not-enabled`) before `issueAndActivate` can audit anything, so
 // it is audited here, as every other refusal, and rethrown.
-async function resolveTeamIssuer(db, context, issuerRegistry) {
+async function resolveTeamIssuer (db, context, issuerRegistry) {
   try {
     return resolveIssuer(issuerRegistry, null, TEAM_TIER)
   } catch (error) {
@@ -200,7 +200,7 @@ async function resolveTeamIssuer(db, context, issuerRegistry) {
   }
 }
 
-async function issue(db, locker, context, earlier, { issuerRegistry, vault }) {
+async function issue (db, locker, context, earlier, { issuerRegistry, vault }) {
   const { actor, teamId, environment } = context
   const { issuerKey, issuer } = await resolveTeamIssuer(
     db,
@@ -241,7 +241,7 @@ async function issue(db, locker, context, earlier, { issuerRegistry, vault }) {
 // Everything that depends on what the team holds, under the lock the team's
 // credential in the environment has always had, so requests asked together
 // see one another's and the team never holds more than three.
-async function addUnderLock(db, locker, context, deps) {
+async function addUnderLock (db, locker, context, deps) {
   const earlier = await earlierRequest(db, context)
 
   if (earlier && !UNFINISHED_STATUSES.includes(earlier.status)) {
@@ -284,7 +284,7 @@ async function addUnderLock(db, locker, context, deps) {
  * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry, issuerRegistry?: import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry, vault?: import('#/adapters/credential-vault.js').CredentialVault}} [deps]
  * @returns {Promise<{credential: {id: string, keyHint: string, expiresAt: string|null, environment: string, name: string|null}, secret?: string, replay: boolean}>}
  */
-export async function addTeamClientSecret(
+export async function addTeamClientSecret (
   db,
   locker,
   { teamId: teamRef, environment, name, actor, idempotencyKey },
@@ -333,7 +333,7 @@ export async function addTeamClientSecret(
 // The key is reserved for the team across its environments before the
 // environment's own lock is taken (always in this order), so two requests
 // with one key meet one another's record whichever environment each is for.
-async function addUnderKeyLock(db, locker, context, deps) {
+async function addUnderKeyLock (db, locker, context, deps) {
   const keyLock = await acquireLockWithRetry(
     locker,
     `team-credential-key:${context.teamId}:${context.idempotencyKey}`
@@ -346,7 +346,7 @@ async function addUnderKeyLock(db, locker, context, deps) {
   }
 }
 
-async function addUnderEnvironmentLock(db, locker, context, deps) {
+async function addUnderEnvironmentLock (db, locker, context, deps) {
   const lock = await acquireLockWithRetry(
     locker,
     `team-credential:${context.teamId}:${context.environment}`

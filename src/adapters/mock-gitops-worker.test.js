@@ -22,7 +22,7 @@ import { uuidv7 } from '#/common/helpers/uuid-v7.js'
 const FORCED_CHECKS = 'entra:00000000-0000-0000-0001-000000000001'
 const FORCED_DEPLOY = 'entra:00000000-0000-0000-0002-000000000001'
 
-function dbHolding(operation) {
+function dbHolding (operation) {
   return { collection: () => ({ findOne: async () => operation }) }
 }
 
@@ -32,7 +32,7 @@ describe('mock-gitops-worker', () => {
   let handle
   let operationId
 
-  function worker({ operation = null, now, handleEvent = handle } = {}) {
+  function worker ({ operation = null, now, handleEvent = handle } = {}) {
     return createMockGitopsWorker({
       db: dbHolding(operation),
       handle: handleEvent,
@@ -43,11 +43,11 @@ describe('mock-gitops-worker', () => {
     })
   }
 
-  function command(overrides = {}) {
+  function command (overrides = {}) {
     return exampleCommand({ operationId, ...overrides })
   }
 
-  function statuses() {
+  function statuses () {
     return events.map(({ status }) => status)
   }
 

@@ -15,6 +15,6 @@ export const TEAM_STATUS = Object.freeze({
  * @param {{status?: string}|null|undefined} team
  * @returns {string}
  */
-export function statusOf(team) {
+export function statusOf (team) {
   return team?.status ?? TEAM_STATUS.active
 }

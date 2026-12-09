@@ -53,7 +53,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   const DOMAINS = ['defra.gov.uk']
 
-  function directoryOf(...people) {
+  function directoryOf (...people) {
     return {
       searchPeople: vi.fn(async () => people),
       getPerson: vi.fn(
@@ -62,7 +62,7 @@ describe('team-people-service: adding people from the directory', () => {
     }
   }
 
-  function ada(overrides = {}) {
+  function ada (overrides = {}) {
     return {
       oid: randomUUID(),
       displayName: 'Ada Service',
@@ -74,7 +74,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   // A team and its Admin, who has signed in, made through the service. The
   // admin is the actor the token would give.
-  async function teamWithAdmin(label) {
+  async function teamWithAdmin (label) {
     const tokenActor = actorFor('placeholder', { tid: TENANT_ID })
     const { user } = await userService.upsertUser(db, {
       oid: randomUUID(),
@@ -98,7 +98,7 @@ describe('team-people-service: adding people from the directory', () => {
     return { adminId, actor, teamId: team._id.toString() }
   }
 
-  function add(team, person, directory, overrides = {}) {
+  function add (team, person, directory, overrides = {}) {
     return peopleService.addMember(
       db,
       {
@@ -116,7 +116,7 @@ describe('team-people-service: adding people from the directory', () => {
 
   // Settles every call, so a test sees which of the concurrent requests won
   // and how the others were refused.
-  async function settled(calls) {
+  async function settled (calls) {
     const results = await Promise.allSettled(calls)
 
     return {
@@ -127,7 +127,7 @@ describe('team-people-service: adding people from the directory', () => {
     }
   }
 
-  function activeMemberships(team) {
+  function activeMemberships (team) {
     return db
       .collection('teamMembers')
       .countDocuments({ teamId: team.teamId, status: 'active' })

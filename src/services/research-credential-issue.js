@@ -24,7 +24,7 @@ const RESEARCH_TIER = 'research'
  * @param {import('mongodb').Db} db
  * @param {string} userId
  */
-async function findTeamIdForUser(db, userId) {
+async function findTeamIdForUser (db, userId) {
   if (!ObjectId.isValid(userId)) {
     return null
   }
@@ -43,7 +43,7 @@ async function findTeamIdForUser(db, userId) {
  * @param {string|undefined} requested
  * @returns {string}
  */
-function resolveIssueEnvironment(requested) {
+function resolveIssueEnvironment (requested) {
   const researchEnvironment = config.get('research.environment')
 
   if (requested && requested !== researchEnvironment) {
@@ -59,7 +59,7 @@ function resolveIssueEnvironment(requested) {
 
 // Eligible in the catalogue is not enough: a key for a model research has not
 // deployed would not work.
-async function assertResearchModelUsable(model) {
+async function assertResearchModelUsable (model) {
   if (!isResearchEligible(model)) {
     throw boomWithCode(
       Boom.forbidden,
@@ -79,7 +79,7 @@ async function assertResearchModelUsable(model) {
 
 // A person holds one live credential per model and environment: an active one
 // is refused, and so is an expired one, which is renewed rather than replaced.
-async function assertNoLiveCredential(db, { userId, modelSlug, environment }) {
+async function assertNoLiveCredential (db, { userId, modelSlug, environment }) {
   const existing = await credentialsCollection(db).findOne({
     userId,
     modelSlug,
@@ -109,7 +109,7 @@ async function assertNoLiveCredential(db, { userId, modelSlug, environment }) {
   }
 }
 
-async function buildPendingCredential(
+async function buildPendingCredential (
   db,
   { actor, modelSlug, purpose, idempotencyKey, environment },
   { model, issuerKey }
@@ -146,7 +146,7 @@ async function buildPendingCredential(
 // /manage's "Keys you can use" table fills up with duplicate entries for
 // one logical request (none of which can be usefully renewed or revoked,
 // since they were never actually issued).
-function findUnfinishedResearchCredential(
+function findUnfinishedResearchCredential (
   db,
   { userId, modelSlug, environment }
 ) {
@@ -159,7 +159,7 @@ function findUnfinishedResearchCredential(
   })
 }
 
-async function issueCredentialForParams(
+async function issueCredentialForParams (
   db,
   locker,
   params,
@@ -241,7 +241,7 @@ async function issueCredentialForParams(
  * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function issueCredential(
+export async function issueCredential (
   db,
   locker,
   params,

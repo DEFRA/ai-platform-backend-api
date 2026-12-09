@@ -41,7 +41,7 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
  * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
  * @returns {Promise<object|null>} The deployment view, or null for an unknown team or entry; a team the actor is not a member of is a refused 404, audited.
  */
-export async function removeDeployment(
+export async function removeDeployment (
   db,
   locker,
   { teamId: teamRef, id, actor, traceParent, cdpRequestId },
@@ -103,7 +103,7 @@ export async function removeDeployment(
   }
 }
 
-function notRemovable() {
+function notRemovable () {
   return boomWithCode(
     Boom.conflict,
     'Only a model that has been set up and is ready can be removed',
@@ -111,7 +111,7 @@ function notRemovable() {
   )
 }
 
-function fileBusy() {
+function fileBusy () {
   return boomWithCode(
     Boom.conflict,
     'Another change to this team is in progress; try again shortly',
@@ -120,7 +120,7 @@ function fileBusy() {
 }
 
 // The locked part of `removeDeployment`. `context` is who asks and how to trace it.
-async function removeEntry(db, doc, entry, context, operations) {
+async function removeEntry (db, doc, entry, context, operations) {
   if (entry.status === REMOVING || entry.status === REMOVED) {
     return toDeploymentView(doc, entry)
   }
@@ -144,7 +144,7 @@ async function removeEntry(db, doc, entry, context, operations) {
 // Asks for an operation whose document is the team file without the model; a
 // refusal is audited and reported, with nothing to unwind: the entry stays as
 // it was.
-async function requestRemoval(db, doc, entry, context, operations) {
+async function requestRemoval (db, doc, entry, context, operations) {
   const { requestedBy, principal, traceparent, cdpRequestId } = context
 
   try {
@@ -191,7 +191,7 @@ async function requestRemoval(db, doc, entry, context, operations) {
 // Builds the team file without the model and submits it as the requester,
 // as an operation of its own. The entry is `removing` once the operation is
 // recorded; a request that fails leaves it active with nothing to unwind.
-async function submitRemoval(db, doc, entry, context, operations) {
+async function submitRemoval (db, doc, entry, context, operations) {
   const operation = await requestRemoval(db, doc, entry, context, operations)
 
   await projectOperation(db, operation)

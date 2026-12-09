@@ -43,13 +43,13 @@ describe('#admin teams reads', () => {
 
   const asAdmin = () => authFor(ADMIN, { roles: ADMIN_ROLES })
 
-  function get(url, headers = asAdmin()) {
+  function get (url, headers = asAdmin()) {
     return server.inject({ method: 'GET', url, headers })
   }
 
   // A team the way the API stores it. `status` is left out to make a team
   // that predates the field.
-  async function insertTeam({ name, status, serviceCode = 'ABC' }) {
+  async function insertTeam ({ name, status, serviceCode = 'ABC' }) {
     const slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
     const { insertedId } = await server.db.collection('teams').insertOne({
       name,
@@ -63,7 +63,7 @@ describe('#admin teams reads', () => {
     return { id: insertedId.toString(), slug, name }
   }
 
-  async function addMembers(teamId, count) {
+  async function addMembers (teamId, count) {
     const members = Array.from({ length: count }, (_, index) => ({
       teamId,
       userId: `member-${randomUUID()}-${index}`,
@@ -74,20 +74,20 @@ describe('#admin teams reads', () => {
     await server.db.collection('teamMembers').insertMany(members)
   }
 
-  async function addEnvironment(teamId, environment) {
+  async function addEnvironment (teamId, environment) {
     await server.db
       .collection('teamDeployments')
       .insertOne({ teamId, environment, deployments: [] })
   }
 
-  function denials() {
+  function denials () {
     return server.db
       .collection('auditEvents')
       .find({ action: 'access.denied', code: 'platform-admin-required' })
       .toArray()
   }
 
-  function tenantFiles(files) {
+  function tenantFiles (files) {
     vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockImplementation(
       async ({ path }) => ({ document: files[path] ?? null })
     )
@@ -350,7 +350,7 @@ describe('#admin teams reads', () => {
   })
 
   describe('GET /v1/admin/teams/{id}', () => {
-    async function seedTeam(status) {
+    async function seedTeam (status) {
       const team = await insertTeam({
         name: `zd-${randomUUID().slice(0, 6)}`,
         status

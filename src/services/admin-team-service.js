@@ -24,7 +24,7 @@ export const ADMIN_TEAMS_PAGE_SIZE = 10
  * The Platform Admin's view of a team that does not exist. The caller has
  * already been shown to hold the right, so there is nothing to hide.
  */
-function teamNotFound() {
+function teamNotFound () {
   return boomWithCode(
     Boom.notFound,
     'There is no team with this id',
@@ -41,7 +41,7 @@ function teamNotFound() {
  * @param {string} idOrSlug
  * @returns {Promise<object>} the `teams` document
  */
-export async function requireTeamForPlatformAdmin(db, actor, idOrSlug) {
+export async function requireTeamForPlatformAdmin (db, actor, idOrSlug) {
   await requirePlatformAdmin(db, actor, {
     resource: 'team',
     resourceId: idOrSlug
@@ -60,13 +60,13 @@ export async function requireTeamForPlatformAdmin(db, actor, idOrSlug) {
 }
 
 // A team with no status is active, so the active filter also takes it.
-function statusFilter(status) {
+function statusFilter (status) {
   return status === TEAM_STATUS.active
     ? { $in: [TEAM_STATUS.active, null] }
     : status
 }
 
-function listFilter({ search, status }) {
+function listFilter ({ search, status }) {
   return {
     ...(search && {
       normalisedName: { $regex: escapeRegex(normaliseName(search)) }
@@ -81,7 +81,7 @@ function listFilter({ search, status }) {
  * @param {string} environment
  * @returns {number}
  */
-export function environmentRank(environment) {
+export function environmentRank (environment) {
   const rank = config.get('teamDeployment.environments').indexOf(environment)
 
   return rank === -1 ? Number.MAX_SAFE_INTEGER : rank
@@ -89,7 +89,7 @@ export function environmentRank(environment) {
 
 // The environments each team has a deployment record in, in the configured
 // order, then by name for any the instance no longer lists.
-async function environmentsByTeam(db, teamIds) {
+async function environmentsByTeam (db, teamIds) {
   const rows = await db
     .collection('teamDeployments')
     .find(
@@ -112,7 +112,7 @@ async function environmentsByTeam(db, teamIds) {
   return byTeam
 }
 
-async function memberCounts(db, teamIds) {
+async function memberCounts (db, teamIds) {
   const counts = await db
     .collection('teamMembers')
     .aggregate([
@@ -133,7 +133,7 @@ async function memberCounts(db, teamIds) {
  * @param {{actor: object, search?: string, status?: string, page?: number}} params - `actor` is the token's credentials
  * @returns {Promise<{teams: object[], page: number, pageSize: number, total: number}>}
  */
-export async function listAdminTeams(db, { actor, search, status, page = 1 }) {
+export async function listAdminTeams (db, { actor, search, status, page = 1 }) {
   await requirePlatformAdmin(db, actor)
 
   const filter = listFilter({ search, status })
@@ -172,7 +172,7 @@ export async function listAdminTeams(db, { actor, search, status, page = 1 }) {
   }
 }
 
-function environmentOf({ environment, document }, team) {
+function environmentOf ({ environment, document }, team) {
   return {
     environment,
     fileStatus: document.status ?? null,
@@ -191,7 +191,7 @@ function environmentOf({ environment, document }, team) {
  * @param {{id: string, actor: object}} params - `id` is the team's id or slug
  * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
-export async function findAdminTeam(
+export async function findAdminTeam (
   db,
   { id, actor },
   { registry = tenantOrchestratorRegistry } = {}

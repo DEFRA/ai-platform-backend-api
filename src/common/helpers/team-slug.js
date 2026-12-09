@@ -13,7 +13,7 @@ const FALLBACK_SLUG = 'team'
  * @param {string} candidate
  * @returns {string}
  */
-function trimToPattern(candidate) {
+function trimToPattern (candidate) {
   let trimmed = candidate.slice(0, MAX_LENGTH)
 
   while (trimmed.endsWith('-')) {
@@ -31,7 +31,7 @@ function trimToPattern(candidate) {
  * @param {string} name
  * @returns {string}
  */
-export function deriveTeamSlug(name) {
+export function deriveTeamSlug (name) {
   const folded = (name ?? '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -50,7 +50,7 @@ export function deriveTeamSlug(name) {
  * @param {number} attempt - the attempt number, 2 for the first retry
  * @returns {string}
  */
-export function withSlugSuffix(slug, attempt) {
+export function withSlugSuffix (slug, attempt) {
   const suffix = `-${attempt}`
 
   return `${trimToPattern(slug.slice(0, MAX_LENGTH - suffix.length))}${suffix}`
@@ -62,7 +62,7 @@ export function withSlugSuffix(slug, attempt) {
  * @param {(candidate: string) => boolean} isTaken
  * @returns {string}
  */
-export function firstFreeSlug(base, isTaken) {
+export function firstFreeSlug (base, isTaken) {
   let attempt = 1
   let slug = base
 

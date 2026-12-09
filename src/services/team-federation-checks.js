@@ -47,7 +47,7 @@ const OCCUPYING_STATUSES = [
  * @param {{teamId: string, team: {slug: string}, environments: string[], registry: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} params
  * @returns {Promise<Map<string, {file: object|null, doc: object|null, disabled: boolean}>>}
  */
-export async function readRegistrations(
+export async function readRegistrations (
   db,
   { teamId, team, environments, registry }
 ) {
@@ -90,7 +90,7 @@ export async function readRegistrations(
 // Whether another team's registration in the environment trusts the workload:
 // another team's application asked for and not failed or removed. The other
 // team is never named, nor counted; the infra checks refuse the same file.
-async function isTrustedElsewhere(db, { teamId, environment, trustKey }) {
+async function isTrustedElsewhere (db, { teamId, environment, trustKey }) {
   const other = await db.collection('teamDeployments').findOne(
     {
       environment,
@@ -129,7 +129,7 @@ async function isTrustedElsewhere(db, { teamId, environment, trustKey }) {
  * @param {{teamId: string, environment: string, registration?: {file: object|null, doc: object|null, disabled?: boolean}, definition: {host: string, name: string, service?: string, principalId?: string}, except?: {id?: string, name?: string}}} params
  * @returns {Promise<string|null>}
  */
-export async function refusalFor(
+export async function refusalFor (
   db,
   { teamId, environment, registration, definition, except = {} }
 ) {

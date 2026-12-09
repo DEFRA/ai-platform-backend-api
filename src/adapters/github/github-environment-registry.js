@@ -15,7 +15,7 @@ const DEFAULT_TIMEOUT_MS = 5000
 // artifact name: an entry whose name, or whose `promotesFrom`, is not an
 // environment name makes the whole registry unusable (thrown here, so
 // `502 upstream-unavailable`), never a guess at what it meant.
-function toEnvironment(entry) {
+function toEnvironment (entry) {
   const promotesFrom = entry?.promotesFrom ?? null
 
   if (
@@ -41,7 +41,7 @@ function toEnvironment(entry) {
  * @param {number} [deps.timeoutMs]
  * @returns {import('#/adapters/environment-registry.js').EnvironmentRegistry}
  */
-export function createGithubEnvironmentRegistry({
+export function createGithubEnvironmentRegistry ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -51,7 +51,7 @@ export function createGithubEnvironmentRegistry({
   let client = null
 
   return {
-    async getEnvironments() {
+    async getEnvironments () {
       try {
         client ??= createClient({
           repositoryNames: [name],

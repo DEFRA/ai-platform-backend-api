@@ -24,13 +24,13 @@ const GET_PERSON = 'get-person'
  * @param {string} field
  * @param {string} text
  */
-function quoted(field, text) {
+function quoted (field, text) {
   const escaped = text.replaceAll(/[\\"]/g, String.raw`\$&`)
 
   return `"${field}:${escaped}"`
 }
 
-function toPerson(user) {
+function toPerson (user) {
   return {
     oid: user.id,
     displayName: user.displayName ?? '',
@@ -42,7 +42,7 @@ function toPerson(user) {
 // What the log may say about a failure: the HTTP status, the error's name and
 // the AADSTS code at the start of an Entra error. Never its message or body,
 // which can carry a trace ID or a name.
-function describeFailure(operation, cause) {
+function describeFailure (operation, cause) {
   return {
     operation,
     status: cause?.status ?? cause?.statusCode,
@@ -53,7 +53,7 @@ function describeFailure(operation, cause) {
 
 // A call stops at its own timeout and, when it is part of a larger operation
 // (a search), when that operation's signal aborts.
-function callSignal(timeoutMs, signal) {
+function callSignal (timeoutMs, signal) {
   return AbortSignal.any(
     signal
       ? [AbortSignal.timeout(timeoutMs), signal]
@@ -61,7 +61,7 @@ function callSignal(timeoutMs, signal) {
   )
 }
 
-function withTimeout(work, timeoutMs) {
+function withTimeout (work, timeoutMs) {
   let timer
 
   const timeout = new Promise((_resolve, reject) => {
@@ -82,7 +82,7 @@ function withTimeout(work, timeoutMs) {
  * @param {string} operation
  * @param {unknown} cause
  */
-function directoryUnavailable(logger, operation, cause) {
+function directoryUnavailable (logger, operation, cause) {
   logger.warn(
     { directory: describeFailure(operation, cause) },
     'Directory request failed'
@@ -111,7 +111,7 @@ function directoryUnavailable(logger, operation, cause) {
  * @param {(options: object) => {getToken: (scope: string, options: {abortSignal: AbortSignal}) => Promise<{token: string, expiresOnTimestamp: number}>}} params.createCredential
  * @returns {(userAssertion: string, signal?: AbortSignal) => Promise<string>}
  */
-function createTokenSource({
+function createTokenSource ({
   tenantId,
   clientId,
   getClientAssertion,
@@ -123,7 +123,7 @@ function createTokenSource({
 }) {
   const tokens = new Map()
 
-  return async function tokenFor(userAssertion, signal) {
+  return async function tokenFor (userAssertion, signal) {
     const key = createHash('sha256').update(userAssertion).digest('hex')
     const cached = tokens.get(key)
 
@@ -178,7 +178,7 @@ function createTokenSource({
  * @param {URL} usersUrl - the users endpoint, `{baseUrl}/v1.0/users`
  * @returns {string|null}
  */
-function nextPagePath(nextLink, usersUrl) {
+function nextPagePath (nextLink, usersUrl) {
   if (nextLink === undefined || nextLink === null) {
     return null
   }
@@ -199,7 +199,7 @@ function nextPagePath(nextLink, usersUrl) {
  * @param {{userAssertion?: string, query: string}} params
  * @param {{usersUrl: URL, maxPages: number, signal: AbortSignal}} limits
  */
-function readPages(
+function readPages (
   graph,
   { userAssertion, query },
   { usersUrl, maxPages, signal }
@@ -224,7 +224,7 @@ function readPages(
  * @param {{userAssertion?: string, usersUrl: URL, signal: AbortSignal}} context
  * @returns {Promise<object[]>}
  */
-async function readPagesFrom(
+async function readPagesFrom (
   graph,
   path,
   pagesLeft,
@@ -274,7 +274,7 @@ async function readPagesFrom(
  * @param {{userAssertion?: string, query: string}} params
  * @param {{usersUrl: URL, maxPages: number, timeoutMs: number}} limits
  */
-async function searchPeople(graph, params, { usersUrl, maxPages, timeoutMs }) {
+async function searchPeople (graph, params, { usersUrl, maxPages, timeoutMs }) {
   try {
     return await withTimeout(
       readPages(graph, params, {
@@ -293,7 +293,7 @@ async function searchPeople(graph, params, { usersUrl, maxPages, timeoutMs }) {
  * @param {GraphClient} graph
  * @param {{userAssertion?: string, oid: string}} params
  */
-async function getPerson(
+async function getPerson (
   { send, readJson, unavailable },
   { userAssertion, oid }
 ) {
@@ -337,7 +337,7 @@ async function getPerson(
  * @param {{warn: (fields: object, message: string) => void}} [params.logger]
  * @returns {import('#/adapters/directory.js').Directory}
  */
-export function createGraphDirectory({
+export function createGraphDirectory ({
   tenantId,
   clientId,
   getClientAssertion,
@@ -361,11 +361,11 @@ export function createGraphDirectory({
     createCredential
   })
 
-  function unavailable(operation, cause) {
+  function unavailable (operation, cause) {
     return directoryUnavailable(logger, operation, cause)
   }
 
-  async function send(operation, userAssertion, path, signal) {
+  async function send (operation, userAssertion, path, signal) {
     if (!userAssertion) {
       throw unavailable(operation, { name: 'MissingUserAssertion' })
     }
@@ -390,7 +390,7 @@ export function createGraphDirectory({
     return response
   }
 
-  async function readJson(operation, response) {
+  async function readJson (operation, response) {
     try {
       return await response.json()
     } catch (error) {

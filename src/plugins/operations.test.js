@@ -17,7 +17,7 @@ describe('#operations plugin', () => {
   let transport
   let registry
 
-  function fakeServer() {
+  function fakeServer () {
     return {
       db: { collection: vi.fn().mockReturnValue({}) },
       locker: {},
@@ -29,7 +29,7 @@ describe('#operations plugin', () => {
     }
   }
 
-  function handlerOf(mock, name) {
+  function handlerOf (mock, name) {
     return mock.mock.calls.find(([event]) => event === name)[1]
   }
 
@@ -49,7 +49,7 @@ describe('#operations plugin', () => {
     }
   })
 
-  function register(options = { registry, verifier: { verify: vi.fn() } }) {
+  function register (options = { registry, verifier: { verify: vi.fn() } }) {
     operations.plugin.register(server, options)
   }
 

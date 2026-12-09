@@ -7,7 +7,7 @@
  * @param {{teamId: string, environment: string|null}} params
  * @returns {Promise<string[]>}
  */
-export async function grantedModelSlugs(db, { teamId, environment }) {
+export async function grantedModelSlugs (db, { teamId, environment }) {
   const doc = await db
     .collection('teamDeployments')
     .findOne(

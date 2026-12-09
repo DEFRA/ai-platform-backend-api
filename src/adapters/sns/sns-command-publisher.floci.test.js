@@ -32,7 +32,7 @@ describe.skipIf(!endpoint)(
     const sns = createSnsClient({ endpoint })
     const sqs = createSqsClient({ endpoint })
 
-    async function subscribedQueue(label) {
+    async function subscribedQueue (label) {
       const name = `aip-test-${label}-${randomUUID().slice(0, 8)}.fifo`
       const { TopicArn } = await sns.send(
         new CreateTopicCommand({
@@ -65,7 +65,7 @@ describe.skipIf(!endpoint)(
       return { topicArn: TopicArn, queueUrl: QueueUrl }
     }
 
-    async function receiveAll(queueUrl) {
+    async function receiveAll (queueUrl) {
       const { Messages = [] } = await sqs.send(
         new ReceiveMessageCommand({
           QueueUrl: queueUrl,

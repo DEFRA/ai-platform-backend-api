@@ -24,7 +24,7 @@ let createCredentialVaultRegistry
 let deployInResearch
 let restoreResearchDeployments
 
-async function loadCredentialService() {
+async function loadCredentialService () {
   ;({ deployInResearch, restoreResearchDeployments } =
     await import('#/common/test-helpers/research-deployments.js'))
   const service = await import('#/services/credential-service.js')
@@ -54,7 +54,7 @@ async function loadCredentialService() {
     await import('#/adapters/credential-vault-registry.js'))
 }
 
-function stubVault(overrides = {}) {
+function stubVault (overrides = {}) {
   const secretsByCredentialId = new Map()
 
   return {
@@ -561,7 +561,7 @@ describe('#credential-service ensureTeamCredential', () => {
     await server.stop({ timeout: 0 })
   })
 
-  function params(overrides = {}) {
+  function params (overrides = {}) {
     return {
       teamId: `ensure-team-${randomUUID()}`,
       environment: 'sandbox',
@@ -1359,7 +1359,7 @@ describe('#credential-service externalGatewaySubscriptionId fallback', () => {
 
   // A document shaped like one written before the 2 Oct 2026 rename - only
   // the old `apimSubscriptionId` field, no `externalGatewaySubscriptionId`.
-  async function insertLegacyCredential(userId) {
+  async function insertLegacyCredential (userId) {
     const { insertedId } = await db.collection('credentials').insertOne({
       userId,
       modelSlug: 'gpt-4o',
@@ -1423,7 +1423,7 @@ describe('#credential-service research environment', () => {
   })
 
   // The credential's own environment, as if issued before the portal moved.
-  async function insertCredential({ userId, environment }) {
+  async function insertCredential ({ userId, environment }) {
     const { insertedId } = await db.collection('credentials').insertOne({
       userId,
       modelSlug: 'gpt-4o',
@@ -1442,7 +1442,7 @@ describe('#credential-service research environment', () => {
     return insertedId.toString()
   }
 
-  function spyRegistry() {
+  function spyRegistry () {
     const issuer = {
       renew: vi.fn(async ({ externalId }) => ({ externalId })),
       rotate: vi.fn(async ({ externalId }) => ({

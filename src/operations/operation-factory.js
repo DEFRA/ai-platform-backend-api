@@ -13,7 +13,7 @@ const MAX_DOCUMENT_BYTES = 60 * 1024
  * @param {{attempt: number}} operation
  * @param {{state?: string, now?: string}} [options] - `state` is the operation's state, for a reconcile
  */
-export function newOutboxEntry(
+export function newOutboxEntry (
   type,
   { attempt },
   { state, now = new Date().toISOString() } = {}
@@ -35,7 +35,7 @@ export function newOutboxEntry(
  * @param {object} document
  * @returns {string}
  */
-export function canonicalDocument(document) {
+export function canonicalDocument (document) {
   const text = canonicalJson(document)
 
   if (Buffer.byteLength(text) > MAX_DOCUMENT_BYTES) {
@@ -57,7 +57,7 @@ export function canonicalDocument(document) {
  * @param {object} params
  * @returns {object}
  */
-export function buildOperation({
+export function buildOperation ({
   type,
   state,
   teamId,
@@ -147,7 +147,7 @@ export function buildOperation({
  * @param {{document: object, expectedRevision?: number, expectedBase?: string|null}} submission
  * @returns {object} The fields to set.
  */
-export function submissionFields(submission) {
+export function submissionFields (submission) {
   return {
     document: canonicalDocument(submission.document),
     ...(submission.expectedRevision !== undefined
@@ -160,7 +160,7 @@ export function submissionFields(submission) {
 }
 
 // What a submit, and a reconcile from `requested`, carry from the operation.
-function submitFields(operation) {
+function submitFields (operation) {
   const isPin = ['platform', 'tenants'].includes(operation.target.team)
 
   return {
@@ -176,7 +176,7 @@ function submitFields(operation) {
 
 // The creation time of the operation's latest submit entry: a resubmission
 // pushes a new one, so this is the current submission's time.
-function latestSubmitTime(operation) {
+function latestSubmitTime (operation) {
   return (operation.outbox ?? [])
     .filter(({ type }) => type === 'submit')
     .map(({ createdAt }) => createdAt)
@@ -185,7 +185,7 @@ function latestSubmitTime(operation) {
 
 // A reconcile from `requested` tells the worker when the current submission
 // was queued, so it can tell a refusal already handled from this one's.
-function submittedAtOf(operation, entry) {
+function submittedAtOf (operation, entry) {
   const at =
     entry.type === 'reconcile' && entry.state === REQUESTED
       ? latestSubmitTime(operation)
@@ -203,7 +203,7 @@ function submittedAtOf(operation, entry) {
  * @param {{commandId: string, type: string, attempt: number, state?: string, createdAt: string}} entry
  * @returns {object}
  */
-export function buildCommand(operation, entry) {
+export function buildCommand (operation, entry) {
   const carriesSubmit =
     entry.type === 'submit' ||
     (entry.type === 'reconcile' && entry.state === REQUESTED)

@@ -12,7 +12,7 @@ export const ENVIRONMENT_NAME_PATTERN = /^[a-z][a-z0-9]{1,15}$/
  * @param {unknown} value
  * @returns {boolean}
  */
-export function isEnvironmentName(value) {
+export function isEnvironmentName (value) {
   return typeof value === 'string' && ENVIRONMENT_NAME_PATTERN.test(value)
 }
 

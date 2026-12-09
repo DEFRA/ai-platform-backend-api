@@ -23,11 +23,11 @@ const SCHEMA_VERSION = 1
  * @param {string} environment
  * @param {string} slug
  */
-export function teamFilePath(environment, slug) {
+export function teamFilePath (environment, slug) {
   return `environments/${environment}/${slug}.json`
 }
 
-function teamFields(team) {
+function teamFields (team) {
   const serviceCode = team.serviceCode?.trim().toUpperCase()
 
   if (!SERVICE_CODE_PATTERN.test(serviceCode ?? '')) {
@@ -45,7 +45,7 @@ function teamFields(team) {
 // a team cannot have (the catalogue service's one rule: eligible, a non-Global
 // team SKU in UK or EU regions, listed for this environment) is refused as the
 // request is.
-function deploymentOf(model, environment) {
+function deploymentOf (model, environment) {
   if (!isTeamEligible(model, environment)) {
     throw boomWithCode(
       Boom.badRequest,
@@ -69,7 +69,7 @@ function deploymentOf(model, environment) {
   }
 }
 
-function limitsOf(model) {
+function limitsOf (model) {
   return {
     tokensPerMinute: config.get('teamDeployment.defaultTokensPerMinute'),
     requestsPerMinute:
@@ -80,7 +80,7 @@ function limitsOf(model) {
 
 // What an `add` or a `remove` changes in the file: the deployments list and
 // the grants, nothing else. An add is idempotent for a slug already held.
-function withModelAdded({ held, granted }, deployment) {
+function withModelAdded ({ held, granted }, deployment) {
   return {
     deployments: held.some((entry) => entry.slug === deployment.slug)
       ? held
@@ -89,7 +89,7 @@ function withModelAdded({ held, granted }, deployment) {
   }
 }
 
-function withModelRemoved({ held, granted }, modelSlug) {
+function withModelRemoved ({ held, granted }, modelSlug) {
   return {
     deployments: held.filter((entry) => entry.slug !== modelSlug),
     allowedDeployments: granted.filter((slug) => slug !== modelSlug)
@@ -99,7 +99,7 @@ function withModelRemoved({ held, granted }, modelSlug) {
 // The file's models after each model change in turn: an add is idempotent for
 // a slug already held, and a remove for one it does not hold. Other kinds of
 // change leave the models alone.
-async function withItemsApplied(db, models, items, environment) {
+async function withItemsApplied (db, models, items, environment) {
   const modelItems = items.filter(isModelItem)
   const added = await Promise.all(
     modelItems.map(({ modelSlug, change }) =>
@@ -112,20 +112,20 @@ async function withItemsApplied(db, models, items, environment) {
     next =
       change === 'remove'
         ? withModelRemoved(
-            { held: next.deployments, granted: next.allowedDeployments },
-            modelSlug
-          )
+          { held: next.deployments, granted: next.allowedDeployments },
+          modelSlug
+        )
         : withModelAdded(
-            { held: next.deployments, granted: next.allowedDeployments },
-            deploymentOf(added[index], environment)
-          )
+          { held: next.deployments, granted: next.allowedDeployments },
+          deploymentOf(added[index], environment)
+        )
   })
 
   return next
 }
 
 // The fields a new file keeps from the one on `main`, when there is one.
-function carriedOver(current) {
+function carriedOver (current) {
   return {
     ...(current?.$schema ? { $schema: current.$schema } : {}),
     ...(current?.promotedFrom ? { promotedFrom: current.promotedFrom } : {})
@@ -136,7 +136,7 @@ function carriedOver(current) {
 // scheduled removal is wanted again), but a change that touches no model (the
 // limits, an application) leaves it as it is, including its `removeAfter`, so
 // it never cancels a scheduled removal.
-function lifecycleOf(current, items) {
+function lifecycleOf (current, items) {
   const touchesModels = items.some(isModelItem)
 
   if (touchesModels || !current?.status) {
@@ -154,7 +154,7 @@ function lifecycleOf(current, items) {
 // waited behind a removal was checked against the models of its day. One that
 // no longer fits can never be submitted as it stands, so it is refused and
 // the queue moves on.
-async function requireLimitsWithin(
+async function requireLimitsWithin (
   db,
   { environment, deployments, requestedLimits }
 ) {
@@ -177,7 +177,7 @@ async function requireLimitsWithin(
   }
 }
 
-async function findTeam(db, teamId) {
+async function findTeam (db, teamId) {
   if (!ObjectId.isValid(teamId)) {
     return null
   }
@@ -193,7 +193,7 @@ async function findTeam(db, teamId) {
  * @param {{teamId: string, environment: string}} params
  * @returns {Promise<{repository: string, team: string, path: string}>}
  */
-export async function resolveTeamTarget(db, { teamId, environment }) {
+export async function resolveTeamTarget (db, { teamId, environment }) {
   const team = await findTeam(db, teamId)
 
   if (!team?.slug) {
@@ -220,7 +220,7 @@ export async function resolveTeamTarget(db, { teamId, environment }) {
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
  */
-export async function readTeamEnvironments(registry, slug, excluding = []) {
+export async function readTeamEnvironments (registry, slug, excluding = []) {
   const environments = config
     .get('teamDeployment.environments')
     .filter((environment) => !excluding.includes(environment))
@@ -239,7 +239,7 @@ export async function readTeamEnvironments(registry, slug, excluding = []) {
 
 // A team's first environment sets the limits a later one starts with, so a
 // team does not meet new limits it never agreed to when it moves on.
-async function inheritedLimits(registry, slug, environment) {
+async function inheritedLimits (registry, slug, environment) {
   const files = await readTeamEnvironments(registry, slug, [environment])
 
   const first = files.find(({ document }) => document.gateway?.limits)
@@ -250,7 +250,7 @@ async function inheritedLimits(registry, slug, environment) {
 // The file's own limits when it has them (never overwritten by a later
 // request, and kept by a removal even when the catalogue has moved on), else
 // the team's first environment's, else the defaults.
-async function limitsFor({ current, registry, team, environment, model }) {
+async function limitsFor ({ current, registry, team, environment, model }) {
   return (
     current?.gateway?.limits ??
     (await inheritedLimits(registry, team.slug, environment)) ??
@@ -274,10 +274,10 @@ async function limitsFor({ current, registry, team, environment, model }) {
  * to equal `requested_by`.
  * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
-export function createTeamDesiredStateBuilder({
+export function createTeamDesiredStateBuilder ({
   registry = tenantOrchestratorRegistry
 } = {}) {
-  return async function buildTeamDesiredState(
+  return async function buildTeamDesiredState (
     db,
     { teamId, environment, items, operationId }
   ) {

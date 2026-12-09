@@ -78,7 +78,7 @@ const keyHeaders = Joi.object({
   'idempotency-key': Joi.string().guid({ version: 'uuidv4' }).required()
 }).unknown(true)
 
-function traceOf(request) {
+function traceOf (request) {
   return {
     traceParent: request.headers.traceparent,
     cdpRequestId: request.headers['x-cdp-request-id']
@@ -91,7 +91,7 @@ export const teamFederations = [
     path: '/v1/teams/{teamId}/federations/check',
     options: {
       app: { access: ACCESS.teamMember },
-      description: `A dry run of federating an application: for each environment asked for, null or the code it would be refused with. Any member; changes nothing.`,
+      description: 'A dry run of federating an application: for each environment asked for, null or the code it would be refused with. Any member; changes nothing.',
       validate: { params: teamParams, payload: federationRequest }
     },
     handler: async (request, h) =>

@@ -24,7 +24,7 @@ const GRAMS_PER_KILOGRAM = 1000
  * @param {Record<string, {gramsPerThousandTokens: number}>} [factors]
  * @returns {{kilograms: number, kilowattHours: number}|null}
  */
-export function estimatedCarbonOf(
+export function estimatedCarbonOf (
   modelSlug,
   totalTokens,
   factors = MODEL_CARBON

@@ -23,7 +23,7 @@ describe('user-service', () => {
     await server.stop({ timeout: 0 })
   })
 
-  function person(overrides = {}) {
+  function person (overrides = {}) {
     return {
       oid: randomUUID(),
       tid: TENANT_ID,
