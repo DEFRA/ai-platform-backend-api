@@ -346,7 +346,13 @@ describe('#admin operations: retry and reconcile', () => {
       const environment = environmentOf('overtaken')
       const failed = await seedPin(environment)
 
-      await seedPin(environment, { state: 'deploying', slot: 'active' })
+      // Created later by a clock tick, as the mock reader ranks commits by
+      // creation time and, within one millisecond, by a random ID.
+      await seedPin(environment, {
+        state: 'deploying',
+        slot: 'active',
+        createdAt: new Date(Date.parse(failed.createdAt) + 1000).toISOString()
+      })
 
       const { statusCode, result } = await call('retry', failed._id)
 
