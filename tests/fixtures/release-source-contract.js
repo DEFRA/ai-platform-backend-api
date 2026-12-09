@@ -29,7 +29,7 @@ const UNKNOWN_SHA = 'f'.repeat(SHA_LENGTH)
  * }} [options] - `arrange` makes the backing store hold at least three
  *   published releases
  */
-export function describeReleaseSourceContract (
+function describeReleaseSourceContract (
   name,
   createSource,
   { arrange = () => {}, withPinSchema = true, withOnMain = false } = {}
@@ -107,4 +107,8 @@ export function describeReleaseSourceContract (
       )
     }
   })
+}
+
+export {
+  describeReleaseSourceContract
 }

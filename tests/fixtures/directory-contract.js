@@ -11,7 +11,7 @@
  * ) => import('../../src/adapters/directory.js').Directory} createDirectory - a
  *   directory that holds exactly these people
  */
-export function describeDirectoryContract (name, createDirectory) {
+function describeDirectoryContract (name, createDirectory) {
   const userAssertion = 'user-token'
   const byName = (a, b) => a.localeCompare(b, 'en')
   const ada = {
@@ -74,4 +74,8 @@ export function describeDirectoryContract (name, createDirectory) {
       }
     )
   })
+}
+
+export {
+  describeDirectoryContract
 }

@@ -16,7 +16,7 @@ let spy = null
  * mock always does. Undo with `restoreResearchDeployments`.
  * @param {string[]} slugs
  */
-export function deployInResearch (slugs) {
+function deployInResearch (slugs) {
   restoreResearchDeployments()
 
   const original =
@@ -50,7 +50,7 @@ export function deployInResearch (slugs) {
  * Test helper: makes reading the research file fail, as a GitHub outage
  * would, and forgets the cached read. Undo with `restoreResearchDeployments`.
  */
-export function failResearchRead () {
+function failResearchRead () {
   restoreResearchDeployments()
 
   spy = vi
@@ -62,8 +62,14 @@ export function failResearchRead () {
  * Test helper: puts the mock reader back as it was and forgets the
  * cached research deployments.
  */
-export function restoreResearchDeployments () {
+function restoreResearchDeployments () {
   spy?.mockRestore()
   spy = null
   clearResearchDeploymentsCache()
+}
+
+export {
+  deployInResearch,
+  failResearchRead,
+  restoreResearchDeployments
 }

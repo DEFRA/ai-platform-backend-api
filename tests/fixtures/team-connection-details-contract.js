@@ -9,7 +9,7 @@
  *   '../../src/adapters/team-connection-details.js'
  * ).TeamConnectionDetails} createAdapter
  */
-export function describeTeamConnectionDetailsContract (name, createAdapter) {
+function describeTeamConnectionDetailsContract (name, createAdapter) {
   const params = { team: { slug: 'contract-team' }, environment: 'infradev' }
 
   describe(`TeamConnectionDetails contract: ${name}`, () => {
@@ -53,4 +53,8 @@ export function describeTeamConnectionDetailsContract (name, createAdapter) {
       }
     )
   })
+}
+
+export {
+  describeTeamConnectionDetailsContract
 }

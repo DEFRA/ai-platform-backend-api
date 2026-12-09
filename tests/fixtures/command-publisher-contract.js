@@ -21,7 +21,7 @@ import { exampleCommand } from './gitops-messages.js'
  * }} options - `arrange` makes the transport accept sends; `failTransport`
  *   makes it fail them
  */
-export function describeCommandPublisherContract (
+function describeCommandPublisherContract (
   name,
   createPublisher,
   { arrange = () => {}, failTransport }
@@ -65,4 +65,8 @@ export function describeCommandPublisherContract (
       }
     )
   })
+}
+
+export {
+  describeCommandPublisherContract
 }

@@ -9,7 +9,7 @@
  * @param {Error} error
  * @returns {import('mongodb').Db}
  */
-export function dbFailingOn (db, collectionName, method, error) {
+function dbFailingOn (db, collectionName, method, error) {
   const bound = (target, property) => {
     const value = Reflect.get(target, property)
 
@@ -32,4 +32,8 @@ export function dbFailingOn (db, collectionName, method, error) {
               : target.collection(name)
         : bound(target, property)
   })
+}
+
+export {
+  dbFailingOn
 }

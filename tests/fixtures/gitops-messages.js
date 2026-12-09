@@ -3,16 +3,16 @@ import { uuidv7 } from '../../src/common/helpers/uuid-v7.js'
 // Valid `aip.gitops.command/1` and `aip.gitops.event/1` messages for tests,
 // built from the shapes in ai-platform-infra's `schemas/messages/examples/`.
 
-export const SHA = '0123456789abcdef0123456789abcdef01234567'
-export const OID = '00000000-0000-0000-0000-000000000001'
-export const TRACEPARENT =
+const SHA = '0123456789abcdef0123456789abcdef01234567'
+const OID = '00000000-0000-0000-0000-000000000001'
+const TRACEPARENT =
   '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'
 
 /**
  * A valid submit command; `overrides` replace any field.
  * @param {object} [overrides]
  */
-export function exampleCommand (overrides = {}) {
+function exampleCommand (overrides = {}) {
   return {
     schema: 'aip.gitops.command/1',
     type: 'submit',
@@ -101,7 +101,7 @@ const FAILURES = {
  * @param {string} status
  * @param {object} [overrides]
  */
-export function exampleEvent (status, overrides = {}) {
+function exampleEvent (status, overrides = {}) {
   const source = overrides.source ?? SOURCE_OF[status]
   const runId = overrides.runId ?? RUNS[source]
   const runAttempt = overrides.runAttempt ?? 1
@@ -131,4 +131,12 @@ export function exampleEvent (status, overrides = {}) {
     ...FAILURES[status],
     ...overrides
   }
+}
+
+export {
+  exampleCommand,
+  exampleEvent,
+  OID,
+  SHA,
+  TRACEPARENT
 }

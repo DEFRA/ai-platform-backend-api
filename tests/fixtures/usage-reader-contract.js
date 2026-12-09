@@ -7,7 +7,7 @@
  *   createReader
  * @param {{arrange?: () => void}} [options]
  */
-export function describeUsageReaderContract (
+function describeUsageReaderContract (
   name,
   createReader,
   { arrange = () => {} } = {}
@@ -61,4 +61,8 @@ export function describeUsageReaderContract (
       expect(rows.every((row) => row.teamSlug === 'team-b')).toBe(true)
     })
   })
+}
+
+export {
+  describeUsageReaderContract
 }

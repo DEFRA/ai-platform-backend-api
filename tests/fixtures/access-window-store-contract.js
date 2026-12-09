@@ -27,7 +27,7 @@ const blocked = {
  * ).AccessWindowStore} createStore - a store in which every window starts empty
  * @param {{environment?: string, otherEnvironment?: string}} [options]
  */
-export function describeAccessWindowStoreContract (
+function describeAccessWindowStoreContract (
   name,
   createStore,
   { environment = 'infradev', otherEnvironment = 'sandbox' } = {}
@@ -146,4 +146,8 @@ export function describeAccessWindowStoreContract (
       }
     )
   })
+}
+
+export {
+  describeAccessWindowStoreContract
 }

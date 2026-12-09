@@ -15,7 +15,7 @@ const NAME_SUFFIX_LENGTH = 6
  * holds or held. Call it with a server wrapped by `withTestUsers`.
  * @param {import('@hapi/hapi').Server} server
  */
-export function createTeamFixtures (server) {
+function createTeamFixtures (server) {
   const userIds = new Map()
 
   // Signs a person in as sign-in does; their record id is then their
@@ -117,4 +117,8 @@ async function insertOperation (
   await server.db.collection('operations').insertOne(operation)
 
   return operation
+}
+
+export {
+  createTeamFixtures
 }

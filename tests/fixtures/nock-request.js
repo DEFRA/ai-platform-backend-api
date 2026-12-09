@@ -6,7 +6,7 @@
  *   {uri: string, method: string, headers: Record<string, string>, body: any}
  * >}
  */
-export async function readRequest (request) {
+async function readRequest (request) {
   const url = new URL(request.url)
   const text = await request.clone().text()
   const headers = Object.fromEntries(request.headers.entries())
@@ -29,4 +29,8 @@ function parseBody (text, contentType) {
   } catch {
     return text
   }
+}
+
+export {
+  readRequest
 }

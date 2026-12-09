@@ -12,7 +12,7 @@ const OBJECT_ID = '5eed0000-0000-4000-8000-000000000001'
  * ).ServicePrincipalSwitch} createSwitch
  * @param {{environment?: string}} [options]
  */
-export function describeServicePrincipalSwitchContract (
+function describeServicePrincipalSwitchContract (
   name,
   createSwitch,
   { environment = 'infradev' } = {}
@@ -84,4 +84,8 @@ export function describeServicePrincipalSwitchContract (
       ).rejects.toMatchObject({ code: 'invalid-service-principal-switch' })
     })
   })
+}
+
+export {
+  describeServicePrincipalSwitchContract
 }

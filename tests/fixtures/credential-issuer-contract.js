@@ -17,7 +17,7 @@ const KEY_HINT_LENGTH = 4
  *   createIssuer
  * @param {{issueParams?: object}} [options]
  */
-export function describeCredentialIssuerContract (
+function describeCredentialIssuerContract (
   gatewayName,
   createIssuer,
   options = {}
@@ -111,4 +111,8 @@ export function describeCredentialIssuerContract (
       ).resolves.toEqual(expect.any(Array))
     })
   })
+}
+
+export {
+  describeCredentialIssuerContract
 }

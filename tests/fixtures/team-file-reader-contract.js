@@ -10,7 +10,7 @@
  * @param {{arrange?: () => void}} [options] - `arrange` makes the backing store
  *   hold no team file and no previous version
  */
-export function describeTeamFileReaderContract (
+function describeTeamFileReaderContract (
   name,
   createReader,
   { arrange = () => {} } = {}
@@ -65,4 +65,8 @@ export function describeTeamFileReaderContract (
       }
     )
   })
+}
+
+export {
+  describeTeamFileReaderContract
 }

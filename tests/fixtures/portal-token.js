@@ -13,13 +13,13 @@ import { statusCodes } from '../../src/common/constants/status-codes.js'
 // serves that key's JWKS through nock at the real Entra address, so the
 // backend's validation runs unchanged (design E #portal).
 
-export const ENTRA_HOST = 'https://login.microsoftonline.com'
-export const TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'
-export const AUDIENCE = '11111111-1111-4111-8111-111111111111'
-export const FRONTEND_CLIENT_ID = '22222222-2222-4222-8222-222222222222'
-export const ISSUER = `${ENTRA_HOST}/${TENANT_ID}/v2.0`
-export const JWKS_PATH = `/${TENANT_ID}/discovery/v2.0/keys`
-export const KID = 'test-signing-key'
+const ENTRA_HOST = 'https://login.microsoftonline.com'
+const TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'
+const AUDIENCE = '11111111-1111-4111-8111-111111111111'
+const FRONTEND_CLIENT_ID = '22222222-2222-4222-8222-222222222222'
+const ISSUER = `${ENTRA_HOST}/${TENANT_ID}/v2.0`
+const JWKS_PATH = `/${TENANT_ID}/discovery/v2.0/keys`
+const KID = 'test-signing-key'
 
 const TOKEN_LIFETIME_SECONDS = 3600
 
@@ -31,14 +31,14 @@ const otherKeyPair = generateKeyPairSync('rsa', { modulusLength: 2048 })
 /**
  * The tests' signing key, and one the JWKS does not hold.
  */
-export const signingKey = privateKey
-export const unknownSigningKey = otherKeyPair.privateKey
+const signingKey = privateKey
+const unknownSigningKey = otherKeyPair.privateKey
 
 /**
  * The JWKS Entra would publish: the tests' one signing key.
  * @param {{kid?: string}} [options]
  */
-export function publicJwks ({ kid = KID } = {}) {
+function publicJwks ({ kid = KID } = {}) {
   return {
     keys: [{ ...publicKey.export({ format: 'jwk' }), use: 'sig', kid }]
   }
@@ -47,7 +47,7 @@ export function publicJwks ({ kid = KID } = {}) {
 /**
  * Serves the JWKS at the Entra address for the rest of the file.
  */
-export function serveJwks () {
+function serveJwks () {
   return nock(ENTRA_HOST)
     .persist()
     .get(JWKS_PATH)
@@ -69,7 +69,7 @@ const base64url = (value) =>
  *   header?: object
  * }} [options]
  */
-export function mintToken (
+function mintToken (
   claims,
   { kid = KID, alg = 'RS256', key = privateKey, header } = {}
 ) {
@@ -106,7 +106,7 @@ const nowSeconds = () => Math.floor(Date.now() / 1000)
  * claim; `undefined` removes it.
  * @param {object} [overrides]
  */
-export function delegatedClaims (overrides = {}) {
+function delegatedClaims (overrides = {}) {
   const iat = nowSeconds()
 
   return withOverrides(
@@ -138,7 +138,7 @@ export function delegatedClaims (overrides = {}) {
  * `acct`, and a service principal's `oid`.
  * @param {object} [overrides]
  */
-export function appClaims (overrides = {}) {
+function appClaims (overrides = {}) {
   const iat = nowSeconds()
 
   return withOverrides(
@@ -178,7 +178,7 @@ const UUID_FROM_HASH = /^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/
  * A stable Entra object ID for a test person.
  * @param {string} label
  */
-export function oidFor (label) {
+function oidFor (label) {
   return hashOf(label).replace(UUID_FROM_HASH, '$1-$2-4$3-8$4-$5')
 }
 
@@ -188,7 +188,7 @@ export function oidFor (label) {
  * forced-failure hook (a user ID starting `test-fail-`) see.
  * @param {string} label
  */
-export function userIdFor (label) {
+function userIdFor (label) {
   return label
 }
 
@@ -201,7 +201,7 @@ const pendingLabels = new Map()
  * @param {string} label
  * @param {object} [claims]
  */
-export function authFor (label, { roles, ...claims } = {}) {
+function authFor (label, { roles, ...claims } = {}) {
   pendingLabels.set(label, { roles })
 
   return {
@@ -222,7 +222,7 @@ export function authFor (label, { roles, ...claims } = {}) {
  * @param {string} userId
  * @param {object} [overrides]
  */
-export function actorFor (userId, overrides = {}) {
+function actorFor (userId, overrides = {}) {
   return {
     kind: 'user',
     userId,
@@ -241,7 +241,7 @@ export function actorFor (userId, overrides = {}) {
  * The Authorization header of the frontend's own app-only token.
  * @param {object} [claims]
  */
-export function appAuth (claims = {}) {
+function appAuth (claims = {}) {
   return { authorization: `Bearer ${mintToken(appClaims(claims))}` }
 }
 
@@ -276,7 +276,7 @@ async function ensurePerson (db, label, roles = ['research-user']) {
  * Creates the `users` records of the people `authFor` has named.
  * @param {import('mongodb').Db} db
  */
-export async function provisionUsers (db) {
+async function provisionUsers (db) {
   await Promise.all(
     [...pendingLabels].map(([label, { roles }]) =>
       ensurePerson(db, label, roles)
@@ -317,7 +317,7 @@ async function headersForUser (db, value) {
  * @param {import('@hapi/hapi').Server} server
  * @param {Record<string, string>} headers
  */
-export function withDefaultHeaders (server, headers) {
+function withDefaultHeaders (server, headers) {
   const inject = server.inject.bind(server)
 
   server.inject = (options) =>
@@ -333,7 +333,7 @@ export function withDefaultHeaders (server, headers) {
  * person's token and never reaches the backend, which ignores it.
  * @param {import('@hapi/hapi').Server} server
  */
-export function withTestUsers (server) {
+function withTestUsers (server) {
   const inject = server.inject.bind(server)
 
   server.inject = async (options) => {
@@ -361,7 +361,7 @@ export function withTestUsers (server) {
  * @param {{oid: string, tid?: string, email: string, displayName: string}}
  *   person
  */
-export function signInAs (
+function signInAs (
   server,
   { oid, tid = TENANT_ID, email, displayName }
 ) {
@@ -374,4 +374,30 @@ export function signInAs (
       )}`
     }
   })
+}
+
+export {
+  actorFor,
+  appAuth,
+  appClaims,
+  AUDIENCE,
+  authFor,
+  delegatedClaims,
+  ENTRA_HOST,
+  FRONTEND_CLIENT_ID,
+  ISSUER,
+  JWKS_PATH,
+  KID,
+  mintToken,
+  oidFor,
+  provisionUsers,
+  publicJwks,
+  serveJwks,
+  signInAs,
+  signingKey,
+  TENANT_ID,
+  unknownSigningKey,
+  userIdFor,
+  withDefaultHeaders,
+  withTestUsers
 }
