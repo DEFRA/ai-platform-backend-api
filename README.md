@@ -250,7 +250,7 @@ ncu --interactive --format group
 
 ### Formatting
 
-neostandard enforces the code style: run `npm run lint:fix` to fix it. There is no separate formatter.
+neostandard enforces the code style: run `npm run lint:fix` to fix it. There is no separate formatter. Lines are at most 80 characters (`@stylistic/max-len`, URLs excepted), so wrap long code, strings and comments, and put long URLs or queries in named constants.
 
 #### Windows line breaks
 

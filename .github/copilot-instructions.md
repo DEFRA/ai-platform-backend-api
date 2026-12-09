@@ -22,7 +22,7 @@
   - Watch mode: `npm test:watch`
   - Coverage thresholds are enforced in CI
 - **Linting**:
-  - ESLint with the full neostandard style rules (no `noStyle`): `npm run lint` (--fix available via `npm run lint:fix`). There is no Prettier; neostandard is the only formatter for JavaScript.
+  - ESLint with the full neostandard style rules (no `noStyle`): `npm run lint` (--fix available via `npm run lint:fix`). There is no Prettier; neostandard is the only formatter for JavaScript. Lines are at most 80 characters (`@stylistic/max-len`, URLs excepted); wrap long code, strings and comments rather than disabling the rule.
   - Pre-commit hook: `npm run git:pre-commit-hook` runs security audit, lint, and tests
 - **Production**: `npm start` (NODE_ENV=production, loads `.env` if available)
 - **Security**: `npm run security-audit` — blocks on critical-level vulnerabilities
