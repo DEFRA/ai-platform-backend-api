@@ -49,13 +49,18 @@ function rateLimitedError(retryAtMs) {
   return error
 }
 
+const LOGGABLE_PATHS = new Set(['registry.json', 'schemas/pin.schema.json'])
+
+function loggableResource(path) {
+  if (!path) {
+    return ''
+  }
+
+  return LOGGABLE_PATHS.has(path) ? path : 'repository-content'
+}
+
 function readTarget(route, params) {
-  const resource = params.path
-    ? params.path === 'registry.json' ||
-      params.path === 'schemas/pin.schema.json'
-      ? params.path
-      : 'repository-content'
-    : ''
+  const resource = loggableResource(params.path)
   const url = { path: `/${params.owner}/${params.repo}/${resource}` }
 
   if (Number.isInteger(params.page)) {
