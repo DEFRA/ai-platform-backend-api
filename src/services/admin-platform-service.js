@@ -6,6 +6,9 @@ import {
 } from '../common/helpers/auth/access.js'
 import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
+import {
+  timedPlatformRead
+} from '../common/helpers/logging/timed-platform-read.js'
 import { isReleaseTag } from '../common/helpers/release-tag.js'
 import { REASON_MAX } from '../common/limits.js'
 import { isDuplicateKey } from '../operations/operation-repository.js'
@@ -164,16 +167,17 @@ function environmentView (environment, openByEnvironment) {
  *   `upstream-unavailable`
  */
 async function getPlatform (db, { actor }, { platform }) {
-  await requirePlatformAdmin(db, actor)
+  await timedPlatformRead(logger, 'authorisation', () =>
+    requirePlatformAdmin(db, actor)
+  )
 
   const [environments, changes] = await Promise.all([
     platform.listEnvironments(),
     platform.listChanges({ limit: RECENT_LIMIT })
   ])
-  const names = await requesterNamesOf(db, [
-    ...changes.inProgress,
-    ...changes.recent
-  ])
+  const names = await timedPlatformRead(logger, 'requester-names', () =>
+    requesterNamesOf(db, [...changes.inProgress, ...changes.recent])
+  )
   const openByEnvironment = new Map(
     changes.inProgress
       .filter(({ source }) => source === SOURCE.PORTAL)
@@ -209,10 +213,12 @@ async function getPlatformReleases (
   { actor, environment, limit },
   { platform }
 ) {
-  await requirePlatformAdmin(db, actor, {
-    resource: 'platform',
-    resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
-  })
+  await timedPlatformRead(logger, 'authorisation', () =>
+    requirePlatformAdmin(db, actor, {
+      resource: 'platform',
+      resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
+    })
+  )
 
   return platform.listReleases({ environment, ...(limit && { limit }) })
 }
@@ -244,10 +250,12 @@ async function getPlatformSettings (
   { actor, environment, limit, include },
   { platform }
 ) {
-  await requirePlatformAdmin(db, actor, {
-    resource: 'platform',
-    resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
-  })
+  await timedPlatformRead(logger, 'authorisation', () =>
+    requirePlatformAdmin(db, actor, {
+      resource: 'platform',
+      resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
+    })
+  )
 
   return platform.listSettings({
     environment,

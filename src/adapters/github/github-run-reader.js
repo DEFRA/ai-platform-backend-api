@@ -26,6 +26,8 @@ const CLOCK_SKEW_MS = 60_000
 // `base...head` with base the commit and head `main`: `ahead` means main has
 // commits the commit lacks, so the commit is an ancestor of main.
 const ON_MAIN_STATUSES = new Set(['ahead', 'identical'])
+const ARTIFACT_DOWNLOAD_ROUTE =
+  'GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}/{archive_format}'
 
 function parseRepo (fullName) {
   const [owner, repo] = fullName.split('/')
@@ -241,10 +243,11 @@ async function readRunReport (access, { repository, runId, environment }) {
     return null
   }
 
-  const { client } = access.target(repository)
-  const { data } = await client.request({
-    method: 'GET',
-    url: artifact.archive_download_url
+  const { client, repo } = access.target(repository)
+  const data = await access.reader.read(client, ARTIFACT_DOWNLOAD_ROUTE, {
+    ...repo,
+    artifact_id: artifact.id,
+    archive_format: 'zip'
   })
 
   return parseReport(data)

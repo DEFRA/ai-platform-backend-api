@@ -1,5 +1,11 @@
 import nock from 'nock'
 
+import { createLogger } from '../../../../src/common/helpers/logging/logger.js'
+
+vi.mock('../../../../src/common/helpers/logging/logger.js', () => ({
+  createLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn() }))
+}))
+
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which
 // intercepts at the undici level, actually sees Octokit's requests.
@@ -136,6 +142,33 @@ describe('the GitHub run reader', () => {
       runId: RUN_ID,
       environment: 'infradev'
     }
+
+    test('logs artifact download timings, not the URL or body', async () => {
+      replyWithArtifacts(github.artifactList())
+      replyWithDownload(report, { 'content-type': 'application/json' })
+      const reader = createReader()
+      const logger = createLogger.mock.results.at(-1).value
+
+      await expect(reader.getRunReport(params)).resolves.toEqual(report)
+
+      expect(logger.info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          githubRoute:
+            'GET /repos/{owner}/{repo}/actions/artifacts/' +
+            '{artifact_id}/{archive_format}',
+          durationMs: expect.any(Number),
+          statusCode: 200,
+          outcome: 'success'
+        }),
+        'GitHub read completed'
+      )
+      expect(JSON.stringify(logger.info.mock.calls)).not.toContain(
+        ARTIFACT_HOST
+      )
+      expect(JSON.stringify(logger.info.mock.calls)).not.toContain(
+        'operationIds'
+      )
+    })
 
     test.each([
       [

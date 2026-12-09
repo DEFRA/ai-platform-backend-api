@@ -4,14 +4,17 @@ import { acceptsSchemaVersion } from '../../common/helpers/pin-schema.js'
 import { isReleaseTag } from '../../common/helpers/release-tag.js'
 import { config } from '../../config.js'
 import { createGithubAppClient } from './github-app-client.js'
-import { createConditionalReader } from './github-conditional-reader.js'
+import {
+  createConditionalReader,
+  DEFAULT_GITHUB_TIMEOUT_MS
+} from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: published releases and tags
 // are contents.
 const RELEASE_READ_PERMISSIONS = { contents: 'read' }
 
 const PAGE_SIZE = 100
-const DEFAULT_TIMEOUT_MS = 5000
+const DEFAULT_TIMEOUT_MS = DEFAULT_GITHUB_TIMEOUT_MS
 const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
 
 /**

@@ -142,6 +142,26 @@ describe('the GitHub release source', () => {
     nock.cleanAll()
   })
 
+  test('allows release reads to take longer than five seconds', async () => {
+    nock(GITHUB_API)
+      .get(RELEASES_PATH)
+      .query({ per_page: '100', page: '1' })
+      .delay(5100)
+      .reply(200, PUBLISHED)
+    nock(GITHUB_API)
+      .get(TAGS_PATH)
+      .query({ per_page: '100', page: '1' })
+      .reply(200, TAGS)
+
+    const releases = await createSource().listReleases()
+
+    expect(releases.map(({ tag }) => tag)).toEqual([
+      'v0.3.0',
+      'v0.2.0',
+      'v0.1.0'
+    ])
+  }, 10000)
+
   test(
     'asks for a token scoped to the releases repository with contents ' +
       'read only, once, when first used',

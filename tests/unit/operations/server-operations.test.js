@@ -118,7 +118,7 @@ describe('server-operations', () => {
       await db.collection(name).deleteMany({})
     }
 
-    logger = { warn: vi.fn(), error: vi.fn() }
+    logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
     registry = {
       key: 'mock',
       reader: mockTeamFileReader,

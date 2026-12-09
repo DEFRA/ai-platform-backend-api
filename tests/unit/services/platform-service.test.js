@@ -77,7 +77,7 @@ describe('the platform service', () => {
       runReader: {},
       settings: SETTINGS,
       findRunning,
-      logger: { warn: vi.fn() },
+      logger: { info: vi.fn(), warn: vi.fn() },
       ...overrides
     })
   }
@@ -115,6 +115,41 @@ describe('the platform service', () => {
       async (_deps, environment) => running[environment] ?? null
     )
     service = create()
+  })
+
+  test.each([
+    [
+      'listReleases',
+      [
+        'releases',
+        'environment-registry',
+        'current-pin',
+        'running-state',
+        'release-list',
+        'release-compatibility'
+      ]
+    ],
+    [
+      'listSettings',
+      [
+        'settings',
+        'environment-registry',
+        'current-pin',
+        'running-state',
+        'settings-list'
+      ]
+    ]
+  ])('times the shared stages used by %s', async (method, stages) => {
+    const logger = { info: vi.fn(), warn: vi.fn() }
+    service = create({ logger })
+
+    await service[method]({ environment: 'infradev' })
+
+    const completed = logger.info.mock.calls
+      .filter(([, message]) => message === 'Platform read completed')
+      .map(([fields]) => fields.platformStage)
+    expect(completed.sort()).toEqual([...stages].sort())
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 
   describe('listEnvironments', () => {
@@ -264,7 +299,7 @@ describe('the platform service', () => {
       'is 502 upstream-unavailable, never a shorter list, when a read of ' +
         'the changes fails',
       async () => {
-        const logger = { warn: vi.fn() }
+        const logger = { info: vi.fn(), warn: vi.fn() }
 
         service = create({
           db: {
@@ -281,6 +316,14 @@ describe('the platform service', () => {
           data: { code: 'upstream-unavailable' }
         })
         expect(logger.warn).toHaveBeenCalled()
+        expect(logger.warn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            platformStage: 'change-history',
+            outcome: 'failure',
+            statusCode: 502
+          }),
+          'Platform read failed'
+        )
       }
     )
   })

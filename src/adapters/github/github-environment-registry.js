@@ -2,13 +2,15 @@ import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
 import { isEnvironmentName } from '../../common/helpers/environment-name.js'
 import { config } from '../../config.js'
 import { createGithubAppClient } from './github-app-client.js'
-import { createConditionalReader } from './github-conditional-reader.js'
+import {
+  createConditionalReader,
+  DEFAULT_GITHUB_TIMEOUT_MS
+} from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: registry.json is contents.
 const REGISTRY_READ_PERMISSIONS = { contents: 'read' }
 
 const REGISTRY_PATH = 'registry.json'
-const DEFAULT_TIMEOUT_MS = 5000
 
 // An entry as the service uses it. The registry is fetched, so its names are
 // untrusted input that reaches a database filter, a GitHub path and an
@@ -45,7 +47,7 @@ function createGithubEnvironmentRegistry ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
-  timeoutMs = DEFAULT_TIMEOUT_MS
+  timeoutMs = DEFAULT_GITHUB_TIMEOUT_MS
 } = {}) {
   const [owner, name] = repo.split('/')
   let client = null
