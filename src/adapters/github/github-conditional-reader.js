@@ -70,6 +70,69 @@ function readFields(route, params) {
   return fields
 }
 
+function createEtagCache(maxCachedUrls) {
+  const cache = new Map()
+
+  return {
+    get: (url) => cache.get(url),
+    set(url, entry) {
+      cache.delete(url)
+      cache.set(url, entry)
+
+      if (cache.size > maxCachedUrls) {
+        cache.delete(cache.keys().next().value)
+      }
+    }
+  }
+}
+
+function createBackoff(now) {
+  let until = 0
+  let durationMs = 0
+
+  return {
+    assertClear() {
+      if (now() < until) {
+        throw rateLimitedError(until)
+      }
+    },
+    reset() {
+      durationMs = 0
+    },
+    // Our own backoff doubles up to the cap; GitHub's explicit wait is
+    // honoured in full, however long, because requests before it are
+    // still refused.
+    start(error) {
+      durationMs = Math.max(
+        hintedWaitMs(error, now()),
+        Math.min(
+          MAX_BACKOFF_MS,
+          durationMs ? durationMs * 2 : DEFAULT_BACKOFF_MS
+        )
+      )
+      until = now() + durationMs
+
+      return rateLimitedError(until)
+    }
+  }
+}
+
+function withTimeout(params) {
+  return {
+    ...params.request,
+    signal:
+      params.request?.signal ?? AbortSignal.timeout(DEFAULT_GITHUB_TIMEOUT_MS)
+  }
+}
+
+function failureFields(error, request) {
+  return {
+    ...(Number.isInteger(error.status) && { statusCode: error.status }),
+    timedOut: request.signal.aborted,
+    outcome: 'failure'
+  }
+}
+
 /**
  * Creates a reader for polling GitHub cheaply and politely (R11):
  * - every GET is conditional on the ETag of the last response for the same
@@ -92,71 +155,46 @@ export function createConditionalReader({
   maxCachedUrls = MAX_CACHED_URLS
 } = {}) {
   const logger = createLogger()
-  const cache = new Map()
-  let backoffUntil = 0
-  let backoffMs = 0
-
-  function remember(url, entry) {
-    cache.delete(url)
-    cache.set(url, entry)
-
-    if (cache.size > maxCachedUrls) {
-      cache.delete(cache.keys().next().value)
-    }
-  }
+  const cache = createEtagCache(maxCachedUrls)
+  const backoff = createBackoff(now)
 
   async function read(octokit, route, params = {}) {
-    if (now() < backoffUntil) {
-      throw rateLimitedError(backoffUntil)
-    }
+    backoff.assertClear()
 
     const { url } = octokit.request.endpoint(route, params)
     const cached = cache.get(url)
-    const headers = cached ? { 'if-none-match': cached.etag } : {}
-    const request = {
-      ...params.request,
-      signal:
-        params.request?.signal ?? AbortSignal.timeout(DEFAULT_GITHUB_TIMEOUT_MS)
-    }
+    const request = withTimeout(params)
     const fields = readFields(route, params)
     const startedAt = now()
+    const logCompleted = (extra) =>
+      logger.info(
+        { ...fields, durationMs: now() - startedAt, ...extra },
+        'GitHub read completed'
+      )
     logger.info(fields, 'GitHub read started')
 
     try {
       const response = await octokit.request(route, {
         ...params,
-        headers,
+        headers: cached ? { 'if-none-match': cached.etag } : {},
         request
       })
 
-      backoffMs = 0
+      backoff.reset()
 
       if (response.headers.etag) {
-        remember(url, { etag: response.headers.etag, data: response.data })
+        cache.set(url, { etag: response.headers.etag, data: response.data })
       }
 
-      logger.info(
-        {
-          ...fields,
-          durationMs: now() - startedAt,
-          statusCode: response.status,
-          outcome: 'success'
-        },
-        'GitHub read completed'
-      )
+      logCompleted({ statusCode: response.status, outcome: 'success' })
       return response.data
     } catch (error) {
       if (error.status === statusCodes.notModified && cached) {
-        backoffMs = 0
-        logger.info(
-          {
-            ...fields,
-            durationMs: now() - startedAt,
-            statusCode: statusCodes.notModified,
-            outcome: 'not-modified'
-          },
-          'GitHub read completed'
-        )
+        backoff.reset()
+        logCompleted({
+          statusCode: statusCodes.notModified,
+          outcome: 'not-modified'
+        })
         return cached.data
       }
 
@@ -164,32 +202,12 @@ export function createConditionalReader({
         {
           ...fields,
           durationMs: now() - startedAt,
-          ...(Number.isInteger(error.status) && {
-            statusCode: error.status
-          }),
-          timedOut: request.signal.aborted,
-          outcome: 'failure'
+          ...failureFields(error, request)
         },
         'GitHub read failed'
       )
 
-      if (isRateLimited(error)) {
-        // Our own backoff doubles up to the cap; GitHub's explicit wait is
-        // honoured in full, however long, because requests before it are
-        // still refused.
-        backoffMs = Math.max(
-          hintedWaitMs(error, now()),
-          Math.min(
-            MAX_BACKOFF_MS,
-            backoffMs ? backoffMs * 2 : DEFAULT_BACKOFF_MS
-          )
-        )
-        backoffUntil = now() + backoffMs
-
-        throw rateLimitedError(backoffUntil)
-      }
-
-      throw error
+      throw isRateLimited(error) ? backoff.start(error) : error
     }
   }
 
