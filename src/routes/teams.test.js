@@ -241,6 +241,18 @@ describe('#teams routes', () => {
     expect(second.result.team.slug).toBe('coastal-erosion-2')
   })
 
+  test('POST /v1/teams never gives a team the slug "new", which the portal uses for its create page', async () => {
+    const { statusCode, result } = await server.inject({
+      method: 'POST',
+      url: '/v1/teams',
+      headers: postHeaders('team-slug-new-user'),
+      payload: { name: 'New', serviceCode: 'ABC' }
+    })
+
+    expect(statusCode).toBe(201)
+    expect(result.team.slug).toBe('new-2')
+  })
+
   test('POST /v1/teams replays without creating a duplicate for a repeated Idempotency-Key', async () => {
     const idempotencyKey = randomUUID()
     const headers = {

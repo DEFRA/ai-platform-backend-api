@@ -328,6 +328,32 @@ describe('#admin-platform-service', () => {
       ])
     })
 
+    test('names the configured reason limit when a reason is too long', async () => {
+      vi.resetModules()
+      vi.stubEnv('LIMITS_REASON_MAX', '100')
+
+      const fresh = await import('#/services/admin-platform-service.js')
+
+      vi.unstubAllEnvs()
+
+      await expect(
+        fresh.deployPlatformRelease(
+          db,
+          request({
+            release: 'v0.1.0',
+            settings: CHOSEN,
+            reason: 'x'.repeat(101)
+          }),
+          deps()
+        )
+      ).rejects.toMatchObject({
+        output: {
+          payload: { message: 'The reason must be 100 characters or fewer' }
+        },
+        data: { code: 'reason-too-long' }
+      })
+    })
+
     test('lets a failure that has no code through as it is, with the code internal-error in the audit', async () => {
       const boom = new Error('the database is down')
 

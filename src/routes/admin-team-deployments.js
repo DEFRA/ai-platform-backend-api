@@ -3,6 +3,7 @@ import Joi from 'joi'
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import { failActionWithCode } from '#/common/helpers/fail-action.js'
+import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
 import {
   CREDENTIAL_FILTERS,
   DEPLOYMENT_STATUS_FILTERS,
@@ -19,8 +20,6 @@ import { removeFederationAsPlatformAdmin } from '#/services/admin-federation-ser
 import { idempotentHeaders } from '#/routes/member-schemas.js'
 import { reasonFailAction, reasonPayload } from '#/routes/admin-reason.js'
 
-const MIN_SEARCH_LENGTH = 2
-const MAX_SEARCH_LENGTH = 100
 const MAX_ID_LENGTH = 100
 const MAX_ENVIRONMENT_LENGTH = 50
 
@@ -52,7 +51,7 @@ const federationParams = Joi.object({
 
 const listQuery = Joi.object({
   environment: Joi.string().max(MAX_ENVIRONMENT_LENGTH),
-  search: Joi.string().trim().min(MIN_SEARCH_LENGTH).max(MAX_SEARCH_LENGTH),
+  search: Joi.string().trim().min(SEARCH_MIN).max(SEARCH_MAX),
   model: Joi.string().max(MAX_ID_LENGTH),
   status: Joi.string().valid(...DEPLOYMENT_STATUS_FILTERS),
   credential: Joi.string().valid(...CREDENTIAL_FILTERS),

@@ -1,17 +1,15 @@
 import Joi from 'joi'
 
 import { failActionWithCode } from '#/common/helpers/fail-action.js'
-
-/** The longest reason a Platform Admin can give for an action on a team. */
-export const MAX_REASON_LENGTH = 500
+import { REASON_MAX } from '#/common/limits.js'
 
 const REASON_REQUIRED = [
   'reason-required',
-  'A reason is required, up to 500 characters'
+  `A reason is required, up to ${REASON_MAX} characters`
 ]
 const REASON_TOO_LONG = [
   'reason-too-long',
-  'The reason must be 500 characters or fewer'
+  `The reason must be ${REASON_MAX} characters or fewer`
 ]
 const INVALID_REQUEST = ['invalid-request', 'The request is not valid']
 
@@ -29,7 +27,7 @@ const REQUIRED_TYPES = new Set([
  * Disable and Delete team later), kept in the audit event only: 1 to 500
  * characters once trimmed.
  */
-export const reasonField = Joi.string().trim().max(MAX_REASON_LENGTH).required()
+export const reasonField = Joi.string().trim().max(REASON_MAX).required()
 
 /** The body of an action that takes a reason, and nothing else. */
 export const reasonPayload = Joi.object({ reason: reasonField }).unknown(false)

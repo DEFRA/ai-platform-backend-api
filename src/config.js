@@ -141,6 +141,52 @@ export const config = convict({
     }
   },
   portalAuth: portalAuthConfigSchema,
+  limits: {
+    team: {
+      nameMax: {
+        doc: 'The longest team name',
+        format: 'nat',
+        default: 60,
+        env: 'LIMITS_TEAM_NAME_MAX'
+      },
+      descriptionMax: {
+        doc: 'The longest team description',
+        format: 'nat',
+        default: 500,
+        env: 'LIMITS_TEAM_DESCRIPTION_MAX'
+      }
+    },
+    reasonMax: {
+      doc: 'The longest reason an admin or a credential reveal records',
+      format: 'nat',
+      default: 500,
+      env: 'LIMITS_REASON_MAX'
+    },
+    purposeMax: {
+      doc: 'The longest purpose given for a credential or a deployment request',
+      format: 'nat',
+      default: 500,
+      env: 'LIMITS_PURPOSE_MAX'
+    },
+    searchMin: {
+      doc: 'The fewest characters a directory or admin search accepts',
+      format: 'nat',
+      default: 2,
+      env: 'LIMITS_SEARCH_MIN'
+    },
+    searchMax: {
+      doc: 'The most characters a directory or admin search accepts',
+      format: 'nat',
+      default: 100,
+      env: 'LIMITS_SEARCH_MAX'
+    },
+    modelsPerRequest: {
+      doc: 'The most models one request can ask for: a team file holds 20 deployments (team.schema.json), so do not raise it above that',
+      format: 'nat',
+      default: 20,
+      env: 'LIMITS_MODELS_PER_REQUEST'
+    }
+  },
   research: {
     environment: {
       doc: 'The AIP_ENVIRONMENTS entry research keys are issued into (subscription, API Management instance and tenants vault). Each credential records the environment it was issued in, so changing this never strands an existing key',

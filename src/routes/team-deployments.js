@@ -5,15 +5,13 @@ import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import { environmentName } from '#/common/helpers/environment-name.js'
 import { REMOVING } from '#/services/team-deployment-entries.js'
+import { MODELS_PER_REQUEST_MAX, PURPOSE_MAX } from '#/common/limits.js'
 import {
-  MAX_MODELS_PER_REQUEST,
   getDeployment,
   listDeploymentsForTeam,
   requestDeployments
 } from '#/services/team-deployment-service.js'
 import { removeDeployment } from '#/services/team-deployment-removal.js'
-
-const MAX_PURPOSE_LENGTH = 500
 
 const idsParam = Joi.object({
   teamId: Joi.string().required(),
@@ -35,7 +33,7 @@ export const teamDeployments = [
           modelSlugs: Joi.array()
             .items(Joi.string().pattern(/^[a-z0-9-]+$/))
             .min(1)
-            .max(MAX_MODELS_PER_REQUEST)
+            .max(MODELS_PER_REQUEST_MAX)
             .unique()
             .required(),
           // Any registry-shaped name; which ones this instance may deploy to
@@ -43,11 +41,7 @@ export const teamDeployments = [
           environment: environmentName.required(),
           // What the team wants the models for. It is not stored; only the
           // mock orchestrator reads a marker in it (see the registry).
-          purpose: Joi.string()
-            .trim()
-            .max(MAX_PURPOSE_LENGTH)
-            .allow('')
-            .optional()
+          purpose: Joi.string().trim().max(PURPOSE_MAX).allow('').optional()
         }).unknown(false)
       }
     },

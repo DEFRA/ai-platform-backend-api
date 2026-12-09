@@ -487,6 +487,7 @@ describe('#credentials routes', () => {
     expect(result.items).toHaveLength(1)
     expect(result.items[0].secret).toBeUndefined()
     expect(result.items[0].renewalsRemaining).toBe(3)
+    expect(result.renewalCap).toBe(3)
   })
 
   test("GET /v1/credentials/{id} returns 404 for another user's credential", async () => {

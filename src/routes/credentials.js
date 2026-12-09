@@ -3,6 +3,7 @@ import Boom from '@hapi/boom'
 
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
+import { PURPOSE_MAX, REASON_MAX } from '#/common/limits.js'
 import {
   issueCredential,
   listCredentials,
@@ -12,9 +13,6 @@ import {
   revokeCredential,
   revealCredential
 } from '#/services/credential-service.js'
-
-const MAX_PURPOSE_LENGTH = 500
-const MAX_REVEAL_REASON_LENGTH = 500
 
 const idParam = Joi.object({ id: Joi.string().required() }).unknown(false)
 
@@ -41,11 +39,7 @@ export const credentials = [
           environment: Joi.string()
             .pattern(/^[a-z][a-z0-9]{1,15}$/)
             .optional(),
-          purpose: Joi.string()
-            .trim()
-            .max(MAX_PURPOSE_LENGTH)
-            .allow('')
-            .optional()
+          purpose: Joi.string().trim().max(PURPOSE_MAX).allow('').optional()
         }).unknown(false)
       }
     },
@@ -79,11 +73,11 @@ export const credentials = [
     path: '/v1/credentials',
     options: { app: { access: ACCESS.user } },
     handler: async (request, h) => {
-      const items = await listCredentials(request.db, {
+      const { items, renewalCap } = await listCredentials(request.db, {
         actor: request.auth.credentials
       })
 
-      return h.response({ items })
+      return h.response({ items, renewalCap })
     }
   },
   {
@@ -169,7 +163,7 @@ export const credentials = [
       validate: {
         params: idParam,
         payload: Joi.object({
-          reason: Joi.string().trim().max(MAX_REVEAL_REASON_LENGTH).required()
+          reason: Joi.string().trim().max(REASON_MAX).required()
         }).unknown(false)
       }
     },

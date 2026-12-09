@@ -1,5 +1,8 @@
 import { config } from '#/config.js'
-import { isReservedApiSlug } from '#/common/helpers/reserved-api-slugs.js'
+import {
+  isReservedApiSlug,
+  isReservedTeamSlug
+} from '#/common/helpers/reserved-api-slugs.js'
 
 describe('#isReservedApiSlug', () => {
   test('reserves the Research tier, by name', () => {
@@ -24,4 +27,14 @@ describe('#isReservedApiSlug', () => {
       expect(isReservedApiSlug(slug)).toBe(false)
     }
   )
+})
+
+describe('#isReservedTeamSlug', () => {
+  test.each(['new', 'research'])('reserves %j', (slug) => {
+    expect(isReservedTeamSlug(slug)).toBe(true)
+  })
+
+  test.each(['flood', 'new-2', 'renew', ''])('leaves %j to a team', (slug) => {
+    expect(isReservedTeamSlug(slug)).toBe(false)
+  })
 })

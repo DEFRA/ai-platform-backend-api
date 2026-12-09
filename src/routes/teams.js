@@ -4,6 +4,11 @@ import Boom from '@hapi/boom'
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import {
+  SERVICE_CODE_PATTERN,
+  TEAM_DESCRIPTION_MAX,
+  TEAM_NAME_MAX
+} from '#/common/limits.js'
+import {
   createTeam,
   listTeamsForUser,
   findTeamById,
@@ -19,23 +24,17 @@ import {
   personSearchPayload
 } from '#/routes/member-schemas.js'
 
-// Three characters, as the team file's schema requires; entered in any case
-// and stored upper.
+// The published pattern, entered in any case and stored upper, which is the
+// form the team file's schema requires.
 const serviceCodeField = Joi.string()
   .trim()
+  .pattern(new RegExp(SERVICE_CODE_PATTERN))
   .uppercase()
-  .pattern(/^[A-Z0-9]{3}$/)
 
 // Trimmed and optional; empty clears it.
-const MAX_DESCRIPTION_LENGTH = 500
-const descriptionField = Joi.string()
-  .trim()
-  .max(MAX_DESCRIPTION_LENGTH)
-  .allow('')
+const descriptionField = Joi.string().trim().max(TEAM_DESCRIPTION_MAX).allow('')
 
 const MIN_NAME_LENGTH = 3
-const MAX_NAME_LENGTH = 60
-
 const idParam = Joi.object({ id: Joi.string().required() }).unknown(false)
 
 const memberIdParam = Joi.object({
@@ -55,7 +54,7 @@ export const teams = [
           name: Joi.string()
             .trim()
             .min(MIN_NAME_LENGTH)
-            .max(MAX_NAME_LENGTH)
+            .max(TEAM_NAME_MAX)
             .required(),
           serviceCode: serviceCodeField.required(),
           description: descriptionField.optional()
