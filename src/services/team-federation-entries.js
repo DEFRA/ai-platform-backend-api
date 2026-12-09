@@ -1,8 +1,7 @@
 import { config } from '../config.js'
 import {
   FEDERATION_HOSTS,
-  FEDERATION_STATUS,
-  MAX_FEDERATIONS
+  FEDERATION_STATUS
 } from './team-federation-constants.js'
 
 // A team's federated applications as the backend keeps them: one entry per
@@ -212,10 +211,11 @@ function heldApplications (doc, file, { id, name }) {
   ]
 }
 
+export { MAX_FEDERATIONS } from './team-federation-constants.js'
+
 export {
   FEDERATION_HOSTS,
   FEDERATION_STATUS,
-  MAX_FEDERATIONS,
   isOccupying,
   defraIssuer,
   definitionOf,

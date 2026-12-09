@@ -2,9 +2,6 @@ import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
 } from '../common/helpers/auth/system-actor.js'
-import {
-  SYSTEM_PRINCIPAL_ID as SYSTEM_ACTOR
-} from '../common/helpers/auth/system-actor.js'
 import { recordAuditEvent } from './audit-service.js'
 
 // SYSTEM_ACTOR is the principal the backend attributes its own operations (a
@@ -152,7 +149,10 @@ async function auditDeployment (
 }
 
 export {
-  SYSTEM_ACTOR,
+  SYSTEM_PRINCIPAL_ID as SYSTEM_ACTOR
+} from '../common/helpers/auth/system-actor.js'
+
+export {
   QUEUED,
   CHECKS_FAILED,
   DEPLOY_FAILED,

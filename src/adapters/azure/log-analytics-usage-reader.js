@@ -234,10 +234,7 @@ function createLogAnalyticsUsageReader ({
 
     async readRefusals ({ environment, from, to, teamSlug, signal }) {
       requireWindow(from, to)
-
-      if (!SLUG.test(teamSlug ?? '')) {
-        throw new Error('Usage team slug must be a slug')
-      }
+      requireSlug(teamSlug)
 
       const target = targetOf(environment)
       const rows = await run(
@@ -251,11 +248,21 @@ function createLogAnalyticsUsageReader ({
         signal
       )
 
-      return rows.map((row) => ({
-        day: String(row.Day).slice(0, DAY_LENGTH),
-        refused: Number(row.Refused)
-      }))
+      return rows.map(refusalRowOf)
     }
+  }
+}
+
+function requireSlug (teamSlug) {
+  if (!SLUG.test(teamSlug ?? '')) {
+    throw new Error('Usage team slug must be a slug')
+  }
+}
+
+function refusalRowOf (row) {
+  return {
+    day: String(row.Day).slice(0, DAY_LENGTH),
+    refused: Number(row.Refused)
   }
 }
 

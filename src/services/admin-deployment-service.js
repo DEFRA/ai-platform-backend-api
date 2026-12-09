@@ -573,19 +573,23 @@ async function getTeamDeployment (db, { actor, teamId, environment }) {
     deployments: await Promise.all(
       entries.map((entry) => modelRow(db, entry, names))
     ),
-    environments: docs
-      .map((d) => d.environment)
-      .sort(
-        (a, b) => environmentRank(a) - environmentRank(b) || a.localeCompare(b)
-      )
-      .map((where) => ({
-        environment: where,
-        credential: credentialIn(where),
-        servicePrincipalDisabledAt:
-          docs.find((d) => d.environment === where)
-            ?.servicePrincipalDisabledAt ?? null
-      }))
+    environments: environmentRowsOf(docs, credentialIn)
   }
+}
+
+function environmentRowsOf (docs, credentialIn) {
+  return docs
+    .map((d) => d.environment)
+    .sort(
+      (a, b) => environmentRank(a) - environmentRank(b) || a.localeCompare(b)
+    )
+    .map((where) => ({
+      environment: where,
+      credential: credentialIn(where),
+      servicePrincipalDisabledAt:
+        docs.find((d) => d.environment === where)
+          ?.servicePrincipalDisabledAt ?? null
+    }))
 }
 
 export {
