@@ -1,6 +1,6 @@
 import nock from 'nock'
 
-import { createGraphDirectory } from '#/adapters/azure/graph-directory.js'
+import { createGraphDirectory } from '../../../../src/adapters/azure/graph-directory.js'
 import { describeDirectoryContract } from '../../../fixtures/directory-contract.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 

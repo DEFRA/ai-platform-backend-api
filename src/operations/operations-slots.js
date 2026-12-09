@@ -1,28 +1,28 @@
-import { buildOperation } from '#/operations/operation-factory.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+import { buildOperation } from './operation-factory.js'
+import { FAILURE_CODES } from './operation-projection.js'
 import {
   findByIdempotencyKey,
   findOperation,
   findSlotHolder,
   insertOperation,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   OPERATION_TYPES,
   QUEUED,
   heldDeadline
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 import {
   writeOperation,
   writeWithRetry
-} from '#/operations/operation-writer.js'
+} from './operation-writer.js'
 import {
   MAX_TRIES,
   busyConflict,
   isPolicyRefusal,
   publish,
   withSubmit
-} from '#/operations/operations-support.js'
+} from './operations-support.js'
 
 // The file's slots (plan 5): who holds a team's file, who waits, and what
 // happens when one ends. Each function takes the service's context

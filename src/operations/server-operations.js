@@ -1,7 +1,7 @@
-import { DRAIN_TIMEOUT_MS, drain } from '#/common/helpers/drain.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { createOperationsRuntime } from '#/operations/operations-runtime.js'
-import { createPlatformService } from '#/services/platform-service.js'
+import { DRAIN_TIMEOUT_MS, drain } from '../common/helpers/drain.js'
+import { gitopsSettings } from './gitops-settings.js'
+import { createOperationsRuntime } from './operations-runtime.js'
+import { createPlatformService } from '../services/platform-service.js'
 
 /**
  * The interval sweeps of the server: each never overlaps itself, a failed one
@@ -63,8 +63,8 @@ function createSweeps (logger) {
  * @param {import('mongodb').Db} deps.db
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {import('pino').Logger} [deps.logger]
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry - its `releaseSource`, `settingsSource` and `environmentRegistry` feed the platform service
- * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
+ * @param {import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry - its `releaseSource`, `settingsSource` and `environmentRegistry` feed the platform service
+ * @param {import('../adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
  * @param {Function} deps.buildDocument
  * @param {Function} deps.grantCredentials
  * @param {ReturnType<typeof gitopsSettings>} [deps.settings]

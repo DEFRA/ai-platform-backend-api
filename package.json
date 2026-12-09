@@ -25,9 +25,6 @@
     "test": "TZ=UTC vitest run --coverage",
     "test:watch": "TZ=UTC vitest"
   },
-  "imports": {
-    "#/*": "./src/*"
-  },
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
   "dependencies": {

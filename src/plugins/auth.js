@@ -1,9 +1,9 @@
 import Jwt from '@hapi/jwt'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { createIdentityValidator } from '#/common/helpers/auth/identity.js'
-import { fetchSigningKeys, keyFor } from '#/common/helpers/auth/jwks.js'
-import { config } from '#/config.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { createIdentityValidator } from '../common/helpers/auth/identity.js'
+import { fetchSigningKeys, keyFor } from '../common/helpers/auth/jwks.js'
+import { config } from '../config.js'
 
 export const STRATEGY = 'portal'
 export const INVALID_TOKEN = 'invalid-token'

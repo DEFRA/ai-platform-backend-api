@@ -10,7 +10,7 @@ describe('team-credential-grant', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
@@ -20,7 +20,7 @@ describe('team-credential-grant', () => {
       recoverTeamCredentials,
       retryTeamCredential,
       createCredentialGranter
-    } = await import('#/services/team-credential-grant.js'))
+    } = await import('../../../src/services/team-credential-grant.js'))
   })
 
   afterAll(async () => {

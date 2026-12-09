@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb'
 
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
 import {
   claimOutboxEntry,
   compareAndSet,
@@ -20,7 +20,7 @@ import {
   insertOperation,
   isDuplicateKey,
   markOutboxPublished
-} from '#/operations/operation-repository.js'
+} from '../../../src/operations/operation-repository.js'
 
 function newOperation (overrides = {}) {
   // The driver stores an undefined field as null, so a field a test wants

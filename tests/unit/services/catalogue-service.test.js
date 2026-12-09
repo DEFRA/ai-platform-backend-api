@@ -6,7 +6,7 @@ import {
   researchSkuOf,
   syncCatalogue,
   teamSkuOf
-} from '#/services/catalogue-service.js'
+} from '../../../src/services/catalogue-service.js'
 
 const OPENAI = { provider: 'openai', offering: 'azure-openai' }
 
@@ -270,7 +270,7 @@ describe('#syncCatalogue', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

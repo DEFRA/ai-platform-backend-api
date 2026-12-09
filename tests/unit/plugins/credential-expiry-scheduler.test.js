@@ -15,12 +15,12 @@ function mockServices ({
   credentials = 0,
   strays = 0
 } = {}) {
-  vi.doMock('#/services/maintenance-service.js', () => ({
+  vi.doMock('../../../src/services/maintenance-service.js', () => ({
     expireCredentials: vi.fn().mockResolvedValue(expire),
     reconcilePendingCredentials: vi.fn().mockResolvedValue(reconcile),
     flagStraySubscriptions: vi.fn().mockResolvedValue(strays)
   }))
-  vi.doMock('#/services/team-credential-grant.js', () => ({
+  vi.doMock('../../../src/services/team-credential-grant.js', () => ({
     recoverTeamCredentials: vi.fn().mockResolvedValue(credentials)
   }))
 }
@@ -47,14 +47,14 @@ describe('#credentialExpiryScheduler', () => {
     })
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const {
       expireCredentials,
       reconcilePendingCredentials,
       flagStraySubscriptions
-    } = await import('#/services/maintenance-service.js')
+    } = await import('../../../src/services/maintenance-service.js')
     const { recoverTeamCredentials } =
-      await import('#/services/team-credential-grant.js')
+      await import('../../../src/services/team-credential-grant.js')
     const server = fakeServer()
 
     credentialExpiryScheduler.plugin.register(server)
@@ -104,7 +104,7 @@ describe('#credentialExpiryScheduler', () => {
     mockServices()
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const server = fakeServer()
 
     credentialExpiryScheduler.plugin.register(server)
@@ -128,7 +128,7 @@ describe('#credentialExpiryScheduler', () => {
     mockServices()
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const server = fakeServer()
 
     credentialExpiryScheduler.plugin.register(server)
@@ -149,7 +149,7 @@ describe('#credentialExpiryScheduler', () => {
     mockServices({ credentials: 2 })
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const server = fakeServer()
 
     credentialExpiryScheduler.plugin.register(server)
@@ -166,9 +166,9 @@ describe('#credentialExpiryScheduler', () => {
     mockServices()
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const { expireCredentials } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     const server = fakeServer()
 
     credentialExpiryScheduler.plugin.register(server)
@@ -182,17 +182,17 @@ describe('#credentialExpiryScheduler', () => {
 
   test('logs and keeps running when a sweep throws', async () => {
     enableEveryTick()
-    vi.doMock('#/services/maintenance-service.js', () => ({
+    vi.doMock('../../../src/services/maintenance-service.js', () => ({
       expireCredentials: vi.fn().mockRejectedValue(new Error('mongo down')),
       reconcilePendingCredentials: vi.fn(),
       flagStraySubscriptions: vi.fn()
     }))
-    vi.doMock('#/services/team-credential-grant.js', () => ({
+    vi.doMock('../../../src/services/team-credential-grant.js', () => ({
       recoverTeamCredentials: vi.fn()
     }))
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const server = fakeServer()
 
     credentialExpiryScheduler.plugin.register(server)
@@ -210,9 +210,9 @@ describe('#credentialExpiryScheduler', () => {
     mockServices()
 
     const { credentialExpiryScheduler } =
-      await import('#/plugins/credential-expiry-scheduler.js')
+      await import('../../../src/plugins/credential-expiry-scheduler.js')
     const { expireCredentials } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
 
     let stopHandler
     const server = fakeServer({

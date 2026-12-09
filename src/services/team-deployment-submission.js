@@ -1,5 +1,5 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { teamDesiredStateBuilder } from '#/services/team-desired-state.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { teamDesiredStateBuilder } from './team-desired-state.js'
 
 // How a team change becomes an operation: the document the operation
 // submits, the trace identifiers its commands carry, and what a refused

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import { config } from '#/config.js'
+import { config } from '../config.js'
 
 // The values come from nowhere real: the team's registration is not made in
 // Entra while the credential issuer is mocked (until admin consent and HVE

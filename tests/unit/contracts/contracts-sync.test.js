@@ -9,7 +9,7 @@ import {
   contractUrl,
   readVersion,
   syncContracts
-} from '#/contracts/contracts-sync.js'
+} from '../../../src/contracts/contracts-sync.js'
 
 function fetchOf (files, status = 200) {
   const requested = []

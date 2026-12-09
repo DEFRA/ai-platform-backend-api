@@ -1,17 +1,17 @@
 import { MongoClient } from 'mongodb'
 
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { buildOperation } from '#/operations/operation-factory.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   compareAndSet,
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
+} from '../../../src/operations/operation-repository.js'
 import {
   writeOperation,
   writeWithRetry
-} from '#/operations/operation-writer.js'
-import { SYSTEM_ACTOR } from '#/services/team-deployment-entries.js'
+} from '../../../src/operations/operation-writer.js'
+import { SYSTEM_ACTOR } from '../../../src/services/team-deployment-entries.js'
 
 const DATABASE = 'operation-writer-test'
 const OID = '00000000-0000-0000-0000-000000000001'

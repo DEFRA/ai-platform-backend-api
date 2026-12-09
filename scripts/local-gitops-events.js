@@ -26,12 +26,12 @@ import { setTimeout as sleepFor } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { createSnsClient } from '#/adapters/sns/sns-client.js'
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
+import { createSnsClient } from '../src/adapters/sns/sns-client.js'
+import { createSqsClient } from '../src/adapters/sqs/sqs-client.js'
 import {
   validateCommand,
   validateEvent
-} from '#/contracts/message-validators.js'
+} from '../src/contracts/message-validators.js'
 
 const DEFAULT_ENDPOINT = 'http://localhost:4566'
 const FLOCI_ACCOUNT = '000000000000'

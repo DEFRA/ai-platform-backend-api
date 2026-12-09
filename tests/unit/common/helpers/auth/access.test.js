@@ -12,12 +12,12 @@ import {
   requireNotSelfAdd,
   requirePlatformAdmin,
   requireTeamRole
-} from '#/common/helpers/auth/access.js'
+} from '../../../../../src/common/helpers/auth/access.js'
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
-} from '#/common/helpers/auth/system-actor.js'
-import { Boom } from '#/common/helpers/boom-with-code.js'
+} from '../../../../../src/common/helpers/auth/system-actor.js'
+import { Boom } from '../../../../../src/common/helpers/boom-with-code.js'
 
 const TEAM = 'team-1'
 
@@ -39,7 +39,7 @@ describe('#access', () => {
   let db
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

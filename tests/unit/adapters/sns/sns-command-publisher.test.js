@@ -10,9 +10,9 @@ beforeAll(() => {
   globalThis.fetch = realFetch
 })
 
-const { createSnsClient } = await import('#/adapters/sns/sns-client.js')
+const { createSnsClient } = await import('../../../../src/adapters/sns/sns-client.js')
 const { createSnsCommandPublisher } =
-  await import('#/adapters/sns/sns-command-publisher.js')
+  await import('../../../../src/adapters/sns/sns-command-publisher.js')
 const { describeCommandPublisherContract } =
   await import('../../../fixtures/command-publisher-contract.js')
 const { exampleCommand } =

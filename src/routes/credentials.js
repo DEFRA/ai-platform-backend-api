@@ -1,9 +1,9 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { PURPOSE_MAX, REASON_MAX } from '#/common/limits.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { PURPOSE_MAX, REASON_MAX } from '../common/limits.js'
 import {
   issueCredential,
   listCredentials,
@@ -12,7 +12,7 @@ import {
   rotateCredential,
   revokeCredential,
   revealCredential
-} from '#/services/credential-service.js'
+} from '../services/credential-service.js'
 
 const idParam = Joi.object({ id: Joi.string().required() }).unknown(false)
 

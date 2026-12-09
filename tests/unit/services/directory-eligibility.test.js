@@ -1,4 +1,4 @@
-import { emailOf, isEligible } from '#/services/directory-eligibility.js'
+import { emailOf, isEligible } from '../../../src/services/directory-eligibility.js'
 
 const DOMAINS = ['defra.gov.uk', 'defra.onmicrosoft.com']
 

@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
-import { REASON_MAX } from '#/common/limits.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
+import { REASON_MAX } from '../common/limits.js'
 
 const REASON_REQUIRED = [
   'reason-required',

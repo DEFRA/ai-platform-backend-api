@@ -23,12 +23,12 @@ describe('#team-limits routes', () => {
     // A short mock stage so a change can run to its end within a test.
     vi.stubEnv('TEAM_DEPLOYMENT_MOCK_STAGE_DURATION_MS', '30')
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     ;({ mockTeamFileReader } =
-      await import('#/adapters/mock-team-file-reader.js'))
+      await import('../../../src/adapters/mock-team-file-reader.js'))
     ;({ limitsFingerprintOf } =
-      await import('#/services/team-limits-service.js'))
+      await import('../../../src/services/team-limits-service.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)

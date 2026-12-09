@@ -5,8 +5,8 @@ describe('#mockServiceCodeVerifier', () => {
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
     ;({ mockServiceCodeVerifier } =
-      await import('#/adapters/mock-service-code-verifier.js'))
-    ;({ config } = await import('#/config.js'))
+      await import('../../../src/adapters/mock-service-code-verifier.js'))
+    ;({ config } = await import('../../../src/config.js'))
   })
 
   afterEach(() => {

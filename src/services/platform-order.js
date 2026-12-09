@@ -1,4 +1,4 @@
-import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
+import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
 
 /** How a release relates to what an environment runs (D7). */
 export const ORDER = Object.freeze({

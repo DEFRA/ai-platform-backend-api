@@ -1,15 +1,15 @@
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
-} from '#/common/helpers/auth/system-actor.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+} from '../../../src/common/helpers/auth/system-actor.js'
+import { recordAuditEvent } from '../../../src/services/audit-service.js'
 
 describe('#recordAuditEvent', () => {
   let server
   let db
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

@@ -4,7 +4,7 @@ import {
   SIGNING_ALGORITHMS,
   fetchSigningKeys,
   keyFor
-} from '#/common/helpers/auth/jwks.js'
+} from '../../../../../src/common/helpers/auth/jwks.js'
 import { KID, publicJwks } from '../../../../fixtures/portal-token.js'
 
 const HOST = 'https://keys.example.test'

@@ -1,24 +1,24 @@
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { projectOperation } from '#/operations/operation-projection.js'
+import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { projectOperation } from '../operations/operation-projection.js'
 import {
   findSlotHolder,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
+} from '../operations/operation-repository.js'
 import {
   REMOVED,
   REMOVING,
   auditDeployment,
   findEntry
-} from '#/services/team-deployment-entries.js'
-import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { toDeploymentView } from '#/services/team-deployment-view.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
-import { resolveTeamId } from '#/services/team-service.js'
-import { principalOf } from '#/services/user-service.js'
+} from './team-deployment-entries.js'
+import { refusalOf, traceOf } from './team-deployment-submission.js'
+import { toDeploymentView } from './team-deployment-view.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { resolveTeamId } from './team-service.js'
+import { principalOf } from './user-service.js'
 
 const REMOVE_ACTION = 'teamDeployment.remove'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
@@ -38,7 +38,7 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, id: string, actor: {userId: string, oid: string}, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
  * @returns {Promise<object|null>} The deployment view, or null for an unknown team or entry; a team the actor is not a member of is a refused 404, audited.
  */
 export async function removeDeployment (

@@ -1,13 +1,13 @@
 import { ObjectId } from 'mongodb'
 
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
-import { isModelItem, requestedLimitsOf } from '#/operations/operation-items.js'
-import { isTeamEligible, teamSkuOf } from '#/services/catalogue-service.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { limitBoundsFor, withinBounds } from '#/services/team-limit-bounds.js'
-import { oauthBlockOf } from '#/services/team-oauth-block.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { config } from '../config.js'
+import { isModelItem, requestedLimitsOf } from '../operations/operation-items.js'
+import { isTeamEligible, teamSkuOf } from './catalogue-service.js'
+import { findModelBySlug } from './models-service.js'
+import { limitBoundsFor, withinBounds } from './team-limit-bounds.js'
+import { oauthBlockOf } from './team-oauth-block.js'
 
 // WS6: builds the whole team file the submit workflow writes
 // (`ai-platform-infra/schemas/team.schema.json`). The file holds no resource
@@ -215,7 +215,7 @@ export async function resolveTeamTarget (db, { teamId, environment }) {
  * The team's tenant file in each environment this instance deploys to
  * (`TEAM_ENVIRONMENTS`, in order) that has one on `main`. Environments the
  * team has no file in are left out.
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
+ * @param {import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
  * @param {string} slug - the team's slug
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
@@ -272,7 +272,7 @@ async function limitsFor ({ current, registry, team, environment, model }) {
  * sets `gateway.limits` and nothing else. `updatedBy` is left out: the
  * caller sets it to the requester's principal, which the workflow requires
  * to equal `requested_by`.
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
 export function createTeamDesiredStateBuilder ({
   registry = tenantOrchestratorRegistry

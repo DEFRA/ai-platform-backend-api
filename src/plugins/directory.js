@@ -1,8 +1,8 @@
 import {
   createMockDirectoryWithDb,
   setDirectory
-} from '#/adapters/directory-registry.js'
-import { config } from '#/config.js'
+} from '../adapters/directory-registry.js'
+import { config } from '../config.js'
 
 /**
  * Hapi plugin that enhances the mock directory with database lookups after

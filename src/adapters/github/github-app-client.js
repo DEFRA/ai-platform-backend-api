@@ -1,7 +1,7 @@
 import { createAppAuth } from '@octokit/auth-app'
 import { Octokit } from 'octokit'
 
-import { config } from '#/config.js'
+import { config } from '../../config.js'
 
 /**
  * GitHub's REST API version, pinned on every request (D11) so a change of

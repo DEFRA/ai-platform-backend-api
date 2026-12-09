@@ -1,4 +1,4 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 
 /** The longest team name. */
 export const TEAM_NAME_MAX = config.get('limits.team.nameMax')

@@ -2,10 +2,10 @@ import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 import { onTestFinished } from 'vitest'
 
-import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { validateCommand } from '#/contracts/message-validators.js'
+import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { Boom, boomWithCode } from '../../../src/common/helpers/boom-with-code.js'
+import { validateCommand } from '../../../src/contracts/message-validators.js'
 import { exampleEvent } from '../../fixtures/gitops-messages.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
@@ -36,24 +36,24 @@ describe('team-deployment-service (operations)', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     const { createOperationsRuntime } =
-      await import('#/operations/operations-runtime.js')
-    const { gitopsSettings } = await import('#/operations/gitops-settings.js')
+      await import('../../../src/operations/operations-runtime.js')
+    const { gitopsSettings } = await import('../../../src/operations/gitops-settings.js')
     const { createDocumentBuilder } =
-      await import('#/services/team-deployment-submission.js')
+      await import('../../../src/services/team-deployment-submission.js')
     const { createTeamDesiredStateBuilder } =
-      await import('#/services/team-desired-state.js')
+      await import('../../../src/services/team-desired-state.js')
     const { createCredentialGranter } =
-      await import('#/services/team-credential-grant.js')
+      await import('../../../src/services/team-credential-grant.js')
     const { invalidateModelsCache } =
-      await import('#/services/models-service.js')
+      await import('../../../src/services/models-service.js')
 
     server = await createServer()
     await server.initialize()
     db = server.db
-    service = await import('#/services/team-deployment-service.js')
-    removal = await import('#/services/team-deployment-removal.js')
+    service = await import('../../../src/services/team-deployment-service.js')
+    removal = await import('../../../src/services/team-deployment-removal.js')
 
     const gpt4o = await db
       .collection('models')
@@ -871,7 +871,7 @@ describe('team-deployment-service (operations)', () => {
 
       test('has no effect with the sqs orchestrator, whatever the purpose says', async () => {
         const { createTenantOrchestratorRegistry } =
-          await import('#/adapters/tenant-orchestrator-registry.js')
+          await import('../../../src/adapters/tenant-orchestrator-registry.js')
         const sqs = createTenantOrchestratorRegistry(
           { sqs: { reader: {}, createTransport: vi.fn() } },
           'sqs',

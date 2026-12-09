@@ -1,15 +1,15 @@
-import { PLATFORM_ADMIN_ROLE } from '#/common/helpers/auth/access.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
+import { PLATFORM_ADMIN_ROLE } from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { eventIdOf, isReplay } from './admin-idempotency.js'
 import {
   pendingMarker,
   settlePendingAudits,
   stageAudit
-} from '#/services/admin-pending-audit.js'
-import { requireTeamForPlatformAdmin } from '#/services/admin-team-service.js'
-import { disabledEnvironmentsOf, isTeamDisabled } from '#/services/team-lock.js'
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
+} from './admin-pending-audit.js'
+import { requireTeamForPlatformAdmin } from './admin-team-service.js'
+import { disabledEnvironmentsOf, isTeamDisabled } from './team-lock.js'
+import { TEAM_STATUS, statusOf } from './team-status.js'
 
 // A Platform Admin's Disable team and Enable team (B31, design F). A team is
 // environment-agnostic, so these change the team alone: Disable makes its

@@ -1,7 +1,7 @@
 import { SecretClient } from '@azure/keyvault-secrets'
 import nock from 'nock'
 
-import { createKeyVaultCredentialVault as createVaultFor } from '#/adapters/azure/key-vault-credential-vault.js'
+import { createKeyVaultCredentialVault as createVaultFor } from '../../../../src/adapters/azure/key-vault-credential-vault.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 
 // One vault, whatever the environment - the per-environment routing has its own tests below.

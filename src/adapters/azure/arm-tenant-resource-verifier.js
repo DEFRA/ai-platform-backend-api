@@ -1,5 +1,5 @@
-import { createArmClient } from '#/adapters/azure/arm-client.js'
-import { config } from '#/config.js'
+import { createArmClient } from './arm-client.js'
+import { config } from '../../config.js'
 
 const APIM_API_VERSION = '2024-05-01'
 const COGNITIVE_SERVICES_API_VERSION = '2025-06-01'
@@ -79,7 +79,7 @@ function isInEnvironment (resourceId, { subscriptionId, resourceGroup }) {
  * `Succeeded` where the type reports one. Reads only; failures return a
  * stable `reason` code and never the ARM response body.
  * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string}>}} [deps]
- * @returns {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier}
+ * @returns {import('../tenant-resource-verifier.js').TenantResourceVerifier}
  */
 export function createArmTenantResourceVerifier ({
   armClient = createArmClient(),

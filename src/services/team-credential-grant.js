@@ -1,15 +1,15 @@
 import {
   credentialsBlockLockName,
   isEnvironmentBlocked
-} from '#/services/credential-block.js'
+} from './credential-block.js'
 import {
   ensureTeamCredential,
   teamCredentialNeedsRetry
-} from '#/services/credential-service.js'
+} from './credential-service.js'
 import {
   auditDeployment,
   findEntry
-} from '#/services/team-deployment-entries.js'
+} from './team-deployment-entries.js'
 
 // Stable codes a team credential failure is audited under.
 const VAULT_WRITE_FAILED = 'vault-write-failed'

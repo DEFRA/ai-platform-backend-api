@@ -3,13 +3,13 @@
 // never overwrites a newer one. Every function takes the `db`; none holds a
 // connection, so the handler, the relay and the sweeper share it freely.
 
-import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { pinPathOf } from '../common/helpers/pin-path.js'
 import {
   COMMITTED,
   DEPLOYING,
   OPERATION_TYPES,
   REQUESTED
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 
 const COLLECTION = 'operations'
 const DUPLICATE_KEY = 11000

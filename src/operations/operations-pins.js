@@ -1,30 +1,30 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { pinPathOf } from '#/common/helpers/pin-path.js'
-import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { pinPathOf } from '../common/helpers/pin-path.js'
+import { SETTINGS_PIN_SCHEMA } from '../common/helpers/pin-schema.js'
 import {
   buildOperation,
   newOutboxEntry,
   submissionFields
-} from '#/operations/operation-factory.js'
+} from './operation-factory.js'
 import {
   findByIdempotencyKey,
   findSlotHolder,
   insertOperation,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   OPERATION_TYPES,
   QUEUED,
   REQUESTED,
   heldDeadline
-} from '#/operations/operation-state-machine.js'
-import { heldSince, requestedDeadline } from '#/operations/operations-slots.js'
+} from './operation-state-machine.js'
+import { heldSince, requestedDeadline } from './operations-slots.js'
 import {
   MAX_TRIES,
   platformBusyConflict,
   publish
-} from '#/operations/operations-support.js'
-import { principalOf } from '#/services/user-service.js'
+} from './operations-support.js'
+import { principalOf } from '../services/user-service.js'
 
 // The platform pin (B24 P7a, P7b): one operation per environment, held in the
 // `active` slot of the team `platform`, so the unique index on environment,

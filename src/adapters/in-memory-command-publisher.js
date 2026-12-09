@@ -1,7 +1,7 @@
 import {
   assertPublishable,
   messageGroupId
-} from '#/adapters/command-publisher.js'
+} from './command-publisher.js'
 
 const MINUTES_IN_MS = 60 * 1000
 // The FIFO deduplication interval (SNS and SQS) is five minutes.
@@ -15,7 +15,7 @@ const FIVE_MINUTES_MS = DEDUP_WINDOW_MINUTES * MINUTES_IN_MS
  * keep their order within a message group (environment and team). A failing
  * `onDeliver` never fails the publish.
  * @param {{now?: () => number, dedupWindowMs?: number, onDeliver?: (command: object) => Promise<void>|void}} [options]
- * @returns {import('#/adapters/command-publisher.js').CommandPublisher & {published: object[], delivered: object[], setAvailable: (available: boolean) => void}}
+ * @returns {import('./command-publisher.js').CommandPublisher & {published: object[], delivered: object[], setAvailable: (available: boolean) => void}}
  */
 export function createInMemoryCommandPublisher ({
   now = Date.now,

@@ -19,16 +19,16 @@ describe('#admin-deployment-service', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     configured = config.get('teamDeployment.environments')
     config.set('teamDeployment.environments', ENVIRONMENTS)
     server = await createServer()
     await server.initialize()
     db = server.db
-    service = await import('#/services/admin-deployment-service.js')
-    block = await import('#/services/credential-block.js')
+    service = await import('../../../src/services/admin-deployment-service.js')
+    block = await import('../../../src/services/credential-block.js')
     await db.collection('models').insertMany([
       { slug: 'dep-gpt', displayName: 'Dep GPT' },
       { slug: 'dep-claude', displayName: 'Dep Claude' }
@@ -53,7 +53,7 @@ describe('#admin-deployment-service', () => {
     )
     await db.collection('auditEvents').deleteMany({})
     const { invalidateModelsCache } =
-      await import('#/services/models-service.js')
+      await import('../../../src/services/models-service.js')
 
     invalidateModelsCache()
   })

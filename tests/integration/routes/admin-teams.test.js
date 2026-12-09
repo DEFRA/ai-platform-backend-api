@@ -19,15 +19,15 @@ describe('#admin teams reads', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
     withTestUsers(server)
-    ;({ config } = await import('#/config.js'))
-    ;({ createLogger } = await import('#/common/helpers/logging/logger.js'))
+    ;({ config } = await import('../../../src/config.js'))
+    ;({ createLogger } = await import('../../../src/common/helpers/logging/logger.js'))
     ;({ mockTeamFileReader } =
-      await import('#/adapters/mock-team-file-reader.js'))
+      await import('../../../src/adapters/mock-team-file-reader.js'))
     configuredEnvironments = config.get('teamDeployment.environments')
   })
 

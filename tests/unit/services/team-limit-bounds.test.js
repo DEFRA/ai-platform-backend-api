@@ -4,7 +4,7 @@ import {
   TOKENS_PER_CAPACITY_UNIT,
   limitBoundsOf,
   withinBounds
-} from '#/services/team-limit-bounds.js'
+} from '../../../src/services/team-limit-bounds.js'
 
 function model (slug, { max, perEnvironment, requests, sku } = {}) {
   return {

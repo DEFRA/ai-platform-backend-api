@@ -1,23 +1,23 @@
 import { LockManager } from 'mongo-locks'
 import { MongoClient } from 'mongodb'
 
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { createDeadlineSweeper } from '#/operations/deadline-sweeper.js'
-import { createEnvironmentControls } from '#/operations/environment-controls.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { buildOperation } from '#/operations/operation-factory.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { createDeadlineSweeper } from '../../../src/operations/deadline-sweeper.js'
+import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   createOperationIndexes,
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
-import { overdueAction } from '#/operations/operation-state-machine.js'
-import { createOperationsService } from '#/operations/operations-service.js'
+} from '../../../src/operations/operation-repository.js'
+import { overdueAction } from '../../../src/operations/operation-state-machine.js'
+import { createOperationsService } from '../../../src/operations/operations-service.js'
 import { OID } from '../../fixtures/gitops-messages.js'
 
 // The real state machine, except that a test can make it find an operation
 // not overdue after all (the clock moved between the query and the decision).
-vi.mock('#/operations/operation-state-machine.js', async (importOriginal) => {
+vi.mock('../../../src/operations/operation-state-machine.js', async (importOriginal) => {
   const actual = await importOriginal()
 
   return { ...actual, overdueAction: vi.fn(actual.overdueAction) }

@@ -28,12 +28,12 @@ describe('#admin team members', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
     withTestUsers(server)
-    ;({ createLogger } = await import('#/common/helpers/logging/logger.js'))
+    ;({ createLogger } = await import('../../../src/common/helpers/logging/logger.js'))
   })
 
   afterAll(async () => {
@@ -412,7 +412,7 @@ describe('#admin team members', () => {
 
     test('refuses a person who is not a Platform Admin with 403 and an access.denied event, before searching the directory', async () => {
       const team = await seedTeam()
-      const { getDirectory } = await import('#/adapters/directory-registry.js')
+      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
       const search = vi.spyOn(getDirectory(), 'searchPeople')
 
       const { statusCode, result } = await searchIn(team, 'Amelia', {

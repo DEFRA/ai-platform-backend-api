@@ -1,4 +1,4 @@
-import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
+import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
 import { describeCommandPublisherContract } from '../../fixtures/command-publisher-contract.js'
 import { exampleCommand } from '../../fixtures/gitops-messages.js'
 

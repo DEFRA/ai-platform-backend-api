@@ -1,4 +1,4 @@
-import { createCredentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
+import { createCredentialIssuerRegistry } from '../../../src/adapters/credential-issuer-registry.js'
 
 describe('#createCredentialIssuerRegistry', () => {
   const mockIssuer = { id: 'mock-issuer' }

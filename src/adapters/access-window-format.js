@@ -1,4 +1,4 @@
-import { TEAM_SLUG_PATTERN } from '#/common/helpers/team-slug.js'
+import { TEAM_SLUG_PATTERN } from '../common/helpers/team-slug.js'
 
 export const NO_ENTRIES = 'none'
 export const UNTIL_REVOKED = 'untilRevoked'

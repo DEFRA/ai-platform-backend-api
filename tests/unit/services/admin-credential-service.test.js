@@ -30,17 +30,17 @@ describe('#admin-credential-service', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     configured = config.get('teamDeployment.environments')
     config.set('teamDeployment.environments', ENVIRONMENTS)
     server = await createServer()
     await server.initialize()
     db = server.db
     locker = server.locker
-    service = await import('#/services/admin-credential-service.js')
-    block = await import('#/services/credential-block.js')
+    service = await import('../../../src/services/admin-credential-service.js')
+    block = await import('../../../src/services/credential-block.js')
   })
 
   afterAll(async () => {

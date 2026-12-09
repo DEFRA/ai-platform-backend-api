@@ -12,7 +12,7 @@ beforeAll(() => {
 })
 
 const { createGithubEnvironmentRegistry } =
-  await import('#/adapters/github/github-environment-registry.js')
+  await import('../../../../src/adapters/github/github-environment-registry.js')
 const { Octokit } = await import('octokit')
 
 const GITHUB_API = 'https://api.github.com'

@@ -1,10 +1,10 @@
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { Boom } from '../../../src/common/helpers/boom-with-code.js'
+import { config } from '../../../src/config.js'
 import {
   clearResearchDeploymentsCache,
   readResearchDeployments
-} from '#/services/research-deployments.js'
+} from '../../../src/services/research-deployments.js'
 
 const RESEARCH_PATH = 'environments/infradev/research.json'
 

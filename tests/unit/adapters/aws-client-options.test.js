@@ -1,4 +1,4 @@
-import { awsClientOptions } from '#/adapters/aws-client-options.js'
+import { awsClientOptions } from '../../../src/adapters/aws-client-options.js'
 
 describe('#awsClientOptions', () => {
   afterEach(() => {

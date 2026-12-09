@@ -2,18 +2,18 @@ import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
-} from '#/adapters/fixture-platform-sources.js'
+} from '../../../src/adapters/fixture-platform-sources.js'
 import {
   mockOutcomeOfName,
   mockOutcomeOfPurpose
-} from '#/adapters/mock-gitops-worker.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
+} from '../../../src/adapters/mock-gitops-worker.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
 import {
   MOCK_ORCHESTRATOR,
   SQS_ORCHESTRATOR,
   createTenantOrchestratorRegistry,
   tenantOrchestratorRegistry
-} from '#/adapters/tenant-orchestrator-registry.js'
+} from '../../../src/adapters/tenant-orchestrator-registry.js'
 
 describe('#createTenantOrchestratorRegistry', () => {
   const mock = {
@@ -180,7 +180,7 @@ describe('#tenantOrchestratorRegistry', () => {
     )
 
     await expect(
-      import('#/adapters/tenant-orchestrator-registry.js')
+      import('../../../src/adapters/tenant-orchestrator-registry.js')
     ).rejects.toThrow(
       'TENANT_ORCHESTRATOR must not be "mock" in the prod environment'
     )

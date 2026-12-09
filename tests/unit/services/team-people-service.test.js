@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { dbFailingOn } from '../../fixtures/failing-db.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
-// The graph directory adapter imports #/config.js, which snapshots MONGO_URI
+// The graph directory adapter imports src/config.js, which snapshots MONGO_URI
 // on first import, so it is loaded in beforeAll (after the in-memory Mongo
 // setup file has set that variable), never as a static import: a static one
 // makes the server connect to the default 127.0.0.1:27017, which only works
@@ -27,17 +27,17 @@ describe('team-people-service: adding people from the directory', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     ;({ createGraphDirectory } =
-      await import('#/adapters/azure/graph-directory.js'))
+      await import('../../../src/adapters/azure/graph-directory.js'))
 
     server = await createServer()
     await server.initialize()
     db = server.db
-    service = await import('#/services/team-service.js')
-    peopleService = await import('#/services/team-people-service.js')
-    userService = await import('#/services/user-service.js')
+    service = await import('../../../src/services/team-service.js')
+    peopleService = await import('../../../src/services/team-people-service.js')
+    userService = await import('../../../src/services/user-service.js')
   })
 
   afterAll(async () => {
@@ -45,7 +45,7 @@ describe('team-people-service: adding people from the directory', () => {
   })
 
   test('runs against the in-memory database the setup file started, not a localhost one', async () => {
-    const { config } = await import('#/config.js')
+    const { config } = await import('../../../src/config.js')
 
     expect(config.get('mongo.mongoUrl')).toBe(process.env.MONGO_URI)
   })

@@ -1,8 +1,8 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import {
   newOutboxEntry,
   submissionFields
-} from '#/operations/operation-factory.js'
+} from './operation-factory.js'
 
 /**
  * How many times a request or a resubmission looks again when another writer

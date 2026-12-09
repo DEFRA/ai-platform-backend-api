@@ -4,7 +4,7 @@ import { Octokit } from 'octokit'
 import {
   createConditionalReader,
   isRateLimited
-} from '#/adapters/github/github-conditional-reader.js'
+} from '../../../../src/adapters/github/github-conditional-reader.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch

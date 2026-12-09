@@ -24,7 +24,7 @@ describe('#admin POST …/federations/{federationId}/remove', () => {
     // A short mock stage so a removal can run to its end within a test.
     vi.stubEnv('TEAM_DEPLOYMENT_MOCK_STAGE_DURATION_MS', '30')
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

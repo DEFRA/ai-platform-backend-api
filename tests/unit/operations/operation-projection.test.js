@@ -9,7 +9,7 @@ import {
   projectOperation,
   resourceListOf,
   verificationFailureText
-} from '#/operations/operation-projection.js'
+} from '../../../src/operations/operation-projection.js'
 
 const AT = '2026-10-26T12:00:00.000Z'
 const EARLIER = '2026-10-26T11:00:00.000Z'

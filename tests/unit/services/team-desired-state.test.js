@@ -3,7 +3,7 @@ import addFormats from 'ajv-formats'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-import { isPolicyRefusal } from '#/operations/operations-support.js'
+import { isPolicyRefusal } from '../../../src/operations/operations-support.js'
 
 // The team file schema as ai-platform-infra publishes it, copied under
 // fixtures: a document the builder produces must validate against it, with
@@ -56,14 +56,14 @@ describe('#createTeamDesiredStateBuilder', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
     db = server.db
     ;({ createTeamDesiredStateBuilder } =
-      await import('#/services/team-desired-state.js'))
-    ;({ invalidateModelsCache } = await import('#/services/models-service.js'))
+      await import('../../../src/services/team-desired-state.js'))
+    ;({ invalidateModelsCache } = await import('../../../src/services/models-service.js'))
 
     await db.collection('models').insertOne({ ...TEAM_MODEL })
     invalidateModelsCache()
@@ -280,7 +280,7 @@ describe('#createTeamDesiredStateBuilder', () => {
     let configuredEnvironments
 
     beforeAll(async () => {
-      ;({ config } = await import('#/config.js'))
+      ;({ config } = await import('../../../src/config.js'))
       configuredEnvironments = config.get('teamDeployment.environments')
     })
 
@@ -903,11 +903,11 @@ describe('#createTeamDesiredStateBuilder', () => {
 
     test('a second change built on the first keeps its models, as against the mock reader', async () => {
       const { createMockTeamFileReader } =
-        await import('#/adapters/mock-team-file-reader.js')
+        await import('../../../src/adapters/mock-team-file-reader.js')
       const { insertOperation } =
-        await import('#/operations/operation-repository.js')
+        await import('../../../src/operations/operation-repository.js')
       const { buildOperation } =
-        await import('#/operations/operation-factory.js')
+        await import('../../../src/operations/operation-factory.js')
       const { teamId, slug } = await team()
       const registry = {
         reader: createMockTeamFileReader({ getDatabase: () => db })
@@ -1037,7 +1037,7 @@ describe('#createTeamDesiredStateBuilder', () => {
 
     test('adds an Azure application with the Defra tenant’s issuer and the principal ID as subject', async () => {
       const { defraIssuer } =
-        await import('#/services/team-federation-entries.js')
+        await import('../../../src/services/team-federation-entries.js')
       const { document } = await buildFederation(held, [add(AZURE)])
 
       expect(document.oauth.federations.at(-1)).toEqual({
@@ -1152,7 +1152,7 @@ describe('#createTeamDesiredStateBuilder', () => {
       let configured
 
       beforeAll(async () => {
-        ;({ config } = await import('#/config.js'))
+        ;({ config } = await import('../../../src/config.js'))
         configured = config.get('teamDeployment.clientSecretEnvironments')
       })
 
@@ -1194,7 +1194,7 @@ describe('#createTeamDesiredStateBuilder', () => {
 
     beforeAll(async () => {
       ;({ resolveTeamTarget } =
-        await import('#/services/team-desired-state.js'))
+        await import('../../../src/services/team-desired-state.js'))
     })
 
     test('names the repository, the team and the path of the team file', async () => {

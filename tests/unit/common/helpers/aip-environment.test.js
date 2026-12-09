@@ -1,4 +1,4 @@
-import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
+import { resolveAipEnvironment } from '../../../../src/common/helpers/aip-environment.js'
 
 const infradev = {
   subscriptionId: '00000000-0000-0000-0000-000000000000',

@@ -25,7 +25,7 @@ async function loadConfig (env) {
     vi.stubEnv(key, value)
   }
 
-  return import('#/config.js')
+  return import('../../src/config.js')
 }
 
 describe('#config provisioning', () => {

@@ -1,25 +1,25 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { ITEM_KINDS, requestedLimitsOf } from '#/operations/operation-items.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { ITEM_KINDS, requestedLimitsOf } from '../operations/operation-items.js'
 import {
   findByIdempotencyKey,
   findTeamOperations
-} from '#/operations/operation-repository.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
-import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { requireAvailableEnvironment } from '#/services/team-environments-service.js'
-import { limitBoundsFor, withinBounds } from '#/services/team-limit-bounds.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+} from '../operations/operation-repository.js'
+import { recordAuditEvent } from './audit-service.js'
+import { teamEnvironments } from './team-deployment-service.js'
+import { refusalOf, traceOf } from './team-deployment-submission.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { requireAvailableEnvironment } from './team-environments-service.js'
+import { limitBoundsFor, withinBounds } from './team-limit-bounds.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
 import {
   MAX_OPERATIONS_LIMIT,
   viewsOf
-} from '#/services/team-operations-service.js'
-import { readTeamFiles, requireTeamId } from '#/services/team-service.js'
-import { principalOf } from '#/services/user-service.js'
+} from './team-operations-service.js'
+import { readTeamFiles, requireTeamId } from './team-service.js'
+import { principalOf } from './user-service.js'
 
 const CHANGE_ACTION = 'teamLimits.change'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
@@ -211,7 +211,7 @@ async function decideAndRequest (db, context, deps) {
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, environment: string, limits: {tokensPerMinute: number, requestsPerMinute: number}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
 export async function changeTeamLimits (

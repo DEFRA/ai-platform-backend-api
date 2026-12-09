@@ -1,21 +1,21 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { isFederationItem } from '#/operations/operation-items.js'
-import { projectOperation } from '#/operations/operation-projection.js'
-import { findByIdempotencyKey } from '#/operations/operation-repository.js'
-import { withCredentialsBlockLock } from '#/services/credential-block.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { findMemberTeam } from '#/services/team-environments-service.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { isFederationItem } from '../operations/operation-items.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { findByIdempotencyKey } from '../operations/operation-repository.js'
+import { withCredentialsBlockLock } from './credential-block.js'
+import { teamEnvironments } from './team-deployment-service.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { findMemberTeam } from './team-environments-service.js'
 import {
   readRegistrations,
   refusalFor
-} from '#/services/team-federation-checks.js'
+} from './team-federation-checks.js'
 import {
   FEDERATION_STATUS,
   definitionOf,
   federationFingerprintOf,
   trustKeyOf
-} from '#/services/team-federation-entries.js'
+} from './team-federation-entries.js'
 import {
   ACTIONS,
   audited,
@@ -32,7 +32,7 @@ import {
   underLock,
   underTeamLock,
   underTrustLock
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 // Asking for an application in each environment, and the dry run of its checks.
 
@@ -42,7 +42,7 @@ import {
  * no side effects. For any team member.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, request: {host: string, service?: string, principalId?: string, name?: string, environments: string[]}, actor: {userId: string}}} params - `teamId` is the team's id or slug
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  * @returns {Promise<{environments: Array<{environment: string, code: string|null}>}>}
  */
 export async function checkFederation (
@@ -355,7 +355,7 @@ async function requestUnderTeamLock (db, context, environments) {
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, request: {host: string, service?: string, principalId?: string, name?: string, environments: string[]}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federations: Array<{environment: string, id: string, status: string, operationId: string}>, refused?: Array<{environment: string, code: string}>, replay: boolean}>}
  */
 export async function requestFederations (

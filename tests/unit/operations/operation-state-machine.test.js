@@ -9,7 +9,7 @@ import {
   overdueAction,
   rankOf,
   verifyOutcome
-} from '#/operations/operation-state-machine.js'
+} from '../../../src/operations/operation-state-machine.js'
 import { exampleEvent } from '../../fixtures/gitops-messages.js'
 
 function operation (state, extra = {}) {

@@ -1,11 +1,11 @@
 import Joi from 'joi'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
 import {
   getTeamEnvironment,
   listTeamEnvironments
-} from '#/services/team-environments-service.js'
+} from '../services/team-environments-service.js'
 
 export const teamEnvironments = [
   {

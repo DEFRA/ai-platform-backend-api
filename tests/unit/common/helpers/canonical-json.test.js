@@ -5,7 +5,7 @@ import {
   compareCodeUnits,
   isCanonical,
   sortKeys
-} from '#/common/helpers/canonical-json.js'
+} from '../../../../src/common/helpers/canonical-json.js'
 
 // Byte-exact copies of ai-platform-infra's examples/, the GitOps contract's
 // shared fixtures - the backend must reproduce their bytes exactly.

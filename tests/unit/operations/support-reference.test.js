@@ -1,7 +1,7 @@
 import {
   failureLogFields,
   supportReferenceOf
-} from '#/operations/support-reference.js'
+} from '../../../src/operations/support-reference.js'
 
 describe('supportReferenceOf', () => {
   test('is AIP- and the last five characters of the operation id, in upper case', () => {

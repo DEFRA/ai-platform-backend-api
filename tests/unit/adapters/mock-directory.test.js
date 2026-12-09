@@ -4,7 +4,7 @@ import {
   MOCK_DIRECTORY_OID_PREFIX,
   createMockDirectory,
   mockDirectory
-} from '#/adapters/mock-directory.js'
+} from '../../../src/adapters/mock-directory.js'
 import { describeDirectoryContract } from '../../fixtures/directory-contract.js'
 
 const seeds = JSON.parse(

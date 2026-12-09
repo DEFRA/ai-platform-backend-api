@@ -2,14 +2,14 @@ import {
   accessWindowNamedValueName,
   formatAccessWindow,
   parseAccessWindow
-} from '#/adapters/access-window-format.js'
+} from '../access-window-format.js'
 import {
   API_VERSION,
   serviceBasePath
-} from '#/adapters/azure/apim-credential-issuer.js'
-import { createArmClient } from '#/adapters/azure/arm-client.js'
-import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
-import { config } from '#/config.js'
+} from './apim-credential-issuer.js'
+import { createArmClient } from './arm-client.js'
+import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
+import { config } from '../../config.js'
 
 /**
  * Creates the real `AccessWindowStore` over the API Management named value
@@ -23,7 +23,7 @@ import { config } from '#/config.js'
  * write API Management has not finished within `writeWaitMs` rejects (the
  * caller fails closed and a retry repeats the same write).
  * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment, writeWaitMs?: number}} [deps]
- * @returns {import('#/adapters/access-window-store.js').AccessWindowStore}
+ * @returns {import('../access-window-store.js').AccessWindowStore}
  */
 export function createApimAccessWindowStore ({
   armClient = createArmClient(),

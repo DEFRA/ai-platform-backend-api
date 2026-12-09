@@ -1,10 +1,10 @@
-import { assertSwitchRequest } from '#/adapters/service-principal-switch.js'
+import { assertSwitchRequest } from './service-principal-switch.js'
 
 /**
  * Creates an in-memory `ServicePrincipalSwitch` that remembers the last state
  * it was given and reaches nothing in Entra. `enabledState` is for tests and
  * is not part of the port.
- * @returns {import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch & {enabledState: (environment: string, objectId: string) => boolean|undefined}}
+ * @returns {import('./service-principal-switch.js').ServicePrincipalSwitch & {enabledState: (environment: string, objectId: string) => boolean|undefined}}
  */
 export function createMockServicePrincipalSwitch () {
   const states = new Map()

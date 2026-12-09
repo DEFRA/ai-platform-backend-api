@@ -1,6 +1,6 @@
-import { MODEL_CARBON, estimatedCarbonOf } from '#/services/model-carbon.js'
-import { MODEL_PRICES, estimatedCostOf } from '#/services/model-prices.js'
-import { modelSlugOf } from '#/services/usage-summary.js'
+import { MODEL_CARBON, estimatedCarbonOf } from './model-carbon.js'
+import { MODEL_PRICES, estimatedCostOf } from './model-prices.js'
+import { modelSlugOf } from './usage-summary.js'
 
 const MS_PER_DAY = 86_400_000
 const DAY_LENGTH = 10
@@ -318,7 +318,7 @@ function currentOf ({
  * totals, a forecast at the rate so far, a share by environment and by model,
  * the tokens of each day, and what needs attention. Cost and carbon follow the
  * rule above; there is no budget until it exists (HVE #103).
- * @param {Record<string, import('#/adapters/usage-reader.js').UsageRow[]>} rowsByEnvironment
+ * @param {Record<string, import('../adapters/usage-reader.js').UsageRow[]>} rowsByEnvironment
  * @param {{now: Date, months: number, teamSlug: string, prices?: typeof MODEL_PRICES, carbon?: {enabled: boolean, factors?: typeof MODEL_CARBON}, unavailable: string[], refusals: Array<{environment: string, days: Array<{day: string, refused: number}>}>}} options
  */
 export function overviewOf (

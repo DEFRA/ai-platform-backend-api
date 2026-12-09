@@ -1,13 +1,13 @@
 import Joi from 'joi'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
 import {
   DEFAULT_STATUS_CHANGES_LIMIT,
   MAX_STATUS_CHANGES_LIMIT,
   listStatusChanges
-} from '#/services/team-status-changes.js'
+} from '../services/team-status-changes.js'
 
 export const teamStatusChanges = [
   {

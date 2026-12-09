@@ -1,4 +1,4 @@
-import { statusCodes } from '#/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 
 const DEFAULT_BACKOFF_MS = 60 * 1000
 const MAX_BACKOFF_MINUTES = 15

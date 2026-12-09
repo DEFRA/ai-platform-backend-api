@@ -5,9 +5,9 @@ import {
   FIXTURE_SETTINGS_RELEASES,
   fixtureApplyOf,
   fixturePinOf
-} from '#/adapters/fixtures/platform-fixtures.js'
-import { compareReleases } from '#/common/helpers/release-tag.js'
-import { orderOf } from '#/services/platform-order.js'
+} from '../../../../src/adapters/fixtures/platform-fixtures.js'
+import { compareReleases } from '../../../../src/common/helpers/release-tag.js'
+import { orderOf } from '../../../../src/services/platform-order.js'
 
 const PAGE_OF_SIX = 6
 

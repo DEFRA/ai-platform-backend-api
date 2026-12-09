@@ -1,6 +1,6 @@
-import { canonicalJson } from '#/common/helpers/canonical-json.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { REQUESTED } from '#/operations/operation-state-machine.js'
+import { canonicalJson } from '../common/helpers/canonical-json.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { REQUESTED } from './operation-state-machine.js'
 
 // What a document may weigh: a dispatch input holds at most 65,535
 // characters, so the contract keeps every machine-written file under 60 KB.

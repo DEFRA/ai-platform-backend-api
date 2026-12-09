@@ -1,17 +1,17 @@
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import {
   findOperation,
   findRedispatchableOperation
-} from '#/operations/operation-repository.js'
-import { OPERATION_TYPES } from '#/operations/operation-state-machine.js'
-import { toAdminOperationView } from '#/operations/operation-view.js'
-import { isRetryable } from '#/operations/operations-retry.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { requesterNamesOf } from '#/services/team-operations-service.js'
+} from '../operations/operation-repository.js'
+import { OPERATION_TYPES } from '../operations/operation-state-machine.js'
+import { toAdminOperationView } from '../operations/operation-view.js'
+import { isRetryable } from '../operations/operations-retry.js'
+import { recordAuditEvent } from './audit-service.js'
+import { requesterNamesOf } from './team-operations-service.js'
 
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 
@@ -73,7 +73,7 @@ export async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
  * once. A failed dispatch is `502 upstream-unavailable`, audited as a failure.
  * @param {import('mongodb').Db} db
  * @param {{operationId: string, actor: object, kind: 'retry'|'reconcile'}} params - `actor` is the token's credentials
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
  * @returns {Promise<{id: string, state: string}>}
  */
 export async function redispatchOperation (

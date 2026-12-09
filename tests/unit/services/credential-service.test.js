@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto'
 import {
   SYSTEM_PRINCIPAL_ID,
   SYSTEM_ROLE
-} from '#/common/helpers/auth/system-actor.js'
+} from '../../../src/common/helpers/auth/system-actor.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
 // credential-service.js and credential-issuer-registry.js both import
-// #/config.js, which snapshots MONGO_URI via convict on first import -
+// src/config.js, which snapshots MONGO_URI via convict on first import -
 // these must stay dynamic imports loaded from inside beforeAll (after the
 // in-memory Mongo server's setup file has set that env var), never static
 // top-level imports, or the real server below connects to the wrong URI.
@@ -27,7 +27,7 @@ let restoreResearchDeployments
 async function loadCredentialService () {
   ;({ deployInResearch, restoreResearchDeployments } =
     await import('../../fixtures/research-deployments.js'))
-  const service = await import('#/services/credential-service.js')
+  const service = await import('../../../src/services/credential-service.js')
 
   ;({ ensureTeamCredential, teamCredentialNeedsRetry } = service)
 
@@ -49,9 +49,9 @@ async function loadCredentialService () {
   revealCredential = (db, locker, params, ...deps) =>
     service.revealCredential(db, locker, asUser(params), ...deps)
   ;({ credentialIssuerRegistry, createCredentialIssuerRegistry } =
-    await import('#/adapters/credential-issuer-registry.js'))
+    await import('../../../src/adapters/credential-issuer-registry.js'))
   ;({ createCredentialVaultRegistry } =
-    await import('#/adapters/credential-vault-registry.js'))
+    await import('../../../src/adapters/credential-vault-registry.js'))
 }
 
 function stubVault (overrides = {}) {
@@ -80,7 +80,7 @@ describe('#credential-service vault wiring', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     await loadCredentialService()
 
     server = await createServer()
@@ -155,7 +155,7 @@ describe('#credential-service vault wiring', () => {
 
   test('reconciliation leaves a research issuance alone while its secret is still being stored', async () => {
     const { reconcilePendingCredentials } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     let release
     const gate = new Promise((resolve) => {
       release = resolve
@@ -548,7 +548,7 @@ describe('#credential-service ensureTeamCredential', () => {
   let locker
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     await loadCredentialService()
 
     server = await createServer()
@@ -1344,7 +1344,7 @@ describe('#credential-service externalGatewaySubscriptionId fallback', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     await loadCredentialService()
 
     server = await createServer()
@@ -1409,7 +1409,7 @@ describe('#credential-service research environment', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     await loadCredentialService()
 
     server = await createServer()

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
-import { createMockAccessWindowStore } from '#/adapters/mock-access-window-store.js'
-import { createMockServicePrincipalSwitch } from '#/adapters/mock-service-principal-switch.js'
+import { createMockAccessWindowStore } from '../../../src/adapters/mock-access-window-store.js'
+import { createMockServicePrincipalSwitch } from '../../../src/adapters/mock-service-principal-switch.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
 const ENVIRONMENTS = ['eff-dev', 'eff-test']
@@ -41,18 +41,18 @@ describe('#credential-access-effects through the admin credential service', () =
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     configured = config.get('teamDeployment.environments')
     config.set('teamDeployment.environments', ENVIRONMENTS)
     server = await createServer()
     await server.initialize()
     db = server.db
     locker = server.locker
-    service = await import('#/services/admin-credential-service.js')
-    effects = await import('#/services/credential-access-effects.js')
-    deployments = await import('#/services/admin-deployment-service.js')
+    service = await import('../../../src/services/admin-credential-service.js')
+    effects = await import('../../../src/services/credential-access-effects.js')
+    deployments = await import('../../../src/services/admin-deployment-service.js')
   })
 
   afterAll(async () => {
@@ -648,9 +648,9 @@ describe('#credential-access-effects through the admin credential service', () =
       globalThis.fetch = realFetch
       nock = (await import('nock')).default
 
-      const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+      const { createArmClient } = await import('../../../src/adapters/azure/arm-client.js')
       const { createApimAccessWindowStore } =
-        await import('#/adapters/azure/apim-access-window-store.js')
+        await import('../../../src/adapters/azure/apim-access-window-store.js')
       const store = createApimAccessWindowStore({
         armClient: createArmClient({
           getCredential: () => ({ getToken: async () => ({ token: 't' }) }),

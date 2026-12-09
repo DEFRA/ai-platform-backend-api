@@ -3,16 +3,16 @@ import Joi from 'joi'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { isReleaseTag } from '#/common/helpers/release-tag.js'
-import { REASON_MAX } from '#/common/limits.js'
-import { isDuplicateKey } from '#/operations/operation-repository.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { SOURCE } from '#/services/platform-changes.js'
-import { ORDER } from '#/services/platform-order.js'
-import { requesterNamesOf } from '#/services/team-operations-service.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { createLogger } from '../common/helpers/logging/logger.js'
+import { isReleaseTag } from '../common/helpers/release-tag.js'
+import { REASON_MAX } from '../common/limits.js'
+import { isDuplicateKey } from '../operations/operation-repository.js'
+import { recordAuditEvent } from './audit-service.js'
+import { SOURCE } from './platform-changes.js'
+import { ORDER } from './platform-order.js'
+import { requesterNamesOf } from './team-operations-service.js'
 
 // The Platform deployments tab of the Platform Admin area (B24 P7a, design F):
 // what each environment is on, the releases it may be deployed to, and the
@@ -148,7 +148,7 @@ function environmentView (environment, openByEnvironment) {
  * not start holds none, and does not stop a deployment).
  * @param {import('mongodb').Db} db
  * @param {{actor: object}} params - `actor` is the token's credentials
- * @param {{platform: ReturnType<typeof import('#/services/platform-service.js').createPlatformService>}} deps
+ * @param {{platform: ReturnType<typeof import('./platform-service.js').createPlatformService>}} deps
  * @returns {Promise<{environments: object[], inProgress: object[], recent: object[]}>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 502 `upstream-unavailable`
  */
@@ -184,7 +184,7 @@ export async function getPlatform (db, { actor }, { platform }) {
  * and the pinned one, each with its `order` and `outOfOrder`, and `hasMore`.
  * @param {import('mongodb').Db} db
  * @param {{actor: object, environment: string, limit?: number}} params
- * @param {{platform: ReturnType<typeof import('#/services/platform-service.js').createPlatformService>}} deps
+ * @param {{platform: ReturnType<typeof import('./platform-service.js').createPlatformService>}} deps
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
@@ -209,7 +209,7 @@ export async function getPlatformReleases (
  * published, and `hasMore`. No release notes, no author.
  * @param {import('mongodb').Db} db
  * @param {{actor: object, environment: string, limit?: number, include?: string}} params - `include` a `vX.Y.Z` settings release tag
- * @param {{platform: ReturnType<typeof import('#/services/platform-service.js').createPlatformService>}} deps
+ * @param {{platform: ReturnType<typeof import('./platform-service.js').createPlatformService>}} deps
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */

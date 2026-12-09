@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb'
 
-import { createEnvironmentControls } from '#/operations/environment-controls.js'
+import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
 import { exampleEvent, OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'environment-controls-test'

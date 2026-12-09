@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb'
 
-import { projectOperation } from '#/operations/operation-projection.js'
+import { projectOperation } from '../../../src/operations/operation-projection.js'
 
 const DATABASE = 'federation-projection-test'
 const AT = '2026-11-12T12:00:00.000Z'

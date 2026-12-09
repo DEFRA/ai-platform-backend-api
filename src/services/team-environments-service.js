@@ -1,32 +1,32 @@
 import { ObjectId } from 'mongodb'
 
-import { connectionDetailsOf } from '#/adapters/team-connection-details-registry.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { requireTeamRole } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { requestedLimitsOf } from '#/operations/operation-items.js'
-import { findTeamOperations } from '#/operations/operation-repository.js'
-import { isCredentialsBlocked } from '#/services/credential-block.js'
+import { connectionDetailsOf } from '../adapters/team-connection-details-registry.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { requestedLimitsOf } from '../operations/operation-items.js'
+import { findTeamOperations } from '../operations/operation-repository.js'
+import { isCredentialsBlocked } from './credential-block.js'
 import {
   clientSecretViewOf,
   clientSecretsOf,
   clientSecretsSummaryOf
-} from '#/services/team-client-secrets.js'
-import { REMOVED } from '#/services/team-deployment-entries.js'
-import { teamEnvironments, viewOf } from '#/services/team-deployment-service.js'
+} from './team-client-secrets.js'
+import { REMOVED } from './team-deployment-entries.js'
+import { teamEnvironments, viewOf } from './team-deployment-service.js'
 import {
   MAX_FEDERATIONS,
   federationViewOf,
   heldTrustKeys,
   liveFederationsOf
-} from '#/services/team-federation-entries.js'
-import { limitBoundsFor } from '#/services/team-limit-bounds.js'
-import { isEnvironmentDisabled } from '#/services/team-lock.js'
+} from './team-federation-entries.js'
+import { limitBoundsFor } from './team-limit-bounds.js'
+import { isEnvironmentDisabled } from './team-lock.js'
 import {
   MAX_OPERATIONS_LIMIT,
   viewsOf
-} from '#/services/team-operations-service.js'
-import { readTeamFiles, requireTeamId } from '#/services/team-service.js'
+} from './team-operations-service.js'
+import { readTeamFiles, requireTeamId } from './team-service.js'
 
 // What a team's members see of their team in each environment: the models
 // they hold and how each change is going, the limits their team file holds,
@@ -196,7 +196,7 @@ function summaryOf ({
  * limits and latest change, and whether a change is in progress.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
- * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{team: {id: string, slug: string, name: string}, environments: object[]}>}
  */
 export async function listTeamEnvironments (
@@ -225,7 +225,7 @@ export async function listTeamEnvironments (
  * team's own checks, so a non-member learns nothing.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, environment: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
- * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<object>}
  */
 export async function getTeamEnvironment (

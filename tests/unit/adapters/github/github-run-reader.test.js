@@ -10,9 +10,9 @@ beforeAll(() => {
 })
 
 const { createGithubRunReader, RUN_READ_PERMISSIONS } =
-  await import('#/adapters/github/github-run-reader.js')
+  await import('../../../../src/adapters/github/github-run-reader.js')
 const { createGithubAppClient } =
-  await import('#/adapters/github/github-app-client.js')
+  await import('../../../../src/adapters/github/github-app-client.js')
 const github = await import('../../../fixtures/github-api.js')
 
 const GITHUB_API = 'https://api.github.com'

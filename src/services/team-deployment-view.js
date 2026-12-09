@@ -1,10 +1,10 @@
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { compareCodeUnits } from '#/common/helpers/canonical-json.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { compareCodeUnits } from '../common/helpers/canonical-json.js'
 import {
   REMOVED,
   REMOVING,
   TERMINAL_FAILURE_STATUSES
-} from '#/services/team-deployment-entries.js'
+} from './team-deployment-entries.js'
 
 // User-facing progress steps for the team's "being set up" wait page - the
 // mapping from the operation's states (never shown to the user directly) to
@@ -118,7 +118,7 @@ export function buildProgressSteps (entry, modelName) {
  * `appRegistration`, `verificationFailure`); the view only names it.
  * @param {{teamId: string, environment: string}} doc
  * @param {object} entry
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {string} [modelName] - the model's display name, for the step labels; the slug when not given
  * @returns {object}
  */

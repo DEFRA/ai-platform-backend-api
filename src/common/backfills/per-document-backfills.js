@@ -1,5 +1,5 @@
-import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { deriveTeamSlug, firstFreeSlug } from '#/common/helpers/team-slug.js'
+import { forEachSequentially } from '../helpers/sequential.js'
+import { deriveTeamSlug, firstFreeSlug } from '../helpers/team-slug.js'
 
 const AZURE = 'azure'
 const AZURE_APIM = 'azure-apim'

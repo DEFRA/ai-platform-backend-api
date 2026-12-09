@@ -10,9 +10,9 @@ import {
 } from '@aws-sdk/client-sqs'
 import { randomUUID } from 'node:crypto'
 
-import { createSnsClient } from '#/adapters/sns/sns-client.js'
-import { createSnsCommandPublisher } from '#/adapters/sns/sns-command-publisher.js'
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
+import { createSnsClient } from '../../../../src/adapters/sns/sns-client.js'
+import { createSnsCommandPublisher } from '../../../../src/adapters/sns/sns-command-publisher.js'
+import { createSqsClient } from '../../../../src/adapters/sqs/sqs-client.js'
 import {
   exampleCommand,
   exampleEvent

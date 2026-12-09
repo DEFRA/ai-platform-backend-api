@@ -1,6 +1,6 @@
 describe('catalogue-service imports', () => {
   afterEach(() => {
-    vi.doUnmock('#/config.js')
+    vi.doUnmock('../../../src/config.js')
     vi.resetModules()
   })
 
@@ -8,9 +8,9 @@ describe('catalogue-service imports', () => {
     const loadConfig = vi.fn(() => ({ config: { get: vi.fn() } }))
 
     vi.resetModules()
-    vi.doMock('#/config.js', loadConfig)
+    vi.doMock('../../../src/config.js', loadConfig)
 
-    await import('#/services/catalogue-service.js')
+    await import('../../../src/services/catalogue-service.js')
 
     expect(loadConfig).not.toHaveBeenCalled()
   })

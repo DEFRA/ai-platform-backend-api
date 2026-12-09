@@ -1,13 +1,13 @@
-import { messageGroupId } from '#/adapters/command-publisher.js'
-import { canonicalJson } from '#/common/helpers/canonical-json.js'
-import { validateCommand } from '#/contracts/message-validators.js'
+import { messageGroupId } from '../../../src/adapters/command-publisher.js'
+import { canonicalJson } from '../../../src/common/helpers/canonical-json.js'
+import { validateCommand } from '../../../src/contracts/message-validators.js'
 import {
   buildCommand,
   buildOperation,
   canonicalDocument,
   newOutboxEntry,
   submissionFields
-} from '#/operations/operation-factory.js'
+} from '../../../src/operations/operation-factory.js'
 import { OID, SHA, TRACEPARENT } from '../../fixtures/gitops-messages.js'
 
 const NOW = '2026-10-26T12:00:00.000Z'

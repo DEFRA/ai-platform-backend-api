@@ -1,4 +1,4 @@
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
+import { escapeRegex } from '../../../../src/common/helpers/escape-regex.js'
 
 describe('#escapeRegex', () => {
   test('escapes every regular expression metacharacter', () => {

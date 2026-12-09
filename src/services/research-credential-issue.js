@@ -1,21 +1,21 @@
 import { ObjectId } from 'mongodb'
 
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { config } from '#/config.js'
-import { isResearchEligible } from '#/services/catalogue-service.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { config } from '../config.js'
+import { isResearchEligible } from './catalogue-service.js'
 import {
   SUBSCRIPTION_TYPE,
   credentialsCollection,
   researchEnvironmentFilter,
   resolveIssuer,
   withCredentialRow
-} from '#/services/credential-common.js'
-import { issueAndActivate } from '#/services/credential-issuance.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { readResearchDeployments } from '#/services/research-deployments.js'
+} from './credential-common.js'
+import { issueAndActivate } from './credential-issuance.js'
+import { findModelBySlug } from './models-service.js'
+import { readResearchDeployments } from './research-deployments.js'
 
 const RESEARCH_TIER = 'research'
 
@@ -238,8 +238,8 @@ async function issueCredentialForParams (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{actor: {userId: string}, modelSlug: string, purpose?: string, idempotencyKey: string, environment?: string}} params - `actor` is the token's credentials
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 export async function issueCredential (
   db,

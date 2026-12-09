@@ -1,8 +1,8 @@
-import { isFederationItem } from '#/operations/operation-items.js'
-import { RANK as STATE_RANK } from '#/operations/operation-state-machine.js'
-import { supportReferenceOf } from '#/operations/support-reference.js'
-import { REMOVED, withStatusTime } from '#/services/team-deployment-entries.js'
-import { FEDERATION_STATUS } from '#/services/team-federation-constants.js'
+import { isFederationItem } from './operation-items.js'
+import { RANK as STATE_RANK } from './operation-state-machine.js'
+import { supportReferenceOf } from './support-reference.js'
+import { REMOVED, withStatusTime } from '../services/team-deployment-entries.js'
+import { FEDERATION_STATUS } from '../services/team-federation-constants.js'
 
 // The projection of an operation onto the `teamDeployments` entries of its
 // items (plan 5, "Projection to teamDeployments entries"; contract C6): the

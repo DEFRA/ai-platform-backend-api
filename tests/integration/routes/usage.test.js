@@ -14,12 +14,12 @@ describe('#usage routes', () => {
   let readUsage
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     ;({
       usageReaderRegistry: { current: reader }
-    } = await import('#/adapters/usage-reader-registry.js'))
+    } = await import('../../../src/adapters/usage-reader-registry.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)

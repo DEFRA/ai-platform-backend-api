@@ -1,6 +1,6 @@
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
 import {
   NOT_AN_UNFINISHED_ADDITION,
   SUBSCRIPTION_TYPE,
@@ -10,10 +10,10 @@ import {
   credentialsCollection,
   resolveIssuer,
   withCredentialRow
-} from '#/services/credential-common.js'
-import { issueAndActivate } from '#/services/credential-issuance.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { clientSecretsAllowedIn } from '#/services/team-oauth-block.js'
+} from './credential-common.js'
+import { issueAndActivate } from './credential-issuance.js'
+import { findModelBySlug } from './models-service.js'
+import { clientSecretsAllowedIn } from './team-oauth-block.js'
 
 const TEAM_TIER = 'team'
 
@@ -230,8 +230,8 @@ async function createTeamCredentialIfOwed (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, environment: string, modelSlug: string, requestedBy: string, operationId: string, activatedAt?: string|null, retryAfterMs?: number}} params - `requestedBy` is the person whose request activated the model, recorded as the credential's owner (an unfinished attempt keeps its own); the issuance audit names the system, not that person. `activatedAt` is when that activation happened: an admin's revocation made after it is respected, checked again inside the lock. `retryAfterMs` marks a retry from a poll rather than the activation itself (see `teamCredentialNeedsRetry`), so polls that raced for the lock cannot repeat an attempt that has just failed
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<{credential: object|null, created: boolean, vaultWritten?: boolean}>} `credential` is null when nothing was owed any longer; `vaultWritten` is false when the credential was created but its secret is not in the vault yet (reconciliation retries it)
  */
 export async function ensureTeamCredential (

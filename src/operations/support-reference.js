@@ -1,4 +1,4 @@
-import { isModelItem } from '#/operations/operation-items.js'
+import { isModelItem } from './operation-items.js'
 
 const REFERENCE_PREFIX = 'AIP-'
 const REFERENCE_LENGTH = 5

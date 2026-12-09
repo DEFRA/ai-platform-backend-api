@@ -3,7 +3,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import {
   MAX_COMPILED_RULES,
   acceptsSchemaVersion
-} from '#/common/helpers/pin-schema.js'
+} from '../../../../src/common/helpers/pin-schema.js'
 
 function pinSchema (schemaVersion) {
   return {

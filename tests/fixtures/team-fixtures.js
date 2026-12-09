@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { buildOperation } from '#/operations/operation-factory.js'
+import { buildOperation } from '../../src/operations/operation-factory.js'
 import { signInAs } from './portal-token.js'
 
 const ENTRA_TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'

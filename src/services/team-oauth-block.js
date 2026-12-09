@@ -1,6 +1,6 @@
-import { config } from '#/config.js'
-import { isFederationItem } from '#/operations/operation-items.js'
-import { fileEntryOf } from '#/services/team-federation-entries.js'
+import { config } from '../config.js'
+import { isFederationItem } from '../operations/operation-items.js'
+import { fileEntryOf } from './team-federation-entries.js'
 
 // The `oauth` block of a team file: the applications federated to the team's
 // registration, its external clients, and whether client secrets are allowed

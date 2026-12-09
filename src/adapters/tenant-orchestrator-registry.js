@@ -2,19 +2,19 @@ import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
-} from '#/adapters/fixture-platform-sources.js'
-import { createGithubEnvironmentRegistry } from '#/adapters/github/github-environment-registry.js'
-import { createGithubReleaseSource } from '#/adapters/github/github-release-source.js'
-import { createGithubSettingsSource } from '#/adapters/github/github-settings-source.js'
-import { createGithubTeamFileReader } from '#/adapters/github/github-team-file-reader.js'
+} from './fixture-platform-sources.js'
+import { createGithubEnvironmentRegistry } from './github/github-environment-registry.js'
+import { createGithubReleaseSource } from './github/github-release-source.js'
+import { createGithubSettingsSource } from './github/github-settings-source.js'
+import { createGithubTeamFileReader } from './github/github-team-file-reader.js'
 import {
   createMockTransport,
   mockOutcomeOfName,
   mockOutcomeOfPurpose
-} from '#/adapters/mock-gitops-worker.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { createSqsTransport } from '#/adapters/sqs/sqs-transport.js'
-import { config } from '#/config.js'
+} from './mock-gitops-worker.js'
+import { mockTeamFileReader } from './mock-team-file-reader.js'
+import { createSqsTransport } from './sqs/sqs-transport.js'
+import { config } from '../config.js'
 
 export const MOCK_ORCHESTRATOR = 'mock'
 export const SQS_ORCHESTRATOR = 'sqs'
@@ -26,11 +26,11 @@ function noOutcome () {
 /**
  * @typedef {object} TenantOrchestratorRegistry
  * @property {string} key - the orchestrator mode, `mock` or `sqs`
- * @property {import('#/adapters/team-file-reader.js').TeamFileReader} reader - how the team files are read
- * @property {import('#/adapters/release-source.js').ReleaseSource} [releaseSource] - where the platform releases come from (B24 P7a): the fixture in the mock, GitHub Releases otherwise
- * @property {import('#/adapters/release-source.js').SettingsSource} [settingsSource] - where the settings releases come from (B24 P7b): the fixture in the mock, the published releases of `ai-platform-environments` otherwise
- * @property {import('#/adapters/environment-registry.js').EnvironmentRegistry} [environmentRegistry] - where each environment's `promotesFrom` comes from: the fixture in the mock, `registry.json` otherwise
- * @property {(deps: {db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}) => {publisher: import('#/adapters/command-publisher.js').CommandPublisher, runReader: object, start: () => void, stop: () => Promise<void>}} createTransport - how commands go out and events come back
+ * @property {import('./team-file-reader.js').TeamFileReader} reader - how the team files are read
+ * @property {import('./release-source.js').ReleaseSource} [releaseSource] - where the platform releases come from (B24 P7a): the fixture in the mock, GitHub Releases otherwise
+ * @property {import('./release-source.js').SettingsSource} [settingsSource] - where the settings releases come from (B24 P7b): the fixture in the mock, the published releases of `ai-platform-environments` otherwise
+ * @property {import('./environment-registry.js').EnvironmentRegistry} [environmentRegistry] - where each environment's `promotesFrom` comes from: the fixture in the mock, `registry.json` otherwise
+ * @property {(deps: {db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}) => {publisher: import('./command-publisher.js').CommandPublisher, runReader: object, start: () => void, stop: () => Promise<void>}} createTransport - how commands go out and events come back
  * @property {(purpose: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOf - the outcome a request's purpose forces; always null outside the mock
  * @property {(name: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOfName - the outcome a federated application's name forces; always null outside the mock
  */

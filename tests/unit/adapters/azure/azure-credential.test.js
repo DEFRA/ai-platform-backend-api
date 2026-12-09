@@ -14,7 +14,7 @@ describe('#getArmCredential', () => {
     // Dynamic import needed so this file's env vars are read by config.js
     // before it (and this module, which reads armAuth.* from it) first loads.
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
 
     expect(getArmCredential()).toBe(getArmCredential())
   })
@@ -22,7 +22,7 @@ describe('#getArmCredential', () => {
   test('defaults to a ClientSecretCredential', async () => {
     vi.resetModules()
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
 
     expect(getArmCredential()).toBeInstanceOf(ClientSecretCredential)
   })
@@ -42,7 +42,7 @@ describe('#getArmCredential federated', () => {
   test('uses a ClientAssertionCredential backed by the AWS STS token provider', async () => {
     vi.resetModules()
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
     const tokenProvider = {
       getCredentials: vi.fn().mockResolvedValue('fake-jwt')
     }
@@ -55,7 +55,7 @@ describe('#getArmCredential federated', () => {
   test('the client assertion callback delegates to the token provider', async () => {
     vi.resetModules()
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
     const tokenProvider = {
       getCredentials: vi.fn().mockResolvedValue('fake-jwt')
     }
@@ -70,7 +70,7 @@ describe('#getArmCredential federated', () => {
   test('still caches a single credential instance across calls', async () => {
     vi.resetModules()
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
     const tokenProvider = { getCredentials: vi.fn() }
 
     expect(getArmCredential({ tokenProvider })).toBe(
@@ -82,7 +82,7 @@ describe('#getArmCredential federated', () => {
     process.env.AZURE_ARM_FEDERATED_AUDIENCE = 'api://AzureADTokenExchange'
     vi.resetModules()
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
 
     expect(getArmCredential()).toBeInstanceOf(ClientAssertionCredential)
   })
@@ -95,7 +95,7 @@ describe('#getArmCredential federated', () => {
     process.env.AZURE_ARM_FEDERATED_AUDIENCE = 'api://AzureADTokenExchange'
     vi.resetModules()
     const { getArmCredential } =
-      await import('#/adapters/azure/azure-credential.js')
+      await import('../../../../src/adapters/azure/azure-credential.js')
     const createWebIdentityTokenProvider = vi
       .fn()
       .mockReturnValue({ getCredentials: vi.fn() })

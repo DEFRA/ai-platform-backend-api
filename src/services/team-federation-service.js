@@ -8,6 +8,6 @@
 export {
   checkFederation,
   requestFederations
-} from '#/services/team-federation-request.js'
-export { changeFederation } from '#/services/team-federation-change.js'
-export { removeFederation } from '#/services/team-federation-remove.js'
+} from './team-federation-request.js'
+export { changeFederation } from './team-federation-change.js'
+export { removeFederation } from './team-federation-remove.js'

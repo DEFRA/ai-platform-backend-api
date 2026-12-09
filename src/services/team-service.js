@@ -1,27 +1,27 @@
 import { ObjectId } from 'mongodb'
 
-import { serviceCodeVerifier } from '#/adapters/service-code-verifier-registry.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { isDuplicateKeyError } from '#/common/helpers/mongo-errors.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { isReservedTeamSlug } from '#/common/helpers/reserved-api-slugs.js'
-import { existingTeamId } from '#/common/helpers/team-id.js'
+import { serviceCodeVerifier } from '../adapters/service-code-verifier-registry.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { isDuplicateKeyError } from '../common/helpers/mongo-errors.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { isReservedTeamSlug } from '../common/helpers/reserved-api-slugs.js'
+import { existingTeamId } from '../common/helpers/team-id.js'
 import {
   TEAM_SLUG_PATTERN,
   deriveTeamSlug,
   withSlugSuffix
-} from '#/common/helpers/team-slug.js'
-import { withoutPendingMarker } from '#/services/admin-pending-audit.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { readTeamEnvironments } from '#/services/team-desired-state.js'
+} from '../common/helpers/team-slug.js'
+import { withoutPendingMarker } from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { readTeamEnvironments } from './team-desired-state.js'
 import {
   LOCK_SCOPE,
   disabledEnvironmentsOf,
   requireTeamChangeAllowed
-} from '#/services/team-lock.js'
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
+} from './team-lock.js'
+import { TEAM_STATUS, statusOf } from './team-status.js'
 
 // Two names that differ only in punctuation ("Data Team" and "Data Team!")
 // pass the name check but derive one slug, so a clash needs a numbered retry.
@@ -165,7 +165,7 @@ async function insertTeamWithUniqueSlug (db, fields, replayKey) {
  * call with the same Idempotency-Key.
  * @param {import('mongodb').Db} db
  * @param {{name: string, serviceCode: string, description?: string, actor: {userId: string}, idempotencyKey: string}} params - `actor` is the token's credentials
- * @param {{verifier?: import('#/adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
+ * @param {{verifier?: import('../adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
  */
 export async function createTeam (
   db,
@@ -278,7 +278,7 @@ export async function listTeamsForUser (db, { userId }) {
  * a tag. An empty description clears it, as on creation.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string}, serviceCode?: string, description?: string}} params - `teamId` is the team's id or slug
- * @param {{verifier?: import('#/adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
+ * @param {{verifier?: import('../adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
  */
 export async function updateTeam (
   db,
@@ -360,7 +360,7 @@ export async function updateTeam (
  * limits are agreed otherwise), in the order of `TEAM_ENVIRONMENTS`.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
 export async function findTeamById (
   db,
@@ -408,7 +408,7 @@ export async function findTeamById (
  * The team's tenant files, a failed read of `ai-platform-tenants` refused as
  * `502 upstream-unavailable` - distinct from a team with no file, which reads
  * as an empty list.
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
+ * @param {import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
  * @param {string} slug
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}

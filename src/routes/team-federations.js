@@ -1,18 +1,18 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
 import {
   FEDERATION_HOSTS,
   MAX_FEDERATIONS
-} from '#/services/team-federation-entries.js'
+} from '../services/team-federation-entries.js'
 import {
   changeFederation,
   checkFederation,
   removeFederation,
   requestFederations
-} from '#/services/team-federation-service.js'
+} from '../services/team-federation-service.js'
 
 // An application as the team file and the CDP name it: a CDP service as CDP
 // names its repositories (at most 32 characters), an Azure application by a

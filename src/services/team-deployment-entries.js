@@ -1,12 +1,12 @@
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
-} from '#/common/helpers/auth/system-actor.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+} from '../common/helpers/auth/system-actor.js'
+import { recordAuditEvent } from './audit-service.js'
 
 // SYSTEM_ACTOR is the principal the backend attributes its own operations (a
 // revert) and audits its own steps to, in place of a person.
-export { SYSTEM_PRINCIPAL_ID as SYSTEM_ACTOR } from '#/common/helpers/auth/system-actor.js'
+export { SYSTEM_PRINCIPAL_ID as SYSTEM_ACTOR } from '../common/helpers/auth/system-actor.js'
 
 /**
  * A request waiting for the operation in flight on its team file (or for

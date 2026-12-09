@@ -1,4 +1,4 @@
-import { isPolicyRefusal, withSubmit } from '#/operations/operations-support.js'
+import { isPolicyRefusal, withSubmit } from '../../../src/operations/operations-support.js'
 
 describe('isPolicyRefusal', () => {
   test.each([

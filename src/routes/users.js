@@ -1,8 +1,8 @@
 import Boom from '@hapi/boom'
 
-import { ACCESS, isPlatformAdmin } from '#/common/helpers/auth/access.js'
-import { boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { upsertUser, findCurrentUser } from '#/services/user-service.js'
+import { ACCESS, isPlatformAdmin } from '../common/helpers/auth/access.js'
+import { boomWithCode } from '../common/helpers/boom-with-code.js'
+import { upsertUser, findCurrentUser } from '../services/user-service.js'
 
 const MAX_DISPLAY_NAME_LENGTH = 100
 

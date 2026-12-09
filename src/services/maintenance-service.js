@@ -1,21 +1,21 @@
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { AZURE_APIM } from '#/adapters/gateway-keys.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { requireLock, acquireLock } from '#/common/helpers/mongo-lock.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { AZURE_APIM } from '../adapters/gateway-keys.js'
+import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { requireLock, acquireLock } from '../common/helpers/mongo-lock.js'
 import {
   forEachSequentially,
   mapSequentially
-} from '#/common/helpers/sequential.js'
-import { config } from '#/config.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { ADMIN_ADDED } from '#/services/credential-common.js'
+} from '../common/helpers/sequential.js'
+import { config } from '../config.js'
+import { recordAuditEvent } from './audit-service.js'
+import { ADMIN_ADDED } from './credential-common.js'
 import {
   writeSecretToVault,
   externalGatewaySubscriptionIdOf,
   environmentOf,
   credentialLockName
-} from '#/services/credential-service.js'
+} from './credential-service.js'
 
 const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
 
@@ -23,9 +23,9 @@ const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
  * Expires past-due active credentials and suspends their APIM subscriptions.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('pino').Logger} [logger]
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  */
 export async function expireCredentials (
   db,
@@ -100,7 +100,7 @@ async function expireCredential (
  * A failed check is logged and counts as none found, so it never blocks the
  * rest of the sweep.
  * @param {import('pino').Logger} [logger]
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @returns {Promise<number>} how many stray subscriptions were found
  */
 export async function flagStraySubscriptions (
@@ -145,8 +145,8 @@ export async function flagStraySubscriptions (
  * minting a new one, so no secret has to be parked anywhere in the meantime.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker - a credential being issued, rotated or revoked holds `credential:{id}`, and is left to its next run
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 export async function reconcilePendingCredentials (
   db,
@@ -186,8 +186,8 @@ const RECONCILABLE_STATUSES = ['active', 'expired']
  * reissued over a write that is about to succeed.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} registry
- * @param {import('#/adapters/credential-vault.js').CredentialVault} vault
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} registry
+ * @param {import('../adapters/credential-vault.js').CredentialVault} vault
  */
 async function reconcileUnwrittenVaultSecrets (db, locker, registry, vault) {
   const unwritten = await db

@@ -1,11 +1,11 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS, platformAdminFirst } from '#/common/helpers/auth/access.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS, platformAdminFirst } from '../common/helpers/auth/access.js'
 import {
   getOperationAsPlatformAdmin,
   redispatchOperation
-} from '#/services/admin-operation-service.js'
+} from '../services/admin-operation-service.js'
 
 const MAX_ID_LENGTH = 100
 

@@ -1,9 +1,9 @@
 import { OnBehalfOfCredential } from '@azure/identity'
 import { createHash } from 'node:crypto'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { config } from '#/config.js'
+import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
+import { createLogger } from '../../common/helpers/logging/logger.js'
+import { config } from '../../config.js'
 
 const SELECT = 'id,displayName,mail,userPrincipalName'
 const SEARCH_TOP = 50
@@ -334,7 +334,7 @@ async function getPerson (
  * @param {() => number} [params.now]
  * @param {(options: object) => {getToken: Function}} [params.createCredential] - the on-behalf-of credential, replaceable in tests
  * @param {{warn: (fields: object, message: string) => void}} [params.logger]
- * @returns {import('#/adapters/directory.js').Directory}
+ * @returns {import('../directory.js').Directory}
  */
 export function createGraphDirectory ({
   tenantId,

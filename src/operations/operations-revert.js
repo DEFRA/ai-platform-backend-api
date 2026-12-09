@@ -1,26 +1,26 @@
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
 import {
   buildOperation,
   canonicalDocument,
   newOutboxEntry
-} from '#/operations/operation-factory.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+} from './operation-factory.js'
+import { FAILURE_CODES } from './operation-projection.js'
 import {
   findOperation,
   insertOperation,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   DEPLOY_FAILED,
   OPERATION_TYPES,
   heldDeadline
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 import {
   writeOperation,
   writeWithRetry
-} from '#/operations/operation-writer.js'
-import { publish } from '#/operations/operations-support.js'
-import { SYSTEM_ACTOR } from '#/services/team-deployment-entries.js'
+} from './operation-writer.js'
+import { publish } from './operations-support.js'
+import { SYSTEM_ACTOR } from '../services/team-deployment-entries.js'
 
 const REVERT_CANCELLED_MESSAGE =
   'The revert was cancelled: the failed apply moved on'

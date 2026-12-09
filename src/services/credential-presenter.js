@@ -1,9 +1,9 @@
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { config } from '#/config.js'
-import { withoutPendingMarker } from '#/services/admin-pending-audit.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { credentialsCollection } from '#/services/credential-common.js'
-import { grantedModelSlugs } from '#/services/team-deployment-gateway.js'
+import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { config } from '../config.js'
+import { withoutPendingMarker } from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { credentialsCollection } from './credential-common.js'
+import { grantedModelSlugs } from './team-deployment-gateway.js'
 
 /**
  * Marks a credential `expired` if its `expiresAt` has passed, auditing the transition.

@@ -20,11 +20,11 @@ describe('#admin team-deployments Deployments tab routes', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     configured = config.get('teamDeployment.environments')
     config.set('teamDeployment.environments', ENVIRONMENTS)
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

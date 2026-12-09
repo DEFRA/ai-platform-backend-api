@@ -1,10 +1,10 @@
-import { buildCommand } from '#/operations/operation-factory.js'
+import { buildCommand } from './operation-factory.js'
 import {
   claimOutboxEntry,
   findOperation,
   findPendingOutbox,
   markOutboxPublished
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 
 /**
  * The relay of the transactional outbox (plan 5, DD2): an operation's
@@ -14,7 +14,7 @@ import {
  * compare-and-set before it publishes, so two never publish one entry
  * together; a republish keeps the entry's command ID, which the FIFO topic
  * deduplicates for five minutes.
- * @param {{db: import('mongodb').Db, publisher: import('#/adapters/command-publisher.js').CommandPublisher, settings: {outboxLeaseMs: number}, logger?: import('pino').Logger}} deps
+ * @param {{db: import('mongodb').Db, publisher: import('../adapters/command-publisher.js').CommandPublisher, settings: {outboxLeaseMs: number}, logger?: import('pino').Logger}} deps
  */
 export function createOutboxRelay ({ db, publisher, settings, logger }) {
   async function publishEntry (operation, entry) {

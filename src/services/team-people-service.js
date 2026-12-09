@@ -1,15 +1,15 @@
 import { ObjectId } from 'mongodb'
 
-import { getDirectory } from '#/adapters/directory-registry.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { isDuplicateKeyError } from '#/common/helpers/mongo-errors.js'
-import { config } from '#/config.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { emailOf, isEligible } from '#/services/directory-eligibility.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
-import { requireTeamId } from '#/services/team-service.js'
-import { ensurePersonFromDirectory } from '#/services/user-service.js'
+import { getDirectory } from '../adapters/directory-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { isDuplicateKeyError } from '../common/helpers/mongo-errors.js'
+import { config } from '../config.js'
+import { recordAuditEvent } from './audit-service.js'
+import { emailOf, isEligible } from './directory-eligibility.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { requireTeamId } from './team-service.js'
+import { ensurePersonFromDirectory } from './user-service.js'
 
 // The most people one search returns; the Admin narrows the search for more.
 const MAX_PEOPLE_RESULTS = 20
@@ -48,7 +48,7 @@ async function findUserById (db, userId) {
  * after MongoDB is ready to include real user records from the database.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string}, search: string, userAssertion?: string}} params - `teamId` is the team's id or slug; `actor` is the token's credentials
- * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
+ * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  * @returns {Promise<{items: {oid: string, displayName: string, email: string}[]}>}
  */
 export async function searchTeamPeople (
@@ -72,7 +72,7 @@ export async function searchTeamPeople (
  * Admin's): eligible, not already active members, sorted by name, capped.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, search: string, userAssertion?: string}} params - `teamId` is the team's id
- * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
+ * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  * @returns {Promise<{items: {oid: string, displayName: string, email: string}[]}>}
  */
 export async function findAddablePeople (
@@ -163,7 +163,7 @@ function memberExists () {
  * The directory's person for an oid, when they may be added. One that is not
  * held and one that is ineligible are refused alike, so existence is not
  * disclosed.
- * @param {import('#/adapters/directory.js').Directory} directory
+ * @param {import('../adapters/directory.js').Directory} directory
  * @param {{userAssertion?: string, oid: string}} lookup
  * @param {string[]} allowedDomains
  */
@@ -305,7 +305,7 @@ async function auditedReplay (db, { member, added }, audit) {
  * role it is `409 idempotency-key-reused`.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string, tid: string}, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `teamId` is the team's id or slug; `actor` is the token's credentials, and the person is added to the actor's own tenant
- * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
+ * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
 export async function addMember (
   db,
@@ -348,7 +348,7 @@ export async function addMember (
  * its audit event records (`admin` or `platform-admin`).
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string, tid: string}, actingRole: string, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `teamId` is the team's id, already resolved
- * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
+ * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
 export async function addTeamMember (
   db,

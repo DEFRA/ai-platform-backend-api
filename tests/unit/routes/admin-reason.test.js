@@ -4,7 +4,7 @@ describe('#reasonFailAction', () => {
     vi.stubEnv('LIMITS_REASON_MAX', '100')
 
     const { reasonPayload, reasonFailAction } =
-      await import('#/routes/admin-reason.js')
+      await import('../../../src/routes/admin-reason.js')
 
     vi.unstubAllEnvs()
 

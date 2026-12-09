@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
-import { entraIdField } from '#/common/helpers/entra-id.js'
-import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
+import { entraIdField } from '../common/helpers/entra-id.js'
+import { SEARCH_MAX, SEARCH_MIN } from '../common/limits.js'
 
 // What an Admin types to find a person in the directory.
 

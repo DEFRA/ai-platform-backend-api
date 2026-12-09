@@ -1,4 +1,4 @@
-import { validateCommand } from '#/contracts/message-validators.js'
+import { validateCommand } from '../contracts/message-validators.js'
 
 /**
  * Port for handing a GitOps command to the queue that the GitOps workers

@@ -3,7 +3,7 @@ import {
   deriveTeamSlug,
   firstFreeSlug,
   withSlugSuffix
-} from '#/common/helpers/team-slug.js'
+} from '../../../../src/common/helpers/team-slug.js'
 
 describe('#deriveTeamSlug', () => {
   test.each([

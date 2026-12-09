@@ -3,13 +3,13 @@ import { MongoClient } from 'mongodb'
 import {
   FIXTURE_PIN_SETTINGS,
   FIXTURE_SETTINGS_RELEASES
-} from '#/adapters/fixtures/platform-fixtures.js'
+} from '../../../src/adapters/fixtures/platform-fixtures.js'
 import {
   attachMockTeamFileDatabase,
   createMockTeamFileReader,
   mockTeamFileReader
-} from '#/adapters/mock-team-file-reader.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+} from '../../../src/adapters/mock-team-file-reader.js'
+import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
 import { describeTeamFileReaderContract } from '../../fixtures/team-file-reader-contract.js'
 
 const DATABASE = 'mock-team-file-reader-test'

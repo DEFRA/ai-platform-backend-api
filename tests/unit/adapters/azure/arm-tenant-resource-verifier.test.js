@@ -9,9 +9,9 @@ beforeAll(() => {
   globalThis.fetch = realFetch
 })
 
-const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
 const { createArmTenantResourceVerifier, collectResourceIds } =
-  await import('#/adapters/azure/arm-tenant-resource-verifier.js')
+  await import('../../../../src/adapters/azure/arm-tenant-resource-verifier.js')
 
 const ARM_BASE_URL = 'https://management.azure.com'
 const SUBSCRIPTION = '00000000-0000-0000-0000-000000000000'

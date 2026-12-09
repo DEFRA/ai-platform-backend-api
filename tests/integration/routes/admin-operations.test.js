@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { buildOperation } from '#/operations/operation-factory.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   appAuth,
   authFor,
@@ -26,7 +26,7 @@ describe('#admin operations: retry and reconcile', () => {
   beforeAll(async () => {
     vi.stubEnv('TEAM_DEPLOYMENT_MOCK_STAGE_DURATION_MS', '30')
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

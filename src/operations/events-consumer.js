@@ -1,6 +1,6 @@
 import { Consumer } from 'sqs-consumer'
 
-import { drain } from '#/common/helpers/drain.js'
+import { drain } from '../common/helpers/drain.js'
 
 const DEFAULT_ERROR_PAUSE_MS = 10000
 

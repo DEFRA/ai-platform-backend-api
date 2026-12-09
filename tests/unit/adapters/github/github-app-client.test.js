@@ -32,7 +32,7 @@ async function loadClientModule (env) {
     vi.stubEnv(key, value)
   }
 
-  return import('#/adapters/github/github-app-client.js')
+  return import('../../../../src/adapters/github/github-app-client.js')
 }
 
 const appEnv = {
@@ -283,7 +283,7 @@ describe('#createGithubAppClient', () => {
 describe('#toPemPrivateKey', () => {
   test('decodes a base64-encoded PEM back into a genuine multi-line PEM', async () => {
     const { toPemPrivateKey } =
-      await import('#/adapters/github/github-app-client.js')
+      await import('../../../../src/adapters/github/github-app-client.js')
     const pem =
       '-----BEGIN RSA PRIVATE KEY-----\nabc123\n-----END RSA PRIVATE KEY-----\n'
 
@@ -292,7 +292,7 @@ describe('#toPemPrivateKey', () => {
 
   test('returns null when given null', async () => {
     const { toPemPrivateKey } =
-      await import('#/adapters/github/github-app-client.js')
+      await import('../../../../src/adapters/github/github-app-client.js')
 
     expect(toPemPrivateKey(null)).toBeNull()
   })

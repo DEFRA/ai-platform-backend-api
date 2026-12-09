@@ -1,17 +1,17 @@
-import { acquireLock } from '#/common/helpers/mongo-lock.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+import { acquireLock } from '../common/helpers/mongo-lock.js'
+import { FAILURE_CODES } from './operation-projection.js'
 import {
   findOverdue,
   findVerificationDue,
   operationsOf
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   QUEUED,
   TIMED_OUT,
   VERIFIED,
   overdueAction
-} from '#/operations/operation-state-machine.js'
-import { writeOperation } from '#/operations/operation-writer.js'
+} from './operation-state-machine.js'
+import { writeOperation } from './operation-writer.js'
 
 const LOCK_NAME = 'gitops-deadline-sweeper'
 

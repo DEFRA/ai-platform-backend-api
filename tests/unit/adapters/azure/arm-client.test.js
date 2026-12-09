@@ -26,7 +26,7 @@ describe('#createArmClient', () => {
       .get('/path')
       .reply(200, { properties: { state: 'active' } })
 
-    const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     const result = await armClient.request('GET', '/path')
@@ -37,7 +37,7 @@ describe('#createArmClient', () => {
   test('sends the If-Match header when ifMatch is provided', async () => {
     nock(ARM_BASE_URL).matchHeader('if-match', '*').delete('/path').reply(204)
 
-    const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     await armClient.request('DELETE', '/path', { ifMatch: '*' })
@@ -48,7 +48,7 @@ describe('#createArmClient', () => {
   test('returns null for a 204 response', async () => {
     nock(ARM_BASE_URL).post('/path').reply(204)
 
-    const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     const result = await armClient.request('POST', '/path')
@@ -59,7 +59,7 @@ describe('#createArmClient', () => {
   test('returns null for a 200 response with an empty body', async () => {
     nock(ARM_BASE_URL).delete('/path').reply(200, '')
 
-    const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     const result = await armClient.request('DELETE', '/path')
@@ -72,7 +72,7 @@ describe('#createArmClient', () => {
       .put('/path', { properties: { state: 'active' } })
       .reply(200, {})
 
-    const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     await armClient.request('PUT', '/path', {
@@ -87,7 +87,7 @@ describe('#createArmClient', () => {
       .get('/path')
       .reply(403, { error: { message: 'do-not-leak-this' } })
 
-    const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     await expect(armClient.request('GET', '/path')).rejects.toThrow(
@@ -105,7 +105,7 @@ describe('#createArmClient', () => {
       })
 
     async function createArmClientWith (options) {
-      const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+      const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
 
       return createArmClient({ getCredential: stubCredential(), ...options })
     }
@@ -208,7 +208,7 @@ describe('#createArmClient', () => {
     })
 
     test('a token that never arrives is cut off at maxWaitMs', async () => {
-      const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+      const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
       const armClient = createArmClient({
         getCredential: () => ({ getToken: () => new Promise(() => {}) })
       })

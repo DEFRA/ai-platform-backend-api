@@ -1,7 +1,7 @@
-import { createArmClient } from '#/adapters/azure/arm-client.js'
-import { keyHintFor } from '#/adapters/key-hint.js'
-import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
-import { config } from '#/config.js'
+import { createArmClient } from './arm-client.js'
+import { keyHintFor } from '../key-hint.js'
+import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
+import { config } from '../../config.js'
 
 export const API_VERSION = '2024-05-01'
 const ARM_ORIGIN = 'https://management.azure.com'
@@ -148,7 +148,7 @@ async function renewSubscription (armClient, base, externalId, expiresAt) {
  * Management instance are resolved from it per call, so one backend can
  * serve credentials issued into more than one environment.
  * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
- * @returns {import('#/adapters/credential-issuer.js').CredentialIssuer}
+ * @returns {import('../credential-issuer.js').CredentialIssuer}
  */
 export function createApimCredentialIssuer ({
   armClient = createArmClient(),

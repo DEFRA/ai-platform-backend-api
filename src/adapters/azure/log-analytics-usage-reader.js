@@ -1,6 +1,6 @@
-import { createArmClient } from '#/adapters/azure/arm-client.js'
-import { usageNotAvailable } from '#/adapters/usage-reader.js'
-import { config } from '#/config.js'
+import { createArmClient } from './arm-client.js'
+import { usageNotAvailable } from '../usage-reader.js'
+import { config } from '../../config.js'
 
 const QUERY_API_VERSION = '2017-01-01-preview'
 // The gateway log can land a little before or after the model's own record.
@@ -138,7 +138,7 @@ function requireFilters ({ teamSlug, subscriptionId }) {
  * it uses the same identity and egress as every other Azure call. It selects
  * counts only and never a message, caller address or user.
  * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string, apimName: string, logAnalyticsWorkspace?: string}>}} [deps]
- * @returns {import('#/adapters/usage-reader.js').UsageReader}
+ * @returns {import('../usage-reader.js').UsageReader}
  */
 export function createLogAnalyticsUsageReader ({
   armClient = createArmClient(),

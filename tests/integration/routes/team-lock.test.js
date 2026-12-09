@@ -37,9 +37,9 @@ describe('#team lock: every change a disabled team or environment refuses', () =
     // A short mock stage so a deployment can run to its end within a test.
     vi.stubEnv('TEAM_DEPLOYMENT_MOCK_STAGE_DURATION_MS', '30')
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)

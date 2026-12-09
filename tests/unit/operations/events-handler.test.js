@@ -1,16 +1,16 @@
 import { MongoClient } from 'mongodb'
 
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { createEnvironmentControls } from '#/operations/environment-controls.js'
-import { createEventsHandler } from '#/operations/events-handler.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { buildOperation } from '#/operations/operation-factory.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import { createEventsHandler } from '../../../src/operations/events-handler.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   createOperationIndexes,
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
-import { createOperationsService } from '#/operations/operations-service.js'
+} from '../../../src/operations/operation-repository.js'
+import { createOperationsService } from '../../../src/operations/operations-service.js'
 import {
   exampleEvent,
   OID,

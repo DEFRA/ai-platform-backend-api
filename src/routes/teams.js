@@ -1,20 +1,20 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
 import {
   SERVICE_CODE_PATTERN,
   TEAM_DESCRIPTION_MAX,
   TEAM_NAME_MAX
-} from '#/common/limits.js'
+} from '../common/limits.js'
 import {
   addMemberPayload,
   idempotentHeaders,
   memberRoleField,
   personSearchPayload
-} from '#/routes/member-schemas.js'
-import { searchTeamPeople, addMember } from '#/services/team-people-service.js'
+} from './member-schemas.js'
+import { searchTeamPeople, addMember } from '../services/team-people-service.js'
 import {
   createTeam,
   listTeamsForUser,
@@ -22,7 +22,7 @@ import {
   updateTeam,
   removeMember,
   setMemberRole
-} from '#/services/team-service.js'
+} from '../services/team-service.js'
 
 // The published pattern, entered in any case and stored upper, which is the
 // form the team file's schema requires.

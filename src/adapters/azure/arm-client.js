@@ -1,4 +1,4 @@
-import { getArmCredential } from '#/adapters/azure/azure-credential.js'
+import { getArmCredential } from './azure-credential.js'
 
 const ARM_BASE_URL = 'https://management.azure.com'
 const ARM_SCOPE = 'https://management.azure.com/.default'

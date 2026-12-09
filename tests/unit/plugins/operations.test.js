@@ -1,9 +1,9 @@
-import { createServerOperations } from '#/operations/server-operations.js'
-import { operations } from '#/plugins/operations.js'
+import { createServerOperations } from '../../../src/operations/server-operations.js'
+import { operations } from '../../../src/plugins/operations.js'
 
 // The real runtime, spied on so a test can reach the document builder the
 // plugin wires into it.
-vi.mock('#/operations/server-operations.js', async (importOriginal) => {
+vi.mock('../../../src/operations/server-operations.js', async (importOriginal) => {
   const actual = await importOriginal()
 
   return {

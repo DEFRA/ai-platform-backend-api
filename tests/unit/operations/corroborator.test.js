@@ -1,4 +1,4 @@
-import { createCorroborator } from '#/operations/corroborator.js'
+import { createCorroborator } from '../../../src/operations/corroborator.js'
 import { exampleEvent } from '../../fixtures/gitops-messages.js'
 
 const TENANTS = 'DEFRA/ai-platform-tenants'

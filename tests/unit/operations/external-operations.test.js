@@ -1,8 +1,8 @@
 import { MongoClient } from 'mongodb'
 
-import { createExternalOperations } from '#/operations/external-operations.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { createOperationIndexes } from '#/operations/operation-repository.js'
+import { createExternalOperations } from '../../../src/operations/external-operations.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { createOperationIndexes } from '../../../src/operations/operation-repository.js'
 import {
   exampleEvent,
   OID,

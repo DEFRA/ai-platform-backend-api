@@ -1,8 +1,8 @@
 import Boom from '@hapi/boom'
 import { readFileSync } from 'node:fs'
 
-import { boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
+import { boomWithCode } from '../common/helpers/boom-with-code.js'
+import { escapeRegex } from '../common/helpers/escape-regex.js'
 
 /**
  * Translate a database failure into the directory-unavailable 503.
@@ -32,7 +32,7 @@ const seededPeople = JSON.parse(
 /**
  * Convert a user document from MongoDB into a DirectoryPerson shape.
  * @param {import('mongodb').Document} userDoc
- * @returns {import('#/adapters/directory.js').DirectoryPerson}
+ * @returns {import('./directory.js').DirectoryPerson}
  */
 function userDocToDirectoryPerson (userDoc) {
   return {
@@ -52,7 +52,7 @@ function words (text) {
  * The way Graph's `$search` on `displayName` and `mail` matches: every word of
  * the query starts a word of the name, in any order, or the mail starts with
  * the whole query (DF:50).
- * @param {import('#/adapters/directory.js').DirectoryPerson} person
+ * @param {import('./directory.js').DirectoryPerson} person
  * @param {string} query
  */
 function matches (person, query) {
@@ -78,8 +78,8 @@ function matches (person, query) {
  * the default in every environment but prod until Graph is switched on (B08's
  * "Mocked" row). It needs no user assertion. If a `db` is passed, it will
  * search and fetch users from the database in addition to seeded people.
- * @param {{people?: import('#/adapters/directory.js').DirectoryPerson[], db?: import('mongodb').Db}} [options]
- * @returns {import('#/adapters/directory.js').Directory}
+ * @param {{people?: import('./directory.js').DirectoryPerson[], db?: import('mongodb').Db}} [options]
+ * @returns {import('./directory.js').Directory}
  */
 export function createMockDirectory ({ people = seededPeople, db } = {}) {
   return {

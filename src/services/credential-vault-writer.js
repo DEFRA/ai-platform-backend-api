@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 import {
   credentialsCollection,
   environmentOf
-} from '#/services/credential-common.js'
+} from './credential-common.js'
 
 export const VAULT_UNWRITTEN = 'unwritten'
 
@@ -76,7 +76,7 @@ export async function clearVaultUnwritten (db, credential) {
  * that retry can reuse the exact same tagging/flag-clearing logic instead of
  * duplicating it.
  * @param {import('mongodb').Db} db
- * @param {import('#/adapters/credential-vault.js').CredentialVault} vault
+ * @param {import('../adapters/credential-vault.js').CredentialVault} vault
  * @param {object} credential
  * @param {string} secret
  * @returns {Promise<boolean>} whether the vault write succeeded

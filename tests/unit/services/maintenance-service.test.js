@@ -16,16 +16,16 @@ function fakeLocker () {
 describe('#expireCredentials', () => {
   afterEach(() => {
     vi.resetModules()
-    vi.doUnmock('#/services/audit-service.js')
+    vi.doUnmock('../../../src/services/audit-service.js')
   })
 
   test('suspends before marking expired, and keeps processing after one credential fails', async () => {
-    vi.doMock('#/services/audit-service.js', () => ({
+    vi.doMock('../../../src/services/audit-service.js', () => ({
       recordAuditEvent: vi.fn().mockResolvedValue(undefined)
     }))
 
     const { expireCredentials } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
 
     const failing = { _id: 'cred-1', userId: 'user-1' }
     const succeeding = { _id: 'cred-2', userId: 'user-2' }
@@ -63,12 +63,12 @@ describe('#expireCredentials', () => {
 
   test('audits each expiry as the system, not as the credential owner', async () => {
     const recordAuditEvent = vi.fn().mockResolvedValue(undefined)
-    vi.doMock('#/services/audit-service.js', () => ({ recordAuditEvent }))
+    vi.doMock('../../../src/services/audit-service.js', () => ({ recordAuditEvent }))
 
     const { expireCredentials } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     const { systemActor } =
-      await import('#/common/helpers/auth/system-actor.js')
+      await import('../../../src/common/helpers/auth/system-actor.js')
 
     const db = fakeDb([{ _id: 'cred-9', userId: 'user-9' }])
     const suspend = vi.fn().mockResolvedValue({ externalId: 'cred-9' })
@@ -89,12 +89,12 @@ describe('#expireCredentials', () => {
   })
 
   test('works without a logger (e.g. legacy callers)', async () => {
-    vi.doMock('#/services/audit-service.js', () => ({
+    vi.doMock('../../../src/services/audit-service.js', () => ({
       recordAuditEvent: vi.fn().mockResolvedValue(undefined)
     }))
 
     const { expireCredentials } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
 
     const db = fakeDb([{ _id: 'cred-1', userId: 'user-1' }])
     const suspend = vi.fn().mockRejectedValue(new Error('upstream down'))
@@ -120,7 +120,7 @@ describe('#flagStraySubscriptions', () => {
 
   test('warns about each stray subscription in the research environment and returns the count', async () => {
     const { flagStraySubscriptions } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     const find = vi.fn().mockResolvedValue([
       { name: 'manual-key', reasons: ['unexpected-name'] },
       { name: 'research-u-m', reasons: ['unexpected-scope'] }
@@ -145,7 +145,7 @@ describe('#flagStraySubscriptions', () => {
 
   test('does not look when research is mocked', async () => {
     const { flagStraySubscriptions } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     const registry = { isMockedFor: () => true, forCredential: vi.fn() }
 
     await expect(flagStraySubscriptions(undefined, registry)).resolves.toBe(0)
@@ -154,7 +154,7 @@ describe('#flagStraySubscriptions', () => {
 
   test('logs and reports none when the check itself fails, without throwing', async () => {
     const { flagStraySubscriptions } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     const find = vi.fn().mockRejectedValue(new Error('ARM request failed'))
     const logger = { warn: vi.fn(), error: vi.fn() }
 
@@ -169,7 +169,7 @@ describe('#flagStraySubscriptions', () => {
 
   test('works without a logger', async () => {
     const { flagStraySubscriptions } =
-      await import('#/services/maintenance-service.js')
+      await import('../../../src/services/maintenance-service.js')
     const find = vi
       .fn()
       .mockResolvedValue([{ name: 'manual-key', reasons: ['unexpected-name'] }])

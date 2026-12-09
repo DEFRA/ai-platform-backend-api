@@ -1,12 +1,12 @@
-import { createApimCredentialIssuer } from '#/adapters/azure/apim-credential-issuer.js'
-import { AZURE_APIM } from '#/adapters/gateway-keys.js'
-import { mockCredentialIssuer } from '#/adapters/mock-credential-issuer.js'
-import { config } from '#/config.js'
+import { createApimCredentialIssuer } from './azure/apim-credential-issuer.js'
+import { AZURE_APIM } from './gateway-keys.js'
+import { mockCredentialIssuer } from './mock-credential-issuer.js'
+import { config } from '../config.js'
 
 /**
  * @typedef {object} CredentialIssuerRegistry
- * @property {(model: object, tier?: string) => {issuerKey: string, issuer: import('#/adapters/credential-issuer.js').CredentialIssuer}} forModel
- * @property {(credential: object) => {issuerKey: string, issuer: import('#/adapters/credential-issuer.js').CredentialIssuer}} forCredential
+ * @property {(model: object, tier?: string) => {issuerKey: string, issuer: import('./credential-issuer.js').CredentialIssuer}} forModel
+ * @property {(credential: object) => {issuerKey: string, issuer: import('./credential-issuer.js').CredentialIssuer}} forCredential
  * @property {(tier: string) => boolean} isMockedFor - whether credentials for the tier are minted by the mock issuer
  */
 
@@ -22,7 +22,7 @@ function notEnabled (message) {
  * platforms behind APIM, not gateways; the extension point is a new gateway,
  * which is one new adapter file plus one entry in `issuerFactories` below
  * keyed by the catalogue's gateway id - no change to `credential-service.js`.
- * @param {Record<string, import('#/adapters/credential-issuer.js').CredentialIssuer>} issuersByKey
+ * @param {Record<string, import('./credential-issuer.js').CredentialIssuer>} issuersByKey
  * @param {'mock'|'live'} mode - `mock` forces the mock issuer for every model; `live` picks the issuer by the model's gateway
  * @param {string[]} [mockTiers] - tiers that use the mock issuer even in `live` mode
  * @returns {CredentialIssuerRegistry}

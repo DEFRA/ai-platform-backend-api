@@ -1,21 +1,21 @@
 import { ObjectId } from 'mongodb'
 
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
-import { config } from '#/config.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { requirePlatformAdmin } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { escapeRegex } from '../common/helpers/escape-regex.js'
+import { config } from '../config.js'
 import {
   disabledEnvironmentsOf,
   isEnvironmentDisabled
-} from '#/services/team-lock.js'
+} from './team-lock.js'
 import {
   normaliseName,
   readTeamFiles,
   resolveTeamId,
   withMemberDisplayNames
-} from '#/services/team-service.js'
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
+} from './team-service.js'
+import { TEAM_STATUS, statusOf } from './team-status.js'
 
 /** Teams on a page of the Platform Admin Teams list (design F). */
 export const ADMIN_TEAMS_PAGE_SIZE = 10
@@ -189,7 +189,7 @@ function environmentOf ({ environment, document }, team) {
  * an empty list.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: object}} params - `id` is the team's id or slug
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
 export async function findAdminTeam (
   db,

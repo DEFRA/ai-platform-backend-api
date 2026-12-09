@@ -1,4 +1,4 @@
-import { mockCredentialVault } from '#/adapters/mock-credential-vault.js'
+import { mockCredentialVault } from '../../../src/adapters/mock-credential-vault.js'
 
 describe('#mockCredentialVault', () => {
   test('put then get returns the stored secret', async () => {

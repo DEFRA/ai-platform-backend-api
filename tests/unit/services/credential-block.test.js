@@ -7,12 +7,12 @@ describe('credential-block', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
     db = server.db
-    block = await import('#/services/credential-block.js')
+    block = await import('../../../src/services/credential-block.js')
   })
 
   afterAll(async () => {

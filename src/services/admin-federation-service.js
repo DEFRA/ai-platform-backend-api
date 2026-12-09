@@ -1,25 +1,25 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { findTeamDeployment } from '#/services/admin-deployment-service.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { findTeamDeployment } from './admin-deployment-service.js'
+import { eventIdOf, isReplay } from './admin-idempotency.js'
 import {
   discardStagedAudit,
   recordStagedAudit,
   stageAudit
-} from '#/services/admin-pending-audit.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { refusalOf } from '#/services/team-deployment-submission.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { removeUnderLock } from '#/services/team-federation-remove.js'
+} from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { refusalOf } from './team-deployment-submission.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { removeUnderLock } from './team-federation-remove.js'
 import {
   isRemovalMade,
   underLock,
   viewOfEntry
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 const REMOVE_ACTION = 'admin.federation.remove'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
@@ -151,7 +151,7 @@ async function removeOnce (db, context, { federationId, reason, eventId }) {
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{actor: object, teamId: string, environment: string, federationId: string, reason: string, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, operationId: string|null, done: boolean, replay: boolean}>}
  */
 export async function removeFederationAsPlatformAdmin (

@@ -1,13 +1,13 @@
 import Joi from 'joi'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
 import {
   DEFAULT_OPERATIONS_LIMIT,
   MAX_OPERATIONS_LIMIT,
   getTeamOperation,
   listTeamOperations
-} from '#/services/team-operations-service.js'
+} from '../services/team-operations-service.js'
 
 const teamParam = Joi.object({ teamId: Joi.string().required() }).unknown(false)
 

@@ -10,9 +10,9 @@ beforeAll(() => {
 })
 
 const { createGithubTeamFileReader, READ_PERMISSIONS } =
-  await import('#/adapters/github/github-team-file-reader.js')
+  await import('../../../../src/adapters/github/github-team-file-reader.js')
 const { createGithubAppClient } =
-  await import('#/adapters/github/github-app-client.js')
+  await import('../../../../src/adapters/github/github-app-client.js')
 const { describeTeamFileReaderContract } =
   await import('../../../fixtures/team-file-reader-contract.js')
 const github = await import('../../../fixtures/github-api.js')

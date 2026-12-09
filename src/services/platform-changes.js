@@ -1,19 +1,19 @@
 import { isDeepStrictEqual } from 'node:util'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { pinPathOf } from '#/common/helpers/pin-path.js'
-import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
-import { textOrNull } from '#/common/helpers/text-or-null.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { createLogger } from '../common/helpers/logging/logger.js'
+import { pinPathOf } from '../common/helpers/pin-path.js'
+import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
+import { textOrNull } from '../common/helpers/text-or-null.js'
 import {
   findBreakGlassCommits,
   findExternalPinOperations,
   findExternalPinOperationsAtCommits,
   findPlatformPins
-} from '#/operations/operation-repository.js'
-import { rankOf } from '#/operations/operation-state-machine.js'
-import { finishedAtOf } from '#/operations/operation-view.js'
-import { ORDER, settingsOrderOfChange } from '#/services/platform-order.js'
+} from '../operations/operation-repository.js'
+import { rankOf } from '../operations/operation-state-machine.js'
+import { finishedAtOf } from '../operations/operation-view.js'
+import { ORDER, settingsOrderOfChange } from './platform-order.js'
 
 // The changes the Platform deployments tab lists (design F, the Contract's
 // `change`): what an environment's pin was set to, by whom or what, newest
@@ -420,7 +420,7 @@ async function listChanges ({ db, finders }, { environments, limit }) {
  * Creates the reader of the changes to the platform pins.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
  * @param {string} deps.repository - the deployments repository, `owner/name`
  * @param {{warn: Function}} [deps.logger]
  */

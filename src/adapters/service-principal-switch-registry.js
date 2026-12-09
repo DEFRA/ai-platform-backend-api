@@ -1,5 +1,5 @@
-import { mockServicePrincipalSwitch } from '#/adapters/mock-service-principal-switch.js'
-import { config } from '#/config.js'
+import { mockServicePrincipalSwitch } from './mock-service-principal-switch.js'
+import { config } from '../config.js'
 
 export const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
 
@@ -8,10 +8,10 @@ export const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
  * environment, where a Platform Admin's block would be recorded but Entra
  * would still issue tokens. Only `mock` is registered until Entra admin
  * consent lets the Graph adapter arrive (R-D2).
- * @param {Record<string, import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch>} switchesByMode
+ * @param {Record<string, import('./service-principal-switch.js').ServicePrincipalSwitch>} switchesByMode
  * @param {string} mode
  * @param {string} cdpEnvironment
- * @returns {import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch}
+ * @returns {import('./service-principal-switch.js').ServicePrincipalSwitch}
  */
 export function selectServicePrincipalSwitch (
   switchesByMode,
@@ -35,7 +35,7 @@ export function selectServicePrincipalSwitch (
 
 /**
  * The live switch, built from config at startup.
- * @type {import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch}
+ * @type {import('./service-principal-switch.js').ServicePrincipalSwitch}
  */
 export const servicePrincipalSwitch = selectServicePrincipalSwitch(
   { [MOCK_SERVICE_PRINCIPAL_SWITCH]: mockServicePrincipalSwitch },

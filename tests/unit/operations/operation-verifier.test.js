@@ -1,12 +1,12 @@
 import { MongoClient } from 'mongodb'
 
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { buildOperation } from '#/operations/operation-factory.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
-import { createOperationVerifier } from '#/operations/operation-verifier.js'
+} from '../../../src/operations/operation-repository.js'
+import { createOperationVerifier } from '../../../src/operations/operation-verifier.js'
 import { OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'operation-verifier-test'

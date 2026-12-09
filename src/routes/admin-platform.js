@@ -1,14 +1,14 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
+import { statusCodes } from '../common/constants/status-codes.js'
 import {
   ACCESS,
   platformAdminFirst,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
-import { RELEASE_TAG } from '#/common/helpers/release-tag.js'
-import { idempotentHeaders } from '#/routes/member-schemas.js'
+} from '../common/helpers/auth/access.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
+import { RELEASE_TAG } from '../common/helpers/release-tag.js'
+import { idempotentHeaders } from './member-schemas.js'
 import {
   auditedEnvironmentOf,
   deployPlatformRelease,
@@ -17,7 +17,7 @@ import {
   getPlatformReleases,
   getPlatformSettings,
   recordInvalidDeployRequest
-} from '#/services/admin-platform-service.js'
+} from '../services/admin-platform-service.js'
 
 // The most releases one list returns: what the frontend's Show more can ask
 // for. The service takes only a multiple of 6 (design F, choice Y).

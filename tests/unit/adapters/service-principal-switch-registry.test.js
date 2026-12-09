@@ -1,8 +1,8 @@
-import { mockServicePrincipalSwitch } from '#/adapters/mock-service-principal-switch.js'
+import { mockServicePrincipalSwitch } from '../../../src/adapters/mock-service-principal-switch.js'
 import {
   selectServicePrincipalSwitch,
   servicePrincipalSwitch
-} from '#/adapters/service-principal-switch-registry.js'
+} from '../../../src/adapters/service-principal-switch-registry.js'
 
 describe('#selectServicePrincipalSwitch', () => {
   const mock = { id: 'mock-switch' }
@@ -77,7 +77,7 @@ describe('#servicePrincipalSwitch at start-up', () => {
     }
 
     await expect(
-      import('#/adapters/service-principal-switch-registry.js')
+      import('../../../src/adapters/service-principal-switch-registry.js')
     ).rejects.toThrow('must not be "mock"')
   })
 
@@ -86,7 +86,7 @@ describe('#servicePrincipalSwitch at start-up', () => {
     vi.stubEnv('SERVICE_PRINCIPAL_SWITCH', 'graph')
 
     await expect(
-      import('#/adapters/service-principal-switch-registry.js')
+      import('../../../src/adapters/service-principal-switch-registry.js')
     ).rejects.toThrow()
   })
 })

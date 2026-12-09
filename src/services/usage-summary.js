@@ -1,4 +1,4 @@
-import { MODEL_PRICES, estimatedCostOf } from '#/services/model-prices.js'
+import { MODEL_PRICES, estimatedCostOf } from './model-prices.js'
 
 const MS_PER_DAY = 86_400_000
 const DAY_LENGTH = 10
@@ -60,7 +60,7 @@ export function modelSlugOf (deployment, teamSlug) {
  * estimated cost where the model has a price. A model with no price has no
  * cost, and so the total cost is `null` whenever any model is unpriced, never
  * a sum that leaves usage out.
- * @param {import('#/adapters/usage-reader.js').UsageRow[]} rows
+ * @param {import('../adapters/usage-reader.js').UsageRow[]} rows
  * @param {{period: {from: string, to: string}, teamSlug: string, prices?: typeof MODEL_PRICES}} options
  */
 export function summariseUsage (

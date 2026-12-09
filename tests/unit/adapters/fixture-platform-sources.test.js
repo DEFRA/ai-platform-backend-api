@@ -2,11 +2,11 @@ import {
   createFixtureEnvironmentRegistry,
   createFixtureReleaseSource,
   createFixtureSettingsSource
-} from '#/adapters/fixture-platform-sources.js'
+} from '../../../src/adapters/fixture-platform-sources.js'
 import {
   FIXTURE_PIN_SETTINGS,
   FIXTURE_SETTINGS_RELEASES
-} from '#/adapters/fixtures/platform-fixtures.js'
+} from '../../../src/adapters/fixtures/platform-fixtures.js'
 import { describeReleaseSourceContract } from '../../fixtures/release-source-contract.js'
 
 describeReleaseSourceContract('fixture', () => createFixtureReleaseSource())

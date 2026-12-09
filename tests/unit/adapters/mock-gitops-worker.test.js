@@ -3,20 +3,20 @@ import { MongoClient } from 'mongodb'
 import {
   FIXTURE_PIN_SETTINGS,
   FIXTURE_SETTINGS_RELEASES
-} from '#/adapters/fixtures/platform-fixtures.js'
+} from '../../../src/adapters/fixtures/platform-fixtures.js'
 import {
   createMockGitopsWorker,
   createMockRunReader,
   createMockTransport,
   mockOutcomeOfName,
   mockOutcomeOfPurpose
-} from '#/adapters/mock-gitops-worker.js'
+} from '../../../src/adapters/mock-gitops-worker.js'
 import {
   attachMockTeamFileDatabase,
   mockTeamFileReader
-} from '#/adapters/mock-team-file-reader.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { validateEvent } from '#/contracts/message-validators.js'
+} from '../../../src/adapters/mock-team-file-reader.js'
+import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
+import { validateEvent } from '../../../src/contracts/message-validators.js'
 import { exampleCommand } from '../../fixtures/gitops-messages.js'
 
 const FORCED_CHECKS = 'entra:00000000-0000-0000-0001-000000000001'

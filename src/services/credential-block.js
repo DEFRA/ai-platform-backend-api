@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { pendingMarker } from '#/services/admin-pending-audit.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { pendingMarker } from './admin-pending-audit.js'
 
 // A Platform Admin's block on a team's credentials in one environment (B31
 // "Disable credentials"), kept on the team's `teamDeployments` document for

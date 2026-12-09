@@ -5,7 +5,7 @@ import {
   deployPlatformRelease,
   getPlatformReleases,
   recordInvalidDeployRequest
-} from '#/services/admin-platform-service.js'
+} from '../../../src/services/admin-platform-service.js'
 
 const ADMIN = { userId: 'admin-1', oid: 'oid-1', isPlatformAdmin: true }
 const PERSON = { userId: 'person-1', oid: 'oid-2', isPlatformAdmin: false }
@@ -332,7 +332,7 @@ describe('#admin-platform-service', () => {
       vi.resetModules()
       vi.stubEnv('LIMITS_REASON_MAX', '100')
 
-      const fresh = await import('#/services/admin-platform-service.js')
+      const fresh = await import('../../../src/services/admin-platform-service.js')
 
       vi.unstubAllEnvs()
 

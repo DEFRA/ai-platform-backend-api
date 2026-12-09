@@ -1,4 +1,4 @@
-import { eventIdOf } from '#/services/admin-idempotency.js'
+import { eventIdOf } from '../../../src/services/admin-idempotency.js'
 
 describe('#admin-idempotency', () => {
   describe('eventIdOf', () => {

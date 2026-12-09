@@ -4,10 +4,10 @@ import {
   PLATFORM_ADMIN_ROLE,
   TEAM_ADMIN,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { SYSTEM_ROLE } from '#/common/helpers/auth/system-actor.js'
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
-import { config } from '#/config.js'
+} from '../common/helpers/auth/access.js'
+import { SYSTEM_ROLE } from '../common/helpers/auth/system-actor.js'
+import { escapeRegex } from '../common/helpers/escape-regex.js'
+import { config } from '../config.js'
 
 /** Events on a page of the Platform Admin Audit log (design F). */
 export const AUDIT_PAGE_SIZE = 10

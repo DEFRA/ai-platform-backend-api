@@ -2,12 +2,12 @@ import {
   ITEM_KINDS,
   isModelItem,
   itemKindOf
-} from '#/operations/operation-items.js'
+} from './operation-items.js'
 import {
   FAILURE_CODES,
   entryFailureReasonOf,
   runUrlOf
-} from '#/operations/operation-projection.js'
+} from './operation-projection.js'
 import {
   ACTIVE,
   CHECKS_FAILED,
@@ -18,9 +18,9 @@ import {
   REMOVED,
   TIMED_OUT,
   rankOf
-} from '#/operations/operation-state-machine.js'
-import { supportReferenceOf } from '#/operations/support-reference.js'
-import { settingsOrderOfChange } from '#/services/platform-order.js'
+} from './operation-state-machine.js'
+import { supportReferenceOf } from './support-reference.js'
+import { settingsOrderOfChange } from '../services/platform-order.js'
 
 // What a team's members are shown of an operation: its kind and changes, the
 // five steps with the time each was reached (from the operation's history),

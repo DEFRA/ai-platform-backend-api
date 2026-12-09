@@ -1,4 +1,4 @@
-import { config } from '#/config.js'
+import { config } from '../../config.js'
 
 // The gateway's own APIs that are not a team's: the Research tier's. A team
 // that took one of these as its slug would read, or be billed for, what is

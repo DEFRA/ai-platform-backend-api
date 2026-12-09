@@ -1,4 +1,4 @@
-import { isReleaseTag } from '#/common/helpers/release-tag.js'
+import { isReleaseTag } from '../../src/common/helpers/release-tag.js'
 
 const SHA = /^[0-9a-f]{40}$/
 // What `arrange` makes the backing store hold, at least.

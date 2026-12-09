@@ -1,9 +1,9 @@
-import { textOrNull } from '#/common/helpers/text-or-null.js'
+import { textOrNull } from '../common/helpers/text-or-null.js'
 import {
   DEPLOYED,
   OPERATION_TYPES
-} from '#/operations/operation-state-machine.js'
-import { writeWithRetry } from '#/operations/operation-writer.js'
+} from './operation-state-machine.js'
+import { writeWithRetry } from './operation-writer.js'
 
 // What the apply put in the pin (B24 P7a, thread `-D2hc`, Q3 A). A portal pin
 // replaced by a later pin before its apply still gets `deployed`: the apply
@@ -65,7 +65,7 @@ export function appliedUnreadOn (operation, state) {
  * already stored is kept. The record is for display and the apply has already
  * happened, so a failure to store it is logged and the caller goes on to
  * verify the apply.
- * @param {{ctx: {db: import('mongodb').Db, logger?: import('pino').Logger}, teamFileReader: import('#/adapters/team-file-reader.js').TeamFileReader}} deps
+ * @param {{ctx: {db: import('mongodb').Db, logger?: import('pino').Logger}, teamFileReader: import('../adapters/team-file-reader.js').TeamFileReader}} deps
  * @param {object} operation - the operation as written by its `deployed` event
  * @returns {Promise<void>}
  */

@@ -1,4 +1,4 @@
-import { usageNotAvailable } from '#/adapters/usage-reader.js'
+import { usageNotAvailable } from './usage-reader.js'
 
 const MS_PER_DAY = 86_400_000
 const DAY_LENGTH = 10
@@ -39,7 +39,7 @@ function daysBetween (from, to) {
  * Invented, repeatable usage for a local run with no Azure behind it. It
  * knows only the team it is asked about; asked for every API it has nothing,
  * so no fictional team ever appears beside a real one.
- * @returns {import('#/adapters/usage-reader.js').UsageReader}
+ * @returns {import('./usage-reader.js').UsageReader}
  */
 export function createMockUsageReader () {
   return {

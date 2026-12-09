@@ -1,4 +1,4 @@
-import { textOrNull } from '#/common/helpers/text-or-null.js'
+import { textOrNull } from '../../../../src/common/helpers/text-or-null.js'
 
 describe('#textOrNull', () => {
   test.each(['v0.1.0', '', 'a'.repeat(40)])('is the text %j', (value) => {

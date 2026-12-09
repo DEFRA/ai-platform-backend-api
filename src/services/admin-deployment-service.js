@@ -1,12 +1,12 @@
 import { ObjectId } from 'mongodb'
 
-import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { isLimitsItem } from '#/operations/operation-items.js'
+import { requirePlatformAdmin } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { isLimitsItem } from '../operations/operation-items.js'
 import {
   findOperation,
   findTeamOperations
-} from '#/operations/operation-repository.js'
+} from '../operations/operation-repository.js'
 import {
   ACTIVE,
   CHECKS_FAILED,
@@ -19,28 +19,28 @@ import {
   REQUESTED,
   TIMED_OUT,
   VERIFIED
-} from '#/operations/operation-state-machine.js'
-import { isRetryable } from '#/operations/operations-retry.js'
-import { environmentRank } from '#/services/admin-team-service.js'
-import { credentialStatusOf } from '#/services/credential-block.js'
-import { TEAM_CREDENTIAL_FILTER } from '#/services/credential-common.js'
-import { findModelBySlug } from '#/services/models-service.js'
+} from '../operations/operation-state-machine.js'
+import { isRetryable } from '../operations/operations-retry.js'
+import { environmentRank } from './admin-team-service.js'
+import { credentialStatusOf } from './credential-block.js'
+import { TEAM_CREDENTIAL_FILTER } from './credential-common.js'
+import { findModelBySlug } from './models-service.js'
 import {
   clientSecretViewOf,
   clientSecretsOf,
   clientSecretsSummaryOf
-} from '#/services/team-client-secrets.js'
-import { REMOVING } from '#/services/team-deployment-entries.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
+} from './team-client-secrets.js'
+import { REMOVING } from './team-deployment-entries.js'
+import { teamEnvironments } from './team-deployment-service.js'
 import {
   FEDERATION_STATUS,
   federationViewOf,
   liveFederationsOf
-} from '#/services/team-federation-entries.js'
-import { isEnvironmentDisabled } from '#/services/team-lock.js'
-import { MAX_OPERATIONS_LIMIT } from '#/services/team-operations-service.js'
-import { normaliseName } from '#/services/team-service.js'
-import { statusOf } from '#/services/team-status.js'
+} from './team-federation-entries.js'
+import { isEnvironmentDisabled } from './team-lock.js'
+import { MAX_OPERATIONS_LIMIT } from './team-operations-service.js'
+import { normaliseName } from './team-service.js'
+import { statusOf } from './team-status.js'
 
 /** Deployments on a page of the Platform Admin Deployments list (design F). */
 export const ADMIN_DEPLOYMENTS_PAGE_SIZE = 10

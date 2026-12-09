@@ -1,31 +1,31 @@
 import { ObjectId } from 'mongodb'
 
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin,
   requireTeamRole
-} from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { config } from '#/config.js'
-import { projectOperation } from '#/operations/operation-projection.js'
-import { findOperation } from '#/operations/operation-repository.js'
-import { isTeamEligible } from '#/services/catalogue-service.js'
-import { findModelBySlug } from '#/services/models-service.js'
+} from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
+import { config } from '../config.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { findOperation } from '../operations/operation-repository.js'
+import { isTeamEligible } from './catalogue-service.js'
+import { findModelBySlug } from './models-service.js'
 import {
   QUEUED,
   REMOVED,
   auditDeployment,
   findEntry
-} from '#/services/team-deployment-entries.js'
-import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { toDeploymentView } from '#/services/team-deployment-view.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
-import { resolveTeamId } from '#/services/team-service.js'
-import { principalOf } from '#/services/user-service.js'
+} from './team-deployment-entries.js'
+import { refusalOf, traceOf } from './team-deployment-submission.js'
+import { toDeploymentView } from './team-deployment-view.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { resolveTeamId } from './team-service.js'
+import { principalOf } from './user-service.js'
 
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const REQUEST_ACTION = 'teamDeployment.request'
@@ -102,7 +102,7 @@ export async function viewOf (db, doc, entry) {
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, modelSlugs: string[], environment: string, actor: {userId: string, oid: string}, idempotencyKey: string, purpose?: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug; `purpose` only matters to the mock orchestrator
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<object[]>} One view per model, in the order asked.
  */
 export async function requestDeployments (
@@ -447,7 +447,7 @@ export async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
  * states show the progress.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {isPlatformAdmin?: boolean, userId: string}, kind: 'retry'|'reconcile'}} params
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
  */
 export async function redispatchApply (db, { id, actor, kind }, { operations }) {
   await requirePlatformAdmin(db, actor, {

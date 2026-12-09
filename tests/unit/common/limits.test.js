@@ -1,5 +1,5 @@
-import { getLimits } from '#/common/limits.js'
-import { config } from '#/config.js'
+import { getLimits } from '../../../src/common/limits.js'
+import { config } from '../../../src/config.js'
 
 describe('#getLimits', () => {
   afterEach(() => {
@@ -49,7 +49,7 @@ describe('#getLimits', () => {
     vi.stubEnv('LIMITS_SEARCH_MIN', '3')
     vi.stubEnv('LIMITS_MODELS_PER_REQUEST', '10')
 
-    const { getLimits: fresh } = await import('#/common/limits.js')
+    const { getLimits: fresh } = await import('../../../src/common/limits.js')
     vi.unstubAllEnvs()
 
     expect(fresh().team.nameMax).toBe(40)

@@ -17,9 +17,9 @@ beforeAll(() => {
 // below), since convict reads process.env once at construction time.
 process.env.APIM_RESEARCH_API_ID = 'research'
 
-const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
 const { createApimCredentialIssuer } =
-  await import('#/adapters/azure/apim-credential-issuer.js')
+  await import('../../../../src/adapters/azure/apim-credential-issuer.js')
 
 const SERVICE_BASE_PATH =
   '/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.ApiManagement/service/apim-1'

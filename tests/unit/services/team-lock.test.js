@@ -8,7 +8,7 @@ import {
   isEnvironmentDisabled,
   isTeamDisabled,
   requireTeamChangeAllowed
-} from '#/services/team-lock.js'
+} from '../../../src/services/team-lock.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
 describe('#team-lock', () => {
@@ -55,7 +55,7 @@ describe('#team-lock', () => {
 
     beforeAll(async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
 
       server = await createServer()
       await server.initialize()

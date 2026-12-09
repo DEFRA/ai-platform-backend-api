@@ -1,7 +1,7 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { config } from '#/config.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { createLogger } from '../common/helpers/logging/logger.js'
+import { config } from '../config.js'
 
 // The research tier is one platform-owned team file in `ai-platform-tenants`,
 // `environments/{env}/research.json`: every deployment in it is a catalogue
@@ -74,7 +74,7 @@ function startRead (registry, path) {
  * deployment is `active` in its `research.json` on `ai-platform-tenants`. No
  * file means nothing is deployed, so an empty set. Cached for
  * `research.deploymentsCacheMs`; a failed read is never cached.
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  * @returns {Promise<ReadonlySet<string>>}
  * @throws {Error} `502 research-deployments-unavailable` when the file cannot be read
  */

@@ -3,8 +3,8 @@ import {
   FIXTURE_FIRST_PIN_SCHEMA_2,
   FIXTURE_RELEASES,
   FIXTURE_SETTINGS_RELEASES
-} from '#/adapters/fixtures/platform-fixtures.js'
-import { compareReleases } from '#/common/helpers/release-tag.js'
+} from './fixtures/platform-fixtures.js'
+import { compareReleases } from '../common/helpers/release-tag.js'
 
 /**
  * The fixture `EnvironmentRegistry` for local development and tests: a fixed

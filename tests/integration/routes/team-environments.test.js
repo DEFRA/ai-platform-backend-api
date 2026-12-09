@@ -53,13 +53,13 @@ describe('#team-environments routes', () => {
   let fixtures
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     const { invalidateModelsCache } =
-      await import('#/services/models-service.js')
+      await import('../../../src/services/models-service.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     ;({ mockTeamFileReader } =
-      await import('#/adapters/mock-team-file-reader.js'))
+      await import('../../../src/adapters/mock-team-file-reader.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)

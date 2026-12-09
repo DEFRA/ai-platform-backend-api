@@ -1,40 +1,40 @@
 import { ObjectId } from 'mongodb'
 
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { forEachSequentially } from '#/common/helpers/sequential.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
 import {
   findTeamDeployment,
   readCredentialStatus
-} from '#/services/admin-deployment-service.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
+} from './admin-deployment-service.js'
+import { eventIdOf, isReplay } from './admin-idempotency.js'
 import {
   claimsOf,
   discardStagedAudit,
   settlePendingAudits,
   stageAudit,
   stagedAuditsOf
-} from '#/services/admin-pending-audit.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { credentialsAccessChanged } from '#/services/credential-access-effects.js'
+} from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { credentialsAccessChanged } from './credential-access-effects.js'
 import {
   blockCredentials,
   isEnvironmentBlocked,
   unblockCredentials,
   withCredentialsBlockLock
-} from '#/services/credential-block.js'
+} from './credential-block.js'
 import {
   TEAM_CREDENTIAL_FILTER,
   credentialLockName,
   credentialsCollection
-} from '#/services/credential-common.js'
-import { revokeCredentialRecord } from '#/services/credential-lifecycle.js'
+} from './credential-common.js'
+import { revokeCredentialRecord } from './credential-lifecycle.js'
 
 // A Platform Admin's Disable, Enable and Revoke (one secret) of a team's
 // non-federated credentials in one environment (B31). One environment per call:
@@ -53,8 +53,8 @@ const REVOKE_ONE_ACTION = 'admin.credential.revoke'
  * @typedef {object} CredentialActionDeps
  * @property {(db: import('mongodb').Db, change: object) => Promise<void>} [accessChanged] - called once after each change
  * @property {import('pino').Logger} [logger]
- * @property {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @property {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @property {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @property {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 
 // The platform admin's right to act on the team in the environment, and the

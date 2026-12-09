@@ -1,8 +1,8 @@
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
-import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { isEnvironmentName } from '#/common/helpers/environment-name.js'
-import { config } from '#/config.js'
+import { createGithubAppClient } from './github-app-client.js'
+import { createConditionalReader } from './github-conditional-reader.js'
+import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
+import { isEnvironmentName } from '../../common/helpers/environment-name.js'
+import { config } from '../../config.js'
 
 // Read-only, down-scoped to the one repository: registry.json is contents.
 export const REGISTRY_READ_PERMISSIONS = { contents: 'read' }
@@ -39,7 +39,7 @@ function toEnvironment (entry) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs]
- * @returns {import('#/adapters/environment-registry.js').EnvironmentRegistry}
+ * @returns {import('../environment-registry.js').EnvironmentRegistry}
  */
 export function createGithubEnvironmentRegistry ({
   repo = config.get('platform.environmentsRepo'),

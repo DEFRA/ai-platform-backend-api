@@ -1,10 +1,10 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 import {
   expireCredentials,
   reconcilePendingCredentials,
   flagStraySubscriptions
-} from '#/services/maintenance-service.js'
-import { recoverTeamCredentials } from '#/services/team-credential-grant.js'
+} from '../services/maintenance-service.js'
+import { recoverTeamCredentials } from '../services/team-credential-grant.js'
 
 /**
  * Runs the same sweep as `POST /maintenance/expire-credentials` on an

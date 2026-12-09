@@ -3,7 +3,7 @@
  * reader are interchangeable. `arrange` seeds the reader for `team-a` in
  * `infradev` with one call on 2026-11-02.
  * @param {string} name
- * @param {() => import('#/adapters/usage-reader.js').UsageReader} createReader
+ * @param {() => import('../../src/adapters/usage-reader.js').UsageReader} createReader
  * @param {{arrange?: () => void}} [options]
  */
 export function describeUsageReaderContract (

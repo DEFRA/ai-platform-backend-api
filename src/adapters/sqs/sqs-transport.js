@@ -1,9 +1,9 @@
-import { createGithubRunReader } from '#/adapters/github/github-run-reader.js'
-import { createSnsClient } from '#/adapters/sns/sns-client.js'
-import { createSnsCommandPublisher } from '#/adapters/sns/sns-command-publisher.js'
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
-import { config } from '#/config.js'
-import { createEventsConsumer } from '#/operations/events-consumer.js'
+import { createGithubRunReader } from '../github/github-run-reader.js'
+import { createSnsClient } from '../sns/sns-client.js'
+import { createSnsCommandPublisher } from '../sns/sns-command-publisher.js'
+import { createSqsClient } from './sqs-client.js'
+import { config } from '../../config.js'
+import { createEventsConsumer } from '../../operations/events-consumer.js'
 
 /**
  * The SQS transport (the `sqs` orchestrator): commands are published to the

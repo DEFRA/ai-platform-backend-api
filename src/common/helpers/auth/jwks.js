@@ -2,7 +2,7 @@ import { createPublicKey } from 'node:crypto'
 import http from 'node:http'
 import https from 'node:https'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
+import { statusCodes } from '../../constants/status-codes.js'
 
 // The tenant's signing keys (design E #portal), fetched by this module and
 // not by `@hapi/jwt`: the library reads them with `@hapi/wreck`, whose own

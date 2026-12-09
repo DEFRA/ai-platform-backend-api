@@ -12,9 +12,9 @@ beforeAll(() => {
 })
 
 const { createGithubSettingsSource } =
-  await import('#/adapters/github/github-settings-source.js')
+  await import('../../../../src/adapters/github/github-settings-source.js')
 const { createConditionalReader } =
-  await import('#/adapters/github/github-conditional-reader.js')
+  await import('../../../../src/adapters/github/github-conditional-reader.js')
 const { Octokit } = await import('octokit')
 
 const GITHUB_API = 'https://api.github.com'

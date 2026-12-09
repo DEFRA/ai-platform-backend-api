@@ -1,13 +1,13 @@
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
-import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
+import { createGithubAppClient } from './github-app-client.js'
+import { createConditionalReader } from './github-conditional-reader.js'
 import {
   DEFAULT_TIMEOUT_MS,
   createGithubReleaseSource,
   createRepoRead
-} from '#/adapters/github/github-release-source.js'
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
+} from './github-release-source.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
+import { config } from '../../config.js'
 
 const MAIN = 'main'
 const SHA = /^[0-9a-f]{40}$/
@@ -75,7 +75,7 @@ async function readIsOnMain (read, sha) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
- * @returns {import('#/adapters/release-source.js').SettingsSource}
+ * @returns {import('../release-source.js').SettingsSource}
  */
 export function createGithubSettingsSource ({
   repo = config.get('platform.environmentsRepo'),

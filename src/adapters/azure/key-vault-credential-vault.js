@@ -1,7 +1,7 @@
 import { SecretClient } from '@azure/keyvault-secrets'
 
-import { getArmCredential } from '#/adapters/azure/azure-credential.js'
-import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
+import { getArmCredential } from './azure-credential.js'
+import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
 
 // Opaque, and valid against Key Vault's `^[0-9a-zA-Z-]+$` secret name rule -
 // `credentialId` is this platform's own Mongo `_id`, never derived from a
@@ -28,7 +28,7 @@ function isNotFound (error) {
  * resolution, so this adapter is safe to construct even when
  * `PROVISIONING_MODE` is "mock" and no environment is configured.
  * @param {{createClient?: (vaultUrl: string) => import('@azure/keyvault-secrets').SecretClient, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
- * @returns {import('#/adapters/credential-vault.js').CredentialVault}
+ * @returns {import('../credential-vault.js').CredentialVault}
  */
 export function createKeyVaultCredentialVault ({
   createClient = (vaultUrl) => new SecretClient(vaultUrl, getArmCredential()),

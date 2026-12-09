@@ -1,4 +1,4 @@
-import { supportReferenceOf } from '#/operations/support-reference.js'
+import { supportReferenceOf } from '../../operations/support-reference.js'
 
 // The failure texts stored on `teamDeployments` entries before 2 November
 // 2026, and what they say now: no "platform engineers have been alerted", no

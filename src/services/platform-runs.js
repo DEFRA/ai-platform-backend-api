@@ -1,15 +1,15 @@
-import { pinPathOf } from '#/common/helpers/pin-path.js'
-import { textOrNull } from '#/common/helpers/text-or-null.js'
+import { pinPathOf } from '../common/helpers/pin-path.js'
+import { textOrNull } from '../common/helpers/text-or-null.js'
 import {
   NEWEST_COMMIT_FIRST,
   operationsOf
-} from '#/operations/operation-repository.js'
+} from '../operations/operation-repository.js'
 import {
   ACTIVE,
   DEPLOYED,
   TIMED_OUT,
   VERIFIED
-} from '#/operations/operation-state-machine.js'
+} from '../operations/operation-state-machine.js'
 
 /** The workflow in the deployments repository that applies the platform state. */
 export const PLATFORM_APPLY_WORKFLOW = 'apply.yml'
@@ -123,7 +123,7 @@ function isLater (reported, recorded) {
  * never hide which settings run.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
  * @param {{getLatestPlatformApply: Function}} deps.runReader
  * @param {string} deps.repository - the deployments repository, `owner/name`
  * @param {string} environment

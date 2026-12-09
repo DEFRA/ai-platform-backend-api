@@ -1,4 +1,4 @@
-import { ACCESS } from '#/common/helpers/auth/access.js'
+import { ACCESS } from '../../../src/common/helpers/auth/access.js'
 
 // Every route and the access it declares (design E #portal; the route table
 // in the frontend's docs/plans/remaining.md). A new route fails this test
@@ -113,7 +113,7 @@ describe('#route access', () => {
   let routes
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

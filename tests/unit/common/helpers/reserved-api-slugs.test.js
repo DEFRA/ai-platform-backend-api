@@ -1,8 +1,8 @@
 import {
   isReservedApiSlug,
   isReservedTeamSlug
-} from '#/common/helpers/reserved-api-slugs.js'
-import { config } from '#/config.js'
+} from '../../../../src/common/helpers/reserved-api-slugs.js'
+import { config } from '../../../../src/config.js'
 
 describe('#isReservedApiSlug', () => {
   test('reserves the Research tier, by name', () => {

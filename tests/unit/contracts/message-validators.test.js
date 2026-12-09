@@ -1,7 +1,7 @@
 import {
   validateCommand,
   validateEvent
-} from '#/contracts/message-validators.js'
+} from '../../../src/contracts/message-validators.js'
 import {
   exampleCommand,
   exampleEvent

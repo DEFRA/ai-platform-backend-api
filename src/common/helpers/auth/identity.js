@@ -1,4 +1,4 @@
-import { ACCESS, PLATFORM_ADMIN_ROLE } from '#/common/helpers/auth/access.js'
+import { ACCESS, PLATFORM_ADMIN_ROLE } from './access.js'
 
 // Design E #portal: every token passes the common checks, which also decide
 // its type; the checks that follow depend on that type.

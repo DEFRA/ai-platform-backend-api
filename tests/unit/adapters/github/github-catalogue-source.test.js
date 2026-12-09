@@ -11,7 +11,7 @@ beforeAll(() => {
 })
 
 const { createGithubCatalogueSource } =
-  await import('#/adapters/github/github-catalogue-source.js')
+  await import('../../../../src/adapters/github/github-catalogue-source.js')
 const { Octokit } = await import('octokit')
 
 const GITHUB_API = 'https://api.github.com'

@@ -1,4 +1,4 @@
-import { runBackfills } from '#/common/backfills/run-backfills.js'
+import { runBackfills } from '../../../../src/common/backfills/run-backfills.js'
 
 describe('#runBackfills', () => {
   let server
@@ -6,7 +6,7 @@ describe('#runBackfills', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

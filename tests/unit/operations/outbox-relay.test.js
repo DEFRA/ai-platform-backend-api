@@ -1,20 +1,20 @@
 import { MongoClient } from 'mongodb'
 
-import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
-import { validateCommand } from '#/contracts/message-validators.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
+import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
+import { validateCommand } from '../../../src/contracts/message-validators.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
   buildCommand,
   buildOperation,
   newOutboxEntry,
   submissionFields
-} from '#/operations/operation-factory.js'
+} from '../../../src/operations/operation-factory.js'
 import {
   claimOutboxEntry,
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
-import { createOutboxRelay } from '#/operations/outbox-relay.js'
+} from '../../../src/operations/operation-repository.js'
+import { createOutboxRelay } from '../../../src/operations/outbox-relay.js'
 import { OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'outbox-relay-test'

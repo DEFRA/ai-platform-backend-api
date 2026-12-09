@@ -2,7 +2,7 @@ import {
   environmentOfPinPath,
   isPinPath,
   pinPathOf
-} from '#/common/helpers/pin-path.js'
+} from '../../../../src/common/helpers/pin-path.js'
 
 describe('#pin path', () => {
   test('is environments/{env}/platform.json', () => {

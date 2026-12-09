@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { getLimits } from '#/common/limits.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { getLimits } from '../common/limits.js'
 
 const limitsResponse = Joi.object({
   team: Joi.object({

@@ -1,18 +1,18 @@
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { requireLock } from '#/common/helpers/mongo-lock.js'
-import { config } from '#/config.js'
-import { pendingMarker } from '#/services/admin-pending-audit.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { requireLock } from '../common/helpers/mongo-lock.js'
+import { config } from '../config.js'
+import { pendingMarker } from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
 import {
   findCredentialForUser,
   loadCredentialForAction
-} from '#/services/credential-access.js'
+} from './credential-access.js'
 import {
   isEnvironmentBlocked,
   withCredentialsBlockLock
-} from '#/services/credential-block.js'
+} from './credential-block.js'
 import {
   ROLE_OWNER,
   assertNotRevoked,
@@ -20,20 +20,20 @@ import {
   credentialsCollection,
   environmentOf,
   externalGatewaySubscriptionIdOf
-} from '#/services/credential-common.js'
+} from './credential-common.js'
 import {
   withRenewalsRemaining,
   withTeamGrants,
   withTeamName
-} from '#/services/credential-presenter.js'
+} from './credential-presenter.js'
 import {
   VAULT_UNWRITTEN,
   clearVaultUnwritten,
   markVaultUnwritten,
   writeSecretToVault
-} from '#/services/credential-vault-writer.js'
-import { grantedModelSlugs } from '#/services/team-deployment-gateway.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+} from './credential-vault-writer.js'
+import { grantedModelSlugs } from './team-deployment-gateway.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
 
 const HOURS_PER_DAY = 24
 const MINUTES_PER_HOUR = 60
@@ -169,8 +169,8 @@ async function pushExpiryToVault (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 export async function renewCredential (
   db,
@@ -237,8 +237,8 @@ export async function renewCredential (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 export async function rotateCredential (
   db,
@@ -365,8 +365,8 @@ async function removeSecretFromVault (vault, credential) {
  * @param {import('mongodb').Db} db
  * @param {object} credential - the stored, not yet revoked, credential
  * @param {{actor: object, role: string, revokedReason?: string, audit?: boolean, pendingAuditId?: string}} options - `revokedReason` is what the record keeps (`user-requested` unless a Platform Admin revokes); `audit` false leaves the `credential.revoke` event to the caller, which stages it and passes its id as `pendingAuditId`, set in the same update as the revoke (see `admin-pending-audit.js`)
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<object>} the revoked record
  */
 export async function revokeCredentialRecord (
@@ -432,8 +432,8 @@ export async function revokeCredentialRecord (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 export async function revokeCredential (
   db,
@@ -485,7 +485,7 @@ export async function revokeCredential (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}, reason: string}} params
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 export function revealCredential (
   db,

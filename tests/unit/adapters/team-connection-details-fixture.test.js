@@ -1,4 +1,4 @@
-import { createFixtureConnectionDetails } from '#/adapters/team-connection-details-fixture.js'
+import { createFixtureConnectionDetails } from '../../../src/adapters/team-connection-details-fixture.js'
 import { describeTeamConnectionDetailsContract } from '../../fixtures/team-connection-details-contract.js'
 
 describeTeamConnectionDetailsContract('fixture', createFixtureConnectionDetails)
@@ -39,7 +39,7 @@ describe('#createFixtureConnectionDetails', () => {
   })
 
   test('uses a fixture tenant when none is configured', async () => {
-    const { config } = await import('#/config.js')
+    const { config } = await import('../../../src/config.js')
     const configured = config.get('portalAuth.tenantId')
 
     config.set('portalAuth.tenantId', null)

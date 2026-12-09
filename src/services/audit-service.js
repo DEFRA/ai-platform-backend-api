@@ -3,7 +3,7 @@ import { getTraceId } from '@defra/hapi-tracing'
 import {
   SYSTEM_ROLE,
   TOKEN_SYSTEM
-} from '#/common/helpers/auth/system-actor.js'
+} from '../common/helpers/auth/system-actor.js'
 
 function actorClaims (actor) {
   return {

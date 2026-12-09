@@ -11,12 +11,12 @@ describe('#admin-pending-audit', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
     db = server.db
-    pending = await import('#/services/admin-pending-audit.js')
+    pending = await import('../../../src/services/admin-pending-audit.js')
   })
 
   afterAll(async () => {

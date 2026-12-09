@@ -1,5 +1,5 @@
-import { mockTenantResourceVerifier } from '#/adapters/mock-tenant-resource-verifier.js'
-import { selectTenantResourceVerifier } from '#/adapters/tenant-resource-verifier-registry.js'
+import { mockTenantResourceVerifier } from '../../../src/adapters/mock-tenant-resource-verifier.js'
+import { selectTenantResourceVerifier } from '../../../src/adapters/tenant-resource-verifier-registry.js'
 
 describe('#mockTenantResourceVerifier', () => {
   test('confirms any resources without calling Azure', async () => {

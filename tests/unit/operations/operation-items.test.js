@@ -5,7 +5,7 @@ import {
   isModelItem,
   itemKindOf,
   requestedLimitsOf
-} from '#/operations/operation-items.js'
+} from '../../../src/operations/operation-items.js'
 
 const LIMITS = { tokensPerMinute: 2000, requestsPerMinute: 30 }
 

@@ -1,12 +1,12 @@
-import { createCorroborator } from '#/operations/corroborator.js'
-import { createDeadlineSweeper } from '#/operations/deadline-sweeper.js'
-import { createEnvironmentControls } from '#/operations/environment-controls.js'
-import { createEventsHandler } from '#/operations/events-handler.js'
-import { createExternalOperations } from '#/operations/external-operations.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { createOperationVerifier } from '#/operations/operation-verifier.js'
-import { createOperationsService } from '#/operations/operations-service.js'
-import { createOutboxRelay } from '#/operations/outbox-relay.js'
+import { createCorroborator } from './corroborator.js'
+import { createDeadlineSweeper } from './deadline-sweeper.js'
+import { createEnvironmentControls } from './environment-controls.js'
+import { createEventsHandler } from './events-handler.js'
+import { createExternalOperations } from './external-operations.js'
+import { gitopsSettings } from './gitops-settings.js'
+import { createOperationVerifier } from './operation-verifier.js'
+import { createOperationsService } from './operations-service.js'
+import { createOutboxRelay } from './outbox-relay.js'
 
 /**
  * Wires the operations modules (plan 6.1) over their ports: the command
@@ -18,12 +18,12 @@ import { createOutboxRelay } from '#/operations/outbox-relay.js'
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {import('pino').Logger} [deps.logger]
  * @param {ReturnType<typeof gitopsSettings>} [deps.settings]
- * @param {import('#/adapters/command-publisher.js').CommandPublisher} deps.publisher
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader
+ * @param {import('../adapters/command-publisher.js').CommandPublisher} deps.publisher
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader
  * @param {object} deps.runReader - the GitHub run reader
- * @param {import('#/adapters/release-source.js').ReleaseSource} [deps.releaseSource] - read by a pin for the release floor (B24 P7a, D14)
+ * @param {import('../adapters/release-source.js').ReleaseSource} [deps.releaseSource] - read by a pin for the release floor (B24 P7a, D14)
  * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null} [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; the mock orchestrator's only
- * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
+ * @param {import('../adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
  * @param {(operation: object) => Promise<{document: object, expectedRevision?: number, expectedBase?: string|null}>} deps.buildDocument
  * @param {(operation: object) => Promise<void>} deps.grantCredentials
  */

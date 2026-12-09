@@ -10,7 +10,7 @@ describe('#maintenance routes', () => {
     process.env.MAINTENANCE_TOKEN = 'test-maintenance-token'
 
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

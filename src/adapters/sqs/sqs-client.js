@@ -1,6 +1,6 @@
 import { SQSClient } from '@aws-sdk/client-sqs'
 
-import { awsClientOptions } from '#/adapters/aws-client-options.js'
+import { awsClientOptions } from '../aws-client-options.js'
 
 /**
  * Creates the SQS client the events consumer reads with. With an `endpoint` (a

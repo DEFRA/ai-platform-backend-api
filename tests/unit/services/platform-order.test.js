@@ -4,7 +4,7 @@ import {
   ORDER,
   settingsOrderOf,
   settingsOrderOfChange
-} from '#/services/platform-order.js'
+} from '../../../src/services/platform-order.js'
 
 describe('#settingsOrderOf', () => {
   test.each([

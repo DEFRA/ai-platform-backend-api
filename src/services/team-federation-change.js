@@ -1,19 +1,19 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { projectOperation } from '#/operations/operation-projection.js'
-import { findByIdempotencyKey } from '#/operations/operation-repository.js'
-import { withCredentialsBlockLock } from '#/services/credential-block.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { findByIdempotencyKey } from '../operations/operation-repository.js'
+import { withCredentialsBlockLock } from './credential-block.js'
 import {
   readRegistrations,
   refusalFor
-} from '#/services/team-federation-checks.js'
+} from './team-federation-checks.js'
 import {
   FEDERATION_HOSTS,
   FEDERATION_STATUS,
   definitionOf,
   federationFingerprintOf,
   trustKeyOf
-} from '#/services/team-federation-entries.js'
+} from './team-federation-entries.js'
 import {
   ACTIONS,
   adminContext,
@@ -30,7 +30,7 @@ import {
   underTeamLock,
   underTrustLock,
   viewOfEntry
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 // Changing an application: the same host, a new service or principal.
 
@@ -264,7 +264,7 @@ async function changeUnderLock (db, context, { entry, request, federationId }) {
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, environment: string, federationId: string, request: {service?: string, principalId?: string, name?: string}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, operationId: string, replay: boolean}>}
  */
 export async function changeFederation (

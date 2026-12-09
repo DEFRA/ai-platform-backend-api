@@ -1,14 +1,14 @@
 import {
   consolidateLegacyTeamCredentials,
   consolidateLegacyTeamDeployments
-} from '#/common/backfills/consolidate-legacy-team-data.js'
-import { rebuildDisabledEnvironments } from '#/common/backfills/disabled-environments.js'
-import { rewriteFailureTexts } from '#/common/backfills/failure-texts.js'
+} from './consolidate-legacy-team-data.js'
+import { rebuildDisabledEnvironments } from './disabled-environments.js'
+import { rewriteFailureTexts } from './failure-texts.js'
 import {
   addTeamSlugs,
   snapshotCredentialProviderCloudAdapter
-} from '#/common/backfills/per-document-backfills.js'
-import { makeTeamMembersDirectoryOnly } from '#/common/backfills/team-members-directory-only.js'
+} from './per-document-backfills.js'
+import { makeTeamMembersDirectoryOnly } from './team-members-directory-only.js'
 
 const CREDENTIALS = 'credentials'
 const MODELS = 'models'

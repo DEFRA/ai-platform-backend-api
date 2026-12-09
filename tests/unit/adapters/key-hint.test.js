@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { keyHintFor } from '#/adapters/key-hint.js'
+import { keyHintFor } from '../../../src/adapters/key-hint.js'
 
 describe('keyHintFor', () => {
   test('is the last four characters of the secret', () => {

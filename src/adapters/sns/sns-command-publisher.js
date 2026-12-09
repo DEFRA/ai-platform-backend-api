@@ -3,7 +3,7 @@ import { PublishCommand } from '@aws-sdk/client-sns'
 import {
   assertPublishable,
   messageGroupId
-} from '#/adapters/command-publisher.js'
+} from '../command-publisher.js'
 
 /**
  * Creates the SNS FIFO `CommandPublisher`: it publishes to the commands topic
@@ -12,7 +12,7 @@ import {
  * fails the `aip.gitops.command/1` schema is refused before anything is sent;
  * an SDK error is propagated as it is.
  * @param {{client: import('@aws-sdk/client-sns').SNSClient, topicArn: string}} options
- * @returns {import('#/adapters/command-publisher.js').CommandPublisher}
+ * @returns {import('../command-publisher.js').CommandPublisher}
  */
 export function createSnsCommandPublisher ({ client, topicArn }) {
   return {

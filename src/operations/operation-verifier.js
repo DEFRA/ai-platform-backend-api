@@ -1,6 +1,6 @@
-import { isModelItem } from '#/operations/operation-items.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
-import { findOperation } from '#/operations/operation-repository.js'
+import { isModelItem } from './operation-items.js'
+import { FAILURE_CODES } from './operation-projection.js'
+import { findOperation } from './operation-repository.js'
 import {
   ACTIVE,
   DEPLOYED,
@@ -9,9 +9,9 @@ import {
   REMOVED,
   VERIFIED,
   verifyOutcome
-} from '#/operations/operation-state-machine.js'
-import { writeOperation } from '#/operations/operation-writer.js'
-import { auditDeployment } from '#/services/team-deployment-entries.js'
+} from './operation-state-machine.js'
+import { writeOperation } from './operation-writer.js'
+import { auditDeployment } from '../services/team-deployment-entries.js'
 
 /**
  * ARM verification of a `deployed` operation (plan 5, "Deadlines, reconcile
@@ -22,7 +22,7 @@ import { auditDeployment } from '#/services/team-deployment-entries.js'
  * `removed`), ends, and its models are granted to the team's credential.
  * @param {object} deps
  * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
- * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
+ * @param {import('../adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
  * @param {{finish: (operation: object) => Promise<void>}} deps.operations
  * @param {(operation: object) => Promise<void>} deps.grantCredentials - gives a team its credential once a model is active; never throws
  */

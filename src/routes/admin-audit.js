@@ -1,9 +1,9 @@
 import Joi from 'joi'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
-import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
-import { ACTOR_TYPES, listAuditEvents } from '#/services/admin-audit-service.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
+import { SEARCH_MAX, SEARCH_MIN } from '../common/limits.js'
+import { ACTOR_TYPES, listAuditEvents } from '../services/admin-audit-service.js'
 
 // What a Platform Admin types into the filters: the same bounds as a person
 // search for a name, and a plain action code (`team.removeMember`).

@@ -1,8 +1,8 @@
-import { entryFieldsOf } from '#/operations/operation-projection.js'
+import { entryFieldsOf } from '../../../src/operations/operation-projection.js'
 import {
   buildProgressSteps,
   toDeploymentView
-} from '#/services/team-deployment-view.js'
+} from '../../../src/services/team-deployment-view.js'
 
 const doc = { teamId: 'team-1', environment: 'infradev' }
 

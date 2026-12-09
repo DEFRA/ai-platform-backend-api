@@ -3,11 +3,11 @@ import { ObjectId } from 'mongodb'
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
-} from '#/common/helpers/auth/system-actor.js'
+} from '../../../src/common/helpers/auth/system-actor.js'
 import {
   SYSTEM_ACTOR,
   auditDeployment
-} from '#/services/team-deployment-entries.js'
+} from '../../../src/services/team-deployment-entries.js'
 import { actorFor } from '../../fixtures/portal-token.js'
 
 describe('#auditDeployment', () => {
@@ -15,7 +15,7 @@ describe('#auditDeployment', () => {
   let db
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

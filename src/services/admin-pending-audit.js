@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { mapSequentially } from '#/common/helpers/sequential.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { mapSequentially } from '../common/helpers/sequential.js'
+import { recordAuditEvent } from './audit-service.js'
 
 // A Platform Admin's change and its audit event are two writes, and MongoDB
 // here has no transaction across them. So the event is staged first, in its

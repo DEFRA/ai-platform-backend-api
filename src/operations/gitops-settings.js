@@ -1,4 +1,4 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 
 /**
  * The settings the operations modules share, read from configuration (plan 5,

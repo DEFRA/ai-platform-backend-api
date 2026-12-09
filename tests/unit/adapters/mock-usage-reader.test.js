@@ -1,4 +1,4 @@
-import { createMockUsageReader } from '#/adapters/mock-usage-reader.js'
+import { createMockUsageReader } from '../../../src/adapters/mock-usage-reader.js'
 import { describeUsageReaderContract } from '../../fixtures/usage-reader-contract.js'
 
 describeUsageReaderContract('mock', createMockUsageReader)

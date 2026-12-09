@@ -1,4 +1,4 @@
-import { createLogAnalyticsUsageReader } from '#/adapters/azure/log-analytics-usage-reader.js'
+import { createLogAnalyticsUsageReader } from '../../../../src/adapters/azure/log-analytics-usage-reader.js'
 import { describeUsageReaderContract } from '../../../fixtures/usage-reader-contract.js'
 
 const ENVIRONMENTS = {

@@ -1,18 +1,18 @@
 import { MongoClient } from 'mongodb'
 
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { buildOperation } from '#/operations/operation-factory.js'
+import { Boom, boomWithCode } from '../../../src/common/helpers/boom-with-code.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   createOperationIndexes,
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
+} from '../../../src/operations/operation-repository.js'
 import {
   createOperationsService,
   SYSTEM_PRINCIPAL
-} from '#/operations/operations-service.js'
-import { SYSTEM_ACTOR } from '#/services/team-deployment-entries.js'
+} from '../../../src/operations/operations-service.js'
+import { SYSTEM_ACTOR } from '../../../src/services/team-deployment-entries.js'
 import { OID, SHA } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'operations-service-test'

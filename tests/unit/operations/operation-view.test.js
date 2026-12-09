@@ -1,9 +1,9 @@
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+import { FAILURE_CODES } from '../../../src/operations/operation-projection.js'
 import {
   STEP_KEYS,
   toAdminOperationView,
   toOperationView
-} from '#/operations/operation-view.js'
+} from '../../../src/operations/operation-view.js'
 
 const T = (minute) => `2026-11-12T10:${String(minute).padStart(2, '0')}:00.000Z`
 const ADD = { entryId: 'e1', modelSlug: 'gpt-4o', change: 'add' }

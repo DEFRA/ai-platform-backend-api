@@ -1,4 +1,4 @@
-import { selectUsageReader } from '#/adapters/usage-reader-registry.js'
+import { selectUsageReader } from '../../../src/adapters/usage-reader-registry.js'
 
 const mock = { source: 'mock' }
 const live = { source: 'log-analytics' }

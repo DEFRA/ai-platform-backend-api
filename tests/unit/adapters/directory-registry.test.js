@@ -1,5 +1,5 @@
-import { getDirectory, selectDirectory } from '#/adapters/directory-registry.js'
-import { mockDirectory } from '#/adapters/mock-directory.js'
+import { getDirectory, selectDirectory } from '../../../src/adapters/directory-registry.js'
+import { mockDirectory } from '../../../src/adapters/mock-directory.js'
 
 describe('#selectDirectory', () => {
   const mock = { searchPeople: async () => [], getPerson: async () => null }
@@ -83,7 +83,7 @@ describe('#directory at start-up', () => {
       vi.stubEnv(key, value)
     }
 
-    await expect(import('#/adapters/directory-registry.js')).rejects.toThrow(
+    await expect(import('../../../src/adapters/directory-registry.js')).rejects.toThrow(
       message
     )
   })

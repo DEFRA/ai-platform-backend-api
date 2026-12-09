@@ -1,6 +1,6 @@
 import { SNSClient } from '@aws-sdk/client-sns'
 
-import { awsClientOptions } from '#/adapters/aws-client-options.js'
+import { awsClientOptions } from '../aws-client-options.js'
 
 /**
  * Creates the SNS client the command publisher sends with. With an `endpoint`

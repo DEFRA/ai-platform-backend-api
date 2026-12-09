@@ -4,7 +4,7 @@ import {
   accessWindowNamedValueName,
   formatAccessWindow,
   parseAccessWindow
-} from '#/adapters/access-window-format.js'
+} from '../../../src/adapters/access-window-format.js'
 
 const CLIENT_A = '11111111-2222-4333-8444-555555555555'
 const CLIENT_B = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'

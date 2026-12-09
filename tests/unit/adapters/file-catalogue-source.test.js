@@ -1,4 +1,4 @@
-import { createFileCatalogueSource } from '#/adapters/file-catalogue-source.js'
+import { createFileCatalogueSource } from '../../../src/adapters/file-catalogue-source.js'
 
 describe('#createFileCatalogueSource', () => {
   test('reads the committed seed fixtures and returns a stable catalogueSha', async () => {

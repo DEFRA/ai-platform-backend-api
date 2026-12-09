@@ -1,21 +1,21 @@
 import { MongoClient } from 'mongodb'
 
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { canonicalJson } from '#/common/helpers/canonical-json.js'
-import { validateCommand } from '#/contracts/message-validators.js'
-import { createEnvironmentControls } from '#/operations/environment-controls.js'
-import { createEventsHandler } from '#/operations/events-handler.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { buildCommand, buildOperation } from '#/operations/operation-factory.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { canonicalJson } from '../../../src/common/helpers/canonical-json.js'
+import { validateCommand } from '../../../src/contracts/message-validators.js'
+import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
+import { createEventsHandler } from '../../../src/operations/events-handler.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
+import { buildCommand, buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   createOperationIndexes,
   findOperation,
   insertOperation
-} from '#/operations/operation-repository.js'
-import { createOperationVerifier } from '#/operations/operation-verifier.js'
-import { buildPinDocument } from '#/operations/operations-pins.js'
-import { createOperationsService } from '#/operations/operations-service.js'
-import { createCredentialGranter } from '#/services/team-credential-grant.js'
+} from '../../../src/operations/operation-repository.js'
+import { createOperationVerifier } from '../../../src/operations/operation-verifier.js'
+import { buildPinDocument } from '../../../src/operations/operations-pins.js'
+import { createOperationsService } from '../../../src/operations/operations-service.js'
+import { createCredentialGranter } from '../../../src/services/team-credential-grant.js'
 import {
   exampleEvent,
   OID,

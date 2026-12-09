@@ -1,13 +1,13 @@
 import { ObjectId } from 'mongodb'
 
-import { existingTeamId } from '#/common/helpers/team-id.js'
+import { existingTeamId } from '../../../../src/common/helpers/team-id.js'
 
 describe('#existingTeamId', () => {
   let server
   let db
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

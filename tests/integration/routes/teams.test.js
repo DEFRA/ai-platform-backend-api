@@ -28,7 +28,7 @@ describe('#teams routes', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
@@ -906,9 +906,9 @@ describe('#teams routes', () => {
 
   test('POST /v1/teams/{id}/members gives 503 directory-unavailable when the directory fails, and adds nobody', async () => {
     const team = await teamWithAdmin('team-directory-down')
-    const { getDirectory } = await import('#/adapters/directory-registry.js')
+    const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
     const { boomWithCode, Boom } =
-      await import('#/common/helpers/boom-with-code.js')
+      await import('../../../src/common/helpers/boom-with-code.js')
 
     vi.spyOn(getDirectory(), 'getPerson').mockRejectedValue(
       boomWithCode(
@@ -1719,9 +1719,9 @@ describe('#teams routes', () => {
       let configuredEnvironments
 
       beforeAll(async () => {
-        ;({ config } = await import('#/config.js'))
+        ;({ config } = await import('../../../src/config.js'))
         ;({ mockTeamFileReader } =
-          await import('#/adapters/mock-team-file-reader.js'))
+          await import('../../../src/adapters/mock-team-file-reader.js'))
         configuredEnvironments = config.get('teamDeployment.environments')
       })
 
@@ -2024,7 +2024,7 @@ describe('#teams routes', () => {
 
     test('sorts by name and returns at most 20', async () => {
       const team = await teamWithAdmin('search-6')
-      const { getDirectory } = await import('#/adapters/directory-registry.js')
+      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
       const crowd = Array.from({ length: 30 }, (_, index) => ({
         oid: randomUUID(),
         displayName: `Zed Person ${String(30 - index).padStart(2, '0')}`,
@@ -2069,7 +2069,7 @@ describe('#teams routes', () => {
       async (_, text, probe) => {
         const team = await teamWithAdmin('search-log')
         const { createLogger } =
-          await import('#/common/helpers/logging/logger.js')
+          await import('../../../src/common/helpers/logging/logger.js')
         const warn = vi
           .spyOn(createLogger(), 'warn')
           .mockImplementation(() => {})
@@ -2091,7 +2091,7 @@ describe('#teams routes', () => {
     test('never writes an email sent as an unknown key to the log (thread 1)', async () => {
       const team = await teamWithAdmin('search-log-key')
       const { createLogger } =
-        await import('#/common/helpers/logging/logger.js')
+        await import('../../../src/common/helpers/logging/logger.js')
       const warn = vi.spyOn(createLogger(), 'warn').mockImplementation(() => {})
 
       const { statusCode } = await search(team, team.adminId, {
@@ -2180,9 +2180,9 @@ describe('#teams routes', () => {
 
     test('gives 503 directory-unavailable when the directory fails', async () => {
       const team = await teamWithAdmin('search-12')
-      const { getDirectory } = await import('#/adapters/directory-registry.js')
+      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
       const { boomWithCode, Boom } =
-        await import('#/common/helpers/boom-with-code.js')
+        await import('../../../src/common/helpers/boom-with-code.js')
 
       vi.spyOn(getDirectory(), 'searchPeople').mockRejectedValue(
         boomWithCode(
@@ -2204,7 +2204,7 @@ describe('#teams routes', () => {
     test('does not call the directory for someone who may not search', async () => {
       const team = await teamWithAdmin('search-13')
       const member = await addSeeded(team, 'eleanor')
-      const { getDirectory } = await import('#/adapters/directory-registry.js')
+      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
       const searchPeople = vi.spyOn(getDirectory(), 'searchPeople')
 
       await search(team, member.userId, { search: 'amelia' })

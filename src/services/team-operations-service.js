@@ -1,13 +1,13 @@
 import { ObjectId } from 'mongodb'
 
-import { requireTeamRole } from '#/common/helpers/auth/access.js'
-import { Boom } from '#/common/helpers/boom-with-code.js'
+import { requireTeamRole } from '../common/helpers/auth/access.js'
+import { Boom } from '../common/helpers/boom-with-code.js'
 import {
   findTeamOperation,
   findTeamOperations
-} from '#/operations/operation-repository.js'
-import { toOperationView } from '#/operations/operation-view.js'
-import { requireTeamId } from '#/services/team-service.js'
+} from '../operations/operation-repository.js'
+import { toOperationView } from '../operations/operation-view.js'
+import { requireTeamId } from './team-service.js'
 
 /**
  * How many operations a list returns when the caller does not say.

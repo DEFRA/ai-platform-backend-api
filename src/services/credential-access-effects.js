@@ -1,10 +1,10 @@
 import { ObjectId } from 'mongodb'
 
-import { UNTIL_REVOKED } from '#/adapters/access-window-format.js'
-import { accessWindowStore } from '#/adapters/access-window-store-registry.js'
-import { servicePrincipalSwitch } from '#/adapters/service-principal-switch-registry.js'
-import { connectionDetailsOf } from '#/adapters/team-connection-details-registry.js'
-import { forEachSequentially } from '#/common/helpers/sequential.js'
+import { UNTIL_REVOKED } from '../adapters/access-window-format.js'
+import { accessWindowStore } from '../adapters/access-window-store-registry.js'
+import { servicePrincipalSwitch } from '../adapters/service-principal-switch-registry.js'
+import { connectionDetailsOf } from '../adapters/team-connection-details-registry.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
 
 // What Disable and Enable credentials do to a team's registration in one
 // environment, beyond the `adminBlocked` flag (R-D1, R-D3, design F): the
@@ -147,7 +147,7 @@ async function switchPrincipal (
  * and no client ID has no window to write.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, environment: string, change: 'disabled'|'enabled'|'revoked'}} change
- * @param {{store?: import('#/adapters/access-window-store.js').AccessWindowStore, servicePrincipal?: import('#/adapters/service-principal-switch.js').ServicePrincipalSwitch, ordinaryEntry?: (params: {environment: string, teamSlug: string, clientId: string}) => Promise<import('#/adapters/access-window-format.js').AccessWindowEntry|null>, connection?: typeof connectionDetailsOf, now?: () => Date}} [deps]
+ * @param {{store?: import('../adapters/access-window-store.js').AccessWindowStore, servicePrincipal?: import('../adapters/service-principal-switch.js').ServicePrincipalSwitch, ordinaryEntry?: (params: {environment: string, teamSlug: string, clientId: string}) => Promise<import('../adapters/access-window-format.js').AccessWindowEntry|null>, connection?: typeof connectionDetailsOf, now?: () => Date}} [deps]
  * @returns {Promise<void>}
  */
 export async function credentialsAccessChanged (

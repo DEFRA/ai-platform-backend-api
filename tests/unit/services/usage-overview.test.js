@@ -1,4 +1,4 @@
-import { overviewOf, monthsWindow } from '#/services/usage-overview.js'
+import { overviewOf, monthsWindow } from '../../../src/services/usage-overview.js'
 
 const PRICES = { 'gpt-4o': { inputPerMillion: 2, outputPerMillion: 8 } }
 const FACTORS = { 'gpt-4o': { gramsPerThousandTokens: 0.1 } }

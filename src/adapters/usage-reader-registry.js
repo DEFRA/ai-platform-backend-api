@@ -1,15 +1,15 @@
-import { createLogAnalyticsUsageReader } from '#/adapters/azure/log-analytics-usage-reader.js'
-import { mockUsageReader } from '#/adapters/mock-usage-reader.js'
-import { config } from '#/config.js'
+import { createLogAnalyticsUsageReader } from './azure/log-analytics-usage-reader.js'
+import { mockUsageReader } from './mock-usage-reader.js'
+import { config } from '../config.js'
 
 /**
  * Picks the `UsageReader` for a usage mode, as the directory registry does:
  * the mock is refused in the prod environment, where invented figures must
  * never stand beside real ones.
- * @param {Record<string, import('#/adapters/usage-reader.js').UsageReader>} readersByMode
+ * @param {Record<string, import('./usage-reader.js').UsageReader>} readersByMode
  * @param {string} mode - `mock` or `log-analytics`
  * @param {string} cdpEnvironment
- * @returns {import('#/adapters/usage-reader.js').UsageReader}
+ * @returns {import('./usage-reader.js').UsageReader}
  */
 export function selectUsageReader (readersByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === 'mock') {

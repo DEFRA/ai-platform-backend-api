@@ -13,15 +13,15 @@ describe('credential block effects', () => {
 
   beforeAll(async () => {
     // Dynamic imports needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
     db = server.db
     locker = server.locker
-    grants = await import('#/services/team-credential-grant.js')
-    lifecycle = await import('#/services/credential-lifecycle.js')
-    block = await import('#/services/credential-block.js')
+    grants = await import('../../../src/services/team-credential-grant.js')
+    lifecycle = await import('../../../src/services/credential-lifecycle.js')
+    block = await import('../../../src/services/credential-block.js')
   })
 
   afterAll(async () => {

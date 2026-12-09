@@ -1,16 +1,16 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { pinPathOf } from '#/common/helpers/pin-path.js'
-import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
-import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
-import { createPlatformChanges } from '#/services/platform-changes.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { createLogger } from '../common/helpers/logging/logger.js'
+import { pinPathOf } from '../common/helpers/pin-path.js'
+import { SETTINGS_PIN_SCHEMA } from '../common/helpers/pin-schema.js'
+import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
+import { createPlatformChanges } from './platform-changes.js'
 import {
   isOutOfOrder,
   ORDER,
   orderOf,
   settingsOrderOf
-} from '#/services/platform-order.js'
-import { findRunning as readRunning } from '#/services/platform-runs.js'
+} from './platform-order.js'
+import { findRunning as readRunning } from './platform-runs.js'
 
 /** Releases are offered this many at a time (design F, choice Y). */
 export const RELEASE_PAGE_SIZE = 6
@@ -500,10 +500,10 @@ function listEnvironments (deps) {
  * shorter or guessed answer.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
- * @param {import('#/adapters/release-source.js').ReleaseSource} deps.releaseSource
- * @param {import('#/adapters/release-source.js').SettingsSource} deps.settingsSource
- * @param {import('#/adapters/environment-registry.js').EnvironmentRegistry} deps.environmentRegistry
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {import('../adapters/release-source.js').ReleaseSource} deps.releaseSource
+ * @param {import('../adapters/release-source.js').SettingsSource} deps.settingsSource
+ * @param {import('../adapters/environment-registry.js').EnvironmentRegistry} deps.environmentRegistry
  * @param {object} deps.runReader - the GitHub run reader (`getLatestPlatformApply`)
  * @param {{repositories: {deployments: string}, environments: string[]}} deps.settings - the GitOps settings: the deployments repository and the configured environments (D8)
  * @param {typeof readRunning} [deps.findRunning]

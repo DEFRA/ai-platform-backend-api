@@ -1,7 +1,7 @@
 import nock from 'nock'
 import http from 'node:http'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
+import { ACCESS } from '../../../src/common/helpers/auth/access.js'
 import {
   AUDIENCE,
   ENTRA_HOST,
@@ -26,7 +26,7 @@ describe('#tokenSource', () => {
   let tokenSource
 
   beforeAll(async () => {
-    ;({ tokenSource } = await import('#/plugins/auth.js'))
+    ;({ tokenSource } = await import('../../../src/plugins/auth.js'))
   })
 
   test("uses the Defra tenant's v2 issuer and signing keys", () => {
@@ -53,7 +53,7 @@ describe('#auth', () => {
   let server
 
   beforeAll(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     server.route(
@@ -465,7 +465,7 @@ describe('#auth start-up', () => {
     nock.cleanAll()
     reply(nock(ENTRA_HOST).get(JWKS_PATH))
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     const server = await createServer()
 
     await expect(server.initialize()).rejects.toThrow()
@@ -476,7 +476,7 @@ describe('#auth start-up', () => {
     nock.cleanAll()
     const keys = nock(ENTRA_HOST).get(JWKS_PATH).reply(200, publicJwks())
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     const server = await createServer()
 
     expect(keys.isDone()).toBe(false)
@@ -497,7 +497,7 @@ describe('#auth key refresh', () => {
   let server
 
   beforeEach(async () => {
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     server.route({
@@ -605,7 +605,7 @@ describe('#auth key fetch through the CDP proxy', () => {
     nock.restore()
     process.env.HTTPS_PROXY = `http://127.0.0.1:${proxy.address().port}`
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
     const server = await createServer()
 
     await expect(server.initialize()).rejects.toThrow()

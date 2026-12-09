@@ -1,7 +1,7 @@
 import {
   createPlatformService,
   RELEASE_PAGE_SIZE
-} from '#/services/platform-service.js'
+} from '../../../src/services/platform-service.js'
 
 const SETTINGS = {
   repositories: {

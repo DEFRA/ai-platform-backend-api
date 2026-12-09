@@ -1,13 +1,13 @@
 import {
   PLATFORM_ADMIN_ROLE,
   requireNotSelfAdd
-} from '#/common/helpers/auth/access.js'
-import { requireTeamForPlatformAdmin } from '#/services/admin-team-service.js'
+} from '../common/helpers/auth/access.js'
+import { requireTeamForPlatformAdmin } from './admin-team-service.js'
 import {
   addTeamMember,
   findAddablePeople
-} from '#/services/team-people-service.js'
-import { removeTeamMember } from '#/services/team-service.js'
+} from './team-people-service.js'
+import { removeTeamMember } from './team-service.js'
 
 // A Platform Admin manages any team's members whatever the team's status
 // (B31 "Members while stopped"): these functions check the Platform Admin
@@ -19,7 +19,7 @@ import { removeTeamMember } from '#/services/team-service.js'
  * current members left out. The search text is never logged or stored.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: object, search: string, userAssertion?: string}} params - `id` is the team's id or slug; `actor` is the token's credentials
- * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
+ * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
 export async function searchPeopleAsPlatformAdmin (
   db,
@@ -43,7 +43,7 @@ export async function searchPeopleAsPlatformAdmin (
  * same membership).
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: object, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `id` is the team's id or slug
- * @param {{directory?: import('#/adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
+ * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
 export async function addMemberAsPlatformAdmin (
   db,

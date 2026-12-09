@@ -13,9 +13,9 @@ beforeAll(() => {
   globalThis.fetch = realFetch
 })
 
-const { createArmClient } = await import('#/adapters/azure/arm-client.js')
+const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
 const { createApimAccessWindowStore } =
-  await import('#/adapters/azure/apim-access-window-store.js')
+  await import('../../../../src/adapters/azure/apim-access-window-store.js')
 
 const SERVICE_BASE_PATH =
   '/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.ApiManagement/service/apim-1'

@@ -1,16 +1,16 @@
 import { ObjectId } from 'mongodb'
 
-import { isCredentialsBlocked } from '#/services/credential-block.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
+import { isCredentialsBlocked } from './credential-block.js'
+import { teamEnvironments } from './team-deployment-service.js'
 import {
   FEDERATION_STATUS,
   MAX_FEDERATIONS,
   heldTrustKeys,
   reservedBy,
   trustKeyOf
-} from '#/services/team-federation-entries.js'
-import { TEAM_DISABLED, isEnvironmentDisabled } from '#/services/team-lock.js'
-import { readTeamFiles } from '#/services/team-service.js'
+} from './team-federation-entries.js'
+import { TEAM_DISABLED, isEnvironmentDisabled } from './team-lock.js'
+import { readTeamFiles } from './team-service.js'
 
 // The refusals of a request to federate an application in an environment
 // (design E, plan D10), each a stable code the frontend puts in words. The
@@ -44,7 +44,7 @@ const OCCUPYING_STATUSES = [
  * that landed since is seen). An environment not offered is not in the map. A
  * failed read of the files is `502 upstream-unavailable`.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, team: {slug: string}, environments: string[], registry: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} params
+ * @param {{teamId: string, team: {slug: string}, environments: string[], registry: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} params
  * @returns {Promise<Map<string, {file: object|null, doc: object|null, disabled: boolean}>>}
  */
 export async function readRegistrations (

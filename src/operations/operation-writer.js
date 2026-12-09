@@ -1,25 +1,25 @@
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { isModelItem } from '#/operations/operation-items.js'
+import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { isModelItem } from './operation-items.js'
 import {
   FAILURE_CODES,
   projectOperation
-} from '#/operations/operation-projection.js'
+} from './operation-projection.js'
 import {
   compareAndSet,
   findOperation
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   DEPLOYED,
   deadlineFor,
   OPERATION_TYPES,
   TIMED_OUT
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 import {
   failureLogFields,
   supportReferenceOf
-} from '#/operations/support-reference.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { auditDeployment } from '#/services/team-deployment-entries.js'
+} from './support-reference.js'
+import { recordAuditEvent } from '../services/audit-service.js'
+import { auditDeployment } from '../services/team-deployment-entries.js'
 
 // The one way an operation changes after it is created: compare-and-set on
 // `stateVersion`, then the projection onto the entries and one audit event

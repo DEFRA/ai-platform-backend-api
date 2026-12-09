@@ -1,8 +1,8 @@
 import {
   TEAM_CREDENTIAL_FILTER,
   credentialsCollection
-} from '#/services/credential-common.js'
-import { clientSecretsAllowedIn } from '#/services/team-oauth-block.js'
+} from './credential-common.js'
+import { clientSecretsAllowedIn } from './team-oauth-block.js'
 
 // The client secrets a team holds in an environment (design E, choice A): the
 // credentials of its tier, the one made with its first model and those an

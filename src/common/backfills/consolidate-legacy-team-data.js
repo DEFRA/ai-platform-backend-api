@@ -1,4 +1,4 @@
-import { mapSequentially } from '#/common/helpers/sequential.js'
+import { mapSequentially } from '../helpers/sequential.js'
 
 const SUBSCRIPTION_KEY = 'subscription-key'
 

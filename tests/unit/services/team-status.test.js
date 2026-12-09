@@ -1,4 +1,4 @@
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
+import { TEAM_STATUS, statusOf } from '../../../src/services/team-status.js'
 
 describe('#team-status', () => {
   test('names the three statuses', () => {

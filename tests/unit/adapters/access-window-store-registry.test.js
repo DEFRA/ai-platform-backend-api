@@ -1,8 +1,8 @@
 import {
   accessWindowStore,
   selectAccessWindowStore
-} from '#/adapters/access-window-store-registry.js'
-import { mockAccessWindowStore } from '#/adapters/mock-access-window-store.js'
+} from '../../../src/adapters/access-window-store-registry.js'
+import { mockAccessWindowStore } from '../../../src/adapters/mock-access-window-store.js'
 
 describe('#selectAccessWindowStore', () => {
   const mock = { id: 'mock-store' }
@@ -65,7 +65,7 @@ describe('#accessWindowStore at start-up', () => {
     vi.resetModules()
     vi.stubEnv('ACCESS_WINDOW_STORE', 'apim')
 
-    const registry = await import('#/adapters/access-window-store-registry.js')
+    const registry = await import('../../../src/adapters/access-window-store-registry.js')
 
     expect(registry.accessWindowStore).not.toBe(mockAccessWindowStore)
     expect(registry.accessWindowStore).toEqual({
@@ -82,7 +82,7 @@ describe('#accessWindowStore at start-up', () => {
     }
 
     await expect(
-      import('#/adapters/access-window-store-registry.js')
+      import('../../../src/adapters/access-window-store-registry.js')
     ).rejects.toThrow('must not be "mock"')
   })
 })

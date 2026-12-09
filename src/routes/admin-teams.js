@@ -1,23 +1,23 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
-import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
-import { reasonField, reasonFailAction } from '#/routes/admin-reason.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
+import { SEARCH_MAX, SEARCH_MIN } from '../common/limits.js'
+import { reasonField, reasonFailAction } from './admin-reason.js'
 import {
   addMemberPayload,
   idempotentHeaders,
   personSearchPayload
-} from '#/routes/member-schemas.js'
-import { disableTeam, enableTeam } from '#/services/admin-team-lifecycle.js'
+} from './member-schemas.js'
+import { disableTeam, enableTeam } from '../services/admin-team-lifecycle.js'
 import {
   addMemberAsPlatformAdmin,
   removeMemberAsPlatformAdmin,
   searchPeopleAsPlatformAdmin
-} from '#/services/admin-team-members.js'
-import { listAdminTeams, findAdminTeam } from '#/services/admin-team-service.js'
-import { TEAM_STATUS } from '#/services/team-status.js'
+} from '../services/admin-team-members.js'
+import { listAdminTeams, findAdminTeam } from '../services/admin-team-service.js'
+import { TEAM_STATUS } from '../services/team-status.js'
 
 // What a Platform Admin types to find a team: the same bounds as a person
 // search, so one rule for what a search box takes.

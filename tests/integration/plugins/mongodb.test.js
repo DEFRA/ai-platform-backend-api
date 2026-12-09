@@ -7,7 +7,7 @@ describe('#mongoDb', () => {
   describe('Set up', () => {
     beforeAll(async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
 
       server = await createServer()
       await server.initialize()
@@ -31,7 +31,7 @@ describe('#mongoDb', () => {
   describe('Shut down', () => {
     beforeAll(async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
 
       server = await createServer()
       await server.initialize()
@@ -48,7 +48,7 @@ describe('#mongoDb', () => {
   describe('Stale index recovery', () => {
     test('rebuilds a non-partial idempotencyKey index left by an older deploy', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
 
@@ -58,7 +58,7 @@ describe('#mongoDb', () => {
         .collection('teams')
         .createIndex({ createdBy: 1, idempotencyKey: 1 }, { unique: true })
 
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const recoveredServer = await createServer()
       await recoveredServer.initialize()
 
@@ -76,10 +76,10 @@ describe('#mongoDb', () => {
 
     test('creates the operations indexes of the B28 design', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const created = await createServer()
       await created.initialize()
 
@@ -107,10 +107,10 @@ describe('#mongoDb', () => {
 
     test('indexes teams by status and name for the Platform Admin Teams list', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const created = await createServer()
       await created.initialize()
 
@@ -126,10 +126,10 @@ describe('#mongoDb', () => {
 
     test('indexes audit events in the order the Platform Admin Audit log lists them, with and without a team', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const created = await createServer()
       await created.initialize()
 
@@ -146,10 +146,10 @@ describe('#mongoDb', () => {
 
     test('indexes the reads of the Platform Admin Deployments pages: a deployment list by environment and a team’s credentials by environment', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const created = await createServer()
       await created.initialize()
 
@@ -172,10 +172,10 @@ describe('#mongoDb', () => {
 
     test('indexes a deployment entry by its id, which the model transitions look up without a team', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const created = await createServer()
       await created.initialize()
 
@@ -191,14 +191,14 @@ describe('#mongoDb', () => {
 
     test('replaces the adapter/status credentials index with gateway/status', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
 
       await db.collection('credentials').dropIndex('gateway_1_status_1')
       await db.collection('credentials').createIndex({ adapter: 1, status: 1 })
 
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const migratedServer = await createServer()
       await migratedServer.initialize()
 
@@ -214,7 +214,7 @@ describe('#mongoDb', () => {
 
     test('keys users on oid and tid and rebuilds the unique email index as display only', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
 
@@ -224,7 +224,7 @@ describe('#mongoDb', () => {
       await db.collection('users').dropIndex('email_1')
       await db.collection('users').createIndex({ email: 1 }, { unique: true })
 
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const migratedServer = await createServer()
       await migratedServer.initialize()
 
@@ -245,7 +245,7 @@ describe('#mongoDb', () => {
     })
     test('keeps one active membership per person and team, and drops the invitation email indexes', async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb
-      const { config } = await import('#/config.js')
+      const { config } = await import('../../../src/config.js')
       const client = await MongoClient.connect(config.get('mongo.mongoUrl'))
       const db = client.db(config.get('mongo.databaseName'))
       const members = db.collection('teamMembers')
@@ -260,7 +260,7 @@ describe('#mongoDb', () => {
         }
       )
 
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const migratedServer = await createServer()
       await migratedServer.initialize()
 
@@ -293,19 +293,19 @@ describe('#mongoDb', () => {
 
   describe('Catalogue sync resilience', () => {
     afterEach(() => {
-      vi.doUnmock('#/services/catalogue-service.js')
+      vi.doUnmock('../../../src/services/catalogue-service.js')
       vi.resetModules()
     })
 
     test('server still starts and decorates db/locker when catalogue sync fails', async () => {
-      vi.doMock('#/services/catalogue-service.js', () => ({
+      vi.doMock('../../../src/services/catalogue-service.js', () => ({
         syncCatalogue: vi
           .fn()
           .mockRejectedValue(new Error('github unreachable'))
       }))
 
       // Dynamic import needed due to config being updated by vitest-mongodb and the mock above
-      const { createServer } = await import('#/server.js')
+      const { createServer } = await import('../../../src/server.js')
       const failingServer = await createServer()
 
       await expect(failingServer.initialize()).resolves.not.toThrow()

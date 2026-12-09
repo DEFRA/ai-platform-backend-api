@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { isDuplicateKeyError } from '#/common/helpers/mongo-errors.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { isDuplicateKeyError } from '../common/helpers/mongo-errors.js'
+import { recordAuditEvent } from './audit-service.js'
 
 /**
  * Upserts the user for the Entra ID sign-in journey (B03, B27), keyed on the

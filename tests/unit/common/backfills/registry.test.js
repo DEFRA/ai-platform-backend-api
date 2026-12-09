@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { backfillRegistry } from '#/common/backfills/registry.js'
+import { backfillRegistry } from '../../../../src/common/backfills/registry.js'
 
 describe('#backfillRegistry', () => {
   let server
@@ -8,7 +8,7 @@ describe('#backfillRegistry', () => {
 
   beforeAll(async () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../../src/server.js')
 
     server = await createServer()
     await server.initialize()

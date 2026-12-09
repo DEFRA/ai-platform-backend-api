@@ -5,14 +5,14 @@ import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
-} from '#/adapters/fixture-platform-sources.js'
+} from '../../../src/adapters/fixture-platform-sources.js'
 import {
   FIXTURE_RELEASES,
   FIXTURE_SETTINGS_RELEASES
-} from '#/adapters/fixtures/platform-fixtures.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { buildOperation } from '#/operations/operation-factory.js'
+} from '../../../src/adapters/fixtures/platform-fixtures.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { Boom, boomWithCode } from '../../../src/common/helpers/boom-with-code.js'
+import { buildOperation } from '../../../src/operations/operation-factory.js'
 import {
   appAuth,
   authFor,
@@ -48,7 +48,7 @@ describe('#admin platform routes', () => {
   const asPerson = () => authFor(PERSON)
 
   beforeAll(async () => {
-    const { config } = await import('#/config.js')
+    const { config } = await import('../../../src/config.js')
 
     configured = {
       environments: config.get('teamDeployment.environments'),
@@ -59,7 +59,7 @@ describe('#admin platform routes', () => {
     config.set('teamDeployment.environments', ['infradev', 'qa'])
     config.set('teamDeployment.mockStageDurationMs', 600000)
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
@@ -67,7 +67,7 @@ describe('#admin platform routes', () => {
   })
 
   afterAll(async () => {
-    const { config } = await import('#/config.js')
+    const { config } = await import('../../../src/config.js')
 
     await server.stop({ timeout: 0 })
     config.set('teamDeployment.environments', configured.environments)

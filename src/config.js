@@ -1,13 +1,13 @@
 import convict from 'convict'
 import convictFormatWithValidator from 'convict-format-with-validator'
 
-import { AZURE_APIM, DEFAULT_GATEWAY } from '#/adapters/gateway-keys.js'
-import { convictValidateAipEnvironments } from '#/common/helpers/convict/validate-aip-environments.js'
-import { convictValidateMongoUri } from '#/common/helpers/convict/validate-mongo-uri.js'
-import { githubConfigSchema } from '#/config-github.js'
-import { gitopsConfigSchema } from '#/config-gitops.js'
-import { platformConfigSchema } from '#/config-platform.js'
-import { portalAuthConfigSchema } from '#/config-portal-auth.js'
+import { AZURE_APIM, DEFAULT_GATEWAY } from './adapters/gateway-keys.js'
+import { convictValidateAipEnvironments } from './common/helpers/convict/validate-aip-environments.js'
+import { convictValidateMongoUri } from './common/helpers/convict/validate-mongo-uri.js'
+import { githubConfigSchema } from './config-github.js'
+import { gitopsConfigSchema } from './config-gitops.js'
+import { platformConfigSchema } from './config-platform.js'
+import { portalAuthConfigSchema } from './config-portal-auth.js'
 
 convict.addFormat(convictValidateMongoUri)
 convict.addFormat(convictValidateAipEnvironments)

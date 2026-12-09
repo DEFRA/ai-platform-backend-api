@@ -1,16 +1,16 @@
 import { MongoClient } from 'mongodb'
 
-import { pinPathOf } from '#/common/helpers/pin-path.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { createExternalOperations } from '#/operations/external-operations.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
+import { pinPathOf } from '../../../src/common/helpers/pin-path.js'
+import { uuidv7 } from '../../../src/common/helpers/uuid-v7.js'
+import { createExternalOperations } from '../../../src/operations/external-operations.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
   breakGlassCommitsCursor,
   createOperationIndexes,
   externalPinOperationsAtCommitsCursor,
   externalPinOperationsCursor
-} from '#/operations/operation-repository.js'
-import { createPlatformChanges, SOURCE } from '#/services/platform-changes.js'
+} from '../../../src/operations/operation-repository.js'
+import { createPlatformChanges, SOURCE } from '../../../src/services/platform-changes.js'
 import { exampleEvent } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'platform-changes-test'

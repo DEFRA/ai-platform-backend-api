@@ -6,14 +6,14 @@ import {
   getTeamRole,
   refuse,
   requireTeamRole
-} from '#/common/helpers/auth/access.js'
-import { Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
+} from '../common/helpers/auth/access.js'
+import { Boom } from '../common/helpers/boom-with-code.js'
+import { config } from '../config.js'
 import {
   ROLE_OWNER,
   credentialsCollection
-} from '#/services/credential-common.js'
-import { presentCredential } from '#/services/credential-presenter.js'
+} from './credential-common.js'
+import { presentCredential } from './credential-presenter.js'
 
 /**
  * Lists a user's own credentials plus any shared team credentials for teams

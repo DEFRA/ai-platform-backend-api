@@ -1,4 +1,4 @@
-import { createCredentialVaultRegistry } from '#/adapters/credential-vault-registry.js'
+import { createCredentialVaultRegistry } from '../../../src/adapters/credential-vault-registry.js'
 
 function fakeVault () {
   return {

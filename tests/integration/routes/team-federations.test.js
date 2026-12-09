@@ -25,11 +25,11 @@ describe('#team-federations routes', () => {
     // A short mock stage so a change can run to its end within a test.
     vi.stubEnv('TEAM_DEPLOYMENT_MOCK_STAGE_DURATION_MS', '30')
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     ;({ mockTeamFileReader } =
-      await import('#/adapters/mock-team-file-reader.js'))
+      await import('../../../src/adapters/mock-team-file-reader.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)
@@ -304,7 +304,7 @@ describe('#team-federations routes', () => {
     test('writes an Azure application with the Defra tenant’s issuer and the principal ID, in lower case, as subject', async () => {
       const team = await deployedTeam('fed-azure-1')
       const { defraIssuer } =
-        await import('#/services/team-federation-entries.js')
+        await import('../../../src/services/team-federation-entries.js')
       const { statusCode } = await post(team, 'fed-azure-1', AZURE)
 
       await settleEvents()

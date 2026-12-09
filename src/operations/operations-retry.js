@@ -1,9 +1,9 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { newOutboxEntry } from '#/operations/operation-factory.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { newOutboxEntry } from './operation-factory.js'
 import {
   findOperation,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   DEPLOYING,
   DEPLOY_FAILED,
@@ -12,13 +12,13 @@ import {
   RETRY_APPLY,
   TIMED_OUT,
   heldDeadline
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 import {
   writeOperation,
   writeWithRetry
-} from '#/operations/operation-writer.js'
-import { cancelStaleRevert } from '#/operations/operations-revert.js'
-import { endRefused, finish } from '#/operations/operations-slots.js'
+} from './operation-writer.js'
+import { cancelStaleRevert } from './operations-revert.js'
+import { endRefused, finish } from './operations-slots.js'
 import {
   MAX_TRIES,
   busyConflict,
@@ -27,7 +27,7 @@ import {
   publish,
   withHeldSubmit,
   withSubmit
-} from '#/operations/operations-support.js'
+} from './operations-support.js'
 
 // Resubmitting a held write, publishing a fresh apply, reconciling and the
 // admin retry. Each function takes the service's context

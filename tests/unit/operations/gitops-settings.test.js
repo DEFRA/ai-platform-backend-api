@@ -1,5 +1,5 @@
-import { config } from '#/config.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
+import { config } from '../../../src/config.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 
 const KEYS = [
   'gitops.tenantsRepo',

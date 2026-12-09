@@ -1,4 +1,4 @@
-import { usagePeriod, summariseUsage } from '#/services/usage-summary.js'
+import { usagePeriod, summariseUsage } from '../../../src/services/usage-summary.js'
 
 const PRICES = {
   'gpt-4o': { inputPerMillion: 2, outputPerMillion: 8 }

@@ -2,7 +2,7 @@ import {
   listModels,
   findModelBySlug,
   invalidateModelsCache
-} from '#/services/models-service.js'
+} from '../../../src/services/models-service.js'
 
 function fakeDb (models) {
   return {

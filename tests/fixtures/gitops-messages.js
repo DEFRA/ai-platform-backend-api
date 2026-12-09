@@ -1,4 +1,4 @@
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { uuidv7 } from '../../src/common/helpers/uuid-v7.js'
 
 // Valid `aip.gitops.command/1` and `aip.gitops.event/1` messages for tests,
 // built from the shapes in ai-platform-infra's `schemas/messages/examples/`.

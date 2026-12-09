@@ -1,4 +1,4 @@
-import { ACCESS } from '#/common/helpers/auth/access.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
 
 // CDP's probe: no token.
 export const health = {

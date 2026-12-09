@@ -1,5 +1,5 @@
-import { requireTeamRole } from '#/common/helpers/auth/access.js'
-import { requireTeamId } from '#/services/team-service.js'
+import { requireTeamRole } from '../common/helpers/auth/access.js'
+import { requireTeamId } from './team-service.js'
 
 /** Changes on a read of a team's status changes when no limit is asked for. */
 export const DEFAULT_STATUS_CHANGES_LIMIT = 10

@@ -11,7 +11,7 @@ beforeAll(() => {
   globalThis.fetch = realFetch
 })
 
-const { createSqsClient } = await import('#/adapters/sqs/sqs-client.js')
+const { createSqsClient } = await import('../../../../src/adapters/sqs/sqs-client.js')
 
 const ENDPOINT = 'http://sqs.test:4566'
 

@@ -1,10 +1,10 @@
-import { validateEvent } from '#/contracts/message-validators.js'
-import { appliedUnreadOn, recordAppliedPin } from '#/operations/applied-pin.js'
+import { validateEvent } from '../contracts/message-validators.js'
+import { appliedUnreadOn, recordAppliedPin } from './applied-pin.js'
 import {
   FAILURE_CODES,
   projectOperation
-} from '#/operations/operation-projection.js'
-import { findOperation } from '#/operations/operation-repository.js'
+} from './operation-projection.js'
+import { findOperation } from './operation-repository.js'
 import {
   CHECKS_FAILED,
   DEPLOYED,
@@ -16,12 +16,12 @@ import {
   failurePolicy,
   heldDeadline,
   nextResubmitAt
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 import {
   writeOperation,
   writeWithRetry
-} from '#/operations/operation-writer.js'
-import { isSupersededPin } from '#/operations/superseded-pin.js'
+} from './operation-writer.js'
+import { isSupersededPin } from './superseded-pin.js'
 
 const MAX_TRIES = 4
 
@@ -45,12 +45,12 @@ class TransientError extends Error {}
  * @param {object} deps
  * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
  * @param {object} deps.operations - the operations service
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader - reads the pin an apply ran, to tell a failed pin it did not run
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader - reads the pin an apply ran, to tell a failed pin it did not run
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  * @param {{corroborateFailure: Function}} deps.corroborator
  * @param {{apply: Function, get: Function}} deps.controls
  * @param {{record: Function, recordBreakGlass: Function}} deps.external
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader - read for the pin a portal pin's apply put in the environment (`applied`)
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader - read for the pin a portal pin's apply put in the environment (`applied`)
  */
 export function createEventsHandler (deps) {
   return {

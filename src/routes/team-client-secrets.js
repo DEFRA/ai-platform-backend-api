@@ -1,9 +1,9 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
-import { addTeamClientSecret } from '#/services/team-client-secret-service.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
+import { addTeamClientSecret } from '../services/team-client-secret-service.js'
 
 const MAX_NAME_LENGTH = 30
 

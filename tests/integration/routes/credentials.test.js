@@ -30,7 +30,7 @@ describe('#credentials routes', () => {
     // and the env stub above (config snapshots the env on first import)
     ;({ deployInResearch, failResearchRead, restoreResearchDeployments } =
       await import('../../fixtures/research-deployments.js'))
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
     server = await createServer()
     await server.initialize()
@@ -264,7 +264,7 @@ describe('#credentials routes', () => {
         .insertOne({ ...gpt4o, slug, tiers: ['research'], skus })
 
       const { invalidateModelsCache } =
-        await import('#/services/models-service.js')
+        await import('../../../src/services/models-service.js')
 
       invalidateModelsCache()
     }
@@ -803,7 +803,7 @@ describe('#credentials routes', () => {
   test('the first activation creates the credential and concurrent or repeat activations are idempotent', async () => {
     const teamId = new ObjectId().toString()
     const { ensureTeamCredential } =
-      await import('#/services/credential-service.js')
+      await import('../../../src/services/credential-service.js')
     const params = {
       teamId,
       environment: 'sandbox',
@@ -830,7 +830,7 @@ describe('#credentials routes', () => {
   test('different environments get different credentials', async () => {
     const teamId = new ObjectId().toString()
     const { ensureTeamCredential } =
-      await import('#/services/credential-service.js')
+      await import('../../../src/services/credential-service.js')
     const params = {
       teamId,
       modelSlug: 'gpt-4o',
@@ -863,7 +863,7 @@ describe('#credentials routes', () => {
   test('no team credential is made where client secrets are not allowed, whatever model turns active', async () => {
     const teamId = new ObjectId().toString()
     const { ensureTeamCredential, teamCredentialNeedsRetry } =
-      await import('#/services/credential-service.js')
+      await import('../../../src/services/credential-service.js')
     const params = {
       teamId,
       environment: 'preprod',
@@ -1060,7 +1060,7 @@ describe('#credentials routes', () => {
     )
 
     const { recoverTeamCredentials } =
-      await import('#/services/team-credential-grant.js')
+      await import('../../../src/services/team-credential-grant.js')
 
     await recoverTeamCredentials(server.db, { locker: server.locker })
 

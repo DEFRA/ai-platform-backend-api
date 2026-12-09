@@ -1,12 +1,12 @@
-import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { invalidateModelsCache, listModels } from '#/services/models-service.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
+import { invalidateModelsCache, listModels } from './models-service.js'
 
 // Loaded on first use, not at import: research-deployments reads the config,
 // and a test file that imports this module must be able to import the server
 // (and so the config) after its in-memory MongoDB has set its address.
 async function readResearchDeployments () {
   const { readResearchDeployments: read } =
-    await import('#/services/research-deployments.js')
+    await import('./research-deployments.js')
 
   return read()
 }
@@ -337,7 +337,7 @@ async function retireMissingModels (modelsCollection, models, now) {
  * existing model - this matters today because `ai-platform-infra`'s
  * `catalogue/` is still empty.
  * @param {import('mongodb').Db} db
- * @param {import('#/adapters/catalogue-source.js').CatalogueSource} source
+ * @param {import('../adapters/catalogue-source.js').CatalogueSource} source
  * @param {import('mongo-locks').LockManager} locker
  * @param {import('pino').Logger} logger
  */

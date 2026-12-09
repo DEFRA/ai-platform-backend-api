@@ -1,4 +1,4 @@
-import { isRetryable } from '#/operations/operations-retry.js'
+import { isRetryable } from '../../../src/operations/operations-retry.js'
 
 describe('#operations-retry isRetryable', () => {
   test.each([

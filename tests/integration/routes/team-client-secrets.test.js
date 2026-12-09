@@ -20,11 +20,11 @@ describe('#team-client-secrets routes', () => {
     // A short mock stage so a deployment can run to its end within a test.
     vi.stubEnv('TEAM_DEPLOYMENT_MOCK_STAGE_DURATION_MS', '30')
 
-    const { createServer } = await import('#/server.js')
+    const { createServer } = await import('../../../src/server.js')
 
-    ;({ config } = await import('#/config.js'))
+    ;({ config } = await import('../../../src/config.js'))
     ;({ mockTeamFileReader } =
-      await import('#/adapters/mock-team-file-reader.js'))
+      await import('../../../src/adapters/mock-team-file-reader.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)
@@ -419,7 +419,7 @@ describe('#team-client-secrets routes', () => {
       const team = await deployedTeam('cs-block-1')
       const before = (await secretsOf(team)).length
       const { blockCredentials } =
-        await import('#/services/credential-block.js')
+        await import('../../../src/services/credential-block.js')
 
       await blockCredentials(server.db, {
         teamId: team.teamId,
@@ -450,7 +450,7 @@ describe('#team-client-secrets routes', () => {
     test('a replayed key is refused too while disabled, and a secret can be added again once enabled', async () => {
       const team = await deployedTeam('cs-block-2')
       const key = randomUUID()
-      const block = await import('#/services/credential-block.js')
+      const block = await import('../../../src/services/credential-block.js')
       const target = { teamId: team.teamId, environment: 'sandbox' }
 
       expect((await add(team, 'cs-block-2', { key })).statusCode).toBe(201)
@@ -473,7 +473,7 @@ describe('#team-client-secrets routes', () => {
     test('disabling another environment of the team does not stop this one', async () => {
       const team = await deployedTeam('cs-block-3')
       const { blockCredentials } =
-        await import('#/services/credential-block.js')
+        await import('../../../src/services/credential-block.js')
 
       await blockCredentials(server.db, {
         teamId: team.teamId,
@@ -530,7 +530,7 @@ describe('#team-client-secrets routes', () => {
       const team = await deployedTeam('cs-issuer-1')
       const before = (await secretsOf(team)).length
       const { credentialIssuerRegistry } =
-        await import('#/adapters/credential-issuer-registry.js')
+        await import('../../../src/adapters/credential-issuer-registry.js')
 
       vi.spyOn(credentialIssuerRegistry, 'forModel').mockImplementation(() => {
         throw Object.assign(new Error('No gateway issues team credentials'), {
@@ -623,7 +623,7 @@ describe('#team-client-secrets routes', () => {
 
       beforeAll(async () => {
         ;({ mockCredentialIssuer: mockIssuer } =
-          await import('#/adapters/mock-credential-issuer.js'))
+          await import('../../../src/adapters/mock-credential-issuer.js'))
       })
 
       function issuedFor (team) {
@@ -909,13 +909,13 @@ describe('#team-client-secrets routes', () => {
 
     beforeAll(async () => {
       ;({ mockCredentialIssuer: mockIssuer } =
-        await import('#/adapters/mock-credential-issuer.js'))
-      service = await import('#/services/credential-service.js')
-      maintenance = await import('#/services/maintenance-service.js')
+        await import('../../../src/adapters/mock-credential-issuer.js'))
+      service = await import('../../../src/services/credential-service.js')
+      maintenance = await import('../../../src/services/maintenance-service.js')
       adapters = {
-        registry: (await import('#/adapters/credential-issuer-registry.js'))
+        registry: (await import('../../../src/adapters/credential-issuer-registry.js'))
           .credentialIssuerRegistry,
-        vault: (await import('#/adapters/credential-vault-registry.js'))
+        vault: (await import('../../../src/adapters/credential-vault-registry.js'))
           .credentialVault
       }
     })

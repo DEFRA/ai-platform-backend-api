@@ -1,16 +1,16 @@
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { TEAM_ADMIN } from '#/common/helpers/auth/access.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { isDuplicateKeyError } from '#/common/helpers/mongo-errors.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { config } from '#/config.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { credentialIssuerRegistry } from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { TEAM_ADMIN } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { isDuplicateKeyError } from '../common/helpers/mongo-errors.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { config } from '../config.js'
+import { recordAuditEvent } from './audit-service.js'
 import {
   isEnvironmentBlocked,
   withCredentialsBlockLock
-} from '#/services/credential-block.js'
+} from './credential-block.js'
 import {
   ADMIN_ADDED,
   SUBSCRIPTION_TYPE,
@@ -20,20 +20,20 @@ import {
   credentialsCollection,
   resolveIssuer,
   withCredentialRow
-} from '#/services/credential-common.js'
-import { issueAndActivate } from '#/services/credential-issuance.js'
+} from './credential-common.js'
+import { issueAndActivate } from './credential-issuance.js'
 import {
   MAX_CLIENT_SECRETS,
   countUnexpiredSecrets
-} from '#/services/team-client-secrets.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
+} from './team-client-secrets.js'
+import { teamEnvironments } from './team-deployment-service.js'
 import {
   findMemberTeam,
   requireAvailableEnvironment
-} from '#/services/team-environments-service.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
-import { clientSecretsAllowedIn } from '#/services/team-oauth-block.js'
-import { readTeamFiles } from '#/services/team-service.js'
+} from './team-environments-service.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { clientSecretsAllowedIn } from './team-oauth-block.js'
+import { readTeamFiles } from './team-service.js'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 const ISSUE_ACTION = 'credential.issue'
@@ -281,7 +281,7 @@ async function addUnderLock (db, locker, context, deps) {
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, environment: string, name?: string, actor: {userId: string}, idempotencyKey: string}} params - `teamId` is the team's id or slug
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry, issuerRegistry?: import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry, vault?: import('#/adapters/credential-vault.js').CredentialVault}} [deps]
+ * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry, issuerRegistry?: import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry, vault?: import('../adapters/credential-vault.js').CredentialVault}} [deps]
  * @returns {Promise<{credential: {id: string, keyHint: string, expiresAt: string|null, environment: string, name: string|null}, secret?: string, replay: boolean}>}
  */
 export async function addTeamClientSecret (

@@ -11,7 +11,7 @@ import {
   liveFederationsOf,
   reservedBy,
   trustKeyOf
-} from '#/services/team-federation-entries.js'
+} from '../../../src/services/team-federation-entries.js'
 
 const PRINCIPAL = '6F504113-6B64-43F2-ADE9-242E05780007'
 const LOWER = PRINCIPAL.toLowerCase()

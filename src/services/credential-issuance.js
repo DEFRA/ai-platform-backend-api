@@ -1,13 +1,13 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { recordAuditEvent } from './audit-service.js'
 import {
   credentialsCollection,
   issuanceAuditActor
-} from '#/services/credential-common.js'
+} from './credential-common.js'
 import {
   VAULT_UNWRITTEN,
   writeSecretToVault
-} from '#/services/credential-vault-writer.js'
+} from './credential-vault-writer.js'
 
 const AUDIT_ISSUE = 'credential.issue'
 

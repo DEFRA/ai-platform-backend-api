@@ -1,4 +1,4 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 
 // What a Platform Admin's action that takes an Idempotency-Key and a reason
 // shares (B31): the id of the success event the key makes, and the check of a

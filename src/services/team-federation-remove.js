@@ -1,13 +1,13 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { projectOperation } from '#/operations/operation-projection.js'
-import { discardStagedAudit } from '#/services/admin-pending-audit.js'
-import { withStatusTime } from '#/services/team-deployment-entries.js'
+import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { discardStagedAudit } from './admin-pending-audit.js'
+import { withStatusTime } from './team-deployment-entries.js'
 import {
   FEDERATION_STATUS,
   definitionOf,
   federationViewOf
-} from '#/services/team-federation-entries.js'
+} from './team-federation-entries.js'
 import {
   ACTIONS,
   adminContext,
@@ -21,7 +21,7 @@ import {
   requireEntry,
   underLock,
   viewOfEntry
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 // Removing an application.
 
@@ -214,7 +214,7 @@ export async function removeUnderLock (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, environment: string, federationId: string, actor: {userId: string, oid: string}, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, done: boolean}>}
  */
 export async function removeFederation (

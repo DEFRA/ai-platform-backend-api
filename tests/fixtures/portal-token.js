@@ -7,7 +7,7 @@ import {
   generateKeyPairSync
 } from 'node:crypto'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
+import { statusCodes } from '../../src/common/constants/status-codes.js'
 
 // Test-only: mints Entra-shaped access tokens with a throwaway RSA key and
 // serves that key's JWKS through nock at the real Entra address, so the

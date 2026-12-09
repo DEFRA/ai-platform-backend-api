@@ -27,7 +27,7 @@ function sha (tag) {
 // Ten releases, newest first: more than one page of 6, so a local user sees
 // Show more, with Infradev's pin (v0.14.0) in the middle, so there are
 // releases to deploy forward and to roll back to.
-/** @type {readonly import('#/adapters/release-source.js').Release[]} */
+/** @type {readonly import('../release-source.js').Release[]} */
 export const FIXTURE_RELEASES = Object.freeze(
   [
     ['v0.16.0', '2026-11-20T10:00:00.000Z'],
@@ -52,7 +52,7 @@ export const FIXTURE_RELEASES = Object.freeze(
 // to choose. The drafts and pre-releases a repository may also hold are not
 // listed: a source returns published releases only. Dates are fixed, so a
 // local database and the journey tests read the same.
-/** @type {readonly import('#/adapters/release-source.js').Release[]} */
+/** @type {readonly import('../release-source.js').Release[]} */
 export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
   [
     ['v0.12.0', '2026-11-24T09:15:00.000Z'],

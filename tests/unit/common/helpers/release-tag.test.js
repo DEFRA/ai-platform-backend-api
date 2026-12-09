@@ -2,7 +2,7 @@ import {
   RELEASE_TAG,
   compareReleases,
   isReleaseTag
-} from '#/common/helpers/release-tag.js'
+} from '../../../../src/common/helpers/release-tag.js'
 
 describe('#release-tag', () => {
   test.each(['v0.0.0', 'v0.14.0', 'v10.2.33'])('accepts %s', (tag) => {

@@ -1,11 +1,11 @@
 import nock from 'nock'
 import { createHash } from 'node:crypto'
 
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
+import { createSqsClient } from '../../../src/adapters/sqs/sqs-client.js'
 import {
   createEventsConsumer,
   createMessageHandler
-} from '#/operations/events-consumer.js'
+} from '../../../src/operations/events-consumer.js'
 import { exampleEvent } from '../../fixtures/gitops-messages.js'
 import { readRequest } from '../../fixtures/nock-request.js'
 

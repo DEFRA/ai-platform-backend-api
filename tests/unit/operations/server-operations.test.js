@@ -5,23 +5,23 @@ import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
-} from '#/adapters/fixture-platform-sources.js'
+} from '../../../src/adapters/fixture-platform-sources.js'
 import {
   FIXTURE_PIN_SETTINGS,
   FIXTURE_RELEASES,
   FIXTURE_SETTINGS_RELEASES
-} from '#/adapters/fixtures/platform-fixtures.js'
+} from '../../../src/adapters/fixtures/platform-fixtures.js'
 import {
   createMockTransport,
   mockOutcomeOfPurpose
-} from '#/adapters/mock-gitops-worker.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
+} from '../../../src/adapters/mock-gitops-worker.js'
+import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
+import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import {
   createOperationIndexes,
   findOperation
-} from '#/operations/operation-repository.js'
-import { createServerOperations } from '#/operations/server-operations.js'
+} from '../../../src/operations/operation-repository.js'
+import { createServerOperations } from '../../../src/operations/server-operations.js'
 import { exampleEvent, OID } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'server-operations-test'
