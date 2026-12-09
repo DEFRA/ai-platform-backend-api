@@ -27,7 +27,7 @@ let cachedCredential = null
  * @param {(opts: { audience: string[] }) => { getCredentials: (logger: object) => Promise<string> }} [deps.createWebIdentityTokenProvider] - factory seam so tests can assert the constructor args without faking the third-party type; defaults to the real `WebIdentityTokenProvider`
  * @returns {import('@azure/identity').TokenCredential}
  */
-export function getArmCredential ({
+function getArmCredential ({
   tokenProvider,
   createWebIdentityTokenProvider = (opts) => new WebIdentityTokenProvider(opts)
 } = {}) {
@@ -62,4 +62,8 @@ export function getArmCredential ({
   }
 
   return cachedCredential
+}
+
+export {
+  getArmCredential
 }

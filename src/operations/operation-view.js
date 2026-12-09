@@ -41,7 +41,7 @@ const STEPS = Object.freeze([
 /**
  * The keys of the steps, in order.
  */
-export const STEP_KEYS = STEPS.map(({ key }) => key)
+const STEP_KEYS = STEPS.map(({ key }) => key)
 
 const LAST_STEP = STEPS.length - 1
 const FAILURE_STATES = new Set([CHECKS_FAILED, DEPLOY_FAILED, TIMED_OUT])
@@ -186,7 +186,7 @@ function failureOf (operation, view) {
 
 // When the operation ended: the time of its last event, or null while it is
 // open (it holds a slot) or has not reached an end.
-export function finishedAtOf (operation) {
+function finishedAtOf (operation) {
   if (operation.slot || !ENDED_STATES.has(operation.state)) {
     return null
   }
@@ -294,7 +294,7 @@ function failureTextOf (operation) {
  * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
  * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null, settingsSha: string|null}|null, replaced?: boolean}|null}}
  */
-export function toAdminOperationView (
+function toAdminOperationView (
   operation,
   { requesterName = null, retryable = false } = {}
 ) {
@@ -322,7 +322,7 @@ export function toAdminOperationView (
  * @param {{requesterName?: string|null}} [options] - the requester's display name, from their record
  * @returns {{id: string, environment: string, kind: string, changes: object[], state: string, open: boolean, steps: Array<{key: string, label: string, status: 'done'|'current'|'failed'|'todo', at: string|null}>, requestedBy: {name: string}|null, createdAt: string, updatedAt: string, failureReason: string|null, runUrl: string|null, supportReference: string|null}}
  */
-export function toOperationView (operation, { requesterName = null } = {}) {
+function toOperationView (operation, { requesterName = null } = {}) {
   return {
     id: operation._id,
     environment: operation.environment,
@@ -339,4 +339,11 @@ export function toOperationView (operation, { requesterName = null } = {}) {
     runUrl: runUrlOf(operation),
     supportReference: supportReferenceOf(operation._id)
   }
+}
+
+export {
+  STEP_KEYS,
+  finishedAtOf,
+  toAdminOperationView,
+  toOperationView
 }

@@ -13,7 +13,7 @@ const MAX_DOCUMENT_BYTES = 60 * 1024
  * @param {{attempt: number}} operation
  * @param {{state?: string, now?: string}} [options] - `state` is the operation's state, for a reconcile
  */
-export function newOutboxEntry (
+function newOutboxEntry (
   type,
   { attempt },
   { state, now = new Date().toISOString() } = {}
@@ -35,7 +35,7 @@ export function newOutboxEntry (
  * @param {object} document
  * @returns {string}
  */
-export function canonicalDocument (document) {
+function canonicalDocument (document) {
   const text = canonicalJson(document)
 
   if (Buffer.byteLength(text) > MAX_DOCUMENT_BYTES) {
@@ -57,7 +57,7 @@ export function canonicalDocument (document) {
  * @param {object} params
  * @returns {object}
  */
-export function buildOperation ({
+function buildOperation ({
   type,
   state,
   teamId,
@@ -147,7 +147,7 @@ export function buildOperation ({
  * @param {{document: object, expectedRevision?: number, expectedBase?: string|null}} submission
  * @returns {object} The fields to set.
  */
-export function submissionFields (submission) {
+function submissionFields (submission) {
   return {
     document: canonicalDocument(submission.document),
     ...(submission.expectedRevision !== undefined
@@ -203,7 +203,7 @@ function submittedAtOf (operation, entry) {
  * @param {{commandId: string, type: string, attempt: number, state?: string, createdAt: string}} entry
  * @returns {object}
  */
-export function buildCommand (operation, entry) {
+function buildCommand (operation, entry) {
   const carriesSubmit =
     entry.type === 'submit' ||
     (entry.type === 'reconcile' && entry.state === REQUESTED)
@@ -226,4 +226,12 @@ export function buildCommand (operation, entry) {
     cdpRequestId: operation.cdpRequestId ?? null,
     createdAt: entry.createdAt
   }
+}
+
+export {
+  newOutboxEntry,
+  canonicalDocument,
+  buildOperation,
+  submissionFields,
+  buildCommand
 }

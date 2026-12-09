@@ -8,10 +8,13 @@ import Boom from '@hapi/boom'
  * @param {string} code
  * @param {object} [extra]
  */
-export function boomWithCode (boomFactory, message, code, extra = {}) {
+function boomWithCode (boomFactory, message, code, extra = {}) {
   const error = boomFactory(message)
   error.data = { code, ...extra }
   return error
 }
 
-export { Boom }
+export {
+  boomWithCode,
+  Boom
+}

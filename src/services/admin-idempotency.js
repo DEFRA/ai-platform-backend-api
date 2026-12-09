@@ -12,7 +12,7 @@ import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
  * @param {{teamId: string, environment?: string, resourceId?: string, idempotencyKey: string}} parts
  * @returns {string}
  */
-export function eventIdOf (
+function eventIdOf (
   action,
   { teamId, environment, resourceId, idempotencyKey }
 ) {
@@ -33,7 +33,7 @@ export function eventIdOf (
  * @param {string[]} [requested] - The environments the repeat asks for, in the order they were stored; leave out for an action that takes none
  * @returns {Promise<boolean>}
  */
-export async function isReplay (db, eventId, reason, requested) {
+async function isReplay (db, eventId, reason, requested) {
   const earlier = await db
     .collection('auditEvents')
     .findOne(
@@ -67,4 +67,9 @@ function differs (earlier, requested) {
     stored.length !== requested.length ||
     stored.some((environment, index) => environment !== requested[index])
   )
+}
+
+export {
+  eventIdOf,
+  isReplay
 }

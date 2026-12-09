@@ -72,7 +72,7 @@ async function readUsage (reader, query) {
  * @param {{teamId: string, environment: string, days: number, actor: {userId: string}}} params
  * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getTeamUsage (
+async function getTeamUsage (
   db,
   { teamId, environment, days, actor },
   {
@@ -122,7 +122,7 @@ export async function getTeamUsage (
  * @param {{environment: string, days: number, actor: {isPlatformAdmin?: boolean}}} params
  * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getAdminUsage (
+async function getAdminUsage (
   db,
   { environment, days, actor },
   {
@@ -333,7 +333,7 @@ function isoDay (date) {
 /**
  * Forgets every cached overview (tests, and a change of source).
  */
-export function clearUsageOverviewCache () {
+function clearUsageOverviewCache () {
   overviewCache.clear()
 }
 
@@ -341,7 +341,7 @@ export function clearUsageOverviewCache () {
  * How many overviews are cached (tests).
  * @returns {number}
  */
-export function usageOverviewCacheSize () {
+function usageOverviewCacheSize () {
   return overviewCache.size
 }
 
@@ -355,7 +355,7 @@ export function usageOverviewCacheSize () {
  * @param {{teamId: string, actor: {userId: string}}} params
  * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getTeamUsageOverview (
+async function getTeamUsageOverview (
   db,
   { teamId, actor },
   {
@@ -388,7 +388,7 @@ export async function getTeamUsageOverview (
  * @param {{actor: {userId: string}}} params
  * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getUserUsageSummary (
+async function getUserUsageSummary (
   db,
   { actor },
   {
@@ -463,7 +463,7 @@ export async function getUserUsageSummary (
  * @param {{id: string, days: number, actor: {userId: string}}} params
  * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
  */
-export async function getKeyUsage (
+async function getKeyUsage (
   db,
   { id, days, actor },
   {
@@ -513,4 +513,14 @@ export async function getKeyUsage (
     },
     ...summariseUsage(rows, { period, teamSlug: 'research', prices })
   }
+}
+
+export {
+  getTeamUsage,
+  getAdminUsage,
+  clearUsageOverviewCache,
+  usageOverviewCacheSize,
+  getTeamUsageOverview,
+  getUserUsageSummary,
+  getKeyUsage
 }

@@ -22,7 +22,7 @@ const limitsResponse = Joi.object({
   }).required()
 })
 
-export const limits = [
+const limits = [
   {
     method: 'GET',
     path: '/v1/limits',
@@ -51,3 +51,7 @@ export const limits = [
       h.response({ credentialDays: getLimits().research.credentialDays })
   }
 ]
+
+export {
+  limits
+}

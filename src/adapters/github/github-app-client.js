@@ -8,7 +8,7 @@ import { config } from '../../config.js'
  * GitHub's default can never alter a response shape - in this version the
  * workflow dispatch endpoint returns the run it created.
  */
-export const GITHUB_API_VERSION = '2026-03-10'
+const GITHUB_API_VERSION = '2026-03-10'
 
 /**
  * The only GitHub App permissions the backend may ever request, all at read
@@ -16,7 +16,7 @@ export const GITHUB_API_VERSION = '2026-03-10'
  * corroborating runs and their reports, metadata for actor permissions. A
  * `write` value or any other permission is refused.
  */
-export const GITHUB_READ_PERMISSIONS = Object.freeze({
+const GITHUB_READ_PERMISSIONS = Object.freeze({
   contents: 'read',
   actions: 'read',
   metadata: 'read'
@@ -56,7 +56,7 @@ function assertScope (repositoryNames, permissions) {
  * @param {string | null} base64PrivateKey
  * @returns {string | null}
  */
-export function toPemPrivateKey (base64PrivateKey) {
+function toPemPrivateKey (base64PrivateKey) {
   return base64PrivateKey
     ? Buffer.from(base64PrivateKey, 'base64').toString('utf8')
     : null
@@ -110,7 +110,7 @@ function refuseWrites (octokit) {
  * @param {{repositoryNames: string[], permissions: Record<string, 'read'>}} scope
  * @returns {Octokit}
  */
-export function createGithubAppClient ({ repositoryNames, permissions } = {}) {
+function createGithubAppClient ({ repositoryNames, permissions } = {}) {
   assertScope(repositoryNames, permissions)
 
   // Client ID is GitHub's current recommendation over the numeric App ID -
@@ -145,4 +145,11 @@ export function createGithubAppClient ({ repositoryNames, permissions } = {}) {
   })
 
   return refuseWrites(octokit)
+}
+
+export {
+  GITHUB_API_VERSION,
+  GITHUB_READ_PERMISSIONS,
+  toPemPrivateKey,
+  createGithubAppClient
 }

@@ -3,26 +3,26 @@
 // fills facts the operation lacks, except four named exceptions. The handler
 // persists what these functions decide, by compare-and-set on `stateVersion`.
 
-export const QUEUED = 'queued'
-export const REQUESTED = 'requested'
-export const COMMITTED = 'committed'
-export const DEPLOYING = 'deploying'
-export const DEPLOYED = 'deployed'
-export const VERIFIED = 'verified'
-export const ACTIVE = 'active'
-export const REMOVED = 'removed'
-export const CHECKS_FAILED = 'checks-failed'
-export const DEPLOY_FAILED = 'deploy-failed'
-export const TIMED_OUT = 'timed-out'
+const QUEUED = 'queued'
+const REQUESTED = 'requested'
+const COMMITTED = 'committed'
+const DEPLOYING = 'deploying'
+const DEPLOYED = 'deployed'
+const VERIFIED = 'verified'
+const ACTIVE = 'active'
+const REMOVED = 'removed'
+const CHECKS_FAILED = 'checks-failed'
+const DEPLOY_FAILED = 'deploy-failed'
+const TIMED_OUT = 'timed-out'
 
 // The `followUp` of a counted failure whose fresh apply is not published yet.
-export const RETRY_APPLY = 'retry-apply'
+const RETRY_APPLY = 'retry-apply'
 
 /**
  * Each state's rank (plan 5). `timed-out` has none of its own: it ranks as
  * the state it left (`leftState`).
  */
-export const RANK = Object.freeze({
+const RANK = Object.freeze({
   [QUEUED]: 0,
   [REQUESTED]: 1,
   [COMMITTED]: 2,
@@ -38,7 +38,7 @@ export const RANK = Object.freeze({
 /**
  * The types of operation the backend creates or records (plan 5).
  */
-export const OPERATION_TYPES = Object.freeze({
+const OPERATION_TYPES = Object.freeze({
   WRITE: 'team-file.write',
   REMOVE: 'team-file.remove',
   REVERT: 'team-file.revert',
@@ -63,7 +63,7 @@ const PIN_RETRYABLE_CHECK_CODES = new Set(['paused', 'commit-conflict'])
  * @param {{state: string, leftState?: string}} operation
  * @returns {number}
  */
-export function rankOf ({ state, leftState }) {
+function rankOf ({ state, leftState }) {
   return RANK[state === TIMED_OUT ? leftState : state]
 }
 
@@ -75,7 +75,7 @@ export function rankOf ({ state, leftState }) {
  * @param {{type?: string}} [operation]
  * @returns {boolean}
  */
-export function isRetryableRefusal (event, operation) {
+function isRetryableRefusal (event, operation) {
   const codes =
     operation?.type === OPERATION_TYPES.PIN
       ? PIN_RETRYABLE_CHECK_CODES
@@ -92,7 +92,7 @@ export function isRetryableRefusal (event, operation) {
  * @param {object} event
  * @returns {Record<string, unknown>}
  */
-export function factsOf (event) {
+function factsOf (event) {
   const facts = {}
   const fromSubmit = ['requested', 'checks-failed', 'committed'].includes(
     event.status
@@ -226,7 +226,7 @@ function decideDeploying (operation, event, facts) {
  * @param {object} event - a validated `aip.gitops.event/1`
  * @returns {{kind: string, state?: string, facts?: object, code?: string, reason?: string, recount?: boolean, recovered?: boolean}}
  */
-export function decideEvent (operation, event) {
+function decideEvent (operation, event) {
   if (operation.history?.some(({ eventId }) => eventId === event.eventId)) {
     return { kind: 'duplicate' }
   }
@@ -259,7 +259,7 @@ export function decideEvent (operation, event) {
  * @param {{attributable?: boolean}} event
  * @returns {'retry-apply'|'revert'|'alert'}
  */
-export function failurePolicy (operation, event) {
+function failurePolicy (operation, event) {
   if (!event.attributable || operation.type === OPERATION_TYPES.PIN) {
     return 'alert'
   }
@@ -274,7 +274,7 @@ export function failurePolicy (operation, event) {
  * @param {number} [now]
  * @returns {string|null} ISO time
  */
-export function deadlineFor (state, settings, now = Date.now()) {
+function deadlineFor (state, settings, now = Date.now()) {
   const ms = settings.deadlines[state]
 
   return ms ? new Date(now + ms).toISOString() : null
@@ -288,7 +288,7 @@ export function deadlineFor (state, settings, now = Date.now()) {
  * @param {number} [now]
  * @returns {'wait'|'reconcile'|'time-out'}
  */
-export function overdueAction (operation, now = Date.now()) {
+function overdueAction (operation, now = Date.now()) {
   if (!operation.deadlineAt || Date.parse(operation.deadlineAt) > now) {
     return 'wait'
   }
@@ -309,7 +309,7 @@ const RESUBMIT_3_S = 90
  * The delays before the ARM verification retries (plan 5): FIFO queues take
  * no per-message delay, so the sweeper retries at these ages.
  */
-export const VERIFY_BACKOFF_MS = Object.freeze([
+const VERIFY_BACKOFF_MS = Object.freeze([
   VERIFY_RETRY_1_S * SECOND_MS,
   VERIFY_RETRY_2_S * SECOND_MS,
   VERIFY_RETRY_3_S * SECOND_MS,
@@ -324,7 +324,7 @@ export const VERIFY_BACKOFF_MS = Object.freeze([
  * @param {number} [now]
  * @returns {{kind: 'retry', nextAt: string}|{kind: 'fail'}}
  */
-export function verifyOutcome (attempts, maxAttempts, now = Date.now()) {
+function verifyOutcome (attempts, maxAttempts, now = Date.now()) {
   if (attempts >= maxAttempts) {
     return { kind: 'fail' }
   }
@@ -338,7 +338,7 @@ export function verifyOutcome (attempts, maxAttempts, now = Date.now()) {
 /**
  * The delays before a refused write is rebuilt and resubmitted (plan 5).
  */
-export const RESUBMIT_DELAYS_MS = Object.freeze([
+const RESUBMIT_DELAYS_MS = Object.freeze([
   RESUBMIT_1_S * SECOND_MS,
   RESUBMIT_2_S * SECOND_MS,
   RESUBMIT_3_S * SECOND_MS
@@ -351,7 +351,7 @@ export const RESUBMIT_DELAYS_MS = Object.freeze([
  * @param {number} [now]
  * @returns {string|null}
  */
-export function nextResubmitAt (used, max, now = Date.now()) {
+function nextResubmitAt (used, max, now = Date.now()) {
   if (used >= max) {
     return null
   }
@@ -372,8 +372,37 @@ const FOUR_HOURS_MS = 4 * 60 * 60 * 1000
  * @param {number} [now]
  * @returns {string}
  */
-export function heldDeadline (baseMs, passes = 0, now = Date.now()) {
+function heldDeadline (baseMs, passes = 0, now = Date.now()) {
   return new Date(
     now + Math.min(baseMs * 2 ** passes, FOUR_HOURS_MS)
   ).toISOString()
+}
+
+export {
+  QUEUED,
+  REQUESTED,
+  COMMITTED,
+  DEPLOYING,
+  DEPLOYED,
+  VERIFIED,
+  ACTIVE,
+  REMOVED,
+  CHECKS_FAILED,
+  DEPLOY_FAILED,
+  TIMED_OUT,
+  RETRY_APPLY,
+  RANK,
+  OPERATION_TYPES,
+  rankOf,
+  isRetryableRefusal,
+  factsOf,
+  decideEvent,
+  failurePolicy,
+  deadlineFor,
+  overdueAction,
+  VERIFY_BACKOFF_MS,
+  verifyOutcome,
+  RESUBMIT_DELAYS_MS,
+  nextResubmitAt,
+  heldDeadline
 }

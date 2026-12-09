@@ -30,7 +30,7 @@ function isNotFound (error) {
  * @param {{createClient?: (vaultUrl: string) => import('@azure/keyvault-secrets').SecretClient, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
  * @returns {import('../credential-vault.js').CredentialVault}
  */
-export function createKeyVaultCredentialVault ({
+function createKeyVaultCredentialVault ({
   createClient = (vaultUrl) => new SecretClient(vaultUrl, getArmCredential()),
   resolveEnvironment = resolveAipEnvironment
 } = {}) {
@@ -104,4 +104,8 @@ export function createKeyVaultCredentialVault ({
       })
     }
   }
+}
+
+export {
+  createKeyVaultCredentialVault
 }

@@ -43,7 +43,7 @@ function operationRoute (kind, description) {
 
 // Recovers a change that holds no model, which the per-model routes cannot
 // reach: a federation or limits change (design F, B31).
-export const adminOperations = [
+const adminOperations = [
   {
     method: 'GET',
     path: '/v1/admin/operations/{operationId}',
@@ -77,3 +77,7 @@ export const adminOperations = [
     "Asks the worker to report what GitHub holds for a team's change, in any state (Platform Admin). 202 `{operation: {id, state}}`; 404 `operation-not-found`; 502 `upstream-unavailable`."
   )
 ]
+
+export {
+  adminOperations
+}

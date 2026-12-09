@@ -12,8 +12,8 @@ import { attachMockTeamFileDatabase } from './mock-team-file-reader.js'
 // events handler the SQS consumer feeds. Every state and its history time is
 // therefore exercised, and a failure is corroborated by a mock run reader.
 
-export const MOCK_CHECKS_FAILED = 'checks-failed'
-export const MOCK_DEPLOY_FAILED = 'deploy-failed'
+const MOCK_CHECKS_FAILED = 'checks-failed'
+const MOCK_DEPLOY_FAILED = 'deploy-failed'
 
 // Reserved-test-pattern failure simulation, as the mock credential issuer's
 // `test-fail-` userId prefix: a requester in one of these Entra object ID
@@ -57,7 +57,7 @@ function markedBy (markers, text) {
  * @param {string|undefined} purpose
  * @returns {'checks-failed'|'deploy-failed'|null}
  */
-export function mockOutcomeOfPurpose (purpose) {
+function mockOutcomeOfPurpose (purpose) {
   return markedBy(FORCED_BY_PURPOSE, purpose)
 }
 
@@ -69,7 +69,7 @@ export function mockOutcomeOfPurpose (purpose) {
  * @param {string|undefined} name
  * @returns {'checks-failed'|'deploy-failed'|null}
  */
-export function mockOutcomeOfName (name) {
+function mockOutcomeOfName (name) {
   return markedBy(FORCED_BY_NAME, name)
 }
 
@@ -95,7 +95,7 @@ function mockSha (operationId) {
  * can check a mock failure like a real one.
  * @returns {{record: (run: object) => void, getRun: Function, getRunReport: Function, isOnMain: Function, getActorPermission: Function, getLatestPlatformApply: Function}}
  */
-export function createMockRunReader () {
+function createMockRunReader () {
   const runs = new Map()
 
   return {
@@ -325,7 +325,7 @@ async function play (stages, command, operation, steps) {
  * @param {import('pino').Logger} [deps.logger]
  * @param {() => number} [deps.now]
  */
-export function createMockGitopsWorker ({
+function createMockGitopsWorker ({
   db,
   handle,
   runReader,
@@ -390,7 +390,7 @@ export function createMockGitopsWorker ({
  * @param {{db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}} deps
  * @param {{stageDurationMs?: number}} [options]
  */
-export function createMockTransport (
+function createMockTransport (
   { db, handle, logger },
   { stageDurationMs = config.get('teamDeployment.mockStageDurationMs') } = {}
 ) {
@@ -420,4 +420,14 @@ export function createMockTransport (
       worker.stop()
     }
   }
+}
+
+export {
+  MOCK_CHECKS_FAILED,
+  MOCK_DEPLOY_FAILED,
+  mockOutcomeOfPurpose,
+  mockOutcomeOfName,
+  createMockRunReader,
+  createMockGitopsWorker,
+  createMockTransport
 }

@@ -7,25 +7,42 @@
 //   credential-presenter.js      how a credential leaves the service
 //   credential-access.js         listing, finding and authorising
 //   credential-lifecycle.js      renew, rotate, revoke and reveal
-export {
-  credentialLockName,
-  environmentOf,
-  externalGatewaySubscriptionIdOf
-} from './credential-common.js'
-export { writeSecretToVault } from './credential-vault-writer.js'
-export { issueCredential } from './research-credential-issue.js'
-export {
-  ensureTeamCredential,
-  teamCredentialNeedsRetry
-} from './team-credential-ensure.js'
-export {
+import {
   findCredentialForUser,
   findCredentialForViewing,
   listCredentials
 } from './credential-access.js'
-export {
+import {
+  credentialLockName,
+  environmentOf,
+  externalGatewaySubscriptionIdOf
+} from './credential-common.js'
+import {
   renewCredential,
   revealCredential,
   revokeCredential,
   rotateCredential
 } from './credential-lifecycle.js'
+import { writeSecretToVault } from './credential-vault-writer.js'
+import { issueCredential } from './research-credential-issue.js'
+import {
+  ensureTeamCredential,
+  teamCredentialNeedsRetry
+} from './team-credential-ensure.js'
+
+export {
+  credentialLockName,
+  environmentOf,
+  externalGatewaySubscriptionIdOf,
+  writeSecretToVault,
+  issueCredential,
+  ensureTeamCredential,
+  teamCredentialNeedsRetry,
+  findCredentialForUser,
+  findCredentialForViewing,
+  listCredentials,
+  renewCredential,
+  revealCredential,
+  revokeCredential,
+  rotateCredential
+}

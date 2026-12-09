@@ -32,7 +32,7 @@ const MODELS = 'models'
  *   run: (db: import('mongodb').Db) => Promise<object|void>
  * }>}
  */
-export const backfillRegistry = [
+const backfillRegistry = [
   // Pre-refactor `teamDeployments` docs were one row per team+model+environment
   // with no `deployments[]` (see git history for the exact shape). The new
   // unique `{teamId, environment}` index means every model for a team+
@@ -379,3 +379,7 @@ export const backfillRegistry = [
     run: rebuildDisabledEnvironments
   }
 ]
+
+export {
+  backfillRegistry
+}

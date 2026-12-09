@@ -2,12 +2,12 @@ import { ACCESS, PLATFORM_ADMIN_ROLE } from './access.js'
 
 // Design E #portal: every token passes the common checks, which also decide
 // its type; the checks that follow depend on that type.
-export const MAX_LIFETIME_SECONDS = 2 * 60 * 60
-export const CLOCK_SKEW_SECONDS = 60
-export const PORTAL_SCOPE = 'Portal.Access'
+const MAX_LIFETIME_SECONDS = 2 * 60 * 60
+const CLOCK_SKEW_SECONDS = 60
+const PORTAL_SCOPE = 'Portal.Access'
 
-export const TOKEN_USER = 'user'
-export const TOKEN_APP = 'app'
+const TOKEN_USER = 'user'
+const TOKEN_APP = 'app'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -43,7 +43,7 @@ function passesCommonChecks (claims, { tenantId, clientId }, nowSeconds) {
  * @param {object} claims
  * @returns {'user'|'app'|null}
  */
-export function tokenTypeOf ({ idtyp, scp }) {
+function tokenTypeOf ({ idtyp, scp }) {
   if (idtyp === 'user' && typeof scp === 'string') {
     return scp.split(' ').includes(PORTAL_SCOPE) ? TOKEN_USER : null
   }
@@ -125,7 +125,7 @@ function appIdentity (claims, access) {
  * declares none refuses every token.
  * @param {{tenantId: string, clientId: string, now?: () => number}} settings
  */
-export function createIdentityValidator ({
+function createIdentityValidator ({
   tenantId,
   clientId,
   now = () => Date.now()
@@ -150,4 +150,14 @@ export function createIdentityValidator ({
         return INVALID
     }
   }
+}
+
+export {
+  MAX_LIFETIME_SECONDS,
+  CLOCK_SKEW_SECONDS,
+  PORTAL_SCOPE,
+  TOKEN_USER,
+  TOKEN_APP,
+  tokenTypeOf,
+  createIdentityValidator
 }

@@ -13,10 +13,10 @@ import {
 import { findRunning as readRunning } from './platform-runs.js'
 
 /** Releases are offered this many at a time (design F, choice Y). */
-export const RELEASE_PAGE_SIZE = 6
+const RELEASE_PAGE_SIZE = 6
 
 /** Settings releases are offered this many at a time, as releases are (design F, choice X). */
-export const SETTINGS_PAGE_SIZE = RELEASE_PAGE_SIZE
+const SETTINGS_PAGE_SIZE = RELEASE_PAGE_SIZE
 
 // Pin schemas read at once while looking for the floor.
 const FLOOR_BATCH = 6
@@ -509,7 +509,7 @@ function listEnvironments (deps) {
  * @param {typeof readRunning} [deps.findRunning]
  * @param {{warn: Function}} [deps.logger]
  */
-export function createPlatformService ({
+function createPlatformService ({
   db,
   teamFileReader,
   releaseSource,
@@ -574,4 +574,10 @@ export function createPlatformService ({
         changes.list({ environments: settings.environments, limit })
       )
   }
+}
+
+export {
+  RELEASE_PAGE_SIZE,
+  SETTINGS_PAGE_SIZE,
+  createPlatformService
 }

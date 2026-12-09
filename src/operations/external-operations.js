@@ -95,7 +95,7 @@ async function advanceExternal (ctx, first, event) {
  * Records runs and commits the portal did not start.
  * @param {{db: import('mongodb').Db, corroborator: object, settings: object, logger?: import('pino').Logger}} deps
  */
-export function createExternalOperations ({
+function createExternalOperations ({
   db,
   corroborator,
   settings,
@@ -187,4 +187,8 @@ export function createExternalOperations ({
   }
 
   return { record, recordBreakGlass }
+}
+
+export {
+  createExternalOperations
 }

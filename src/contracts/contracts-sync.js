@@ -12,12 +12,12 @@ const SOURCE =
 /**
  * The schema files vendored from `ai-platform-infra`.
  */
-export const CONTRACT_FILES = ['command.schema.json', 'event.schema.json']
+const CONTRACT_FILES = ['command.schema.json', 'event.schema.json']
 
 /**
  * Where the vendored files and their `VERSION` live.
  */
-export const CONTRACT_DIR = fileURLToPath(
+const CONTRACT_DIR = fileURLToPath(
   new URL('./aip-gitops/', import.meta.url)
 )
 
@@ -29,7 +29,7 @@ const VERSION_FILE = 'VERSION'
  * @param {string} file
  * @returns {string}
  */
-export function contractUrl (ref, file) {
+function contractUrl (ref, file) {
   return SOURCE.replace('{ref}', ref).replace('{file}', file)
 }
 
@@ -38,7 +38,7 @@ export function contractUrl (ref, file) {
  * @param {string} [dir]
  * @returns {Promise<string>}
  */
-export async function readVersion (dir = CONTRACT_DIR) {
+async function readVersion (dir = CONTRACT_DIR) {
   const text = await readFile(`${dir}${VERSION_FILE}`, 'utf8')
 
   return text.trim()
@@ -66,7 +66,7 @@ async function downloadContracts (ref, fetchFn) {
  * @param {{ref: string, dir?: string, fetchFn?: typeof fetch}} params
  * @returns {Promise<string[]>} The files written.
  */
-export async function syncContracts ({
+async function syncContracts ({
   ref,
   dir = CONTRACT_DIR,
   fetchFn = fetch
@@ -94,7 +94,7 @@ export async function syncContracts ({
  * @param {{dir?: string, fetchFn?: typeof fetch}} [params]
  * @returns {Promise<{ref: string, differing: string[]}>} The files that differ; none when in sync.
  */
-export async function checkContracts ({
+async function checkContracts ({
   dir = CONTRACT_DIR,
   fetchFn = fetch
 } = {}) {
@@ -108,4 +108,13 @@ export async function checkContracts ({
     .map(([file]) => file)
 
   return { ref, differing }
+}
+
+export {
+  CONTRACT_FILES,
+  CONTRACT_DIR,
+  contractUrl,
+  readVersion,
+  syncContracts,
+  checkContracts
 }

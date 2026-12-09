@@ -11,7 +11,7 @@ const REFERENCE_LENGTH = 5
  * @param {string | null | undefined} operationId
  * @returns {string | null}
  */
-export function supportReferenceOf (operationId) {
+function supportReferenceOf (operationId) {
   if (typeof operationId !== 'string' || operationId.length === 0) {
     return null
   }
@@ -60,7 +60,7 @@ function traceFieldsOf (operation) {
  * @param {string} previousState - the state it moved from
  * @returns {Record<string, unknown>}
  */
-export function failureLogFields (operation, previousState) {
+function failureLogFields (operation, previousState) {
   return {
     supportReference: supportReferenceOf(operation._id),
     operationId: operation._id,
@@ -77,4 +77,9 @@ export function failureLogFields (operation, previousState) {
     ...gitopsFieldsOf(operation),
     ...traceFieldsOf(operation)
   }
+}
+
+export {
+  supportReferenceOf,
+  failureLogFields
 }

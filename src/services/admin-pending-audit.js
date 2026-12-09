@@ -22,7 +22,7 @@ const DUPLICATE_KEY = 11000
  * @param {string} id - the id given to `stageAudit`
  * @returns {{pendingAuditId: string}}
  */
-export function pendingMarker (id) {
+function pendingMarker (id) {
   return { [MARKER]: id }
 }
 
@@ -33,7 +33,7 @@ export function pendingMarker (id) {
  * @param {T} doc
  * @returns {Omit<T, 'pendingAuditId'>}
  */
-export function withoutPendingMarker (doc) {
+function withoutPendingMarker (doc) {
   const { [MARKER]: _marker, ...rest } = doc
 
   return rest
@@ -44,7 +44,7 @@ export function withoutPendingMarker (doc) {
  * @param {{userId: string, oid?: string, tid?: string, azp?: string, uti?: string}} actor
  * @returns {{userId: string, oid?: string, tid?: string, azp?: string, uti?: string}}
  */
-export function claimsOf ({ userId, oid, tid, azp, uti }) {
+function claimsOf ({ userId, oid, tid, azp, uti }) {
   return { userId, oid, tid, azp, uti }
 }
 
@@ -58,7 +58,7 @@ export function claimsOf ({ userId, oid, tid, azp, uti }) {
  * @param {{actor: object, change?: string, eventId?: string}} staged - `change` is what the access hook is told; the rest is the `recordAuditEvent` parameters
  * @returns {Promise<void>}
  */
-export async function stageAudit (db, id, { actor, change, ...event }) {
+async function stageAudit (db, id, { actor, change, ...event }) {
   await db.collection(STAGED).replaceOne(
     { _id: id },
     {
@@ -77,7 +77,7 @@ export async function stageAudit (db, id, { actor, change, ...event }) {
  * @param {string} id
  * @returns {Promise<void>}
  */
-export async function discardStagedAudit (db, id) {
+async function discardStagedAudit (db, id) {
   await db.collection(STAGED).deleteOne({ _id: id })
 }
 
@@ -101,7 +101,7 @@ async function recordOnce (db, { actor, event, at }) {
  * @param {string} id - the id given to `stageAudit`
  * @returns {Promise<void>}
  */
-export async function recordStagedAudit (db, id) {
+async function recordStagedAudit (db, id) {
   const staged = await db.collection(STAGED).findOne({ _id: id })
 
   if (staged) {
@@ -135,7 +135,7 @@ async function settleOne (db, holder, { _id, [MARKER]: id }, notify) {
  * @param {object} filter - the documents to look at
  * @returns {Promise<Array<{actor: object, change?: string, event: object}>>}
  */
-export async function stagedAuditsOf (db, holder, filter) {
+async function stagedAuditsOf (db, holder, filter) {
   const held = await db
     .collection(holder)
     .find({ ...filter, [MARKER]: { $exists: true } })
@@ -158,7 +158,7 @@ export async function stagedAuditsOf (db, holder, filter) {
  * @param {(staged: {actor: object, change?: string, event: object}) => Promise<void>} [notify]
  * @returns {Promise<string[]>} the ids of the events this call recorded
  */
-export async function settlePendingAudits (db, holder, filter, notify) {
+async function settlePendingAudits (db, holder, filter, notify) {
   const held = await db
     .collection(holder)
     .find({ ...filter, [MARKER]: { $exists: true } })
@@ -170,4 +170,15 @@ export async function settlePendingAudits (db, holder, filter, notify) {
   )
 
   return settled.filter(Boolean)
+}
+
+export {
+  pendingMarker,
+  withoutPendingMarker,
+  claimsOf,
+  stageAudit,
+  discardStagedAudit,
+  recordStagedAudit,
+  stagedAuditsOf,
+  settlePendingAudits
 }

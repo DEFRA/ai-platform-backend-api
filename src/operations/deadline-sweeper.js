@@ -31,7 +31,7 @@ const LOCK_NAME = 'gitops-deadline-sweeper'
  * @param {object} deps.operations - the operations service
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  */
-export function createDeadlineSweeper (deps) {
+function createDeadlineSweeper (deps) {
   return {
     /**
      * One sweep.
@@ -194,4 +194,8 @@ async function sweepOnce (deps) {
   } finally {
     await lock.free()
   }
+}
+
+export {
+  createDeadlineSweeper
 }

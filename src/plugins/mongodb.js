@@ -14,7 +14,7 @@ function resolveCatalogueSource () {
     : createFileCatalogueSource()
 }
 
-export const mongoDb = {
+const mongoDb = {
   plugin: {
     name: 'mongodb',
     version: '1.0.0',
@@ -247,4 +247,8 @@ async function createAuditIndexes (db) {
       { at: 1 },
       { expireAfterSeconds: config.get('audit.retentionDays') * 24 * 60 * 60 }
     )
+}
+
+export {
+  mongoDb
 }

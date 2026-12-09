@@ -453,7 +453,7 @@ shipped entries in the registry permanently as a changelog of what has run.
 need it backfilled to `'legacy'`. Add an entry to `registry.js`:
 
 ```javascript
-export const backfillRegistry = [
+const backfillRegistry = [
   {
     id: '2026-10-01-credentials-issued-via-legacy',
     description: "Sets issuedVia: 'legacy' on credentials docs missing it",
@@ -469,6 +469,8 @@ export const backfillRegistry = [
     }
   }
 ]
+
+export { backfillRegistry }
 ```
 
 Notes on writing a new entry:

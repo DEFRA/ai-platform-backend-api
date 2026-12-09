@@ -3,7 +3,7 @@ import { config } from '../../config.js'
 import { keyHintFor } from '../key-hint.js'
 import { createArmClient } from './arm-client.js'
 
-export const API_VERSION = '2024-05-01'
+const API_VERSION = '2024-05-01'
 const ARM_ORIGIN = 'https://management.azure.com'
 
 // Created by API Management itself and not ours to judge.
@@ -15,7 +15,7 @@ const RESEARCH_SUBSCRIPTION_PREFIX = 'research-'
 // An ARM resource ID path (no https:// host) - used both to build request
 // URLs under ARM_BASE_URL and, unprefixed, as the `scope` value ARM
 // expects on the subscription resource itself.
-export function serviceBasePath ({ subscriptionId, resourceGroup, apimName }) {
+function serviceBasePath ({ subscriptionId, resourceGroup, apimName }) {
   return `/subscriptions/${subscriptionId}/resourceGroups/${resourceGroup}/providers/Microsoft.ApiManagement/service/${apimName}`
 }
 
@@ -150,7 +150,7 @@ async function renewSubscription (armClient, base, externalId, expiresAt) {
  * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
  * @returns {import('../credential-issuer.js').CredentialIssuer}
  */
-export function createApimCredentialIssuer ({
+function createApimCredentialIssuer ({
   armClient = createArmClient(),
   resolveEnvironment = resolveAipEnvironment
 } = {}) {
@@ -235,4 +235,10 @@ export function createApimCredentialIssuer ({
       )
     }
   }
+}
+
+export {
+  API_VERSION,
+  serviceBasePath,
+  createApimCredentialIssuer
 }

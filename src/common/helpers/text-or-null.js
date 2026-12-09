@@ -4,6 +4,10 @@
  * @param {unknown} value
  * @returns {string|null}
  */
-export function textOrNull (value) {
+function textOrNull (value) {
   return typeof value === 'string' ? value : null
+}
+
+export {
+  textOrNull
 }

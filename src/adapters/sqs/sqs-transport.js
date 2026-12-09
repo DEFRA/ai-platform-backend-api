@@ -15,7 +15,7 @@ import { createSqsClient } from './sqs-client.js'
  * @param {{handle: (event: unknown) => Promise<unknown>, logger?: import('pino').Logger}} deps
  * @param {object} [overrides] - the parts to replace, for a test
  */
-export function createSqsTransport (
+function createSqsTransport (
   { handle, logger },
   {
     settings = {
@@ -68,4 +68,8 @@ export function createSqsTransport (
       await consumer.stop({ abort: true })
     }
   }
+}
+
+export {
+  createSqsTransport
 }

@@ -1,7 +1,7 @@
 // A team's slug names its GitOps file, its gateway API path `/{slug}` and the
 // deployments derived from it (`{slug}-{model}`), so it must match the
 // `ai-platform-infra` team schema and never change once a team has one.
-export const TEAM_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,22}[a-z0-9]$/
+const TEAM_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,22}[a-z0-9]$/
 
 const MIN_LENGTH = 3
 const MAX_LENGTH = 24
@@ -31,7 +31,7 @@ function trimToPattern (candidate) {
  * @param {string} name
  * @returns {string}
  */
-export function deriveTeamSlug (name) {
+function deriveTeamSlug (name) {
   const folded = (name ?? '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -50,7 +50,7 @@ export function deriveTeamSlug (name) {
  * @param {number} attempt - the attempt number, 2 for the first retry
  * @returns {string}
  */
-export function withSlugSuffix (slug, attempt) {
+function withSlugSuffix (slug, attempt) {
   const suffix = `-${attempt}`
 
   return `${trimToPattern(slug.slice(0, MAX_LENGTH - suffix.length))}${suffix}`
@@ -62,7 +62,7 @@ export function withSlugSuffix (slug, attempt) {
  * @param {(candidate: string) => boolean} isTaken
  * @returns {string}
  */
-export function firstFreeSlug (base, isTaken) {
+function firstFreeSlug (base, isTaken) {
   let attempt = 1
   let slug = base
 
@@ -72,4 +72,11 @@ export function firstFreeSlug (base, isTaken) {
   }
 
   return slug
+}
+
+export {
+  TEAM_SLUG_PATTERN,
+  deriveTeamSlug,
+  withSlugSuffix,
+  firstFreeSlug
 }

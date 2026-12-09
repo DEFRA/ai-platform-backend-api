@@ -11,7 +11,7 @@ const NON_TEAM_API_IDS = ['research']
  * @param {string} slug
  * @returns {boolean}
  */
-export function isReservedApiSlug (slug) {
+function isReservedApiSlug (slug) {
   return [...NON_TEAM_API_IDS, config.get('apim.researchApiId')].includes(slug)
 }
 
@@ -25,6 +25,11 @@ const PORTAL_TEAM_ADDRESSES = ['new']
  * @param {string} slug
  * @returns {boolean}
  */
-export function isReservedTeamSlug (slug) {
+function isReservedTeamSlug (slug) {
   return isReservedApiSlug(slug) || PORTAL_TEAM_ADDRESSES.includes(slug)
+}
+
+export {
+  isReservedApiSlug,
+  isReservedTeamSlug
 }

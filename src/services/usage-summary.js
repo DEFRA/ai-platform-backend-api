@@ -14,7 +14,7 @@ function isoDay (milliseconds) {
  * @param {number} days
  * @returns {{from: string, to: string, days: number}}
  */
-export function usagePeriod (now, days) {
+function usagePeriod (now, days) {
   const today = Date.parse(`${isoDay(now.getTime())}T00:00:00Z`)
   const end = today + MS_PER_DAY
 
@@ -47,7 +47,7 @@ function add (total, row) {
  * @param {string} teamSlug
  * @returns {string}
  */
-export function modelSlugOf (deployment, teamSlug) {
+function modelSlugOf (deployment, teamSlug) {
   const prefix = `${teamSlug}-`
 
   return deployment.startsWith(prefix)
@@ -63,7 +63,7 @@ export function modelSlugOf (deployment, teamSlug) {
  * @param {import('../adapters/usage-reader.js').UsageRow[]} rows
  * @param {{period: {from: string, to: string}, teamSlug: string, prices?: typeof MODEL_PRICES}} options
  */
-export function summariseUsage (
+function summariseUsage (
   rows,
   { period, teamSlug, prices = MODEL_PRICES }
 ) {
@@ -118,4 +118,10 @@ export function summariseUsage (
     byModel: models,
     unpricedModels: unpriced.map((model) => model.modelSlug)
   }
+}
+
+export {
+  usagePeriod,
+  modelSlugOf,
+  summariseUsage
 }

@@ -27,7 +27,7 @@ import { createOutboxRelay } from './outbox-relay.js'
  * @param {(operation: object) => Promise<{document: object, expectedRevision?: number, expectedBase?: string|null}>} deps.buildDocument
  * @param {(operation: object) => Promise<void>} deps.grantCredentials
  */
-export function createOperationsRuntime ({
+function createOperationsRuntime ({
   db,
   locker,
   logger,
@@ -97,4 +97,8 @@ export function createOperationsRuntime ({
     handler,
     sweeper
   }
+}
+
+export {
+  createOperationsRuntime
 }

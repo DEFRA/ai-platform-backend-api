@@ -1,7 +1,7 @@
 import { config } from '../config.js'
 import { mockServicePrincipalSwitch } from './mock-service-principal-switch.js'
 
-export const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
+const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
 
 /**
  * Picks the `ServicePrincipalSwitch` for a mode. Refuses the mock in the prod
@@ -13,7 +13,7 @@ export const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
  * @param {string} cdpEnvironment
  * @returns {import('./service-principal-switch.js').ServicePrincipalSwitch}
  */
-export function selectServicePrincipalSwitch (
+function selectServicePrincipalSwitch (
   switchesByMode,
   mode,
   cdpEnvironment
@@ -37,8 +37,14 @@ export function selectServicePrincipalSwitch (
  * The live switch, built from config at startup.
  * @type {import('./service-principal-switch.js').ServicePrincipalSwitch}
  */
-export const servicePrincipalSwitch = selectServicePrincipalSwitch(
+const servicePrincipalSwitch = selectServicePrincipalSwitch(
   { [MOCK_SERVICE_PRINCIPAL_SWITCH]: mockServicePrincipalSwitch },
   config.get('servicePrincipalSwitch'),
   config.get('cdpEnvironment')
 )
+
+export {
+  MOCK_SERVICE_PRINCIPAL_SWITCH,
+  selectServicePrincipalSwitch,
+  servicePrincipalSwitch
+}

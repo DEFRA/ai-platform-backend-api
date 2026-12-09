@@ -159,7 +159,7 @@ async function requestRemoval (db, context, entry, markerId) {
  * @param {{stage?: (entry: object) => Promise<string>, onRemoved?: (entry: object) => Promise<unknown>}} [hooks]
  * @returns {Promise<{federation: object, done: boolean}>}
  */
-export async function removeUnderLock (
+async function removeUnderLock (
   db,
   context,
   federationId,
@@ -217,7 +217,7 @@ export async function removeUnderLock (
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, done: boolean}>}
  */
-export async function removeFederation (
+async function removeFederation (
   db,
   locker,
   params,
@@ -243,4 +243,9 @@ export async function removeFederation (
         })
       )
   )
+}
+
+export {
+  removeUnderLock,
+  removeFederation
 }

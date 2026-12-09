@@ -45,7 +45,7 @@ import {
  * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  * @returns {Promise<{environments: Array<{environment: string, code: string|null}>}>}
  */
-export async function checkFederation (
+async function checkFederation (
   db,
   { teamId: teamRef, request, actor },
   { registry = tenantOrchestratorRegistry } = {}
@@ -358,7 +358,7 @@ async function requestUnderTeamLock (db, context, environments) {
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federations: Array<{environment: string, id: string, status: string, operationId: string}>, refused?: Array<{environment: string, code: string}>, replay: boolean}>}
  */
-export async function requestFederations (
+async function requestFederations (
   db,
   locker,
   { teamId: teamRef, request, actor, idempotencyKey, ...trace },
@@ -389,4 +389,9 @@ export async function requestFederations (
         requestUnderTeamLock(db, context, inFixedOrder(request.environments))
       )
   )
+}
+
+export {
+  checkFederation,
+  requestFederations
 }

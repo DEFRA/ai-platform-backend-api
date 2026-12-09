@@ -55,7 +55,7 @@ const FLOCI_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'floci'])
  * @param {string} name - the setting, for the message
  * @param {string} value - the endpoint or queue URL
  */
-export function assertFlociEndpoint (name, value) {
+function assertFlociEndpoint (name, value) {
   let hostname
 
   try {
@@ -90,7 +90,7 @@ function intervalMsOf (text) {
  * @param {{env?: Record<string, string|undefined>, argv?: string[]}} [input]
  * @returns {{sqsEndpoint: string, snsEndpoint: string, queueUrl: string, topicArn: string, intervalMs: number}}
  */
-export function optionsOf ({ env = process.env, argv = [] } = {}) {
+function optionsOf ({ env = process.env, argv = [] } = {}) {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -131,7 +131,7 @@ export function optionsOf ({ env = process.env, argv = [] } = {}) {
  * @param {{type: string, state?: string, operationId: string|null}} command
  * @returns {string[]}
  */
-export function statusesOf (command) {
+function statusesOf (command) {
   if (command.operationId === null) {
     return []
   }
@@ -158,7 +158,7 @@ export function statusesOf (command) {
  * @param {{operationId: string}} event
  * @returns {string}
  */
-export function eventGroupId ({ operationId }) {
+function eventGroupId ({ operationId }) {
   return operationId
 }
 
@@ -191,7 +191,7 @@ function factsOf (status, { sha, committedAt }) {
  * @param {() => number} [now]
  * @returns {{statuses: string[], build: (status: string) => object}}
  */
-export function createEventBuilder (command, now = Date.now) {
+function createEventBuilder (command, now = Date.now) {
   const sha = fakeShaOf(command.operationId ?? '')
   const submitRunId = now()
   const runIds = { submit: submitRunId, apply: submitRunId + 1 }
@@ -242,7 +242,7 @@ export function createEventBuilder (command, now = Date.now) {
  * @param {(line: string) => void} params.log
  * @param {() => number} [params.now]
  */
-export async function playCommand ({
+async function playCommand ({
   command,
   publish,
   sleep,
@@ -286,7 +286,7 @@ export async function playCommand ({
  * @param {(command: object) => void} params.start
  * @param {(line: string) => void} params.log
  */
-export async function takeMessage ({ message, acknowledge, start, log }) {
+async function takeMessage ({ message, acknowledge, start, log }) {
   await acknowledge()
 
   let command
@@ -330,7 +330,7 @@ async function failFastUnlessQueueExists (sqs, queueUrl) {
  * @param {ReturnType<typeof optionsOf>} options
  * @param {{signal: AbortSignal, log?: (line: string) => void}} run
  */
-export async function run (options, { signal, log = console.log }) {
+async function run (options, { signal, log = console.log }) {
   const sqs = createSqsClient({ endpoint: options.sqsEndpoint })
   const sns = createSnsClient({ endpoint: options.snsEndpoint })
   const sleep = (ms) => sleepFor(ms, undefined, { signal })
@@ -419,4 +419,15 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   await main()
+}
+
+export {
+  assertFlociEndpoint,
+  optionsOf,
+  statusesOf,
+  eventGroupId,
+  createEventBuilder,
+  playCommand,
+  takeMessage,
+  run
 }

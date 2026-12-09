@@ -78,7 +78,7 @@ function startRead (registry, path) {
  * @returns {Promise<ReadonlySet<string>>}
  * @throws {Error} `502 research-deployments-unavailable` when the file cannot be read
  */
-export async function readResearchDeployments ({
+async function readResearchDeployments ({
   registry = tenantOrchestratorRegistry
 } = {}) {
   const path = researchFilePath()
@@ -98,6 +98,11 @@ export async function readResearchDeployments ({
  * Forgets the cached research deployments, so the next read goes to the
  * team file reader. For tests.
  */
-export function clearResearchDeploymentsCache () {
+function clearResearchDeploymentsCache () {
   cached = null
+}
+
+export {
+  readResearchDeployments,
+  clearResearchDeploymentsCache
 }

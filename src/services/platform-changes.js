@@ -33,7 +33,7 @@ import { ORDER, settingsOrderOfChange } from './platform-order.js'
 // a read (GitHub down, a rate limit) throws and is not kept.
 
 /** Where a change to a pin came from. */
-export const SOURCE = Object.freeze({
+const SOURCE = Object.freeze({
   PORTAL: 'portal',
   RELEASE: 'release',
   BREAK_GLASS: 'break-glass'
@@ -424,7 +424,7 @@ async function listChanges ({ db, finders }, { environments, limit }) {
  * @param {string} deps.repository - the deployments repository, `owner/name`
  * @param {{warn: Function}} [deps.logger]
  */
-export function createPlatformChanges ({
+function createPlatformChanges ({
   db,
   teamFileReader,
   repository,
@@ -436,4 +436,9 @@ export function createPlatformChanges ({
   return {
     list: (params) => listChanges({ db, finders }, params)
   }
+}
+
+export {
+  SOURCE,
+  createPlatformChanges
 }

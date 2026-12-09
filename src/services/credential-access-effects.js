@@ -150,7 +150,7 @@ async function switchPrincipal (
  * @param {{store?: import('../adapters/access-window-store.js').AccessWindowStore, servicePrincipal?: import('../adapters/service-principal-switch.js').ServicePrincipalSwitch, ordinaryEntry?: (params: {environment: string, teamSlug: string, clientId: string}) => Promise<import('../adapters/access-window-format.js').AccessWindowEntry|null>, connection?: typeof connectionDetailsOf, now?: () => Date}} [deps]
  * @returns {Promise<void>}
  */
-export async function credentialsAccessChanged (
+async function credentialsAccessChanged (
   db,
   { teamId, environment, change },
   {
@@ -195,4 +195,8 @@ export async function credentialsAccessChanged (
     blocked ? [window, principal] : [principal, window],
     (step) => step()
   )
+}
+
+export {
+  credentialsAccessChanged
 }

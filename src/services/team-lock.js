@@ -5,14 +5,14 @@ import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { TEAM_STATUS, statusOf } from './team-status.js'
 
 /** The code a refused change carries (`409`), and the audit row with it. */
-export const TEAM_DISABLED = 'team-disabled'
+const TEAM_DISABLED = 'team-disabled'
 
 /**
  * What a change is locked by: the team (while it is disabled, whatever
  * environments were chosen) or one environment (while it is in the team's
  * disabled environments, whether or not the team still is).
  */
-export const LOCK_SCOPE = Object.freeze({
+const LOCK_SCOPE = Object.freeze({
   team: 'team',
   environment: 'environment'
 })
@@ -27,7 +27,7 @@ const REFUSAL_MESSAGE =
  * @param {{disabledEnvironments?: string[]}|null|undefined} team
  * @returns {string[]}
  */
-export function disabledEnvironmentsOf (team) {
+function disabledEnvironmentsOf (team) {
   return team?.disabledEnvironments ?? []
 }
 
@@ -36,7 +36,7 @@ export function disabledEnvironmentsOf (team) {
  * @param {{status?: string}|null|undefined} team
  * @returns {boolean}
  */
-export function isTeamDisabled (team) {
+function isTeamDisabled (team) {
   return statusOf(team) === TEAM_STATUS.disabled
 }
 
@@ -46,7 +46,7 @@ export function isTeamDisabled (team) {
  * @param {string} environment
  * @returns {boolean}
  */
-export function isEnvironmentDisabled (team, environment) {
+function isEnvironmentDisabled (team, environment) {
   return disabledEnvironmentsOf(team).includes(environment)
 }
 
@@ -82,7 +82,7 @@ function findLockState (db, teamId) {
  * @param {{actor: object, role?: string, teamId: string, environment?: string, scope: 'team'|'environment'}} params - `role` is the right the actor holds, for the audit row; `environment` is needed for the environment scope
  * @returns {Promise<void>}
  */
-export async function requireTeamChangeAllowed (
+async function requireTeamChangeAllowed (
   db,
   { actor, role, teamId, environment, scope }
 ) {
@@ -105,4 +105,13 @@ export async function requireTeamChangeAllowed (
     code: TEAM_DISABLED,
     error: boomWithCode(Boom.conflict, REFUSAL_MESSAGE, TEAM_DISABLED)
   })
+}
+
+export {
+  TEAM_DISABLED,
+  LOCK_SCOPE,
+  disabledEnvironmentsOf,
+  isTeamDisabled,
+  isEnvironmentDisabled,
+  requireTeamChangeAllowed
 }

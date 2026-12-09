@@ -74,7 +74,7 @@ function lifecycleRoute (action, { description, validate, perform }) {
 
 // The Teams tab of the Platform Admin area (design F, B31). Every route here
 // declares `ACCESS.platformAdmin`; the service refuses and audits anyone else.
-export const adminTeams = [
+const adminTeams = [
   {
     method: 'GET',
     path: '/v1/admin/teams',
@@ -193,3 +193,7 @@ export const adminTeams = [
     perform: (request, params) => enableTeam(request.db, request.locker, params)
   })
 ]
+
+export {
+  adminTeams
+}

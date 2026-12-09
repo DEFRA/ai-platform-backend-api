@@ -11,7 +11,7 @@ import {
 
 const teamParam = Joi.object({ teamId: Joi.string().required() }).unknown(false)
 
-export const teamOperations = [
+const teamOperations = [
   {
     method: 'GET',
     path: '/v1/teams/{teamId}/operations',
@@ -71,3 +71,7 @@ export const teamOperations = [
       )
   }
 ]
+
+export {
+  teamOperations
+}

@@ -37,7 +37,7 @@ const REQUEST_ACTION = 'teamDeployment.request'
  * configuration change, never a code change.
  * @returns {string[]}
  */
-export function teamEnvironments () {
+function teamEnvironments () {
   return config.get('teamDeployment.environments')
 }
 
@@ -71,7 +71,7 @@ function requireDeploymentAllowed (db, { actor, role, teamId, environment }) {
  * @param {object} entry - one of its `deployments[]`
  * @returns {Promise<object>}
  */
-export async function viewOf (db, doc, entry) {
+async function viewOf (db, doc, entry) {
   const model = await findModelBySlug(db, entry.modelSlug)
 
   return toDeploymentView(doc, entry, undefined, model?.displayName)
@@ -105,7 +105,7 @@ export async function viewOf (db, doc, entry) {
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<object[]>} One view per model, in the order asked.
  */
-export async function requestDeployments (
+async function requestDeployments (
   db,
   locker,
   {
@@ -396,7 +396,7 @@ async function requireMember (db, teamRef, actor) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
  */
-export async function getDeployment (db, { id, teamId: teamRef, actor }) {
+async function getDeployment (db, { id, teamId: teamRef, actor }) {
   const member = await requireMember(db, teamRef, actor)
 
   if (!member) {
@@ -420,7 +420,7 @@ export async function getDeployment (db, { id, teamId: teamRef, actor }) {
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
  */
-export async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
+async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
   const member = await requireMember(db, teamRef, actor)
 
   if (!member) {
@@ -449,7 +449,7 @@ export async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
  * @param {{id: string, actor: {isPlatformAdmin?: boolean, userId: string}, kind: 'retry'|'reconcile'}} params
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
  */
-export async function redispatchApply (db, { id, actor, kind }, { operations }) {
+async function redispatchApply (db, { id, actor, kind }, { operations }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'teamDeployment',
     resourceId: id
@@ -512,4 +512,13 @@ export async function redispatchApply (db, { id, actor, kind }, { operations }) 
     .findOne({ _id: located._id })
 
   return viewOf(db, doc, findEntry(doc, id))
+}
+
+export {
+  teamEnvironments,
+  viewOf,
+  requestDeployments,
+  getDeployment,
+  listDeploymentsForTeam,
+  redispatchApply
 }

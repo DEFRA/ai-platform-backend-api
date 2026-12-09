@@ -20,7 +20,7 @@ import { readTeamFiles } from './team-service.js'
 /**
  * The codes an environment can be refused with, in the order they are tried.
  */
-export const FEDERATION_REFUSALS = Object.freeze({
+const FEDERATION_REFUSALS = Object.freeze({
   NOT_AVAILABLE: 'environment-not-available',
   TEAM_DISABLED,
   CREDENTIALS_DISABLED: 'credentials-disabled',
@@ -47,7 +47,7 @@ const OCCUPYING_STATUSES = [
  * @param {{teamId: string, team: {slug: string}, environments: string[], registry: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} params
  * @returns {Promise<Map<string, {file: object|null, doc: object|null, disabled: boolean}>>}
  */
-export async function readRegistrations (
+async function readRegistrations (
   db,
   { teamId, team, environments, registry }
 ) {
@@ -129,7 +129,7 @@ async function isTrustedElsewhere (db, { teamId, environment, trustKey }) {
  * @param {{teamId: string, environment: string, registration?: {file: object|null, doc: object|null, disabled?: boolean}, definition: {host: string, name: string, service?: string, principalId?: string}, except?: {id?: string, name?: string}}} params
  * @returns {Promise<string|null>}
  */
-export async function refusalFor (
+async function refusalFor (
   db,
   { teamId, environment, registration, definition, except = {} }
 ) {
@@ -168,4 +168,10 @@ export async function refusalFor (
   return heldTrustKeys(doc, file, except).size >= MAX_FEDERATIONS
     ? FEDERATION_REFUSALS.LIMIT_REACHED
     : null
+}
+
+export {
+  FEDERATION_REFUSALS,
+  readRegistrations,
+  refusalFor
 }

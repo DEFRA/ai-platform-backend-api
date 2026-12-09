@@ -22,7 +22,7 @@ function readJson (filePath) {
  * @param {{modelsPath?: string, providersPath?: string}} [options]
  * @returns {import('./catalogue-source.js').CatalogueSource}
  */
-export function createFileCatalogueSource ({
+function createFileCatalogueSource ({
   modelsPath = defaultModelsPath,
   providersPath = defaultProvidersPath
 } = {}) {
@@ -37,4 +37,8 @@ export function createFileCatalogueSource ({
       return { models, providers, catalogueSha, release: 'local' }
     }
   }
+}
+
+export {
+  createFileCatalogueSource
 }

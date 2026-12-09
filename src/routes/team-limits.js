@@ -5,7 +5,7 @@ import { ACCESS } from '../common/helpers/auth/access.js'
 import { environmentName } from '../common/helpers/environment-name.js'
 import { changeTeamLimits } from '../services/team-limits-service.js'
 
-export const teamLimits = [
+const teamLimits = [
   {
     method: 'PUT',
     path: '/v1/teams/{teamId}/environments/{environment}/limits',
@@ -55,3 +55,7 @@ export const teamLimits = [
     }
   }
 ]
+
+export {
+  teamLimits
+}

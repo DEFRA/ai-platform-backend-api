@@ -10,7 +10,7 @@ import { mockTenantResourceVerifier } from './mock-tenant-resource-verifier.js'
  * @param {'mock'|'live'} mode
  * @returns {import('./tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export function selectTenantResourceVerifier (verifiersByMode, mode) {
+function selectTenantResourceVerifier (verifiersByMode, mode) {
   const verifier = verifiersByMode[mode]
 
   if (!verifier) {
@@ -27,10 +27,15 @@ export function selectTenantResourceVerifier (verifiersByMode, mode) {
  * client is built lazily, so this is safe with ARM config unset in mock mode.
  * @type {import('./tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export const tenantResourceVerifier = selectTenantResourceVerifier(
+const tenantResourceVerifier = selectTenantResourceVerifier(
   {
     mock: mockTenantResourceVerifier,
     live: createArmTenantResourceVerifier()
   },
   config.get('provisioning.mode')
 )
+
+export {
+  selectTenantResourceVerifier,
+  tenantResourceVerifier
+}

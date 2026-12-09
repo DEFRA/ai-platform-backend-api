@@ -31,7 +31,7 @@ const TEAM_TIER = 'team'
  * @param {{retryAfterMs?: number, activatedAt?: string|null}} [options] - `retryAfterMs`: how long after an attempt a retry waits, so a persistent failure is not retried on every poll; `activatedAt`: when the team's newest active deployment activated
  * @returns {Promise<boolean>}
  */
-export async function teamCredentialNeedsRetry (
+async function teamCredentialNeedsRetry (
   db,
   { teamId, environment },
   { retryAfterMs = 0, activatedAt = null } = {}
@@ -234,7 +234,7 @@ async function createTeamCredentialIfOwed (
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<{credential: object|null, created: boolean, vaultWritten?: boolean}>} `credential` is null when nothing was owed any longer; `vaultWritten` is false when the credential was created but its secret is not in the vault yet (reconciliation retries it)
  */
-export async function ensureTeamCredential (
+async function ensureTeamCredential (
   db,
   locker,
   { retryAfterMs, activatedAt, ...request },
@@ -288,4 +288,9 @@ export async function ensureTeamCredential (
   } finally {
     await lock.free()
   }
+}
+
+export {
+  teamCredentialNeedsRetry,
+  ensureTeamCredential
 }

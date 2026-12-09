@@ -1,4 +1,4 @@
-export async function acquireLock (locker, resource, logger) {
+async function acquireLock (locker, resource, logger) {
   const lock = await locker.lock(resource)
   if (!lock) {
     if (logger) {
@@ -9,7 +9,7 @@ export async function acquireLock (locker, resource, logger) {
   return lock
 }
 
-export async function requireLock (locker, resource) {
+async function requireLock (locker, resource) {
   const lock = await locker.lock(resource)
   if (!lock) {
     throw new Error(`Failed to acquire lock for ${resource}`)
@@ -25,7 +25,7 @@ export async function requireLock (locker, resource) {
  * @param {string} resource
  * @param {{attempts?: number, delayMs?: number}} [options]
  */
-export function acquireLockWithRetry (
+function acquireLockWithRetry (
   locker,
   resource,
   { attempts = 50, delayMs = 100 } = {}
@@ -47,4 +47,10 @@ async function attemptLock (locker, resource, attemptsLeft, delayMs) {
   await new Promise((resolve) => setTimeout(resolve, delayMs))
 
   return attemptLock(locker, resource, attemptsLeft - 1, delayMs)
+}
+
+export {
+  acquireLock,
+  requireLock,
+  acquireLockWithRetry
 }

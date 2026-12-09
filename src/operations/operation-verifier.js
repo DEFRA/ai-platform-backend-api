@@ -26,7 +26,7 @@ import { writeOperation } from './operation-writer.js'
  * @param {{finish: (operation: object) => Promise<void>}} deps.operations
  * @param {(operation: object) => Promise<void>} deps.grantCredentials - gives a team its credential once a model is active; never throws
  */
-export function createOperationVerifier (deps) {
+function createOperationVerifier (deps) {
   return {
     /**
      * Verifies a `deployed` operation once, or ends a `verified` one that a
@@ -238,4 +238,8 @@ async function verifyOperation (deps, operationId) {
   return verified
     ? complete(deps, operation)
     : failed(deps, operation, reason ?? 'unknown')
+}
+
+export {
+  createOperationVerifier
 }

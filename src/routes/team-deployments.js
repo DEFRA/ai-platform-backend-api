@@ -18,7 +18,7 @@ const idsParam = Joi.object({
   id: Joi.string().required()
 }).unknown(false)
 
-export const teamDeployments = [
+const teamDeployments = [
   {
     method: 'POST',
     path: '/v1/teams/{teamId}/deployments',
@@ -147,3 +147,7 @@ export const teamDeployments = [
     }
   }
 ]
+
+export {
+  teamDeployments
+}

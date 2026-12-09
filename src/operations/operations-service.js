@@ -1,3 +1,4 @@
+import { SYSTEM_ACTOR as SYSTEM_PRINCIPAL } from '../services/team-deployment-entries.js'
 import { requestPin, findPinReplay } from './operations-pins.js'
 import {
   completeFollowUp,
@@ -18,7 +19,6 @@ import {
 } from './operations-slots.js'
 
 // The principal the backend's own operations (a revert) are attributed to.
-export { SYSTEM_ACTOR as SYSTEM_PRINCIPAL } from '../services/team-deployment-entries.js'
 
 function bindTo (ctx, operationFn) {
   return (...args) => operationFn(ctx, ...args)
@@ -43,7 +43,7 @@ function bindTo (ctx, operationFn) {
  * @param {{isPaused: (environment: string) => Promise<boolean>}} deps.controls
  * @param {import('pino').Logger} [deps.logger]
  */
-export function createOperationsService (deps) {
+function createOperationsService (deps) {
   const ctx = { ...deps }
 
   return {
@@ -61,4 +61,9 @@ export function createOperationsService (deps) {
     retry: bindTo(ctx, retry),
     endRefused: bindTo(ctx, endRefused)
   }
+}
+
+export {
+  SYSTEM_PRINCIPAL,
+  createOperationsService
 }

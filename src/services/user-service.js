@@ -14,7 +14,7 @@ import { recordAuditEvent } from './audit-service.js'
  * @param {import('mongodb').Db} db
  * @param {{oid: string, tid: string, email: string, displayName: string, actor: object}} params - `actor` is the token's credentials, for the audit record
  */
-export async function upsertUser (db, { oid, tid, email, displayName, actor }) {
+async function upsertUser (db, { oid, tid, email, displayName, actor }) {
   const lowerEmail = email.toLowerCase()
   const now = new Date().toISOString()
   const user = await db.collection('users').findOneAndUpdate(
@@ -51,7 +51,7 @@ export async function upsertUser (db, { oid, tid, email, displayName, actor }) {
  * @param {import('mongodb').Db} db
  * @param {{oid: string, tid: string, email: string, displayName: string}} params
  */
-export async function ensurePersonFromDirectory (
+async function ensurePersonFromDirectory (
   db,
   { oid, tid, email, displayName }
 ) {
@@ -88,7 +88,7 @@ export async function ensurePersonFromDirectory (
  * @param {import('mongodb').Db} db
  * @param {string} userId
  */
-export async function findCurrentUser (db, userId) {
+async function findCurrentUser (db, userId) {
   if (!ObjectId.isValid(userId)) {
     return null
   }
@@ -111,6 +111,13 @@ export async function findCurrentUser (db, userId) {
  * @param {{oid: string}} actor
  * @returns {string}
  */
-export function principalOf (actor) {
+function principalOf (actor) {
   return `entra:${actor.oid}`
+}
+
+export {
+  upsertUser,
+  ensurePersonFromDirectory,
+  findCurrentUser,
+  principalOf
 }

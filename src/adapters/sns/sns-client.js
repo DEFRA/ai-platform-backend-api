@@ -9,6 +9,10 @@ import { awsClientOptions } from '../aws-client-options.js'
  * @param {{endpoint?: string, region?: string}} [options]
  * @returns {SNSClient}
  */
-export function createSnsClient (options) {
+function createSnsClient (options) {
   return new SNSClient(awsClientOptions(options))
+}
+
+export {
+  createSnsClient
 }

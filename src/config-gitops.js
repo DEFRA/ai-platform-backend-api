@@ -3,7 +3,7 @@
  * GitOps queues, and the deadlines and sweeps of the operation state machine.
  * It lives apart from `config.js` to keep that file short.
  */
-export const gitopsConfigSchema = {
+const gitopsConfigSchema = {
   tenantsRepo: {
     doc: 'owner/repo holding team files (environments/{env}/{slug}.json), read for the current and previous document',
     format: String,
@@ -134,4 +134,8 @@ export const gitopsConfigSchema = {
     default: 3600000,
     env: 'GITOPS_HELD_ALARM_MS'
   }
+}
+
+export {
+  gitopsConfigSchema
 }

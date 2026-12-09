@@ -3,7 +3,7 @@
  * platform deployments (B24 P7) read the published releases. It lives apart
  * from `config.js` to keep that file short.
  */
-export const platformConfigSchema = {
+const platformConfigSchema = {
   releasesRepo: {
     doc: 'owner/repo whose published GitHub Releases are the releases a Platform Admin may deploy, read with the read-only App client',
     format: String,
@@ -16,4 +16,8 @@ export const platformConfigSchema = {
     default: 'DEFRA/ai-platform-environments',
     env: 'PLATFORM_ENVIRONMENTS_REPO'
   }
+}
+
+export {
+  platformConfigSchema
 }

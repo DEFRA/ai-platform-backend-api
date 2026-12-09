@@ -11,18 +11,18 @@ import { findModelBySlug } from './models-service.js'
 /**
  * The tokens a minute one capacity unit allows.
  */
-export const TOKENS_PER_CAPACITY_UNIT = 1000
+const TOKENS_PER_CAPACITY_UNIT = 1000
 
 /**
  * The requests a minute one capacity unit allows.
  */
-export const REQUESTS_PER_CAPACITY_UNIT = 6
+const REQUESTS_PER_CAPACITY_UNIT = 6
 
 /**
  * What the bounds are when a team holds no model the catalogue knows: there
  * is nothing to bound, and so nothing to change.
  */
-export const LIMIT_BOUNDS_UNAVAILABLE = null
+const LIMIT_BOUNDS_UNAVAILABLE = null
 
 const MINIMUM = 1
 
@@ -50,7 +50,7 @@ function capacityMaxOf (model, environment) {
  * @param {string} environment
  * @returns {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}}|null}
  */
-export function limitBoundsOf (models, environment) {
+function limitBoundsOf (models, environment) {
   const known = models.filter(Boolean)
 
   if (known.length === 0) {
@@ -84,7 +84,7 @@ export function limitBoundsOf (models, environment) {
  * @param {{environment: string, document: {deployments?: Array<{slug: string}>}}} file
  * @returns {Promise<ReturnType<typeof limitBoundsOf>>}
  */
-export async function limitBoundsFor (db, { environment, document }) {
+async function limitBoundsFor (db, { environment, document }) {
   const models = await Promise.all(
     (document.deployments ?? []).map(({ slug }) => findModelBySlug(db, slug))
   )
@@ -98,11 +98,20 @@ export async function limitBoundsFor (db, { environment, document }) {
  * @param {{tokensPerMinute: number, requestsPerMinute: number}} limits
  * @returns {boolean}
  */
-export function withinBounds (bounds, { tokensPerMinute, requestsPerMinute }) {
+function withinBounds (bounds, { tokensPerMinute, requestsPerMinute }) {
   return (
     tokensPerMinute >= bounds.tokensPerMinute.min &&
     tokensPerMinute <= bounds.tokensPerMinute.max &&
     requestsPerMinute >= bounds.requestsPerMinute.min &&
     requestsPerMinute <= bounds.requestsPerMinute.max
   )
+}
+
+export {
+  TOKENS_PER_CAPACITY_UNIT,
+  REQUESTS_PER_CAPACITY_UNIT,
+  LIMIT_BOUNDS_UNAVAILABLE,
+  limitBoundsOf,
+  limitBoundsFor,
+  withinBounds
 }

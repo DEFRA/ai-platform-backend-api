@@ -40,7 +40,7 @@ async function syncEnvironmentLock (db, { teamId, environment }, disabled) {
  * @param {{adminBlocked?: unknown}|null|undefined} doc - the `teamDeployments` document
  * @returns {boolean}
  */
-export function isCredentialsBlocked (doc) {
+function isCredentialsBlocked (doc) {
   return doc?.adminBlocked === true
 }
 
@@ -52,7 +52,7 @@ export function isCredentialsBlocked (doc) {
  * @param {string} environment
  * @returns {string}
  */
-export function credentialsBlockLockName (teamId, environment) {
+function credentialsBlockLockName (teamId, environment) {
   return `credentials-block:${teamId}:${environment}`
 }
 
@@ -65,7 +65,7 @@ export function credentialsBlockLockName (teamId, environment) {
  * @param {() => Promise<T>} work
  * @returns {Promise<T>}
  */
-export async function withCredentialsBlockLock (
+async function withCredentialsBlockLock (
   locker,
   { teamId, environment },
   work
@@ -89,7 +89,7 @@ export async function withCredentialsBlockLock (
  * @param {{teamId: string, environment: string}} target
  * @returns {Promise<boolean>}
  */
-export async function isEnvironmentBlocked (db, { teamId, environment }) {
+async function isEnvironmentBlocked (db, { teamId, environment }) {
   const doc = await db
     .collection(COLLECTION)
     .findOne({ teamId, environment }, { projection: { adminBlocked: 1 } })
@@ -108,7 +108,7 @@ export async function isEnvironmentBlocked (db, { teamId, environment }) {
  * @param {{teamId: string, environment: string, actor: {userId: string}, pendingAuditId?: string}} params
  * @returns {Promise<{changed: boolean}>}
  */
-export async function blockCredentials (
+async function blockCredentials (
   db,
   { teamId, environment, actor, pendingAuditId }
 ) {
@@ -137,7 +137,7 @@ export async function blockCredentials (
  * @param {{teamId: string, environment: string, pendingAuditId?: string}} target
  * @returns {Promise<{changed: boolean}>}
  */
-export async function unblockCredentials (
+async function unblockCredentials (
   db,
   { teamId, environment, pendingAuditId }
 ) {
@@ -166,7 +166,7 @@ export async function unblockCredentials (
  * @param {Array<{status: string}>} credentials - the team's credential records in that environment
  * @returns {{status: 'disabled'|'active'|'revoked'|'none', blockedAt?: string, held?: 'active'|'revoked'|'none'}}
  */
-export function credentialStatusOf (doc, credentials) {
+function credentialStatusOf (doc, credentials) {
   const held = heldStatusOf(credentials)
 
   if (isCredentialsBlocked(doc)) {
@@ -184,4 +184,14 @@ function heldStatusOf (credentials) {
   return credentials.some(({ status }) => status === 'revoked')
     ? 'revoked'
     : 'none'
+}
+
+export {
+  isCredentialsBlocked,
+  credentialsBlockLockName,
+  withCredentialsBlockLock,
+  isEnvironmentBlocked,
+  blockCredentials,
+  unblockCredentials,
+  credentialStatusOf
 }

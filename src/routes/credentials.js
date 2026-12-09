@@ -16,7 +16,7 @@ import {
 
 const idParam = Joi.object({ id: Joi.string().required() }).unknown(false)
 
-export const credentials = [
+const credentials = [
   {
     method: 'POST',
     path: '/v1/credentials',
@@ -181,3 +181,7 @@ export const credentials = [
     }
   }
 ]
+
+export {
+  credentials
+}

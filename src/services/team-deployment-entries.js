@@ -2,45 +2,45 @@ import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
 } from '../common/helpers/auth/system-actor.js'
+import { SYSTEM_PRINCIPAL_ID as SYSTEM_ACTOR } from '../common/helpers/auth/system-actor.js'
 import { recordAuditEvent } from './audit-service.js'
 
 // SYSTEM_ACTOR is the principal the backend attributes its own operations (a
 // revert) and audits its own steps to, in place of a person.
-export { SYSTEM_PRINCIPAL_ID as SYSTEM_ACTOR } from '../common/helpers/auth/system-actor.js'
 
 /**
  * A request waiting for the operation in flight on its team file (or for
  * its paused environment): submit allows one open operation per file, so it
  * is submitted once that ends.
  */
-export const QUEUED = 'queued'
+const QUEUED = 'queued'
 
 /**
  * The state an operation ends in when its change fails the checks.
  */
-export const CHECKS_FAILED = 'checks-failed'
+const CHECKS_FAILED = 'checks-failed'
 
 /**
  * The state an operation ends in when its apply fails for good.
  */
-export const DEPLOY_FAILED = 'deploy-failed'
+const DEPLOY_FAILED = 'deploy-failed'
 
 /**
  * An active deployment whose removal operation is in progress; it ends
  * `removed`, or back at `active` if the removal failed.
  */
-export const REMOVING = 'removing'
+const REMOVING = 'removing'
 
 /**
  * A deployment the team removed: its resources are gone and its grant with
  * them. Terminal.
  */
-export const REMOVED = 'removed'
+const REMOVED = 'removed'
 
 /**
  * GitOps states that end an operation as failed.
  */
-export const TERMINAL_FAILURE_STATUSES = new Set([CHECKS_FAILED, DEPLOY_FAILED])
+const TERMINAL_FAILURE_STATUSES = new Set([CHECKS_FAILED, DEPLOY_FAILED])
 
 /**
  * Finds one entry of a `teamDeployments` document's `deployments[]` by id.
@@ -48,7 +48,7 @@ export const TERMINAL_FAILURE_STATUSES = new Set([CHECKS_FAILED, DEPLOY_FAILED])
  * @param {string} id
  * @returns {object|undefined}
  */
-export function findEntry (doc, id) {
+function findEntry (doc, id) {
   return doc?.deployments?.find((deployment) => deployment.id === id)
 }
 
@@ -61,7 +61,7 @@ export function findEntry (doc, id) {
  * @param {string} at - ISO time
  * @returns {Record<string, string>}
  */
-export function withStatusTime (statusTimes, status, at) {
+function withStatusTime (statusTimes, status, at) {
   return { ...statusTimes, [status]: statusTimes?.[status] ?? at }
 }
 
@@ -100,7 +100,7 @@ async function locateEntry (db, entryId) {
  * @param {{id: string}} entry
  * @param {{action: string, outcome?: string, actor?: object, role?: string, actorUserId?: string, code?: string, reason?: string, eventId?: string, teamId?: string, environment?: string}} event
  */
-export async function auditDeployment (
+async function auditDeployment (
   db,
   entry,
   {
@@ -136,4 +136,17 @@ export async function auditDeployment (
     eventId,
     ...where
   })
+}
+
+export {
+  SYSTEM_ACTOR,
+  QUEUED,
+  CHECKS_FAILED,
+  DEPLOY_FAILED,
+  REMOVING,
+  REMOVED,
+  TERMINAL_FAILURE_STATUSES,
+  findEntry,
+  withStatusTime,
+  auditDeployment
 }

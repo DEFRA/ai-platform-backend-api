@@ -17,7 +17,7 @@ import { createTeamDesiredStateBuilder } from '../services/team-desired-state.js
  * options replace the configured ones, for a test; the registry's reader is
  * also what the documents are built from.
  */
-export const operations = {
+const operations = {
   plugin: {
     name: 'operations',
     version: '1.0.0',
@@ -60,4 +60,8 @@ export const operations = {
       })
     }
   }
+}
+
+export {
+  operations
 }

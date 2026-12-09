@@ -7,7 +7,7 @@ const secretsByCredentialId = new Map()
  * Mock credential vault used until the real Key Vault adapter is selected.
  * @type {import('./credential-vault.js').CredentialVault}
  */
-export const mockCredentialVault = {
+const mockCredentialVault = {
   async put ({ credentialId, secret, expiresOn }) {
     secretsByCredentialId.set(credentialId, { secret, expiresOn })
   },
@@ -31,4 +31,8 @@ export const mockCredentialVault = {
 
     secretsByCredentialId.set(credentialId, { ...found, expiresOn })
   }
+}
+
+export {
+  mockCredentialVault
 }

@@ -40,7 +40,7 @@ function notRetryable () {
  * @param {{operationId: string, actor: object}} params - `actor` is the token's credentials
  * @returns {Promise<{operation: ReturnType<typeof toAdminOperationView>}>}
  */
-export async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
+async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'operation',
     resourceId: operationId
@@ -76,7 +76,7 @@ export async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
  * @returns {Promise<{id: string, state: string}>}
  */
-export async function redispatchOperation (
+async function redispatchOperation (
   db,
   { operationId, actor, kind },
   { operations }
@@ -134,4 +134,9 @@ export async function redispatchOperation (
   })
 
   return { id: operationId, state }
+}
+
+export {
+  getOperationAsPlatformAdmin,
+  redispatchOperation
 }

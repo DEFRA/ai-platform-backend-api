@@ -47,7 +47,7 @@ function sameLimits (a, b) {
  * @param {{tokensPerMinute: number, requestsPerMinute: number}} limits
  * @returns {string}
  */
-export function limitsFingerprintOf (
+function limitsFingerprintOf (
   environment,
   { tokensPerMinute, requestsPerMinute }
 ) {
@@ -214,7 +214,7 @@ async function decideAndRequest (db, context, deps) {
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
-export async function changeTeamLimits (
+async function changeTeamLimits (
   db,
   locker,
   { teamId: teamRef, environment, limits, actor, idempotencyKey, ...trace },
@@ -277,4 +277,9 @@ export async function changeTeamLimits (
 
     throw refusal
   }
+}
+
+export {
+  limitsFingerprintOf,
+  changeTeamLimits
 }

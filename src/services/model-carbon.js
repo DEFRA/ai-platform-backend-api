@@ -2,11 +2,11 @@
 // whether Defra offsets are not agreed (HVE #52), so teams do not see carbon
 // until `USAGE_CARBON_ENABLED` is on, and every figure says it is an estimate.
 // A model with no factor has no carbon, never a guessed one.
-export const CARBON_FACTOR_VERSION = '2026-11-26-example'
-export const GRID_GRAMS_PER_KWH = 200
+const CARBON_FACTOR_VERSION = '2026-11-26-example'
+const GRID_GRAMS_PER_KWH = 200
 
 /** Grams of CO2e for a thousand tokens, input and output alike. */
-export const MODEL_CARBON = Object.freeze({
+const MODEL_CARBON = Object.freeze({
   'gpt-4o': { gramsPerThousandTokens: 0.12 },
   'gpt-4-1-nano': { gramsPerThousandTokens: 0.01 },
   'gpt-5-nano': { gramsPerThousandTokens: 0.01 },
@@ -24,7 +24,7 @@ const GRAMS_PER_KILOGRAM = 1000
  * @param {Record<string, {gramsPerThousandTokens: number}>} [factors]
  * @returns {{kilograms: number, kilowattHours: number}|null}
  */
-export function estimatedCarbonOf (
+function estimatedCarbonOf (
   modelSlug,
   totalTokens,
   factors = MODEL_CARBON
@@ -44,4 +44,11 @@ export function estimatedCarbonOf (
     kilograms: grams / GRAMS_PER_KILOGRAM,
     kilowattHours: grams / GRID_GRAMS_PER_KWH
   }
+}
+
+export {
+  CARBON_FACTOR_VERSION,
+  GRID_GRAMS_PER_KWH,
+  MODEL_CARBON,
+  estimatedCarbonOf
 }

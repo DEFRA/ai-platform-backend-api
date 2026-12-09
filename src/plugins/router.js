@@ -19,7 +19,7 @@ import { teams } from '../routes/teams.js'
 import { usage } from '../routes/usage.js'
 import { users } from '../routes/users.js'
 
-export const router = {
+const router = {
   plugin: {
     name: 'router',
     register: (server, _options) => {
@@ -47,4 +47,8 @@ export const router = {
       )
     }
   }
+}
+
+export {
+  router
 }

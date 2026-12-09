@@ -241,7 +241,7 @@ async function issueCredentialForParams (
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function issueCredential (
+async function issueCredential (
   db,
   locker,
   params,
@@ -272,4 +272,8 @@ export async function issueCredential (
   } finally {
     await lock.free()
   }
+}
+
+export {
+  issueCredential
 }

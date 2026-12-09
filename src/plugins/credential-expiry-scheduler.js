@@ -15,7 +15,7 @@ import { recoverTeamCredentials } from '../services/team-credential-grant.js'
  * are only read inside the interval callback, so registration order relative
  * to the `mongodb` plugin doesn't matter.
  */
-export const credentialExpiryScheduler = {
+const credentialExpiryScheduler = {
   plugin: {
     name: 'credential-expiry-scheduler',
     version: '1.0.0',
@@ -78,4 +78,8 @@ export const credentialExpiryScheduler = {
       server.events.on('stop', () => clearInterval(timer))
     }
   }
+}
+
+export {
+  credentialExpiryScheduler
 }

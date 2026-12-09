@@ -39,7 +39,7 @@ import { readTeamFiles, requireTeamId } from './team-service.js'
  * environment-not-available` (a read of something that is not there).
  * @param {string} environment
  */
-export function requireAvailableEnvironment (environment) {
+function requireAvailableEnvironment (environment) {
   if (!teamEnvironments().includes(environment)) {
     throw boomWithCode(
       Boom.notFound,
@@ -60,7 +60,7 @@ export function requireAvailableEnvironment (environment) {
  * @param {{role?: 'member'|'admin', action?: string}} [roleOptions]
  * @returns {Promise<{teamId: string, role: string, team: {slug: string, name: string, disabledEnvironments?: string[]}}>}
  */
-export async function findMemberTeam (db, teamRef, actor, roleOptions = {}) {
+async function findMemberTeam (db, teamRef, actor, roleOptions = {}) {
   const teamId = await requireTeamId(db, teamRef)
   const role = await requireTeamRole(db, actor, teamId, roleOptions)
 
@@ -199,7 +199,7 @@ function summaryOf ({
  * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{team: {id: string, slug: string, name: string}, environments: object[]}>}
  */
-export async function listTeamEnvironments (
+async function listTeamEnvironments (
   db,
   { teamId: teamRef, actor },
   { controls, registry = tenantOrchestratorRegistry }
@@ -228,7 +228,7 @@ export async function listTeamEnvironments (
  * @param {{controls: {isPaused: (environment: string) => Promise<boolean>}, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<object>}
  */
-export async function getTeamEnvironment (
+async function getTeamEnvironment (
   db,
   { teamId: teamRef, environment, actor },
   { controls, registry = tenantOrchestratorRegistry }
@@ -272,4 +272,11 @@ export async function getTeamEnvironment (
       ? await connectionDetailsOf({ team, environment })
       : null
   }
+}
+
+export {
+  requireAvailableEnvironment,
+  findMemberTeam,
+  listTeamEnvironments,
+  getTeamEnvironment
 }

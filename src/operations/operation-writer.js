@@ -87,7 +87,7 @@ function followUpOf (change) {
  * @param {{state?: string, facts?: object, set?: object, unset?: string[], push?: object, addToSet?: object, source?: string, eventId?: string|null, eventAt?: string, deadlineAt?: string|null, finishes?: boolean, audit?: {action: string, outcome?: string, code?: string, reason?: string}}} change
  * @returns {Promise<object|null>} The operation as written, or null when it had moved.
  */
-export async function writeOperation (ctx, operation, change) {
+async function writeOperation (ctx, operation, change) {
   const { db, settings } = ctx
   const now = new Date().toISOString()
   const set = {
@@ -248,7 +248,7 @@ async function auditItemTransitions ({ db, logger }, before, written, change) {
  * @param {number} [attempts]
  * @returns {Promise<object|null>} The operation as written, or null when there was nothing to write.
  */
-export async function writeWithRetry (ctx, operationId, changeOf, attempts = 4) {
+async function writeWithRetry (ctx, operationId, changeOf, attempts = 4) {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const operation = await findOperation(ctx.db, operationId)
     const change = operation ? changeOf(operation) : null
@@ -265,4 +265,9 @@ export async function writeWithRetry (ctx, operationId, changeOf, attempts = 4) 
   }
 
   throw new Error(`Operation ${operationId} kept moving; try again`)
+}
+
+export {
+  writeOperation,
+  writeWithRetry
 }

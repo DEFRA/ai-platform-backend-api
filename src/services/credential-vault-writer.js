@@ -5,7 +5,7 @@ import {
   environmentOf
 } from './credential-common.js'
 
-export const VAULT_UNWRITTEN = 'unwritten'
+const VAULT_UNWRITTEN = 'unwritten'
 
 /**
  * Tags attached to a credential's Key Vault secret, per the design's
@@ -47,7 +47,7 @@ async function buildVaultTags (db, credential) {
  * @param {import('mongodb').Db} db
  * @param {{_id: import('mongodb').ObjectId}} credential
  */
-export async function markVaultUnwritten (db, credential) {
+async function markVaultUnwritten (db, credential) {
   await credentialsCollection(db).updateOne(
     { _id: credential._id },
     { $set: { vaultState: VAULT_UNWRITTEN } }
@@ -59,7 +59,7 @@ export async function markVaultUnwritten (db, credential) {
  * @param {import('mongodb').Db} db
  * @param {{_id: import('mongodb').ObjectId, vaultState?: string}} credential
  */
-export async function clearVaultUnwritten (db, credential) {
+async function clearVaultUnwritten (db, credential) {
   if (credential.vaultState === VAULT_UNWRITTEN) {
     await credentialsCollection(db).updateOne(
       { _id: credential._id },
@@ -81,7 +81,7 @@ export async function clearVaultUnwritten (db, credential) {
  * @param {string} secret
  * @returns {Promise<boolean>} whether the vault write succeeded
  */
-export async function writeSecretToVault (db, vault, credential, secret) {
+async function writeSecretToVault (db, vault, credential, secret) {
   try {
     const tags = await buildVaultTags(db, credential)
 
@@ -102,4 +102,11 @@ export async function writeSecretToVault (db, vault, credential, secret) {
 
     return false
   }
+}
+
+export {
+  VAULT_UNWRITTEN,
+  markVaultUnwritten,
+  clearVaultUnwritten,
+  writeSecretToVault
 }

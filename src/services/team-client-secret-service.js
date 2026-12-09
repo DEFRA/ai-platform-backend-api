@@ -284,7 +284,7 @@ async function addUnderLock (db, locker, context, deps) {
  * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry, issuerRegistry?: import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry, vault?: import('../adapters/credential-vault.js').CredentialVault}} [deps]
  * @returns {Promise<{credential: {id: string, keyHint: string, expiresAt: string|null, environment: string, name: string|null}, secret?: string, replay: boolean}>}
  */
-export async function addTeamClientSecret (
+async function addTeamClientSecret (
   db,
   locker,
   { teamId: teamRef, environment, name, actor, idempotencyKey },
@@ -365,4 +365,8 @@ async function addUnderEnvironmentLock (db, locker, context, deps) {
   } finally {
     await lock.free()
   }
+}
+
+export {
+  addTeamClientSecret
 }

@@ -4,6 +4,10 @@ import { loggerOptions } from '../../../plugins/logger-options.js'
 
 const logger = pino(loggerOptions)
 
-export function createLogger () {
+function createLogger () {
   return logger
+}
+
+export {
+  createLogger
 }

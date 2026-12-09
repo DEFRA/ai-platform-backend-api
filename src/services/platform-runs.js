@@ -12,7 +12,7 @@ import {
 } from '../operations/operation-state-machine.js'
 
 /** The workflow in the deployments repository that applies the platform state. */
-export const PLATFORM_APPLY_WORKFLOW = 'apply.yml'
+const PLATFORM_APPLY_WORKFLOW = 'apply.yml'
 
 // An operation whose apply has finished: `deployed` or later. A timed-out
 // one counts when it had got that far.
@@ -26,7 +26,7 @@ const APPLIED_STATES = [DEPLOYED, VERIFIED, ACTIVE]
  * @param {string} environment
  * @returns {import('mongodb').FindCursor}
  */
-export function appliedPinCursor (db, environment) {
+function appliedPinCursor (db, environment) {
   return operationsOf(db)
     .find({
       environment,
@@ -129,7 +129,7 @@ function isLater (reported, recorded) {
  * @param {string} environment
  * @returns {Promise<{release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null>} null when nothing is known
  */
-export async function findRunning (deps, environment) {
+async function findRunning (deps, environment) {
   const [recorded, reported] = await Promise.all([
     fromOperation(deps, environment),
     fromRunReport(deps, environment)
@@ -138,4 +138,10 @@ export async function findRunning (deps, environment) {
   return recorded && reported && isLater(reported, recorded)
     ? reported
     : (recorded ?? reported)
+}
+
+export {
+  PLATFORM_APPLY_WORKFLOW,
+  appliedPinCursor,
+  findRunning
 }

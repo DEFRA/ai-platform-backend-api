@@ -136,7 +136,7 @@ function outcomeOf (result, isAsyncOperation, method, path) {
  * @param {{getCredential?: () => import('@azure/identity').TokenCredential, operationTimeoutMs?: number, defaultPollMs?: number}} [deps]
  * @returns {{request: (method: string, path: string, options?: {body?: object, ifMatch?: string, maxWaitMs?: number}) => Promise<object|null>}}
  */
-export function createArmClient ({
+function createArmClient ({
   getCredential = getArmCredential,
   operationTimeoutMs = OPERATION_TIMEOUT_MS,
   defaultPollMs = DEFAULT_POLL_MS
@@ -218,4 +218,8 @@ export function createArmClient ({
   }
 
   return { request }
+}
+
+export {
+  createArmClient
 }

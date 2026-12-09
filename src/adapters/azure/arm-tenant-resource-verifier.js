@@ -38,7 +38,7 @@ function childValuesOf (value) {
  * @param {unknown} outputs
  * @returns {string[]}
  */
-export function collectResourceIds (outputs) {
+function collectResourceIds (outputs) {
   const ids = new Set()
 
   function visit (value) {
@@ -81,7 +81,7 @@ function isInEnvironment (resourceId, { subscriptionId, resourceGroup }) {
  * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string}>}} [deps]
  * @returns {import('../tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export function createArmTenantResourceVerifier ({
+function createArmTenantResourceVerifier ({
   armClient = createArmClient(),
   environments = config.get('aipEnvironments')
 } = {}) {
@@ -145,4 +145,9 @@ export function createArmTenantResourceVerifier ({
       return { verified: true }
     }
   }
+}
+
+export {
+  collectResourceIds,
+  createArmTenantResourceVerifier
 }

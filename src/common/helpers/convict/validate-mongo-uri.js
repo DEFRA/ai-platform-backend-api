@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-export const convictValidateMongoUri = {
+const convictValidateMongoUri = {
   name: 'mongo-uri',
   validate: function validateMongoUri (value) {
     const mongodbSchema = Joi.string().uri({
@@ -9,4 +9,8 @@ export const convictValidateMongoUri = {
 
     Joi.assert(value, mongodbSchema)
   }
+}
+
+export {
+  convictValidateMongoUri
 }

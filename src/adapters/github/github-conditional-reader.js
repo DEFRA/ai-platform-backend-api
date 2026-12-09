@@ -15,7 +15,7 @@ const RATE_LIMIT_STATUSES = new Set([
  * @param {{status?: number, response?: {headers?: Record<string, string>}}} error
  * @returns {boolean}
  */
-export function isRateLimited (error) {
+function isRateLimited (error) {
   const headers = error?.response?.headers ?? {}
 
   return (
@@ -59,7 +59,7 @@ function rateLimitedError (retryAtMs) {
  * @param {{now?: () => number, maxCachedUrls?: number}} [options]
  * @returns {{read: (octokit: import('octokit').Octokit, route: string, params?: object) => Promise<any>}}
  */
-export function createConditionalReader ({
+function createConditionalReader ({
   now = Date.now,
   maxCachedUrls = MAX_CACHED_URLS
 } = {}) {
@@ -122,4 +122,9 @@ export function createConditionalReader ({
   }
 
   return { read }
+}
+
+export {
+  isRateLimited,
+  createConditionalReader
 }

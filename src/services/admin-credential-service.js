@@ -213,7 +213,7 @@ async function changeAndAudit (db, target, { id, staged, change }, deps) {
  * @param {CredentialActionDeps} [deps]
  * @returns {Promise<{environment: string, credential: {status: string, blockedAt?: string}}>}
  */
-export async function disableCredentials (
+async function disableCredentials (
   db,
   locker,
   { actor, teamId, environment, reason, idempotencyKey },
@@ -277,7 +277,7 @@ export async function disableCredentials (
  * @param {CredentialActionDeps} [deps]
  * @returns {Promise<{environment: string, credential: {status: string, blockedAt?: string}}>}
  */
-export async function enableCredentials (
+async function enableCredentials (
   db,
   locker,
   { actor, teamId, environment },
@@ -465,7 +465,7 @@ async function findTeamSecretId (db, { teamId, environment, credentialId }) {
  * @param {CredentialActionDeps} [deps]
  * @returns {Promise<{environment: string, credentialId: string, revoked: boolean}>}
  */
-export async function revokeCredential (
+async function revokeCredential (
   db,
   locker,
   { actor, teamId, environment, credentialId, reason, idempotencyKey },
@@ -538,4 +538,10 @@ export async function revokeCredential (
 
     return { environment, credentialId, revoked }
   })
+}
+
+export {
+  disableCredentials,
+  enableCredentials,
+  revokeCredential
 }

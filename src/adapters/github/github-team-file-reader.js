@@ -4,7 +4,7 @@ import { createGithubAppClient } from './github-app-client.js'
 import { createConditionalReader } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
-export const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }
+const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }
 
 const MAIN = 'main'
 
@@ -26,7 +26,7 @@ function parseRepo (fullName) {
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @returns {import('../team-file-reader.js').TeamFileReader}
  */
-export function createGithubTeamFileReader ({
+function createGithubTeamFileReader ({
   createClient = createGithubAppClient,
   tenantsRepo,
   deploymentsRepo,
@@ -103,4 +103,9 @@ export function createGithubTeamFileReader ({
       return { document }
     }
   }
+}
+
+export {
+  READ_PERMISSIONS,
+  createGithubTeamFileReader
 }

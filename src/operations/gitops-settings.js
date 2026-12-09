@@ -6,7 +6,7 @@ import { config } from '../config.js'
  * @param {object} [overrides]
  * @returns {{repositories: {tenants: string, deployments: string}, environments: string[], deadlines: Record<string, number>, reconcileGraceMs: number, resubmitMax: number, revertGraceMs: number, deadlineHeldMs: number, heldAlarmMs: number, verifyMaxAttempts: number, outboxSweepMs: number, sweepIntervalMs: number, outboxLeaseMs: number}}
  */
-export function gitopsSettings (overrides = {}) {
+function gitopsSettings (overrides = {}) {
   return {
     repositories: {
       tenants: config.get('gitops.tenantsRepo'),
@@ -31,4 +31,8 @@ export function gitopsSettings (overrides = {}) {
     outboxLeaseMs: 30000,
     ...overrides
   }
+}
+
+export {
+  gitopsSettings
 }

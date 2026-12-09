@@ -14,7 +14,7 @@ const STALE_CLAIM_MS = 10 * 60 * 1000
  * mocking a third-party type.
  * @param {import('mongodb').Db} db
  */
-export function createSchemaMigrationsStore (db) {
+function createSchemaMigrationsStore (db) {
   const collection = db.collection('schemaMigrations')
 
   return {
@@ -107,7 +107,7 @@ async function claimBackfill (store, backfill) {
  * @param {typeof backfillRegistry} [registry]
  * @param {ReturnType<typeof createSchemaMigrationsStore>} [store]
  */
-export async function runBackfills (
+async function runBackfills (
   db,
   logger,
   registry = backfillRegistry,
@@ -142,4 +142,9 @@ async function runBackfill (store, backfill, db, logger) {
     await store.releaseClaim(backfill.id)
     throw error
   }
+}
+
+export {
+  createSchemaMigrationsStore,
+  runBackfills
 }

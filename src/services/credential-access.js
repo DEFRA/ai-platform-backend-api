@@ -23,7 +23,7 @@ import { presentCredential } from './credential-presenter.js'
  * @param {{actor: {userId: string}}} params
  * @returns {Promise<{items: object[], renewalCap: number}>}
  */
-export async function listCredentials (db, { actor }) {
+async function listCredentials (db, { actor }) {
   const { userId } = actor
   const teamIds = await getActiveTeamIds(db, actor)
 
@@ -68,7 +68,7 @@ function refuseCredential (db, actor, id, code) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
  */
-export async function findOwnCredential (db, { id, actor }) {
+async function findOwnCredential (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -89,7 +89,7 @@ export async function findOwnCredential (db, { id, actor }) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
  */
-export async function findCredentialForUser (db, { id, actor }) {
+async function findCredentialForUser (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -116,7 +116,7 @@ export async function findCredentialForUser (db, { id, actor }) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
  */
-export async function findCredentialForViewing (db, { id, actor }) {
+async function findCredentialForViewing (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -147,7 +147,7 @@ export async function findCredentialForViewing (db, { id, actor }) {
  * @param {{id: string, actor: {userId: string}}} params
  * @returns {Promise<{credential: object, role: string}|null>}
  */
-export async function loadCredentialForAction (db, { id, actor }) {
+async function loadCredentialForAction (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -167,4 +167,12 @@ export async function loadCredentialForAction (db, { id, actor }) {
   })
 
   return { credential, role }
+}
+
+export {
+  listCredentials,
+  findOwnCredential,
+  findCredentialForUser,
+  findCredentialForViewing,
+  loadCredentialForAction
 }

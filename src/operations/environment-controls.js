@@ -9,7 +9,7 @@ const DUPLICATE_KEY = 11000
  * record only spares a dispatch that would be refused.
  * @param {{db: import('mongodb').Db, corroborator: {corroboratePause: Function}, logger?: import('pino').Logger}} deps
  */
-export function createEnvironmentControls ({ db, corroborator, logger }) {
+function createEnvironmentControls ({ db, corroborator, logger }) {
   const controls = db.collection(COLLECTION)
 
   /**
@@ -100,4 +100,8 @@ export function createEnvironmentControls ({ db, corroborator, logger }) {
   }
 
   return { get, isPaused, apply }
+}
+
+export {
+  createEnvironmentControls
 }

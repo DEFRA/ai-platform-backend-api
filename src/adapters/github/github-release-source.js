@@ -8,10 +8,10 @@ import { createConditionalReader } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: published releases and tags
 // are contents.
-export const RELEASE_READ_PERMISSIONS = { contents: 'read' }
+const RELEASE_READ_PERMISSIONS = { contents: 'read' }
 
 const PAGE_SIZE = 100
-export const DEFAULT_TIMEOUT_MS = 5000
+const DEFAULT_TIMEOUT_MS = 5000
 const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
 
 /**
@@ -27,7 +27,7 @@ const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
  * @param {number} [deps.timeoutMs]
  * @returns {(route: string, params?: object) => Promise<any>}
  */
-export function createRepoRead ({
+function createRepoRead ({
   repo,
   createClient,
   reader,
@@ -98,7 +98,7 @@ async function readAllPages (read, route) {
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
  * @returns {import('../release-source.js').ReleaseSource}
  */
-export function createGithubReleaseSource ({
+function createGithubReleaseSource ({
   repo = config.get('platform.releasesRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -160,4 +160,11 @@ export function createGithubReleaseSource ({
       return acceptsSchemaVersion(parsePinSchema(file), schemaVersion)
     }
   }
+}
+
+export {
+  RELEASE_READ_PERMISSIONS,
+  DEFAULT_TIMEOUT_MS,
+  createRepoRead,
+  createGithubReleaseSource
 }

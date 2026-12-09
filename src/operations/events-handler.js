@@ -52,7 +52,7 @@ class TransientError extends Error {}
  * @param {{record: Function, recordBreakGlass: Function}} deps.external
  * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader - read for the pin a portal pin's apply put in the environment (`applied`)
  */
-export function createEventsHandler (deps) {
+function createEventsHandler (deps) {
   return {
     /**
      * Handles one message from the events queue.
@@ -632,4 +632,8 @@ async function handleForOperation (deps, event, operation) {
   }
 
   return handleOperationEvent(deps, event, operation)
+}
+
+export {
+  createEventsHandler
 }

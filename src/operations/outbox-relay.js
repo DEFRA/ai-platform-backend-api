@@ -16,7 +16,7 @@ import {
  * deduplicates for five minutes.
  * @param {{db: import('mongodb').Db, publisher: import('../adapters/command-publisher.js').CommandPublisher, settings: {outboxLeaseMs: number}, logger?: import('pino').Logger}} deps
  */
-export function createOutboxRelay ({ db, publisher, settings, logger }) {
+function createOutboxRelay ({ db, publisher, settings, logger }) {
   async function publishEntry (operation, entry) {
     const claimed = await claimOutboxEntry(db, {
       operationId: operation._id,
@@ -96,4 +96,8 @@ export function createOutboxRelay ({ db, publisher, settings, logger }) {
   }
 
   return { publishOperation, sweep }
+}
+
+export {
+  createOutboxRelay
 }

@@ -140,7 +140,7 @@ function requireFilters ({ teamSlug, subscriptionId }) {
  * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string, apimName: string, logAnalyticsWorkspace?: string}>}} [deps]
  * @returns {import('../usage-reader.js').UsageReader}
  */
-export function createLogAnalyticsUsageReader ({
+function createLogAnalyticsUsageReader ({
   armClient = createArmClient(),
   environments = config.get('aipEnvironments')
 } = {}) {
@@ -225,4 +225,8 @@ export function createLogAnalyticsUsageReader ({
       }))
     }
   }
+}
+
+export {
+  createLogAnalyticsUsageReader
 }

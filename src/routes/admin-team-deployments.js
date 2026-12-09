@@ -124,7 +124,7 @@ function credentialRoute (action, { takesReason, perform }) {
 // The Deployments tab of the Platform Admin area (design F, B31). Every route
 // here declares `ACCESS.platformAdmin`; the service refuses and audits anyone
 // else.
-export const adminTeamDeployments = [
+const adminTeamDeployments = [
   {
     method: 'GET',
     path: BASE,
@@ -233,3 +233,7 @@ export const adminTeamDeployments = [
   redispatchRoute('retry'),
   redispatchRoute('reconcile')
 ]
+
+export {
+  adminTeamDeployments
+}

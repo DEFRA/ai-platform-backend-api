@@ -45,7 +45,7 @@ function membershipLock (teamId) {
  * @param {string} idOrSlug
  * @returns {Promise<string|null>}
  */
-export async function resolveTeamId (db, idOrSlug) {
+async function resolveTeamId (db, idOrSlug) {
   const id = await existingTeamId(db, idOrSlug)
 
   if (id) {
@@ -69,7 +69,7 @@ export async function resolveTeamId (db, idOrSlug) {
  * @param {string} idOrSlug
  * @returns {Promise<string>}
  */
-export async function requireTeamId (db, idOrSlug) {
+async function requireTeamId (db, idOrSlug) {
   const teamId = await resolveTeamId(db, idOrSlug)
 
   if (!teamId) {
@@ -93,7 +93,7 @@ function normaliseServiceCode (serviceCode) {
  * team-by-name upsert previously used in user-service.js before Route 1.
  * @param {string} name
  */
-export function normaliseName (name) {
+function normaliseName (name) {
   return name.toLowerCase().trim().replace(/\s+/g, '-')
 }
 
@@ -167,7 +167,7 @@ async function insertTeamWithUniqueSlug (db, fields, replayKey) {
  * @param {{name: string, serviceCode: string, description?: string, actor: {userId: string}, idempotencyKey: string}} params - `actor` is the token's credentials
  * @param {{verifier?: import('../adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
  */
-export async function createTeam (
+async function createTeam (
   db,
   { name, serviceCode, description, actor, idempotencyKey },
   { verifier = serviceCodeVerifier } = {}
@@ -242,7 +242,7 @@ export async function createTeam (
  * @param {import('mongodb').Db} db
  * @param {{userId: string}} actor
  */
-export async function listTeamsForUser (db, { userId }) {
+async function listTeamsForUser (db, { userId }) {
   const memberships = await db
     .collection('teamMembers')
     .find({ userId, status: 'active' })
@@ -280,7 +280,7 @@ export async function listTeamsForUser (db, { userId }) {
  * @param {{teamId: string, actor: {userId: string}, serviceCode?: string, description?: string}} params - `teamId` is the team's id or slug
  * @param {{verifier?: import('../adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
  */
-export async function updateTeam (
+async function updateTeam (
   db,
   { teamId: teamRef, actor, serviceCode, description },
   { verifier = serviceCodeVerifier } = {}
@@ -362,7 +362,7 @@ export async function updateTeam (
  * @param {{id: string, actor: {userId: string}}} params
  * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
-export async function findTeamById (
+async function findTeamById (
   db,
   { id: idOrSlug, actor },
   { registry = tenantOrchestratorRegistry } = {}
@@ -413,7 +413,7 @@ export async function findTeamById (
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
  */
-export async function readTeamFiles (registry, slug, excluding = []) {
+async function readTeamFiles (registry, slug, excluding = []) {
   try {
     return await readTeamEnvironments(registry, slug, excluding)
   } catch {
@@ -433,7 +433,7 @@ export async function readTeamFiles (registry, slug, excluding = []) {
  * @param {import('mongodb').Db} db
  * @param {object[]} members
  */
-export async function withMemberDisplayNames (db, members) {
+async function withMemberDisplayNames (db, members) {
   const userIds = members
     .filter((member) => member.userId && ObjectId.isValid(member.userId))
     .map((member) => new ObjectId(member.userId))
@@ -523,7 +523,7 @@ async function refuseIfLastAdmin (db, teamId) {
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, actor: {userId: string}, memberId: string}} params
  */
-export async function removeMember (
+async function removeMember (
   db,
   locker,
   { teamId: teamRef, actor, memberId }
@@ -560,7 +560,7 @@ export async function removeMember (
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, actor: {userId: string}, actingRole: string, memberId: string}} params - `teamId` is the team's id, already resolved
  */
-export async function removeTeamMember (
+async function removeTeamMember (
   db,
   locker,
   { teamId, actor, actingRole, memberId }
@@ -620,7 +620,7 @@ export async function removeTeamMember (
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, actor: {userId: string}, memberId: string, role: 'admin'|'user'}} params
  */
-export async function setMemberRole (
+async function setMemberRole (
   db,
   locker,
   { teamId: teamRef, actor, memberId, role }
@@ -676,4 +676,19 @@ export async function setMemberRole (
   })
 
   return { member: updated }
+}
+
+export {
+  resolveTeamId,
+  requireTeamId,
+  normaliseName,
+  createTeam,
+  listTeamsForUser,
+  updateTeam,
+  findTeamById,
+  readTeamFiles,
+  withMemberDisplayNames,
+  removeMember,
+  removeTeamMember,
+  setMemberRole
 }

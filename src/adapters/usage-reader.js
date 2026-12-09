@@ -20,12 +20,17 @@
  *   The calls a team's API refused with 429 (over its limit) on each day that had any.
  */
 
-export const USAGE_NOT_AVAILABLE = 'usage-not-available'
+const USAGE_NOT_AVAILABLE = 'usage-not-available'
 
 /**
  * @param {string} message
  * @returns {Error & {code: string}}
  */
-export function usageNotAvailable (message) {
+function usageNotAvailable (message) {
   return Object.assign(new Error(message), { code: USAGE_NOT_AVAILABLE })
+}
+
+export {
+  USAGE_NOT_AVAILABLE,
+  usageNotAvailable
 }

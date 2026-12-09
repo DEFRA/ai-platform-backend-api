@@ -85,7 +85,7 @@ function traceOf (request) {
   }
 }
 
-export const teamFederations = [
+const teamFederations = [
   {
     method: 'POST',
     path: '/v1/teams/{teamId}/federations/check',
@@ -193,3 +193,7 @@ export const teamFederations = [
     }
   }
 ]
+
+export {
+  teamFederations
+}

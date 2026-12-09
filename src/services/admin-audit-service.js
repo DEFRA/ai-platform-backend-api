@@ -10,7 +10,7 @@ import { escapeRegex } from '../common/helpers/escape-regex.js'
 import { config } from '../config.js'
 
 /** Events on a page of the Platform Admin Audit log (design F). */
-export const AUDIT_PAGE_SIZE = 10
+const AUDIT_PAGE_SIZE = 10
 
 // The most people a Person filter considers: a name this common is too broad
 // to be a useful filter, and the cap keeps the lookup bounded.
@@ -22,7 +22,7 @@ const PERSON = 'person'
  * The actor types of the Audit log's Actor type filter, in the order the
  * filter lists them (design F, D5).
  */
-export const ACTOR_TYPES = Object.freeze([
+const ACTOR_TYPES = Object.freeze([
   PLATFORM_ADMIN_ROLE,
   'team-admin',
   'team-member',
@@ -236,7 +236,7 @@ async function filterOptions (db) {
  * @param {{actor: object, team?: string, environment?: string, action?: string, actorType?: string, person?: string, from?: Date, to?: Date, page?: number}} params - `actor` is the token's credentials; `from` and `to` are inclusive
  * @returns {Promise<{events: object[], page: number, pageSize: number, total: number, retentionDays: number, options: {teams: object[], environments: string[]}}>}
  */
-export async function listAuditEvents (db, { actor, page = 1, ...query }) {
+async function listAuditEvents (db, { actor, page = 1, ...query }) {
   await requirePlatformAdmin(db, actor)
 
   const filter = await filterOf(db, query)
@@ -261,4 +261,10 @@ export async function listAuditEvents (db, { actor, page = 1, ...query }) {
     retentionDays: config.get('audit.retentionDays'),
     options
   }
+}
+
+export {
+  AUDIT_PAGE_SIZE,
+  ACTOR_TYPES,
+  listAuditEvents
 }

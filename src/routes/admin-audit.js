@@ -33,7 +33,7 @@ const listQuery = Joi.object({
 
 // The Audit log tab of the Platform Admin area (design F, B31). The route
 // declares `ACCESS.platformAdmin`; the service refuses and audits anyone else.
-export const adminAudit = [
+const adminAudit = [
   {
     method: 'GET',
     path: '/v1/admin/audit',
@@ -51,3 +51,7 @@ export const adminAudit = [
     }
   }
 ]
+
+export {
+  adminAudit
+}

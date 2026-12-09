@@ -13,7 +13,7 @@ function guidOrNull (value) {
  * issuer is a different key source, checked the same way. It lives apart from
  * `config.js` to keep that file short.
  */
-export const portalAuthConfigSchema = {
+const portalAuthConfigSchema = {
   tenantId: {
     doc: 'The Defra Entra tenant: the only tenant whose v2 tokens are accepted',
     format: guidOrNull,
@@ -42,4 +42,8 @@ export const portalAuthConfigSchema = {
     default: null,
     env: 'PORTAL_AUTH_MOCK_ISSUER_URL'
   }
+}
+
+export {
+  portalAuthConfigSchema
 }

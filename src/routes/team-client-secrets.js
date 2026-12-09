@@ -17,7 +17,7 @@ const clientSecretName = Joi.string()
   .max(MAX_NAME_LENGTH)
   .pattern(/^[A-Za-z0-9 _.-]+$/)
 
-export const teamClientSecrets = [
+const teamClientSecrets = [
   {
     method: 'POST',
     path: '/v1/teams/{teamId}/environments/{environment}/client-secrets',
@@ -69,3 +69,7 @@ export const teamClientSecrets = [
     }
   }
 ]
+
+export {
+  teamClientSecrets
+}

@@ -22,7 +22,7 @@ function isCatalogueJson (entry) {
  * @param {{octokit?: import('octokit').Octokit, repo?: string, createClient?: typeof createGithubAppClient}} [deps]
  * @returns {import('../catalogue-source.js').CatalogueSource}
  */
-export function createGithubCatalogueSource ({
+function createGithubCatalogueSource ({
   repo = config.get('catalogue.repo'),
   createClient = createGithubAppClient,
   octokit = createClient({
@@ -97,4 +97,8 @@ export function createGithubCatalogueSource ({
   }
 
   return { fetchCatalogue }
+}
+
+export {
+  createGithubCatalogueSource
 }

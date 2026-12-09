@@ -172,7 +172,7 @@ async function pushExpiryToVault (
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function renewCredential (
+async function renewCredential (
   db,
   locker,
   { id, actor },
@@ -240,7 +240,7 @@ export async function renewCredential (
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function rotateCredential (
+async function rotateCredential (
   db,
   locker,
   { id, actor },
@@ -369,7 +369,7 @@ async function removeSecretFromVault (vault, credential) {
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<object>} the revoked record
  */
-export async function revokeCredentialRecord (
+async function revokeCredentialRecord (
   db,
   credential,
   {
@@ -435,7 +435,7 @@ export async function revokeCredentialRecord (
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function revokeCredential (
+async function revokeCredential (
   db,
   locker,
   { id, actor },
@@ -487,7 +487,7 @@ export async function revokeCredential (
  * @param {{id: string, actor: {userId: string}, reason: string}} params
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export function revealCredential (
+function revealCredential (
   db,
   locker,
   { id, actor, reason },
@@ -540,4 +540,12 @@ export function revealCredential (
       return secret
     }
   )
+}
+
+export {
+  renewCredential,
+  rotateCredential,
+  revokeCredentialRecord,
+  revokeCredential,
+  revealCredential
 }

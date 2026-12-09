@@ -188,7 +188,7 @@ async function corroborateCommitOf ({ runReader, stateRepositories }, event) {
  * Creates the corroborator over a `RunReader` (the GitHub adapter).
  * @param {{runReader: ReturnType<import('../adapters/github/github-run-reader.js').createGithubRunReader>, repositories: {tenants: string, deployments: string}}} deps
  */
-export function createCorroborator ({ runReader, repositories }) {
+function createCorroborator ({ runReader, repositories }) {
   const context = {
     runReader,
     stateRepositories: new Set([repositories.tenants, repositories.deployments])
@@ -229,4 +229,8 @@ export function createCorroborator ({ runReader, repositories }) {
      */
     corroborateCommit: (event) => corroborateCommitOf(context, event)
   }
+}
+
+export {
+  createCorroborator
 }

@@ -9,7 +9,7 @@ import {
   listStatusChanges
 } from '../services/team-status-changes.js'
 
-export const teamStatusChanges = [
+const teamStatusChanges = [
   {
     method: 'GET',
     path: '/v1/teams/{teamId}/status-changes',
@@ -44,3 +44,7 @@ export const teamStatusChanges = [
       )
   }
 ]
+
+export {
+  teamStatusChanges
+}

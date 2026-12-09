@@ -20,7 +20,7 @@ function refuse (message) {
  * Refuses a request an adapter must never act on. Every adapter calls it first.
  * @param {{environment?: unknown, objectId?: unknown, enabled?: unknown}} request
  */
-export function assertSwitchRequest ({ environment, objectId, enabled }) {
+function assertSwitchRequest ({ environment, objectId, enabled }) {
   if (typeof environment !== 'string' || environment.length === 0) {
     throw refuse('A service principal switch needs an environment')
   }
@@ -32,4 +32,8 @@ export function assertSwitchRequest ({ environment, objectId, enabled }) {
   if (typeof enabled !== 'boolean') {
     throw refuse('A service principal is switched to enabled or disabled')
   }
+}
+
+export {
+  assertSwitchRequest
 }

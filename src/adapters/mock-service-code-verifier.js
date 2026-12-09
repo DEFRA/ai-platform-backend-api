@@ -7,7 +7,7 @@ import { config } from '../config.js'
  * every team carries "to be verified".
  * @type {import('./service-code-verifier.js').ServiceCodeVerifier}
  */
-export const mockServiceCodeVerifier = {
+const mockServiceCodeVerifier = {
   async verify (serviceCode) {
     const known = config
       .get('serviceCode.knownCodes')
@@ -17,4 +17,8 @@ export const mockServiceCodeVerifier = {
       ? { verified: true, source: 'known-codes' }
       : { verified: false, source: null }
   }
+}
+
+export {
+  mockServiceCodeVerifier
 }

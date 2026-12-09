@@ -70,7 +70,7 @@ function createSweeps (logger) {
  * @param {ReturnType<typeof gitopsSettings>} [deps.settings]
  * @param {number} [deps.drainTimeoutMs] - how long `stop` waits for a running sweep
  */
-export function createServerOperations ({
+function createServerOperations ({
   db,
   locker,
   logger,
@@ -144,4 +144,8 @@ export function createServerOperations ({
       await transport.stop()
     }
   }
+}
+
+export {
+  createServerOperations
 }

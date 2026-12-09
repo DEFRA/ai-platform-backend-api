@@ -43,7 +43,7 @@ function settingsOf ({
  * @param {{retry?: boolean}} [options] - `retry` for a later attempt, not the activation
  * @returns {Promise<boolean>} whether a credential was created
  */
-export async function grantTeamCredential (
+async function grantTeamCredential (
   db,
   doc,
   entry,
@@ -146,7 +146,7 @@ async function reportCredentialFailure (
  * @param {{db: import('mongodb').Db, ensureCredential?: Function, locker: import('mongo-locks').LockManager, logger?: import('pino').Logger, retryAfterMs?: number}} deps
  * @returns {(operation: {teamId: string, environment: string, items: Array<{entryId: string, change: string}>}) => Promise<void>}
  */
-export function createCredentialGranter ({ db, ...settings }) {
+function createCredentialGranter ({ db, ...settings }) {
   return async function grantCredentials (operation) {
     const doc = await db.collection('teamDeployments').findOne({
       teamId: operation.teamId,
@@ -189,7 +189,7 @@ function newestActive (doc, fallback) {
  * @param {object} [entry] - an entry known to be active that `doc` may not show as such yet
  * @returns {Promise<boolean>} whether a credential was created
  */
-export async function retryTeamCredential (db, doc, settings, entry) {
+async function retryTeamCredential (db, doc, settings, entry) {
   const resolved = settingsOf(settings)
   const newest = newestActive(doc, entry)
   const needed = await teamCredentialNeedsRetry(db, doc, {
@@ -212,7 +212,7 @@ export async function retryTeamCredential (db, doc, settings, entry) {
  * @param {{logger?: import('pino').Logger, locker?: import('mongo-locks').LockManager, retryAfterMs?: number, ensureCredential?: Function}} [deps]
  * @returns {Promise<number>} how many credentials were created
  */
-export async function recoverTeamCredentials (db, deps = {}) {
+async function recoverTeamCredentials (db, deps = {}) {
   const docs = await db
     .collection('teamDeployments')
     .find({ deployments: { $elemMatch: { status: 'active' } } })
@@ -231,4 +231,11 @@ export async function recoverTeamCredentials (db, deps = {}) {
   }
 
   return created
+}
+
+export {
+  grantTeamCredential,
+  createCredentialGranter,
+  retryTeamCredential,
+  recoverTeamCredentials
 }

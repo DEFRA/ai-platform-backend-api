@@ -18,7 +18,7 @@ import { validateCommand } from '../contracts/message-validators.js'
  * never the document, which can hold a whole team file.
  * @param {unknown} command
  */
-export function assertPublishable (command) {
+function assertPublishable (command) {
   const { valid, errors } = validateCommand(command)
 
   if (!valid) {
@@ -36,6 +36,11 @@ export function assertPublishable (command) {
  * @param {{environment: string, team: string|null}} command
  * @returns {string}
  */
-export function messageGroupId ({ environment, team }) {
+function messageGroupId ({ environment, team }) {
   return team === null ? environment : `${environment}/${team}`
+}
+
+export {
+  assertPublishable,
+  messageGroupId
 }

@@ -14,7 +14,7 @@ import {
  * @param {{client: import('@aws-sdk/client-sns').SNSClient, topicArn: string}} options
  * @returns {import('../command-publisher.js').CommandPublisher}
  */
-export function createSnsCommandPublisher ({ client, topicArn }) {
+function createSnsCommandPublisher ({ client, topicArn }) {
   return {
     async publish (command) {
       assertPublishable(command)
@@ -29,4 +29,8 @@ export function createSnsCommandPublisher ({ client, topicArn }) {
       )
     }
   }
+}
+
+export {
+  createSnsCommandPublisher
 }

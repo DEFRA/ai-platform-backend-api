@@ -154,7 +154,7 @@ async function removeOnce (db, context, { federationId, reason, eventId }) {
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, operationId: string|null, done: boolean, replay: boolean}>}
  */
-export async function removeFederationAsPlatformAdmin (
+async function removeFederationAsPlatformAdmin (
   db,
   locker,
   {
@@ -206,4 +206,8 @@ export async function removeFederationAsPlatformAdmin (
   return underLock(locker, teamId, environment, () =>
     removeOnce(db, context, { federationId, reason, eventId })
   )
+}
+
+export {
+  removeFederationAsPlatformAdmin
 }

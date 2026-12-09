@@ -46,7 +46,7 @@ function mailOf (person) {
  * @param {{userPrincipalName: string, mail?: unknown}} person
  * @returns {string}
  */
-export function emailOf (person) {
+function emailOf (person) {
   return mailOf(person) ?? person.userPrincipalName
 }
 
@@ -59,7 +59,7 @@ export function emailOf (person) {
  * @param {string[]} allowedDomains
  * @returns {boolean}
  */
-export function isEligible (person, allowedDomains) {
+function isEligible (person, allowedDomains) {
   const domains = new Set(
     allowedDomains.map((domain) => domain.trim().toLowerCase()).filter(Boolean)
   )
@@ -78,4 +78,9 @@ export function isEligible (person, allowedDomains) {
   const mailDomain = domainOf(mail)
 
   return mailDomain !== null && domains.has(mailDomain)
+}
+
+export {
+  emailOf,
+  isEligible
 }

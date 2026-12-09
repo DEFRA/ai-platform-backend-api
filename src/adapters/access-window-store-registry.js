@@ -2,8 +2,8 @@ import { config } from '../config.js'
 import { createApimAccessWindowStore } from './azure/apim-access-window-store.js'
 import { mockAccessWindowStore } from './mock-access-window-store.js'
 
-export const MOCK_ACCESS_WINDOW_STORE = 'mock'
-export const APIM_ACCESS_WINDOW_STORE = 'apim'
+const MOCK_ACCESS_WINDOW_STORE = 'mock'
+const APIM_ACCESS_WINDOW_STORE = 'apim'
 
 /**
  * Picks the `AccessWindowStore` for an access window mode. Refuses the mock in
@@ -14,7 +14,7 @@ export const APIM_ACCESS_WINDOW_STORE = 'apim'
  * @param {string} cdpEnvironment
  * @returns {import('./access-window-store.js').AccessWindowStore}
  */
-export function selectAccessWindowStore (storesByMode, mode, cdpEnvironment) {
+function selectAccessWindowStore (storesByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === MOCK_ACCESS_WINDOW_STORE) {
     throw new Error(
       'ACCESS_WINDOW_STORE must not be "mock" in the prod environment'
@@ -35,7 +35,7 @@ export function selectAccessWindowStore (storesByMode, mode, cdpEnvironment) {
  * only when called, so it is safe to construct in mock mode.
  * @type {import('./access-window-store.js').AccessWindowStore}
  */
-export const accessWindowStore = selectAccessWindowStore(
+const accessWindowStore = selectAccessWindowStore(
   {
     [MOCK_ACCESS_WINDOW_STORE]: mockAccessWindowStore,
     [APIM_ACCESS_WINDOW_STORE]: createApimAccessWindowStore()
@@ -43,3 +43,10 @@ export const accessWindowStore = selectAccessWindowStore(
   config.get('accessWindowStore'),
   config.get('cdpEnvironment')
 )
+
+export {
+  MOCK_ACCESS_WINDOW_STORE,
+  APIM_ACCESS_WINDOW_STORE,
+  selectAccessWindowStore,
+  accessWindowStore
+}

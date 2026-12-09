@@ -115,7 +115,7 @@ async function updateAndAudit (db, found, { changes, event }) {
  * @param {{actor: object, id: string, reason: string, idempotencyKey: string}} params - `id` is the team's id or slug; `actor` is the token's credentials; `reason` is kept in the audit event only
  * @returns {Promise<{team: {id: string, status: string, disabledEnvironments: string[]}}>}
  */
-export async function disableTeam (
+async function disableTeam (
   db,
   locker,
   { actor, id, reason, idempotencyKey }
@@ -158,7 +158,7 @@ export async function disableTeam (
  * @param {{actor: object, id: string}} params - `id` is the team's id or slug; `actor` is the token's credentials
  * @returns {Promise<{team: {id: string, status: string, disabledEnvironments: string[]}}>}
  */
-export async function enableTeam (db, locker, { actor, id }) {
+async function enableTeam (db, locker, { actor, id }) {
   const found = await requireTeamForPlatformAdmin(db, actor, id)
   const teamId = found._id.toString()
 
@@ -178,4 +178,9 @@ export async function enableTeam (db, locker, { actor, id }) {
 
     return viewOf(updated)
   })
+}
+
+export {
+  disableTeam,
+  enableTeam
 }

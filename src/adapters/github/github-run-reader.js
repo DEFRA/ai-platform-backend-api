@@ -3,7 +3,7 @@ import { createGithubAppClient } from './github-app-client.js'
 import { createConditionalReader } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
-export const RUN_READ_PERMISSIONS = {
+const RUN_READ_PERMISSIONS = {
   actions: 'read',
   contents: 'read',
   metadata: 'read'
@@ -250,7 +250,7 @@ async function readRunReport (access, { repository, runId, environment }) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  */
-export function createGithubRunReader ({
+function createGithubRunReader ({
   createClient = createGithubAppClient,
   reader = createConditionalReader()
 } = {}) {
@@ -340,4 +340,9 @@ export function createGithubRunReader ({
       return collaborator?.permission ?? null
     }
   }
+}
+
+export {
+  RUN_READ_PERMISSIONS,
+  createGithubRunReader
 }

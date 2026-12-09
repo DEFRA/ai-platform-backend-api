@@ -42,7 +42,7 @@ const memberIdParam = Joi.object({
   memberId: Joi.string().required()
 }).unknown(false)
 
-export const teams = [
+const teams = [
   {
     method: 'POST',
     path: '/v1/teams',
@@ -225,3 +225,7 @@ export const teams = [
     }
   }
 ]
+
+export {
+  teams
+}

@@ -267,7 +267,7 @@ async function changeUnderLock (db, context, { entry, request, federationId }) {
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
  * @returns {Promise<{federation: object, operationId: string, replay: boolean}>}
  */
-export async function changeFederation (
+async function changeFederation (
   db,
   locker,
   params,
@@ -304,4 +304,8 @@ export async function changeFederation (
         )
       )
   )
+}
+
+export {
+  changeFederation
 }

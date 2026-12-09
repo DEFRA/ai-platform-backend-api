@@ -19,7 +19,7 @@ const DEFAULT_ERROR_PAUSE_MS = 10000
  * @param {import('pino').Logger} [logger]
  * @returns {(message: {Body?: string, MessageId?: string}) => Promise<void>}
  */
-export function createMessageHandler (handler, logger) {
+function createMessageHandler (handler, logger) {
   return async function handleMessage (message) {
     let event
 
@@ -48,7 +48,7 @@ export function createMessageHandler (handler, logger) {
  * @param {import('pino').Logger} [deps.logger]
  * @returns {{start: () => void, stop: (options?: {abort?: boolean}) => Promise<void>, isRunning: boolean}}
  */
-export function createEventsConsumer ({
+function createEventsConsumer ({
   queueUrl,
   sqs,
   handler,
@@ -127,4 +127,9 @@ export function createEventsConsumer ({
       return consumer.status.isRunning
     }
   }
+}
+
+export {
+  createMessageHandler,
+  createEventsConsumer
 }

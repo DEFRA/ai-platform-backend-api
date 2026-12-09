@@ -43,13 +43,13 @@ import { normaliseName } from './team-service.js'
 import { statusOf } from './team-status.js'
 
 /** Deployments on a page of the Platform Admin Deployments list (design F). */
-export const ADMIN_DEPLOYMENTS_PAGE_SIZE = 10
+const ADMIN_DEPLOYMENTS_PAGE_SIZE = 10
 
 const NEEDS_ATTENTION = 'needs-attention'
 const SETTING_UP = 'setting-up'
 
 /** What the list's Status filter takes, worst first. */
-export const DEPLOYMENT_STATUS_FILTERS = Object.freeze([
+const DEPLOYMENT_STATUS_FILTERS = Object.freeze([
   NEEDS_ATTENTION,
   'waiting',
   SETTING_UP,
@@ -58,7 +58,7 @@ export const DEPLOYMENT_STATUS_FILTERS = Object.freeze([
 ])
 
 /** What the list's Credential filter takes. */
-export const CREDENTIAL_FILTERS = Object.freeze([
+const CREDENTIAL_FILTERS = Object.freeze([
   'active',
   'disabled',
   'revoked',
@@ -140,7 +140,7 @@ function latestOf (times) {
  * @param {import('mongodb').Db} db
  * @param {string} environment
  */
-export function deploymentDocumentsCursor (db, environment) {
+function deploymentDocumentsCursor (db, environment) {
   return db.collection('teamDeployments').find(
     { environment },
     {
@@ -166,7 +166,7 @@ export function deploymentDocumentsCursor (db, environment) {
  * @param {import('mongodb').Db} db
  * @param {{teamIds: string[], environment?: string}} query
  */
-export function teamCredentialsCursor (db, { teamIds, environment }) {
+function teamCredentialsCursor (db, { teamIds, environment }) {
   return db.collection('credentials').find(
     {
       teamId: { $in: teamIds },
@@ -322,7 +322,7 @@ async function deploymentRows (db, environment) {
  * @param {{actor: object, environment?: string, search?: string, model?: string, status?: string, credential?: string, page?: number}} params - `actor` is the token's credentials; `environment` is the first configured one when not given
  * @returns {Promise<{deployments: object[], page: number, pageSize: number, total: number, environment: string, options: {environments: string[], models: Array<{slug: string, name: string}>}}>}
  */
-export async function listTeamDeployments (
+async function listTeamDeployments (
   db,
   { actor, environment, search, model, status, credential, page = 1 }
 ) {
@@ -365,7 +365,7 @@ export async function listTeamDeployments (
  * @param {{teamId: string, environment: string}} target
  * @returns {Promise<{status: string, blockedAt?: string}>}
  */
-export async function readCredentialStatus (db, { teamId, environment }) {
+async function readCredentialStatus (db, { teamId, environment }) {
   const [doc, credentials] = await Promise.all([
     db
       .collection('teamDeployments')
@@ -458,7 +458,7 @@ async function modelRow (db, entry, names) {
  * @param {{teamId: string, environment: string}} target
  * @returns {Promise<{doc: object, team: object}>}
  */
-export async function findTeamDeployment (db, { teamId, environment }) {
+async function findTeamDeployment (db, { teamId, environment }) {
   if (!teamEnvironments().includes(environment) || !ObjectId.isValid(teamId)) {
     throw deploymentNotFound()
   }
@@ -485,7 +485,7 @@ export async function findTeamDeployment (db, { teamId, environment }) {
  * @param {{actor: object, teamId: string, environment: string}} params - `actor` is the token's credentials
  * @returns {Promise<object>}
  */
-export async function getTeamDeployment (db, { actor, teamId, environment }) {
+async function getTeamDeployment (db, { actor, teamId, environment }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'teamDeployment',
     resourceId: teamId
@@ -564,4 +564,16 @@ export async function getTeamDeployment (db, { actor, teamId, environment }) {
             ?.servicePrincipalDisabledAt ?? null
       }))
   }
+}
+
+export {
+  ADMIN_DEPLOYMENTS_PAGE_SIZE,
+  DEPLOYMENT_STATUS_FILTERS,
+  CREDENTIAL_FILTERS,
+  deploymentDocumentsCursor,
+  teamCredentialsCursor,
+  listTeamDeployments,
+  readCredentialStatus,
+  findTeamDeployment,
+  getTeamDeployment
 }

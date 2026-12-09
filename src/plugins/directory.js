@@ -10,7 +10,7 @@ import { config } from '../config.js'
  * directory that searches both seeded people and users in MongoDB, updating
  * the exported directory in directory-registry so services use it.
  */
-export const directoryPlugin = {
+const directoryPlugin = {
   name: 'directory',
   version: '1.0.0',
   dependencies: ['mongodb'],
@@ -37,4 +37,8 @@ export const directoryPlugin = {
       }
     }
   }
+}
+
+export {
+  directoryPlugin
 }

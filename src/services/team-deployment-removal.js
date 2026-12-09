@@ -41,7 +41,7 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
  * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
  * @returns {Promise<object|null>} The deployment view, or null for an unknown team or entry; a team the actor is not a member of is a refused 404, audited.
  */
-export async function removeDeployment (
+async function removeDeployment (
   db,
   locker,
   { teamId: teamRef, id, actor, traceParent, cdpRequestId },
@@ -209,4 +209,8 @@ async function submitRemoval (db, doc, entry, context, operations) {
     .findOne({ _id: doc._id })
 
   return toDeploymentView(current, findEntry(current, entry.id))
+}
+
+export {
+  removeDeployment
 }

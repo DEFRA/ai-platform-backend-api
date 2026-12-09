@@ -81,7 +81,7 @@ function consolidatedDeploymentOps (group, entries) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{teamsMigrated: number, deploymentsMigrated: number}>}
  */
-export async function consolidateLegacyTeamDeployments (db) {
+async function consolidateLegacyTeamDeployments (db) {
   const teamDeployments = db.collection('teamDeployments')
   const legacyDocs = await teamDeployments
     .find({ deployments: { $exists: false } })
@@ -121,7 +121,7 @@ export async function consolidateLegacyTeamDeployments (db) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{teamsMigrated: number, credentialsRetired: number}>}
  */
-export async function consolidateLegacyTeamCredentials (db) {
+async function consolidateLegacyTeamCredentials (db) {
   const credentials = db.collection('credentials')
   const legacyDocs = await credentials
     .find({ tier: 'team', allowedDeployments: { $exists: false } })
@@ -183,4 +183,9 @@ export async function consolidateLegacyTeamCredentials (db) {
     teamsMigrated: retiredCounts.length,
     credentialsRetired: retiredCounts.reduce((total, count) => total + count, 0)
   }
+}
+
+export {
+  consolidateLegacyTeamDeployments,
+  consolidateLegacyTeamCredentials
 }

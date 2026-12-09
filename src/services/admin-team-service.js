@@ -18,7 +18,7 @@ import {
 import { TEAM_STATUS, statusOf } from './team-status.js'
 
 /** Teams on a page of the Platform Admin Teams list (design F). */
-export const ADMIN_TEAMS_PAGE_SIZE = 10
+const ADMIN_TEAMS_PAGE_SIZE = 10
 
 /**
  * The Platform Admin's view of a team that does not exist. The caller has
@@ -41,7 +41,7 @@ function teamNotFound () {
  * @param {string} idOrSlug
  * @returns {Promise<object>} the `teams` document
  */
-export async function requireTeamForPlatformAdmin (db, actor, idOrSlug) {
+async function requireTeamForPlatformAdmin (db, actor, idOrSlug) {
   await requirePlatformAdmin(db, actor, {
     resource: 'team',
     resourceId: idOrSlug
@@ -81,7 +81,7 @@ function listFilter ({ search, status }) {
  * @param {string} environment
  * @returns {number}
  */
-export function environmentRank (environment) {
+function environmentRank (environment) {
   const rank = config.get('teamDeployment.environments').indexOf(environment)
 
   return rank === -1 ? Number.MAX_SAFE_INTEGER : rank
@@ -133,7 +133,7 @@ async function memberCounts (db, teamIds) {
  * @param {{actor: object, search?: string, status?: string, page?: number}} params - `actor` is the token's credentials
  * @returns {Promise<{teams: object[], page: number, pageSize: number, total: number}>}
  */
-export async function listAdminTeams (db, { actor, search, status, page = 1 }) {
+async function listAdminTeams (db, { actor, search, status, page = 1 }) {
   await requirePlatformAdmin(db, actor)
 
   const filter = listFilter({ search, status })
@@ -191,7 +191,7 @@ function environmentOf ({ environment, document }, team) {
  * @param {{id: string, actor: object}} params - `id` is the team's id or slug
  * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
-export async function findAdminTeam (
+async function findAdminTeam (
   db,
   { id, actor },
   { registry = tenantOrchestratorRegistry } = {}
@@ -215,4 +215,12 @@ export async function findAdminTeam (
     },
     members: await withMemberDisplayNames(db, members)
   }
+}
+
+export {
+  ADMIN_TEAMS_PAGE_SIZE,
+  requireTeamForPlatformAdmin,
+  environmentRank,
+  listAdminTeams,
+  findAdminTeam
 }

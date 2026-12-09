@@ -51,7 +51,7 @@ async function findUserById (db, userId) {
  * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  * @returns {Promise<{items: {oid: string, displayName: string, email: string}[]}>}
  */
-export async function searchTeamPeople (
+async function searchTeamPeople (
   db,
   { teamId: teamRef, actor, search, userAssertion },
   deps = {}
@@ -75,7 +75,7 @@ export async function searchTeamPeople (
  * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  * @returns {Promise<{items: {oid: string, displayName: string, email: string}[]}>}
  */
-export async function findAddablePeople (
+async function findAddablePeople (
   db,
   { teamId, search, userAssertion },
   { directory, allowedDomains = config.get('directory.allowedDomains') } = {}
@@ -307,7 +307,7 @@ async function auditedReplay (db, { member, added }, audit) {
  * @param {{teamId: string, actor: {userId: string, tid: string}, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `teamId` is the team's id or slug; `actor` is the token's credentials, and the person is added to the actor's own tenant
  * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
-export async function addMember (
+async function addMember (
   db,
   { teamId: teamRef, actor, oid, role, idempotencyKey, userAssertion },
   deps
@@ -350,7 +350,7 @@ export async function addMember (
  * @param {{teamId: string, actor: {userId: string, tid: string}, actingRole: string, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `teamId` is the team's id, already resolved
  * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
-export async function addTeamMember (
+async function addTeamMember (
   db,
   { teamId, actor, actingRole, oid, role, idempotencyKey, userAssertion },
   {
@@ -432,4 +432,11 @@ export async function addTeamMember (
   await recordMemberAdded(db, audit)
 
   return toAddedMember({ _id: inserted.insertedId, ...member }, user)
+}
+
+export {
+  searchTeamPeople,
+  findAddablePeople,
+  addMember,
+  addTeamMember
 }

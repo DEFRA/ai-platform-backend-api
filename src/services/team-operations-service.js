@@ -12,12 +12,12 @@ import { requireTeamId } from './team-service.js'
 /**
  * How many operations a list returns when the caller does not say.
  */
-export const DEFAULT_OPERATIONS_LIMIT = 10
+const DEFAULT_OPERATIONS_LIMIT = 10
 
 /**
  * The most operations one list returns.
  */
-export const MAX_OPERATIONS_LIMIT = 50
+const MAX_OPERATIONS_LIMIT = 50
 
 /**
  * The display names of the people who asked for the operations, from their
@@ -28,7 +28,7 @@ export const MAX_OPERATIONS_LIMIT = 50
  * @param {Array<{requestedByUserId?: string|null}>} operations
  * @returns {Promise<Map<string, string>>}
  */
-export async function requesterNamesOf (db, operations) {
+async function requesterNamesOf (db, operations) {
   const ids = [
     ...new Set(
       operations
@@ -62,7 +62,7 @@ export async function requesterNamesOf (db, operations) {
  * @param {object[]} operations
  * @returns {Promise<object[]>}
  */
-export async function viewsOf (db, operations) {
+async function viewsOf (db, operations) {
   const names = await requesterNamesOf(db, operations)
 
   return operations.map((operation) =>
@@ -80,7 +80,7 @@ export async function viewsOf (db, operations) {
  * @param {{teamId: string, actor: {userId: string}, environment?: string, status?: 'open'|'recent', limit?: number}} params - `teamId` is the team's id or slug
  * @returns {Promise<{items: object[]}>}
  */
-export async function listTeamOperations (
+async function listTeamOperations (
   db,
   {
     teamId: teamRef,
@@ -111,7 +111,7 @@ export async function listTeamOperations (
  * @param {{teamId: string, operationId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
  * @returns {Promise<object>}
  */
-export async function getTeamOperation (
+async function getTeamOperation (
   db,
   { teamId: teamRef, operationId, actor }
 ) {
@@ -128,4 +128,13 @@ export async function getTeamOperation (
   const [view] = await viewsOf(db, [operation])
 
   return view
+}
+
+export {
+  DEFAULT_OPERATIONS_LIMIT,
+  MAX_OPERATIONS_LIMIT,
+  requesterNamesOf,
+  viewsOf,
+  listTeamOperations,
+  getTeamOperation
 }

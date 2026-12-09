@@ -13,7 +13,7 @@ import { fileEntryOf } from './team-federation-entries.js'
  * @param {string} environment
  * @returns {boolean}
  */
-export function clientSecretsAllowedIn (environment) {
+function clientSecretsAllowedIn (environment) {
   return config
     .get('teamDeployment.clientSecretEnvironments')
     .includes(environment)
@@ -40,7 +40,7 @@ function withFederationApplied (held, { change, name, federation }) {
  * @param {object[]} items - the operation's items
  * @returns {object[]}
  */
-export function federationsAfter (held, items) {
+function federationsAfter (held, items) {
   return items
     .filter(isFederationItem)
     .reduce((entries, item) => withFederationApplied(entries, item), held)
@@ -56,11 +56,17 @@ export function federationsAfter (held, items) {
  * @param {string} environment
  * @returns {object}
  */
-export function oauthBlockOf (current, items, environment) {
+function oauthBlockOf (current, items, environment) {
   return {
     ...current?.oauth,
     federations: federationsAfter(current?.oauth?.federations ?? [], items),
     externalClients: current?.oauth?.externalClients ?? [],
     secretsAllowed: clientSecretsAllowedIn(environment)
   }
+}
+
+export {
+  clientSecretsAllowedIn,
+  federationsAfter,
+  oauthBlockOf
 }

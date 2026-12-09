@@ -1,12 +1,12 @@
 import { TEAM_SLUG_PATTERN } from '../common/helpers/team-slug.js'
 
-export const NO_ENTRIES = 'none'
-export const UNTIL_REVOKED = 'untilRevoked'
-export const ACCESS_STATUSES = ['active', 'suspended']
+const NO_ENTRIES = 'none'
+const UNTIL_REVOKED = 'untilRevoked'
+const ACCESS_STATUSES = ['active', 'suspended']
 
 // A named value holds 4,096 characters; 40 entries of at most 97 fit (design E, "Gateway data").
-export const MAX_ENTRIES = 40
-export const MAX_VALUE_LENGTH = 4096
+const MAX_ENTRIES = 40
+const MAX_VALUE_LENGTH = 4096
 
 const ENTRY_SEPARATOR = ';'
 const FIELD_SEPARATOR = '|'
@@ -36,7 +36,7 @@ function invalidWindow (message) {
  * @param {unknown} teamSlug
  * @returns {string}
  */
-export function accessWindowNamedValueName (teamSlug) {
+function accessWindowNamedValueName (teamSlug) {
   if (typeof teamSlug !== 'string' || !TEAM_SLUG_PATTERN.test(teamSlug)) {
     const error = new Error('An access window needs a valid team slug')
     error.code = 'invalid-team-slug'
@@ -114,7 +114,7 @@ function validateEntries (entries) {
  * @param {AccessWindowEntry[]} entries
  * @returns {string}
  */
-export function formatAccessWindow (entries) {
+function formatAccessWindow (entries) {
   validateEntries(entries)
 
   if (entries.length === 0) {
@@ -134,7 +134,7 @@ export function formatAccessWindow (entries) {
  * @param {unknown} value
  * @returns {AccessWindowEntry[]}
  */
-export function parseAccessWindow (value) {
+function parseAccessWindow (value) {
   if (typeof value !== 'string' || value.length === 0) {
     throw invalidWindow('An access window value is text')
   }
@@ -158,4 +158,15 @@ export function parseAccessWindow (value) {
   validateEntries(entries)
 
   return entries
+}
+
+export {
+  NO_ENTRIES,
+  UNTIL_REVOKED,
+  ACCESS_STATUSES,
+  MAX_ENTRIES,
+  MAX_VALUE_LENGTH,
+  accessWindowNamedValueName,
+  formatAccessWindow,
+  parseAccessWindow
 }

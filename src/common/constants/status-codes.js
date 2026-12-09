@@ -2,7 +2,7 @@
  * Named HTTP status codes, so responses and upstream checks read by meaning
  * rather than by number. Add a code here when it is first needed.
  */
-export const statusCodes = {
+const statusCodes = {
   ok: 200,
   created: 201,
   accepted: 202,
@@ -15,4 +15,8 @@ export const statusCodes = {
   unprocessableEntity: 422,
   tooManyRequests: 429,
   internalServerError: 500
+}
+
+export {
+  statusCodes
 }

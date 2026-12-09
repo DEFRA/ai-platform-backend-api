@@ -5,8 +5,8 @@ import { createIdentityValidator } from '../common/helpers/auth/identity.js'
 import { fetchSigningKeys, keyFor } from '../common/helpers/auth/jwks.js'
 import { config } from '../config.js'
 
-export const STRATEGY = 'portal'
-export const INVALID_TOKEN = 'invalid-token'
+const STRATEGY = 'portal'
+const INVALID_TOKEN = 'invalid-token'
 
 const ENTRA_AUTHORITY = 'https://login.microsoftonline.com'
 const REALM = 'aip-portal'
@@ -43,7 +43,7 @@ function withoutTrailingSlashes (url) {
  * for local development only, the frontend's mock OpenID provider.
  * @param {{tenantId: string, mockIssuerUrl?: string|null}} settings
  */
-export function tokenSource ({ tenantId, mockIssuerUrl }) {
+function tokenSource ({ tenantId, mockIssuerUrl }) {
   if (mockIssuerUrl) {
     const issuer = withoutTrailingSlashes(mockIssuerUrl)
 
@@ -87,7 +87,7 @@ function describeUnauthorised (request, h) {
  * the server starts, so a server that cannot reach them does not start.
  * `/health` and the maintenance route opt out with `auth: false`.
  */
-export const auth = {
+const auth = {
   plugin: {
     name: 'portal-auth',
     register: async (server) => {
@@ -128,4 +128,11 @@ export const auth = {
       server.ext('onPreResponse', describeUnauthorised)
     }
   }
+}
+
+export {
+  STRATEGY,
+  INVALID_TOKEN,
+  tokenSource,
+  auth
 }

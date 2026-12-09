@@ -10,7 +10,7 @@ import { mockServiceCodeVerifier } from './mock-service-code-verifier.js'
  * @param {string} mode
  * @returns {import('./service-code-verifier.js').ServiceCodeVerifier}
  */
-export function selectServiceCodeVerifier (verifiersByMode, mode) {
+function selectServiceCodeVerifier (verifiersByMode, mode) {
   const verifier = verifiersByMode[mode]
 
   if (!verifier) {
@@ -24,7 +24,12 @@ export function selectServiceCodeVerifier (verifiersByMode, mode) {
  * The verifier team service codes are checked against.
  * @type {import('./service-code-verifier.js').ServiceCodeVerifier}
  */
-export const serviceCodeVerifier = selectServiceCodeVerifier(
+const serviceCodeVerifier = selectServiceCodeVerifier(
   { mock: mockServiceCodeVerifier },
   config.get('serviceCode.verifier')
 )
+
+export {
+  selectServiceCodeVerifier,
+  serviceCodeVerifier
+}

@@ -35,7 +35,7 @@ function listForTier (db, { provider, tier, environment, includeIneligible }) {
   })
 }
 
-export const models = [
+const models = [
   {
     method: 'GET',
     path: '/v1/models',
@@ -92,3 +92,7 @@ export const models = [
     }
   }
 ]
+
+export {
+  models
+}

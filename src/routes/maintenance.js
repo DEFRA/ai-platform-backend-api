@@ -11,7 +11,7 @@ import {
 
 // No Entra token: the caller is a scheduler that holds the shared
 // `x-maintenance-token`, as B04 built it.
-export const maintenance = {
+const maintenance = {
   method: 'POST',
   path: '/maintenance/expire-credentials',
   options: {
@@ -50,4 +50,8 @@ export const maintenance = {
       straySubscriptions
     })
   }
+}
+
+export {
+  maintenance
 }

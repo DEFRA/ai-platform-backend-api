@@ -6,7 +6,7 @@ import { upsertUser, findCurrentUser } from '../services/user-service.js'
 
 const MAX_DISPLAY_NAME_LENGTH = 100
 
-export const users = [
+const users = [
   {
     // Sign-in records the person from the validated token's claims and
     // nothing the caller sends: the body, if any, is never read.
@@ -63,3 +63,7 @@ export const users = [
     }
   }
 ]
+
+export {
+  users
+}

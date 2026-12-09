@@ -22,7 +22,7 @@ const MS_PER_MINUTE = 60 * 1000
 // Local-only fallback for armAuth.authMethod - no AWS STS to federate from outside CDP.
 const ARM_AUTH_METHOD_CLIENT_SECRET = 'client-secret'
 
-export const config = convict({
+const config = convict({
   serviceVersion: {
     doc: 'The service version, this variable is injected into your docker container in CDP environments',
     format: String,
@@ -624,4 +624,8 @@ if (config.get('tenantOrchestrator') === 'sqs') {
       `TENANT_ORCHESTRATOR=sqs requires ${missingQueues.map(([name]) => name).join(' and ')} to be set`
     )
   }
+}
+
+export {
+  config
 }

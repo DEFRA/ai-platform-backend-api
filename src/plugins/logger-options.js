@@ -28,7 +28,7 @@ const formatters = {
 // logged in production, which the configured paths do not cover.
 const PRIVATE_QUERY_PATHS = ['req.query.person', 'req.query.search']
 
-export const loggerOptions = {
+const loggerOptions = {
   enabled: logConfig.isEnabled,
   ignorePaths: ['/health'],
   redact: {
@@ -46,4 +46,8 @@ export const loggerOptions = {
     }
     return mixinValues
   }
+}
+
+export {
+  loggerOptions
 }

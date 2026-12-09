@@ -18,7 +18,7 @@ const DUPLICATE_KEY = 11000
  * The sort of a file's commits, newest commit first: a retried operation can
  * commit after a newer one, so creation order is only the tie-break.
  */
-export const NEWEST_COMMIT_FIRST = Object.freeze({
+const NEWEST_COMMIT_FIRST = Object.freeze({
   'gitops.committedAt': -1,
   createdAt: -1,
   _id: -1
@@ -27,7 +27,7 @@ export const NEWEST_COMMIT_FIRST = Object.freeze({
 /**
  * @param {import('mongodb').Db} db
  */
-export function operationsOf (db) {
+function operationsOf (db) {
   return db.collection(COLLECTION)
 }
 
@@ -36,7 +36,7 @@ export function operationsOf (db) {
  * @param {Error & {code?: number}} error
  * @returns {boolean}
  */
-export function isDuplicateKey (error) {
+function isDuplicateKey (error) {
   return error?.code === DUPLICATE_KEY
 }
 
@@ -44,7 +44,7 @@ export function isDuplicateKey (error) {
  * The indexes of the collection (plan 5, "operations collection").
  * @param {import('mongodb').Db} db
  */
-export async function createOperationIndexes (db) {
+async function createOperationIndexes (db) {
   const operations = operationsOf(db)
 
   // A replay of any merged request finds its operation. Partial: external
@@ -126,7 +126,7 @@ export async function createOperationIndexes (db) {
  * @param {object} operation
  * @returns {Promise<object>}
  */
-export async function insertOperation (db, operation) {
+async function insertOperation (db, operation) {
   await operationsOf(db).insertOne(operation)
 
   return operation
@@ -137,7 +137,7 @@ export async function insertOperation (db, operation) {
  * @param {string} id
  * @returns {Promise<object|null>}
  */
-export function findOperation (db, id) {
+function findOperation (db, id) {
   return operationsOf(db).findOne({ _id: id })
 }
 
@@ -147,7 +147,7 @@ export function findOperation (db, id) {
  * @param {{teamId: string, key: string}} params
  * @returns {Promise<object|null>}
  */
-export function findByIdempotencyKey (db, { teamId, key }) {
+function findByIdempotencyKey (db, { teamId, key }) {
   return operationsOf(db).findOne({ teamId, idempotencyKeys: key })
 }
 
@@ -157,7 +157,7 @@ export function findByIdempotencyKey (db, { teamId, key }) {
  * @param {{environment: string, teamId: string, slot: 'active'|'waiting'}} params
  * @returns {Promise<object|null>}
  */
-export function findSlotHolder (db, { environment, teamId, slot }) {
+function findSlotHolder (db, { environment, teamId, slot }) {
   return operationsOf(db).findOne({ environment, teamId, slot })
 }
 
@@ -179,7 +179,7 @@ const ADMIN_REDISPATCH_TYPES = [...TEAM_FILE_TYPES, OPERATION_TYPES.PIN]
  * @param {{teamId: string, environment?: string, status?: 'open'|'recent', limit?: number}} params
  * @returns {Promise<object[]>}
  */
-export function findTeamOperations (
+function findTeamOperations (
   db,
   { teamId, environment, status, limit = 10 }
 ) {
@@ -204,7 +204,7 @@ export function findTeamOperations (
  * @param {{environments: string[], status: 'open'|'recent', limit?: number}} params
  * @returns {Promise<object[]>}
  */
-export function findPlatformPins (db, { environments, status, limit = 10 }) {
+function findPlatformPins (db, { environments, status, limit = 10 }) {
   return operationsOf(db)
     .find({
       type: OPERATION_TYPES.PIN,
@@ -273,7 +273,7 @@ function withoutCommittedSubmitsAlreadyApplied () {
 }
 
 // The cursors, so a test can ask the database how it reads them (`explain`).
-export function externalPinOperationsCursor (
+function externalPinOperationsCursor (
   db,
   { environments, status, limit = 10, skip = 0 }
 ) {
@@ -307,7 +307,7 @@ export function externalPinOperationsCursor (
  * @param {{environments: string[], status: 'open'|'recent', limit?: number, skip?: number}} params
  * @returns {Promise<object[]>}
  */
-export function findExternalPinOperations (db, params) {
+function findExternalPinOperations (db, params) {
   return externalPinOperationsCursor(db, params).toArray()
 }
 
@@ -317,7 +317,7 @@ export function findExternalPinOperations (db, params) {
  * @param {import('mongodb').Db} db
  * @param {{paths: string[], commitShas: string[]}} params
  */
-export function externalPinOperationsAtCommitsCursor (
+function externalPinOperationsAtCommitsCursor (
   db,
   { paths, commitShas }
 ) {
@@ -338,12 +338,12 @@ export function externalPinOperationsAtCommitsCursor (
  * @param {{paths: string[], commitShas: string[]}} params
  * @returns {Promise<object[]>}
  */
-export function findExternalPinOperationsAtCommits (db, params) {
+function findExternalPinOperationsAtCommits (db, params) {
   return externalPinOperationsAtCommitsCursor(db, params).toArray()
 }
 
 // The cursor, as above.
-export function breakGlassCommitsCursor (
+function breakGlassCommitsCursor (
   db,
   { environments, repository, limit = 20, skip = 0 }
 ) {
@@ -368,7 +368,7 @@ export function breakGlassCommitsCursor (
  * @param {{environments: string[], repository: string, limit?: number, skip?: number}} params
  * @returns {Promise<object[]>}
  */
-export function findBreakGlassCommits (db, params) {
+function findBreakGlassCommits (db, params) {
   return breakGlassCommitsCursor(db, params).toArray()
 }
 
@@ -380,7 +380,7 @@ export function findBreakGlassCommits (db, params) {
  * @param {string} id
  * @returns {Promise<object|null>}
  */
-export function findRedispatchableOperation (db, id) {
+function findRedispatchableOperation (db, id) {
   return operationsOf(db).findOne({
     _id: id,
     type: { $in: ADMIN_REDISPATCH_TYPES }
@@ -394,7 +394,7 @@ export function findRedispatchableOperation (db, id) {
  * @param {{teamId: string, id: string}} params
  * @returns {Promise<object|null>}
  */
-export function findTeamOperation (db, { teamId, id }) {
+function findTeamOperation (db, { teamId, id }) {
   return operationsOf(db).findOne({
     _id: id,
     teamId,
@@ -411,7 +411,7 @@ export function findTeamOperation (db, { teamId, id }) {
  * @param {{set?: object, unset?: string[], push?: object, addToSet?: object}} changes
  * @returns {Promise<object|null>} The operation as written, or null when it had moved.
  */
-export async function compareAndSet (
+async function compareAndSet (
   db,
   operation,
   { set = {}, unset = [], push, addToSet }
@@ -445,7 +445,7 @@ export async function compareAndSet (
  * @param {{operationId: string, commandId: string, leaseMs: number, now?: number}} params
  * @returns {Promise<boolean>} Whether this call holds the claim.
  */
-export async function claimOutboxEntry (
+async function claimOutboxEntry (
   db,
   { operationId, commandId, leaseMs, now = Date.now() }
 ) {
@@ -478,7 +478,7 @@ export async function claimOutboxEntry (
  * @param {import('mongodb').Db} db
  * @param {{operationId: string, commandId: string, at?: string}} params
  */
-export async function markOutboxPublished (
+async function markOutboxPublished (
   db,
   { operationId, commandId, at = new Date().toISOString() }
 ) {
@@ -503,7 +503,7 @@ export async function markOutboxPublished (
  * @param {number} [limit]
  * @returns {Promise<object[]>}
  */
-export function findPendingOutbox (db, limit = 100) {
+function findPendingOutbox (db, limit = 100) {
   return operationsOf(db)
     .find({ outboxPending: true })
     .sort({ _id: 1 })
@@ -517,7 +517,7 @@ export function findPendingOutbox (db, limit = 100) {
  * @param {{now?: number, limit?: number}} [params]
  * @returns {Promise<object[]>}
  */
-export function findOverdue (db, { now = Date.now(), limit = 100 } = {}) {
+function findOverdue (db, { now = Date.now(), limit = 100 } = {}) {
   const due = { $lte: new Date(now).toISOString() }
 
   return operationsOf(db)
@@ -538,7 +538,7 @@ export function findOverdue (db, { now = Date.now(), limit = 100 } = {}) {
  * @param {{now?: number, limit?: number}} [params]
  * @returns {Promise<object[]>}
  */
-export function findVerificationDue (
+function findVerificationDue (
   db,
   { now = Date.now(), limit = 100 } = {}
 ) {
@@ -549,4 +549,31 @@ export function findVerificationDue (
     })
     .limit(limit)
     .toArray()
+}
+
+export {
+  NEWEST_COMMIT_FIRST,
+  operationsOf,
+  isDuplicateKey,
+  createOperationIndexes,
+  insertOperation,
+  findOperation,
+  findByIdempotencyKey,
+  findSlotHolder,
+  findTeamOperations,
+  findPlatformPins,
+  externalPinOperationsCursor,
+  findExternalPinOperations,
+  externalPinOperationsAtCommitsCursor,
+  findExternalPinOperationsAtCommits,
+  breakGlassCommitsCursor,
+  findBreakGlassCommits,
+  findRedispatchableOperation,
+  findTeamOperation,
+  compareAndSet,
+  claimOutboxEntry,
+  markOutboxPublished,
+  findPendingOutbox,
+  findOverdue,
+  findVerificationDue
 }

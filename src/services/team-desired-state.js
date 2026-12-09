@@ -23,7 +23,7 @@ const SCHEMA_VERSION = 1
  * @param {string} environment
  * @param {string} slug
  */
-export function teamFilePath (environment, slug) {
+function teamFilePath (environment, slug) {
   return `environments/${environment}/${slug}.json`
 }
 
@@ -193,7 +193,7 @@ async function findTeam (db, teamId) {
  * @param {{teamId: string, environment: string}} params
  * @returns {Promise<{repository: string, team: string, path: string}>}
  */
-export async function resolveTeamTarget (db, { teamId, environment }) {
+async function resolveTeamTarget (db, { teamId, environment }) {
   const team = await findTeam(db, teamId)
 
   if (!team?.slug) {
@@ -220,7 +220,7 @@ export async function resolveTeamTarget (db, { teamId, environment }) {
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
  */
-export async function readTeamEnvironments (registry, slug, excluding = []) {
+async function readTeamEnvironments (registry, slug, excluding = []) {
   const environments = config
     .get('teamDeployment.environments')
     .filter((environment) => !excluding.includes(environment))
@@ -274,7 +274,7 @@ async function limitsFor ({ current, registry, team, environment, model }) {
  * to equal `requested_by`.
  * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
  */
-export function createTeamDesiredStateBuilder ({
+function createTeamDesiredStateBuilder ({
   registry = tenantOrchestratorRegistry
 } = {}) {
   return async function buildTeamDesiredState (
@@ -343,4 +343,12 @@ export function createTeamDesiredStateBuilder ({
 /**
  * The builder new team deployments are submitted with.
  */
-export const teamDesiredStateBuilder = createTeamDesiredStateBuilder()
+const teamDesiredStateBuilder = createTeamDesiredStateBuilder()
+
+export {
+  teamFilePath,
+  resolveTeamTarget,
+  readTeamEnvironments,
+  createTeamDesiredStateBuilder,
+  teamDesiredStateBuilder
+}

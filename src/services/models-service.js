@@ -24,7 +24,7 @@ function writeCache (key, value) {
 /**
  * Clears the in-process models cache, e.g. after reloading the seed data.
  */
-export function invalidateModelsCache () {
+function invalidateModelsCache () {
   cache.clear()
 }
 
@@ -39,7 +39,7 @@ export function invalidateModelsCache () {
  * @param {import('mongodb').Db} db
  * @param {{provider?: string, tier?: string, includeIneligible?: boolean}} [filters]
  */
-export async function listModels (
+async function listModels (
   db,
   { provider, tier, includeIneligible = false } = {}
 ) {
@@ -75,7 +75,7 @@ export async function listModels (
  * @param {import('mongodb').Db} db
  * @param {string} slug
  */
-export async function findModelBySlug (db, slug) {
+async function findModelBySlug (db, slug) {
   const key = cacheKey('slug', { slug })
   const cached = readCache(key)
 
@@ -90,4 +90,10 @@ export async function findModelBySlug (db, slug) {
   writeCache(key, model)
 
   return model
+}
+
+export {
+  invalidateModelsCache,
+  listModels,
+  findModelBySlug
 }

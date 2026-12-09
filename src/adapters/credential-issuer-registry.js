@@ -27,7 +27,7 @@ function notEnabled (message) {
  * @param {string[]} [mockTiers] - tiers that use the mock issuer even in `live` mode
  * @returns {CredentialIssuerRegistry}
  */
-export function createCredentialIssuerRegistry (
+function createCredentialIssuerRegistry (
   issuersByKey,
   mode,
   mockTiers = []
@@ -94,8 +94,13 @@ configuredIssuers.azure = configuredIssuers[AZURE_APIM]
  * The live registry, built from config at startup.
  * @type {CredentialIssuerRegistry}
  */
-export const credentialIssuerRegistry = createCredentialIssuerRegistry(
+const credentialIssuerRegistry = createCredentialIssuerRegistry(
   configuredIssuers,
   config.get('provisioning.mode'),
   config.get('provisioning.mockTiers')
 )
+
+export {
+  createCredentialIssuerRegistry,
+  credentialIssuerRegistry
+}

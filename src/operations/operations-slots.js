@@ -32,7 +32,7 @@ import {
  * The hold of an operation requested while its environment is paused.
  * @returns {{code: 'paused', since: string}}
  */
-export function heldSince () {
+function heldSince () {
   return { code: 'paused', since: new Date().toISOString() }
 }
 
@@ -41,7 +41,7 @@ export function heldSince () {
  * @param {{deadlines: {requested: number}}} settings
  * @returns {string} ISO time
  */
-export function requestedDeadline (settings) {
+function requestedDeadline (settings) {
   return new Date(Date.now() + settings.deadlines.requested).toISOString()
 }
 
@@ -54,7 +54,7 @@ export function requestedDeadline (settings) {
  * @param {Error} error
  * @returns {Promise<object>}
  */
-export async function endRefused (ctx, operation, error) {
+async function endRefused (ctx, operation, error) {
   const written = await writeWithRetry(ctx, operation._id, () => ({
     state: 'checks-failed',
     set: {
@@ -174,7 +174,7 @@ async function tryRequest (ctx, base, paused) {
  * @param {{teamId: string, environment: string, target: object, items: Array<{entryId: string, modelSlug: string, change: 'add'|'remove'}|{kind: 'limits', change: 'set', limits: {tokensPerMinute: number, requestsPerMinute: number}}>, requestedBy: string, requestedByUserId: string, idempotencyKey: string, requestFingerprint?: string, traceparent?: string|null, cdpRequestId?: string|null}} params
  * @returns {Promise<{operation: object, replay: boolean, waiting: boolean}>}
  */
-export async function requestOperation (ctx, params) {
+async function requestOperation (ctx, params) {
   const { teamId, environment, idempotencyKey, requestFingerprint } = params
   const base = {
     ...params,
@@ -282,7 +282,7 @@ async function tryPromote (ctx, { environment, teamId }) {
  * @param {{environment: string, teamId: string}} file
  * @returns {Promise<object|null>} The promoted operation, or null.
  */
-export async function promoteWaiting (ctx, file) {
+async function promoteWaiting (ctx, file) {
   for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
     const promoted = await tryPromote(ctx, file)
 
@@ -358,7 +358,7 @@ function clearFollowUp (ctx, operation) {
  * @param {object} operation - as written, in an ending state
  * @returns {Promise<void>}
  */
-export async function finish (ctx, operation) {
+async function finish (ctx, operation) {
   if (operation.slot) {
     await releaseSlot(ctx, operation)
   }
@@ -380,4 +380,13 @@ export async function finish (ctx, operation) {
   if (operation.followUp) {
     await clearFollowUp(ctx, operation)
   }
+}
+
+export {
+  heldSince,
+  requestedDeadline,
+  endRefused,
+  requestOperation,
+  promoteWaiting,
+  finish
 }

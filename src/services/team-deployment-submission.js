@@ -19,7 +19,7 @@ const CDP_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/
  * @param {{traceParent?: string, cdpRequestId?: string}} headers
  * @returns {{traceparent: string|null, cdpRequestId: string|null}}
  */
-export function traceOf ({ traceParent, cdpRequestId }) {
+function traceOf ({ traceParent, cdpRequestId }) {
   return {
     traceparent: W3C_TRACEPARENT.test(traceParent ?? '') ? traceParent : null,
     cdpRequestId: CDP_REQUEST_ID.test(cdpRequestId ?? '') ? cdpRequestId : null
@@ -38,7 +38,7 @@ export function traceOf ({ traceParent, cdpRequestId }) {
  * @param {{buildDesiredState?: (db: import('mongodb').Db, params: {teamId: string, environment: string, items: object[], operationId: string}) => Promise<{document: object, expectedRevision: number}|null>}} [deps]
  * @returns {(operation: object) => Promise<{document: object, expectedRevision: number}>}
  */
-export function createDocumentBuilder (
+function createDocumentBuilder (
   db,
   { buildDesiredState = teamDesiredStateBuilder } = {}
 ) {
@@ -73,7 +73,7 @@ export function createDocumentBuilder (
  * @param {string} message - the `502` message
  * @returns {import('@hapi/boom').Boom}
  */
-export function refusalOf (error, message) {
+function refusalOf (error, message) {
   if (error?.isBoom) {
     return error
   }
@@ -85,4 +85,10 @@ export function refusalOf (error, message) {
       DESIRED_STATE_TOO_LARGE
     )
     : boomWithCode(Boom.badGateway, message, UPSTREAM_UNAVAILABLE)
+}
+
+export {
+  traceOf,
+  createDocumentBuilder,
+  refusalOf
 }

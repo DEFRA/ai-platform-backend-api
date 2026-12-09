@@ -52,7 +52,7 @@ function fixturePinAt (path) {
  * committed. The mock transport calls this when the server starts.
  * @param {import('mongodb').Db|null} db
  */
-export function attachMockTeamFileDatabase (db) {
+function attachMockTeamFileDatabase (db) {
   attachedDatabase = db
 }
 
@@ -119,7 +119,7 @@ async function fileBefore (db, path, commitSha) {
  * @param {{getDatabase?: () => import('mongodb').Db|null}} [options]
  * @returns {import('./team-file-reader.js').TeamFileReader}
  */
-export function createMockTeamFileReader ({
+function createMockTeamFileReader ({
   getDatabase = () => attachedDatabase
 } = {}) {
   return {
@@ -169,4 +169,10 @@ export function createMockTeamFileReader ({
  * The shared mock reader, on the database the mock transport attached.
  * @type {import('./team-file-reader.js').TeamFileReader}
  */
-export const mockTeamFileReader = createMockTeamFileReader()
+const mockTeamFileReader = createMockTeamFileReader()
+
+export {
+  attachMockTeamFileDatabase,
+  createMockTeamFileReader,
+  mockTeamFileReader
+}

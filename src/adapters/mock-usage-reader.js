@@ -41,7 +41,7 @@ function daysBetween (from, to) {
  * so no fictional team ever appears beside a real one.
  * @returns {import('./usage-reader.js').UsageReader}
  */
-export function createMockUsageReader () {
+function createMockUsageReader () {
   return {
     source: 'mock',
 
@@ -91,4 +91,9 @@ export function createMockUsageReader () {
   }
 }
 
-export const mockUsageReader = createMockUsageReader()
+const mockUsageReader = createMockUsageReader()
+
+export {
+  createMockUsageReader,
+  mockUsageReader
+}

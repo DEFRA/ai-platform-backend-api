@@ -336,7 +336,7 @@ async function getPerson (
  * @param {{warn: (fields: object, message: string) => void}} [params.logger]
  * @returns {import('../directory.js').Directory}
  */
-export function createGraphDirectory ({
+function createGraphDirectory ({
   tenantId,
   clientId,
   getClientAssertion,
@@ -408,4 +408,8 @@ export function createGraphDirectory ({
     searchPeople: (params) => searchPeople(graph, params, searchLimits),
     getPerson: (params) => getPerson(graph, params)
   }
+}
+
+export {
+  createGraphDirectory
 }

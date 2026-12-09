@@ -28,7 +28,7 @@ const RECENT_LIMIT = 10
 const INTERNAL_ERROR = 'internal-error'
 
 /** An environment name in a route's path or query, before it is known to be one this portal deploys to. */
-export const ENVIRONMENT_PARAM_PATTERN = /^[a-z0-9-]{1,40}$/
+const ENVIRONMENT_PARAM_PATTERN = /^[a-z0-9-]{1,40}$/
 
 const logger = createLogger()
 
@@ -152,7 +152,7 @@ function environmentView (environment, openByEnvironment) {
  * @returns {Promise<{environments: object[], inProgress: object[], recent: object[]}>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 502 `upstream-unavailable`
  */
-export async function getPlatform (db, { actor }, { platform }) {
+async function getPlatform (db, { actor }, { platform }) {
   await requirePlatformAdmin(db, actor)
 
   const [environments, changes] = await Promise.all([
@@ -188,7 +188,7 @@ export async function getPlatform (db, { actor }, { platform }) {
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
-export async function getPlatformReleases (
+async function getPlatformReleases (
   db,
   { actor, environment, limit },
   { platform }
@@ -213,7 +213,7 @@ export async function getPlatformReleases (
  * @returns {Promise<object>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
-export async function getPlatformSettings (
+async function getPlatformSettings (
   db,
   { actor, environment, limit, include },
   { platform }
@@ -337,7 +337,7 @@ function auditor (db, { actor, environment }) {
  * @param {unknown} value
  * @returns {string|undefined}
  */
-export function auditedEnvironmentOf (value) {
+function auditedEnvironmentOf (value) {
   return typeof value === 'string' && ENVIRONMENT_PARAM_PATTERN.test(value)
     ? value
     : undefined
@@ -421,7 +421,7 @@ async function deploy (
  * @returns {Promise<{operation: {id: string, state: string, environment: string, release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string}}>}
  * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`, `reason-required`, `reason-too-long`; 404 `environment-not-found`, `release-not-found`, `settings-not-found`; 409 `platform-deploy-in-progress`, `pin-unchanged`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`
  */
-export async function deployPlatformRelease (db, params, deps) {
+async function deployPlatformRelease (db, params, deps) {
   const { actor, environment } = params
 
   await requirePlatformAdmin(db, actor, {
@@ -451,6 +451,16 @@ export async function deployPlatformRelease (db, params, deps) {
  * @param {import('mongodb').Db} db
  * @param {{actor: object, environment: unknown}} params - `environment` is the request's text; it is named in the audit log only when it is shaped like one
  */
-export function recordInvalidDeployRequest (db, { actor, environment }) {
+function recordInvalidDeployRequest (db, { actor, environment }) {
   return auditor(db, { actor, environment }).recordFailure(invalidRequest())
+}
+
+export {
+  ENVIRONMENT_PARAM_PATTERN,
+  getPlatform,
+  getPlatformReleases,
+  getPlatformSettings,
+  auditedEnvironmentOf,
+  deployPlatformRelease,
+  recordInvalidDeployRequest
 }

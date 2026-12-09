@@ -46,7 +46,7 @@ function teamCredential ({ teamId, environment, credentialId }, expiresAt) {
  * provider to show it in.
  * @type {import('./credential-issuer.js').CredentialIssuer}
  */
-export const mockCredentialIssuer = {
+const mockCredentialIssuer = {
   async issue ({
     userId,
     modelSlug,
@@ -102,4 +102,8 @@ export const mockCredentialIssuer = {
   async findStraySubscriptions () {
     return []
   }
+}
+
+export {
+  mockCredentialIssuer
 }

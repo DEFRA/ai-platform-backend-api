@@ -8,20 +8,20 @@
 /**
  * The principal recorded as `actorUserId` for the backend's own steps.
  */
-export const SYSTEM_PRINCIPAL_ID = 'app:ai-platform-backend'
+const SYSTEM_PRINCIPAL_ID = 'app:ai-platform-backend'
 
 /**
  * The `role` an audit record carries for the backend's own steps.
  */
-export const SYSTEM_ROLE = 'system'
+const SYSTEM_ROLE = 'system'
 
-export const TOKEN_SYSTEM = 'system'
+const TOKEN_SYSTEM = 'system'
 
 /**
  * The credentials background work passes where a request would pass
  * `request.auth.credentials`.
  */
-export const systemActor = Object.freeze({
+const systemActor = Object.freeze({
   kind: TOKEN_SYSTEM,
   userId: SYSTEM_PRINCIPAL_ID,
   oid: null,
@@ -30,3 +30,10 @@ export const systemActor = Object.freeze({
   uti: null,
   isPlatformAdmin: false
 })
+
+export {
+  SYSTEM_PRINCIPAL_ID,
+  SYSTEM_ROLE,
+  TOKEN_SYSTEM,
+  systemActor
+}

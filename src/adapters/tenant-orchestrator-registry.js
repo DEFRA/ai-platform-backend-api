@@ -16,8 +16,8 @@ import {
 import { mockTeamFileReader } from './mock-team-file-reader.js'
 import { createSqsTransport } from './sqs/sqs-transport.js'
 
-export const MOCK_ORCHESTRATOR = 'mock'
-export const SQS_ORCHESTRATOR = 'sqs'
+const MOCK_ORCHESTRATOR = 'mock'
+const SQS_ORCHESTRATOR = 'sqs'
 
 function noOutcome () {
   return null
@@ -46,7 +46,7 @@ function noOutcome () {
  * @param {string} cdpEnvironment
  * @returns {TenantOrchestratorRegistry}
  */
-export function createTenantOrchestratorRegistry (
+function createTenantOrchestratorRegistry (
   adaptersByMode,
   mode,
   cdpEnvironment
@@ -80,7 +80,7 @@ export function createTenantOrchestratorRegistry (
  * SQS transport build their clients lazily, so this is safe in mock mode.
  * @type {TenantOrchestratorRegistry}
  */
-export const tenantOrchestratorRegistry = createTenantOrchestratorRegistry(
+const tenantOrchestratorRegistry = createTenantOrchestratorRegistry(
   {
     [MOCK_ORCHESTRATOR]: {
       reader: mockTeamFileReader,
@@ -105,3 +105,10 @@ export const tenantOrchestratorRegistry = createTenantOrchestratorRegistry(
   config.get('tenantOrchestrator'),
   config.get('cdpEnvironment')
 )
+
+export {
+  MOCK_ORCHESTRATOR,
+  SQS_ORCHESTRATOR,
+  createTenantOrchestratorRegistry,
+  tenantOrchestratorRegistry
+}

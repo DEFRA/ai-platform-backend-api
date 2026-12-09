@@ -27,7 +27,7 @@ const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
  * @param {import('pino').Logger} [logger]
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  */
-export async function expireCredentials (
+async function expireCredentials (
   db,
   locker,
   logger,
@@ -103,7 +103,7 @@ async function expireCredential (
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @returns {Promise<number>} how many stray subscriptions were found
  */
-export async function flagStraySubscriptions (
+async function flagStraySubscriptions (
   logger,
   registry = credentialIssuerRegistry
 ) {
@@ -148,7 +148,7 @@ export async function flagStraySubscriptions (
  * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function reconcilePendingCredentials (
+async function reconcilePendingCredentials (
   db,
   locker,
   registry = credentialIssuerRegistry,
@@ -266,4 +266,10 @@ async function reissueToVault ({ db, registry, vault }, found) {
   return Boolean(
     await writeSecretToVault(db, vault, credential, reissued.secret)
   )
+}
+
+export {
+  expireCredentials,
+  flagStraySubscriptions,
+  reconcilePendingCredentials
 }

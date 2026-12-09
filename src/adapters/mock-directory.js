@@ -20,7 +20,7 @@ function directoryUnavailable () {
  * Every seeded person's `oid` starts with this, so a seeded person is never
  * mistaken for a real one and cannot clash with an Entra object ID.
  */
-export const MOCK_DIRECTORY_OID_PREFIX = '5eed0000-0000-4000-8000-'
+const MOCK_DIRECTORY_OID_PREFIX = '5eed0000-0000-4000-8000-'
 
 const seededPeople = JSON.parse(
   readFileSync(
@@ -81,7 +81,7 @@ function matches (person, query) {
  * @param {{people?: import('./directory.js').DirectoryPerson[], db?: import('mongodb').Db}} [options]
  * @returns {import('./directory.js').Directory}
  */
-export function createMockDirectory ({ people = seededPeople, db } = {}) {
+function createMockDirectory ({ people = seededPeople, db } = {}) {
   return {
     async searchPeople ({ query }) {
       const queryWords = words(query)
@@ -154,4 +154,10 @@ export function createMockDirectory ({ people = seededPeople, db } = {}) {
   }
 }
 
-export const mockDirectory = createMockDirectory()
+const mockDirectory = createMockDirectory()
+
+export {
+  MOCK_DIRECTORY_OID_PREFIX,
+  createMockDirectory,
+  mockDirectory
+}

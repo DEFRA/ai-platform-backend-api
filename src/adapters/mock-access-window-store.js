@@ -22,7 +22,7 @@ function keyOf (environment, teamSlug) {
  * APIM adapter. Writes nothing outside the process.
  * @returns {import('./access-window-store.js').AccessWindowStore}
  */
-export function createMockAccessWindowStore () {
+function createMockAccessWindowStore () {
   const values = new Map()
 
   return {
@@ -40,4 +40,9 @@ export function createMockAccessWindowStore () {
   }
 }
 
-export const mockAccessWindowStore = createMockAccessWindowStore()
+const mockAccessWindowStore = createMockAccessWindowStore()
+
+export {
+  createMockAccessWindowStore,
+  mockAccessWindowStore
+}

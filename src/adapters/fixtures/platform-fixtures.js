@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto'
 // development and the journey tests have releases to choose from.
 
 /** The first fixture release whose pin schema accepts schema 2 (the floor). */
-export const FIXTURE_FIRST_PIN_SCHEMA_2 = 'v0.10.0'
+const FIXTURE_FIRST_PIN_SCHEMA_2 = 'v0.10.0'
 
 /** The fixture environments and what each promotes from (the registry). */
-export const FIXTURE_ENVIRONMENTS = Object.freeze([
+const FIXTURE_ENVIRONMENTS = Object.freeze([
   Object.freeze({ name: 'infradev', promotesFrom: null }),
   Object.freeze({ name: 'qa', promotesFrom: 'infradev' })
 ])
@@ -28,7 +28,7 @@ function sha (tag) {
 // Show more, with Infradev's pin (v0.14.0) in the middle, so there are
 // releases to deploy forward and to roll back to.
 /** @type {readonly import('../release-source.js').Release[]} */
-export const FIXTURE_RELEASES = Object.freeze(
+const FIXTURE_RELEASES = Object.freeze(
   [
     ['v0.16.0', '2026-11-20T10:00:00.000Z'],
     ['v0.15.0', '2026-11-10T10:00:00.000Z'],
@@ -53,7 +53,7 @@ export const FIXTURE_RELEASES = Object.freeze(
 // listed: a source returns published releases only. Dates are fixed, so a
 // local database and the journey tests read the same.
 /** @type {readonly import('../release-source.js').Release[]} */
-export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
+const FIXTURE_SETTINGS_RELEASES = Object.freeze(
   [
     ['v0.12.0', '2026-11-24T09:15:00.000Z'],
     ['v0.11.0', '2026-11-20T11:05:00.000Z'],
@@ -80,7 +80,7 @@ export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
 // is the fourth newest (three newer, eight older); QA's pin is schema 1 and
 // holds none.
 /** The settings release tag each fixture environment's pin holds, or none. */
-export const FIXTURE_PIN_SETTINGS = Object.freeze({ infradev: 'v0.9.0' })
+const FIXTURE_PIN_SETTINGS = Object.freeze({ infradev: 'v0.9.0' })
 
 function settingsShaOf (environment) {
   const tag = FIXTURE_PIN_SETTINGS[environment]
@@ -109,7 +109,7 @@ const FIXTURE_PIN_TAGS = Object.freeze({
  * @param {string} environment
  * @returns {{document: object, sha: string}|null} null for an environment with no fixture
  */
-export function fixturePinOf (environment) {
+function fixturePinOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
 
   if (!entry) {
@@ -146,7 +146,7 @@ export function fixturePinOf (environment) {
  * @param {string} environment
  * @returns {{release: string, settings: string|null, settingsSha: string|null, deployedAt: string}|null}
  */
-export function fixtureApplyOf (environment) {
+function fixtureApplyOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
 
   return entry
@@ -157,4 +157,14 @@ export function fixtureApplyOf (environment) {
         deployedAt: entry[1]
       }
     : null
+}
+
+export {
+  FIXTURE_FIRST_PIN_SCHEMA_2,
+  FIXTURE_ENVIRONMENTS,
+  FIXTURE_RELEASES,
+  FIXTURE_SETTINGS_RELEASES,
+  FIXTURE_PIN_SETTINGS,
+  fixturePinOf,
+  fixtureApplyOf
 }

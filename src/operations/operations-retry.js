@@ -95,7 +95,7 @@ async function resubmission (ctx, operation) {
  * @param {{counted?: boolean, passed?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-export async function resubmit (
+async function resubmit (
   ctx,
   operationId,
   { counted = false, passed = false } = {}
@@ -173,7 +173,7 @@ function applyChange (operation, { attempt, state, reset, passed, pending }) {
  * @param {{attempt?: number, state?: string, reset?: boolean, passed?: boolean, pending?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-export async function publishApply (ctx, operationId, options = {}) {
+async function publishApply (ctx, operationId, options = {}) {
   const written = await writeWithRetry(ctx, operationId, (operation) =>
     options.pending && !isRetryPending(operation)
       ? null
@@ -217,7 +217,7 @@ async function completeRetry (ctx, operation) {
  * @param {object} operation
  * @returns {Promise<unknown>}
  */
-export function completeFollowUp (ctx, operation) {
+function completeFollowUp (ctx, operation) {
   return operation.followUp === RETRY_APPLY
     ? completeRetry(ctx, operation)
     : finish(ctx, operation)
@@ -231,7 +231,7 @@ export function completeFollowUp (ctx, operation) {
  * @param {{extendDeadline?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-export async function reconcile (
+async function reconcile (
   ctx,
   operationId,
   { extendDeadline = false } = {}
@@ -296,7 +296,7 @@ async function reacquireSlot (ctx, operation) {
  * @param {{state: string, held?: object}} operation
  * @returns {boolean}
  */
-export function isRetryable (operation) {
+function isRetryable (operation) {
   return (
     operation.state === TIMED_OUT ||
     operation.state === DEPLOY_FAILED ||
@@ -344,7 +344,7 @@ async function assertPinNotSuperseded ({ reader }, operation) {
  * @param {object} operation
  * @returns {Promise<object>}
  */
-export async function retry (ctx, operation) {
+async function retry (ctx, operation) {
   const leftOf =
     operation.state === TIMED_OUT ? operation.leftState : operation.state
 
@@ -364,4 +364,13 @@ export async function retry (ctx, operation) {
     state: failed ? DEPLOYING : leftOf,
     reset: true
   })
+}
+
+export {
+  resubmit,
+  publishApply,
+  completeFollowUp,
+  reconcile,
+  isRetryable,
+  retry
 }

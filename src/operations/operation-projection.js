@@ -16,7 +16,7 @@ const FAILED_STATES = new Set(['checks-failed', DEPLOY_FAILED])
 /**
  * The stable failure codes an operation records (plan 5, C6).
  */
-export const FAILURE_CODES = Object.freeze({
+const FAILURE_CODES = Object.freeze({
   CHECKS_FAILED: 'operation-checks-failed',
   DEPLOY_FAILED: 'operation-deploy-failed',
   REVERTED: 'operation-reverted',
@@ -55,7 +55,7 @@ const VERIFY_REASON_TEXT = {
  * @param {string} reason - the verifier's stable code
  * @returns {string}
  */
-export function verificationFailureText (reason) {
+function verificationFailureText (reason) {
   const text = VERIFY_REASON_TEXT[reason] ?? 'the cause is not known'
 
   return `Your team's resources were created but could not be confirmed: ${text} (${reason}).`
@@ -83,7 +83,7 @@ function failureTextOf (operation) {
  * @param {{change: string}} item
  * @returns {string}
  */
-export function entryStatusOf (operation, item) {
+function entryStatusOf (operation, item) {
   const { state } = operation
 
   if (state === 'timed-out' || item.change !== 'remove') {
@@ -109,7 +109,7 @@ function removeFailedText (operation) {
  * @param {{change: string}} item
  * @returns {string|null}
  */
-export function entryFailureReasonOf (operation, item) {
+function entryFailureReasonOf (operation, item) {
   if (item.change === 'remove') {
     return FAILED_STATES.has(operation.state)
       ? removeFailedText(operation)
@@ -136,7 +136,7 @@ const RESOURCE_KINDS = [
  * @param {boolean} verified - the platform has confirmed them
  * @returns {Array<{name: string, kind: string, verified: boolean}>}
  */
-export function resourceListOf (resources, verified) {
+function resourceListOf (resources, verified) {
   return (resources ?? []).flatMap(({ type, name }) => {
     const kind = RESOURCE_KINDS.find(([pattern]) => pattern.test(type))?.[1]
 
@@ -150,7 +150,7 @@ export function resourceListOf (resources, verified) {
  * @param {Array<{type: string, id: string}>|undefined} resources
  * @returns {{clientId: null, objectId: string, servicePrincipalObjectId: string|null}|null}
  */
-export function appRegistrationOf (resources) {
+function appRegistrationOf (resources) {
   const application = resources?.find(({ type }) =>
     /azuread_application/.test(type)
   )
@@ -175,7 +175,7 @@ const VERIFIED_STATES = new Set(['verified', 'active', 'removed'])
  * @param {{gitops?: {applyRunUrl?: string, submitRunUrl?: string}}} operation
  * @returns {string|null}
  */
-export function runUrlOf ({ gitops = {} }) {
+function runUrlOf ({ gitops = {} }) {
   return gitops.applyRunUrl ?? gitops.submitRunUrl ?? null
 }
 
@@ -221,7 +221,7 @@ function verificationFailureOf (operation, verify) {
  * @param {string} at - ISO time of the projection
  * @returns {Record<string, unknown>}
  */
-export function entryFieldsOf (operation, item, entry, at) {
+function entryFieldsOf (operation, item, entry, at) {
   const status = entryStatusOf(operation, item)
   const { gitops = {}, verify } = operation
   const verified = VERIFIED_STATES.has(operation.state)
@@ -258,7 +258,7 @@ export function entryFieldsOf (operation, item, entry, at) {
  * @param {object} operation
  * @returns {Promise<void>}
  */
-export async function projectOperation (db, operation) {
+async function projectOperation (db, operation) {
   const doc = await db
     .collection('teamDeployments')
     .findOne({ teamId: operation.teamId, environment: operation.environment })
@@ -406,7 +406,7 @@ const FEDERATION_FAILED_STATES = new Set([
  * @param {{statusBefore?: string}} [entry] - the application as stored
  * @returns {string}
  */
-export function federationStatusOf (operation, item, entry = {}) {
+function federationStatusOf (operation, item, entry = {}) {
   const done = ACTIVE_STATES.has(operation.state)
   const failed = FEDERATION_FAILED_STATES.has(operation.state)
 
@@ -572,4 +572,17 @@ async function projectFederations (db, doc, operation) {
         { arrayFilters }
       )
   }
+}
+
+export {
+  FAILURE_CODES,
+  verificationFailureText,
+  entryStatusOf,
+  entryFailureReasonOf,
+  resourceListOf,
+  appRegistrationOf,
+  runUrlOf,
+  entryFieldsOf,
+  projectOperation,
+  federationStatusOf
 }

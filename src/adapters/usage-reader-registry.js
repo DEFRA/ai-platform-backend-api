@@ -11,7 +11,7 @@ import { mockUsageReader } from './mock-usage-reader.js'
  * @param {string} cdpEnvironment
  * @returns {import('./usage-reader.js').UsageReader}
  */
-export function selectUsageReader (readersByMode, mode, cdpEnvironment) {
+function selectUsageReader (readersByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === 'mock') {
     throw new Error('USAGE_MODE must not be "mock" in the prod environment')
   }
@@ -27,7 +27,7 @@ export function selectUsageReader (readersByMode, mode, cdpEnvironment) {
   return selected
 }
 
-export const usageReaderRegistry = {
+const usageReaderRegistry = {
   current: selectUsageReader(
     {
       mock: mockUsageReader,
@@ -36,4 +36,9 @@ export const usageReaderRegistry = {
     config.get('usage.mode'),
     config.get('cdpEnvironment')
   )
+}
+
+export {
+  selectUsageReader,
+  usageReaderRegistry
 }

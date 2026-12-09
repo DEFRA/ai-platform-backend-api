@@ -3,7 +3,7 @@
  * uses to read the catalogue and the state repositories. It lives apart from
  * `config.js` to keep that file short.
  */
-export const githubConfigSchema = {
+const githubConfigSchema = {
   token: {
     doc: 'Fine-grained GitHub PAT with Contents:Read on the catalogue repo (or use the App credentials below)',
     format: String,
@@ -41,4 +41,8 @@ export const githubConfigSchema = {
     sensitive: true,
     env: 'GITHUB_APP_PRIVATE_KEY'
   }
+}
+
+export {
+  githubConfigSchema
 }

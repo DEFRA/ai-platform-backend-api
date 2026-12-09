@@ -3,8 +3,12 @@
  * team's resources without calling Azure.
  * @type {import('./tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export const mockTenantResourceVerifier = {
+const mockTenantResourceVerifier = {
   async verify () {
     return { verified: true }
   }
+}
+
+export {
+  mockTenantResourceVerifier
 }

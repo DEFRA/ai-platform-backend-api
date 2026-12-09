@@ -137,7 +137,7 @@ async function countTeamsWithoutActiveAdmin (db) {
  * number of teams left with no active Admin, to restore by hand.
  * @param {import('mongodb').Db} db
  */
-export async function makeTeamMembersDirectoryOnly (db) {
+async function makeTeamMembersDirectoryOnly (db) {
   const members = db.collection('teamMembers')
 
   const invitationsRemoved = await removeMemberships(members, {
@@ -162,4 +162,8 @@ export async function makeTeamMembersDirectoryOnly (db) {
     credentialsOrphaned,
     teamsWithoutAdmin: await countTeamsWithoutActiveAdmin(db)
   }
+}
+
+export {
+  makeTeamMembersDirectoryOnly
 }

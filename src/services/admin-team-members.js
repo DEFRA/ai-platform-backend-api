@@ -21,7 +21,7 @@ import { removeTeamMember } from './team-service.js'
  * @param {{id: string, actor: object, search: string, userAssertion?: string}} params - `id` is the team's id or slug; `actor` is the token's credentials
  * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
-export async function searchPeopleAsPlatformAdmin (
+async function searchPeopleAsPlatformAdmin (
   db,
   { id, actor, search, userAssertion },
   deps
@@ -45,7 +45,7 @@ export async function searchPeopleAsPlatformAdmin (
  * @param {{id: string, actor: object, oid: string, role: 'admin'|'user', idempotencyKey: string, userAssertion?: string}} params - `id` is the team's id or slug
  * @param {{directory?: import('../adapters/directory.js').Directory, allowedDomains?: string[]}} [deps]
  */
-export async function addMemberAsPlatformAdmin (
+async function addMemberAsPlatformAdmin (
   db,
   { id, actor, oid, role, idempotencyKey, userAssertion },
   deps
@@ -78,7 +78,7 @@ export async function addMemberAsPlatformAdmin (
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: object, memberId: string}} params - `id` is the team's id or slug
  */
-export async function removeMemberAsPlatformAdmin (
+async function removeMemberAsPlatformAdmin (
   db,
   locker,
   { id, actor, memberId }
@@ -91,4 +91,10 @@ export async function removeMemberAsPlatformAdmin (
     actingRole: PLATFORM_ADMIN_ROLE,
     memberId
   })
+}
+
+export {
+  searchPeopleAsPlatformAdmin,
+  addMemberAsPlatformAdmin,
+  removeMemberAsPlatformAdmin
 }

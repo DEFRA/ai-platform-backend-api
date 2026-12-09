@@ -18,7 +18,7 @@ import {
  * @param {{status: string, appliedSha?: string}} event
  * @returns {Promise<boolean>}
  */
-export async function isSupersededPin ({ reader }, operation, event) {
+async function isSupersededPin ({ reader }, operation, event) {
   if (
     operation.type !== OPERATION_TYPES.PIN ||
     operation.state !== DEPLOY_FAILED ||
@@ -33,4 +33,8 @@ export async function isSupersededPin ({ reader }, operation, event) {
   })
 
   return document?.operationId !== operation._id
+}
+
+export {
+  isSupersededPin
 }

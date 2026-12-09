@@ -28,7 +28,7 @@ const query = Joi.object({
     .default(DEFAULT_DAYS)
 }).unknown(false)
 
-export const usage = [
+const usage = [
   {
     method: 'GET',
     path: '/v1/teams/{teamId}/usage',
@@ -137,3 +137,7 @@ export const usage = [
       )
   }
 ]
+
+export {
+  usage
+}

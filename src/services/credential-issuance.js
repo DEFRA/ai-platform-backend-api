@@ -86,7 +86,7 @@ function withoutVaultMarker (credential) {
  * expires then; otherwise it expires when the issuer says. `role` is the right
  * the audit names the actor as using (the owner's, unless the caller says).
  */
-export async function issueAndActivate (
+async function issueAndActivate (
   db,
   vault,
   {
@@ -145,4 +145,8 @@ export async function issueAndActivate (
   await auditIssue(db, audit, insertedId, 'success')
 
   return { credential, secret: issued.secret, vaultWritten }
+}
+
+export {
+  issueAndActivate
 }

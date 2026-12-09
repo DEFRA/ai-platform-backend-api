@@ -30,6 +30,7 @@
 ## Conventions
 
 - **JSDoc**: Every exported function has JSDoc comments.
+- **Exports at the bottom**: Declare without `export`, then list every name in one `export { ... }` block after all other code, one name per line.
 - **Routes are thin**: Validate input with Joi, reject unknown keys for payload/query/path schemas (`.unknown(false)`), allow unrelated transport headers where required (`.unknown(true)`), then call exactly one service method, then map and return the result.
 - **Services own business logic**: Services orchestrate data access, validation, and external integrations. They do not perform HTTP request/response handling.
 - **Dependency injection via server.app**: Services access MongoDB, config, and other dependencies through the injected `server.app` container, not via direct imports or global state.

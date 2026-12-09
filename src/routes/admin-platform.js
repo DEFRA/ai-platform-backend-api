@@ -21,10 +21,10 @@ import { idempotentHeaders } from './member-schemas.js'
 
 // The most releases one list returns: what the frontend's Show more can ask
 // for. The service takes only a multiple of 6 (design F, choice Y).
-export const MAX_RELEASES_LIMIT = 600
+const MAX_RELEASES_LIMIT = 600
 
 // The same for the settings list (D15): 6 to 600 in steps of 6.
-export const MAX_SETTINGS_LIMIT = 600
+const MAX_SETTINGS_LIMIT = 600
 const SETTINGS_PAGE = 6
 
 const invalidRequest = failActionWithCode(
@@ -84,7 +84,7 @@ const settingsQuery = Joi.object({
 // Every route here declares `ACCESS.platformAdmin` and checks it before the
 // request is validated, so a person who is not a Platform Admin is refused
 // and audited whatever they sent; the service refuses and audits too.
-export const adminPlatform = [
+const adminPlatform = [
   {
     method: 'GET',
     path: '/v1/admin/platform',
@@ -192,3 +192,9 @@ export const adminPlatform = [
     }
   }
 ]
+
+export {
+  MAX_RELEASES_LIMIT,
+  MAX_SETTINGS_LIMIT,
+  adminPlatform
+}

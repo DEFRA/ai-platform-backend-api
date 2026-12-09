@@ -25,7 +25,7 @@ import { createArmClient } from './arm-client.js'
  * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment, writeWaitMs?: number}} [deps]
  * @returns {import('../access-window-store.js').AccessWindowStore}
  */
-export function createApimAccessWindowStore ({
+function createApimAccessWindowStore ({
   armClient = createArmClient(),
   resolveEnvironment = resolveAipEnvironment,
   writeWaitMs = config.get('accessWindowWaitMs')
@@ -57,4 +57,8 @@ export function createApimAccessWindowStore ({
       })
     }
   }
+}
+
+export {
+  createApimAccessWindowStore
 }

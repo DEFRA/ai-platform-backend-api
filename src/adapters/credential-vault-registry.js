@@ -12,7 +12,7 @@ import { mockCredentialVault } from './mock-credential-vault.js'
  * @param {Record<string, import('./credential-vault.js').CredentialVault>} vaultsByKey
  * @returns {import('./credential-vault.js').CredentialVault}
  */
-export function createCredentialVaultRegistry (vaultsByKey) {
+function createCredentialVaultRegistry (vaultsByKey) {
   function resolve (issuerKey = 'mock') {
     const vault = vaultsByKey[issuerKey]
 
@@ -56,4 +56,9 @@ configuredVaults.azure = configuredVaults[AZURE_APIM]
  * The live vault, routing by each credential's `issuerKey`.
  * @type {import('./credential-vault.js').CredentialVault}
  */
-export const credentialVault = createCredentialVaultRegistry(configuredVaults)
+const credentialVault = createCredentialVaultRegistry(configuredVaults)
+
+export {
+  createCredentialVaultRegistry,
+  credentialVault
+}

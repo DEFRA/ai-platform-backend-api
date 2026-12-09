@@ -77,7 +77,7 @@ async function readIsOnMain (read, sha) {
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
  * @returns {import('../release-source.js').SettingsSource}
  */
-export function createGithubSettingsSource ({
+function createGithubSettingsSource ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -101,4 +101,8 @@ export function createGithubSettingsSource ({
     listReleases,
     isOnMain: (sha) => readIsOnMain(read, sha)
   }
+}
+
+export {
+  createGithubSettingsSource
 }

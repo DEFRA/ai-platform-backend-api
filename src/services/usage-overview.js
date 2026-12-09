@@ -23,7 +23,7 @@ function monthKeyOf (year, month) {
  * @param {number} months
  * @returns {{from: string, to: string}}
  */
-export function monthsWindow (now, months) {
+function monthsWindow (now, months) {
   const first = Date.UTC(
     now.getUTCFullYear(),
     now.getUTCMonth() - (months - 1),
@@ -321,7 +321,7 @@ function currentOf ({
  * @param {Record<string, import('../adapters/usage-reader.js').UsageRow[]>} rowsByEnvironment
  * @param {{now: Date, months: number, teamSlug: string, prices?: typeof MODEL_PRICES, carbon?: {enabled: boolean, factors?: typeof MODEL_CARBON}, unavailable: string[], refusals: Array<{environment: string, days: Array<{day: string, refused: number}>}>}} options
  */
-export function overviewOf (
+function overviewOf (
   rowsByEnvironment,
   {
     now,
@@ -373,4 +373,9 @@ export function overviewOf (
     attention: attentionOf(refusals, isoDay(now.getTime())),
     budget: null
   }
+}
+
+export {
+  monthsWindow,
+  overviewOf
 }

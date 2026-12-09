@@ -11,7 +11,7 @@ import { createFixtureConnectionDetails } from './team-connection-details-fixtur
  * @param {{issuers?: {isMockedFor: (tier: string) => boolean}, fixture?: import('./team-connection-details.js').TeamConnectionDetails}} [deps]
  * @returns {Promise<import('./team-connection-details.js').ConnectionDetails|null>}
  */
-export async function connectionDetailsOf (
+async function connectionDetailsOf (
   params,
   {
     issuers = credentialIssuerRegistry,
@@ -19,4 +19,8 @@ export async function connectionDetailsOf (
   } = {}
 ) {
   return issuers.isMockedFor('team') ? fixture.detailsFor(params) : null
+}
+
+export {
+  connectionDetailsOf
 }

@@ -5,7 +5,7 @@ import { createGithubAppClient } from './github-app-client.js'
 import { createConditionalReader } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: registry.json is contents.
-export const REGISTRY_READ_PERMISSIONS = { contents: 'read' }
+const REGISTRY_READ_PERMISSIONS = { contents: 'read' }
 
 const REGISTRY_PATH = 'registry.json'
 const DEFAULT_TIMEOUT_MS = 5000
@@ -41,7 +41,7 @@ function toEnvironment (entry) {
  * @param {number} [deps.timeoutMs]
  * @returns {import('../environment-registry.js').EnvironmentRegistry}
  */
-export function createGithubEnvironmentRegistry ({
+function createGithubEnvironmentRegistry ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -83,4 +83,9 @@ export function createGithubEnvironmentRegistry ({
       }
     }
   }
+}
+
+export {
+  REGISTRY_READ_PERMISSIONS,
+  createGithubEnvironmentRegistry
 }

@@ -88,7 +88,7 @@ function stepBoundaries (entry) {
  * @param {string} modelName - the model's display name
  * @returns {Array<{label: string, state: string, at: string|null}>|null}
  */
-export function buildProgressSteps (entry, modelName) {
+function buildProgressSteps (entry, modelName) {
   const { status } = entry
 
   if (NO_STEPS.has(status) || status === REMOVING || status === REMOVED) {
@@ -122,7 +122,7 @@ export function buildProgressSteps (entry, modelName) {
  * @param {string} [modelName] - the model's display name, for the step labels; the slug when not given
  * @returns {object}
  */
-export function toDeploymentView (
+function toDeploymentView (
   doc,
   entry,
   registry = credentialIssuerRegistry,
@@ -151,4 +151,9 @@ export function toDeploymentView (
     appRegistration: entry.appRegistration ?? null,
     links: entry.links ?? {}
   }
+}
+
+export {
+  buildProgressSteps,
+  toDeploymentView
 }

@@ -8,7 +8,7 @@ import {
  * How many times a request or a resubmission looks again when another writer
  * moved the file first.
  */
-export const MAX_TRIES = 3
+const MAX_TRIES = 3
 
 // Requests that can never be submitted as they stand: their document cannot
 // be built (no builder, no team SKU for the model, no service code, limits
@@ -27,7 +27,7 @@ const UNSUBMITTABLE = new Set([
  * The conflict for a team file another change holds.
  * @returns {Error}
  */
-export function busyConflict () {
+function busyConflict () {
   return boomWithCode(
     Boom.conflict,
     'Another change to this team is in progress; try again shortly',
@@ -39,7 +39,7 @@ export function busyConflict () {
  * The conflict for an environment whose platform pin another deployment holds.
  * @returns {Error}
  */
-export function platformBusyConflict () {
+function platformBusyConflict () {
   return boomWithCode(
     Boom.conflict,
     'A platform deployment to this environment is already in progress',
@@ -52,7 +52,7 @@ export function platformBusyConflict () {
  * @param {{code?: string, data?: {code?: string}}|undefined} error
  * @returns {boolean}
  */
-export function isPolicyRefusal (error) {
+function isPolicyRefusal (error) {
   return UNSUBMITTABLE.has(error?.data?.code ?? error?.code)
 }
 
@@ -63,7 +63,7 @@ export function isPolicyRefusal (error) {
  * @param {string} operationId
  * @returns {Promise<void>}
  */
-export async function publish ({ relay, logger }, operationId) {
+async function publish ({ relay, logger }, operationId) {
   try {
     await relay.publishOperation(operationId)
   } catch (error) {
@@ -82,7 +82,7 @@ export async function publish ({ relay, logger }, operationId) {
  * @param {number} [attempt]
  * @returns {{set: object, push: {outbox: object}}}
  */
-export function withHeldSubmit (operation, attempt = operation.attempt) {
+function withHeldSubmit (operation, attempt = operation.attempt) {
   return {
     set: { outboxPending: true },
     push: { outbox: newOutboxEntry('submit', { attempt }) }
@@ -97,7 +97,7 @@ export function withHeldSubmit (operation, attempt = operation.attempt) {
  * @param {number} [attempt]
  * @returns {{set: object, push: {outbox: object}}}
  */
-export function withSubmit (operation, submission, attempt = operation.attempt) {
+function withSubmit (operation, submission, attempt = operation.attempt) {
   return {
     set: {
       ...submissionFields(submission),
@@ -106,4 +106,14 @@ export function withSubmit (operation, submission, attempt = operation.attempt) 
     },
     push: { outbox: newOutboxEntry('submit', { attempt }) }
   }
+}
+
+export {
+  MAX_TRIES,
+  busyConflict,
+  platformBusyConflict,
+  isPolicyRefusal,
+  publish,
+  withHeldSubmit,
+  withSubmit
 }

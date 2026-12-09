@@ -11,7 +11,7 @@ import {
  * list of environments and what each promotes from, with no network.
  * @returns {import('./environment-registry.js').EnvironmentRegistry}
  */
-export function createFixtureEnvironmentRegistry () {
+function createFixtureEnvironmentRegistry () {
   return {
     async getEnvironments () {
       return FIXTURE_ENVIRONMENTS.map((entry) => ({ ...entry }))
@@ -20,7 +20,7 @@ export function createFixtureEnvironmentRegistry () {
 }
 
 /** The shared fixture environment registry. */
-export const fixtureEnvironmentRegistry = createFixtureEnvironmentRegistry()
+const fixtureEnvironmentRegistry = createFixtureEnvironmentRegistry()
 
 /**
  * The fixture `ReleaseSource` for local development and tests: a fixed list
@@ -28,7 +28,7 @@ export const fixtureEnvironmentRegistry = createFixtureEnvironmentRegistry()
  * pin schema 1; those from `FIXTURE_FIRST_PIN_SCHEMA_2` also accept schema 2.
  * @returns {import('./release-source.js').ReleaseSource}
  */
-export function createFixtureReleaseSource () {
+function createFixtureReleaseSource () {
   return {
     async listReleases () {
       return FIXTURE_RELEASES.map((release) => ({ ...release }))
@@ -49,7 +49,7 @@ export function createFixtureReleaseSource () {
 }
 
 /** The shared fixture release source. */
-export const fixtureReleaseSource = createFixtureReleaseSource()
+const fixtureReleaseSource = createFixtureReleaseSource()
 
 function toRelease ({ tag, sha, publishedAt }) {
   return { tag, sha, publishedAt }
@@ -61,7 +61,7 @@ function toRelease ({ tag, sha, publishedAt }) {
  * with no network, each on `main` (D16, D20, D23).
  * @returns {import('./release-source.js').SettingsSource}
  */
-export function createFixtureSettingsSource () {
+function createFixtureSettingsSource () {
   return {
     async listReleases () {
       return FIXTURE_SETTINGS_RELEASES.map(toRelease)
@@ -74,4 +74,13 @@ export function createFixtureSettingsSource () {
 }
 
 /** The shared fixture settings source. */
-export const fixtureSettingsSource = createFixtureSettingsSource()
+const fixtureSettingsSource = createFixtureSettingsSource()
+
+export {
+  createFixtureEnvironmentRegistry,
+  fixtureEnvironmentRegistry,
+  createFixtureReleaseSource,
+  fixtureReleaseSource,
+  createFixtureSettingsSource,
+  fixtureSettingsSource
+}

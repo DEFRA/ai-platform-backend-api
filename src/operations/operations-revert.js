@@ -162,7 +162,7 @@ async function cancelledChild (ctx, child) {
  * @param {object} child - a `team-file.revert` operation
  * @returns {Promise<object|null>} The cancelled child, or null when the parent still holds the failure.
  */
-export async function cancelStaleRevert (ctx, child) {
+async function cancelStaleRevert (ctx, child) {
   const parent = await findOperation(ctx.db, child.parentId)
 
   return parent && isStillFailed(parent) ? null : cancelledChild(ctx, child)
@@ -176,7 +176,7 @@ export async function cancelStaleRevert (ctx, child) {
  * @param {object} parent - the operation that recovered, as written
  * @returns {Promise<'committed'|'cancelled'|'none'>}
  */
-export async function settleRecoveredRevert (ctx, parent) {
+async function settleRecoveredRevert (ctx, parent) {
   const child =
     parent.revertId && (await findOperation(ctx.db, parent.revertId))
 
@@ -287,7 +287,7 @@ async function completeClaim (ctx, parent) {
  * @param {object} parent
  * @returns {Promise<'started'|'cancelled'|'re-armed'>}
  */
-export async function startRevert (ctx, parent) {
+async function startRevert (ctx, parent) {
   if (parent.revertId) {
     return completeClaim(ctx, parent)
   }
@@ -305,4 +305,10 @@ export async function startRevert (ctx, parent) {
   }
 
   return createRevert(ctx, parent, uuidv7())
+}
+
+export {
+  cancelStaleRevert,
+  settleRecoveredRevert,
+  startRevert
 }

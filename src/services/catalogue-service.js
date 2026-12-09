@@ -31,7 +31,7 @@ const GLOBAL_SKU_PREFIX = 'global'
  * case-insensitively.
  * @type {readonly string[]}
  */
-export const ALLOWED_REGIONS = Object.freeze([
+const ALLOWED_REGIONS = Object.freeze([
   'uksouth',
   'ukwest',
   'swedencentral',
@@ -46,7 +46,7 @@ export const ALLOWED_REGIONS = Object.freeze([
  * @param {{name?: string}|null|undefined} sku
  * @returns {boolean}
  */
-export function isGlobalSku (sku) {
+function isGlobalSku (sku) {
   return String(sku?.name ?? '')
     .toLowerCase()
     .startsWith(GLOBAL_SKU_PREFIX)
@@ -88,7 +88,7 @@ function usableSkuOf (model, tier) {
  * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
  * @returns {object|undefined}
  */
-export function teamSkuOf (model) {
+function teamSkuOf (model) {
   return usableSkuOf(model, TEAM_TIER)
 }
 
@@ -98,7 +98,7 @@ export function teamSkuOf (model) {
  * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
  * @returns {object|undefined}
  */
-export function researchSkuOf (model) {
+function researchSkuOf (model) {
   return usableSkuOf(model, RESEARCH_TIER)
 }
 
@@ -108,7 +108,7 @@ export function researchSkuOf (model) {
  * @param {object|null|undefined} model
  * @returns {boolean}
  */
-export function isResearchEligible (model) {
+function isResearchEligible (model) {
   return (
     Boolean(model?.eligible) &&
     Boolean(model.tiers?.includes(RESEARCH_TIER)) &&
@@ -124,7 +124,7 @@ export function isResearchEligible (model) {
  * @param {string} [environment]
  * @returns {boolean}
  */
-export function isTeamEligible (model, environment) {
+function isTeamEligible (model, environment) {
   return (
     Boolean(model?.eligible) &&
     teamSkuOf(model) !== undefined &&
@@ -140,7 +140,7 @@ export function isTeamEligible (model, environment) {
  * @param {import('mongodb').Db} db
  * @param {{provider?: string, environment?: string}} [filters]
  */
-export async function listTeamModels (db, { provider, environment } = {}) {
+async function listTeamModels (db, { provider, environment } = {}) {
   const models = await listModels(db, { provider })
 
   return models.filter((model) => isTeamEligible(model, environment))
@@ -154,7 +154,7 @@ export async function listTeamModels (db, { provider, environment } = {}) {
  * @param {ReadonlySet<string>} deployed - the slugs deployed for research
  * @returns {boolean}
  */
-export function isResearchAvailable (model, deployed) {
+function isResearchAvailable (model, deployed) {
   return isResearchEligible(model) && deployed.has(model.slug)
 }
 
@@ -167,7 +167,7 @@ export function isResearchAvailable (model, deployed) {
  * @param {{provider?: string}} [filters]
  * @throws {Error} `502 research-deployments-unavailable` when the deployed models cannot be read
  */
-export async function listResearchModels (db, { provider } = {}) {
+async function listResearchModels (db, { provider } = {}) {
   const [models, deployed] = await Promise.all([
     listModels(db, { provider, tier: RESEARCH_TIER }),
     readResearchDeployments()
@@ -184,7 +184,7 @@ export async function listResearchModels (db, { provider } = {}) {
  * @param {{provider?: string, tier?: string, includeIneligible?: boolean}} [filters]
  * @throws {Error} `502 research-deployments-unavailable` when the deployed models cannot be read
  */
-export async function listModelsWithResearchAvailability (db, filters = {}) {
+async function listModelsWithResearchAvailability (db, filters = {}) {
   const [models, deployed] = await Promise.all([
     listModels(db, filters),
     readResearchDeployments()
@@ -341,7 +341,7 @@ async function retireMissingModels (modelsCollection, models, now) {
  * @param {import('mongo-locks').LockManager} locker
  * @param {import('pino').Logger} logger
  */
-export async function syncCatalogue (db, source, locker, logger) {
+async function syncCatalogue (db, source, locker, logger) {
   const lock = await locker.lock('catalogue-sync')
 
   if (!lock) {
@@ -392,4 +392,18 @@ export async function syncCatalogue (db, source, locker, logger) {
   } finally {
     await lock.free()
   }
+}
+
+export {
+  ALLOWED_REGIONS,
+  isGlobalSku,
+  teamSkuOf,
+  researchSkuOf,
+  isResearchEligible,
+  isTeamEligible,
+  listTeamModels,
+  isResearchAvailable,
+  listResearchModels,
+  listModelsWithResearchAvailability,
+  syncCatalogue
 }

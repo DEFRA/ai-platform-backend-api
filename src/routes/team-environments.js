@@ -7,7 +7,7 @@ import {
   listTeamEnvironments
 } from '../services/team-environments-service.js'
 
-export const teamEnvironments = [
+const teamEnvironments = [
   {
     method: 'GET',
     path: '/v1/teams/{teamId}/environments',
@@ -59,3 +59,7 @@ export const teamEnvironments = [
       )
   }
 ]
+
+export {
+  teamEnvironments
+}

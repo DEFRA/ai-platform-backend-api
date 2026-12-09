@@ -33,7 +33,7 @@ function guidFor (text) {
  * values, always flagged `placeholder`.
  * @returns {import('./team-connection-details.js').TeamConnectionDetails}
  */
-export function createFixtureConnectionDetails () {
+function createFixtureConnectionDetails () {
   return {
     async detailsFor ({ team, environment }) {
       const tenantId = config.get('portalAuth.tenantId') ?? FIXTURE_TENANT
@@ -50,4 +50,8 @@ export function createFixtureConnectionDetails () {
       }
     }
   }
+}
+
+export {
+  createFixtureConnectionDetails
 }

@@ -27,7 +27,7 @@ function logRefusal (error) {
  * @param {import('@hapi/hapi').ResponseToolkit} _h
  * @param {Error & {details?: object[], data?: {details?: object[]}}} error
  */
-export function failAction (_request, _h, error) {
+function failAction (_request, _h, error) {
   logRefusal(error)
 
   throw error
@@ -42,10 +42,15 @@ export function failAction (_request, _h, error) {
  * @param {string} message
  * @returns {import('@hapi/hapi').Lifecycle.FailAction}
  */
-export function failActionWithCode (code, message) {
+function failActionWithCode (code, message) {
   return function failWithCode (_request, _h, error) {
     logRefusal(error)
 
     throw boomWithCode(Boom.badRequest, message, code)
   }
+}
+
+export {
+  failAction,
+  failActionWithCode
 }

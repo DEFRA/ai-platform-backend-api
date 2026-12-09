@@ -38,7 +38,7 @@ function summarise (errors) {
  * @param {unknown} command
  * @returns {{valid: boolean, errors: string[]}}
  */
-export function validateCommand (command) {
+function validateCommand (command) {
   const valid = validateCommandSchema(command)
 
   return { valid, errors: valid ? [] : summarise(validateCommandSchema.errors) }
@@ -49,8 +49,13 @@ export function validateCommand (command) {
  * @param {unknown} event
  * @returns {{valid: boolean, errors: string[]}}
  */
-export function validateEvent (event) {
+function validateEvent (event) {
   const valid = validateEventSchema(event)
 
   return { valid, errors: valid ? [] : summarise(validateEventSchema.errors) }
+}
+
+export {
+  validateCommand,
+  validateEvent
 }
