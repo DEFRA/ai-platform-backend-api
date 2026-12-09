@@ -73,7 +73,7 @@ The Defra AICE JavaScript skills live in one place, the [ai-platform-agents skil
 - **Routes (URL paths)**: lowercase, plural resource nouns with hyphens (e.g. `/v1/models`, `/v1/credentials`).
 - **Environment variables**: `UPPER_SNAKE_CASE`.
 - **Config keys**: `lowerCamelCase`, accessed via the `convict`-based config module for application configuration reads; test/setup/bootstrap code may set `process.env` directly when required.
-- **Test files**: `<name>.test.js` colocated next to the file under test.
+- **Test files**: `<name>.test.js` under `tests/`, never beside the source: `tests/unit/` mirrors `src/` exactly for a test that imports a module and calls it; `tests/integration/` mirrors `src/` for a test that drives an entry point (route, plugin or handler, anything using `server.inject`); shared helpers, fakes and contract suites live in `tests/fixtures/`.
 
 ## Branching and version control
 

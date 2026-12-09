@@ -6,7 +6,7 @@ import {
   FRONTEND_CLIENT_ID,
   TENANT_ID,
   serveJwks
-} from '#/common/test-helpers/portal-token.js'
+} from '../tests/fixtures/portal-token.js'
 
 // The tests request team deployments in the Sandbox, as the CDP test
 // instance does (design C #control-plane); the default is Infradev.

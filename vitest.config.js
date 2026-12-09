@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    include: ['tests/**/*.test.js'],
     clearMocks: true,
     fileParallelism: false,
     // mongodb-memory-server downloads a ~600MB binary on first run, which can exceed the default 10s hook timeout
@@ -36,13 +37,7 @@ export default defineConfig({
           ])
         )
       },
-      // Contract suites, not application code - they are exercised (and so
-      // already covered) via the adapter test files that call them.
-      exclude: [
-        ...configDefaults.exclude,
-        'coverage',
-        'src/adapters/credential-issuer-contract.js'
-      ]
+      exclude: [...configDefaults.exclude, 'coverage']
     },
     setupFiles: ['.vite/mongo-memory-server.js', '.vite/setup-files.js']
   }
