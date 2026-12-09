@@ -1,21 +1,21 @@
 import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
 import { isFederationItem } from '#/operations/operation-items.js'
-import { findByIdempotencyKey } from '#/operations/operation-repository.js'
 import { projectOperation } from '#/operations/operation-projection.js'
+import { findByIdempotencyKey } from '#/operations/operation-repository.js'
 import { withCredentialsBlockLock } from '#/services/credential-block.js'
 import { teamEnvironments } from '#/services/team-deployment-service.js'
 import { resolveTeamTarget } from '#/services/team-desired-state.js'
 import { findMemberTeam } from '#/services/team-environments-service.js'
+import {
+  readRegistrations,
+  refusalFor
+} from '#/services/team-federation-checks.js'
 import {
   FEDERATION_STATUS,
   definitionOf,
   federationFingerprintOf,
   trustKeyOf
 } from '#/services/team-federation-entries.js'
-import {
-  readRegistrations,
-  refusalFor
-} from '#/services/team-federation-checks.js'
 import {
   ACTIONS,
   audited,

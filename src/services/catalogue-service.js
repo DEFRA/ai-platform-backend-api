@@ -1,5 +1,5 @@
-import { invalidateModelsCache, listModels } from '#/services/models-service.js'
 import { forEachSequentially } from '#/common/helpers/sequential.js'
+import { invalidateModelsCache, listModels } from '#/services/models-service.js'
 
 // Loaded on first use, not at import: research-deployments reads the config,
 // and a test file that imports this module must be able to import the server

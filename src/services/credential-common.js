@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { systemActor } from '#/common/helpers/auth/system-actor.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { requireLock } from '#/common/helpers/mongo-lock.js'
 
 // The team tier is OAuth only - a client secret or a federated credential,

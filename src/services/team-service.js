@@ -1,27 +1,27 @@
 import { ObjectId } from 'mongodb'
 
+import { serviceCodeVerifier } from '#/adapters/service-code-verifier-registry.js'
+import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { isDuplicateKeyError } from '#/common/helpers/mongo-errors.js'
-import { isReservedTeamSlug } from '#/common/helpers/reserved-api-slugs.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
+import { isReservedTeamSlug } from '#/common/helpers/reserved-api-slugs.js'
 import { existingTeamId } from '#/common/helpers/team-id.js'
 import {
   TEAM_SLUG_PATTERN,
   deriveTeamSlug,
   withSlugSuffix
 } from '#/common/helpers/team-slug.js'
-import { serviceCodeVerifier } from '#/adapters/service-code-verifier-registry.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
 import { withoutPendingMarker } from '#/services/admin-pending-audit.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
 import { readTeamEnvironments } from '#/services/team-desired-state.js'
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
 import {
   LOCK_SCOPE,
   disabledEnvironmentsOf,
   requireTeamChangeAllowed
 } from '#/services/team-lock.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
+import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
 
 // Two names that differ only in punctuation ("Data Team" and "Data Team!")
 // pass the name check but derive one slug, so a clash needs a numbered retry.

@@ -1,8 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { teamEnvironments } from '#/services/team-deployment-service.js'
 import { isCredentialsBlocked } from '#/services/credential-block.js'
-import { TEAM_DISABLED, isEnvironmentDisabled } from '#/services/team-lock.js'
+import { teamEnvironments } from '#/services/team-deployment-service.js'
 import {
   FEDERATION_STATUS,
   MAX_FEDERATIONS,
@@ -10,6 +9,7 @@ import {
   reservedBy,
   trustKeyOf
 } from '#/services/team-federation-entries.js'
+import { TEAM_DISABLED, isEnvironmentDisabled } from '#/services/team-lock.js'
 import { readTeamFiles } from '#/services/team-service.js'
 
 // The refusals of a request to federate an application in an environment

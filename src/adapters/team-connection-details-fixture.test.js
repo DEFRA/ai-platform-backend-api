@@ -1,5 +1,5 @@
-import { createFixtureConnectionDetails } from '#/adapters/team-connection-details-fixture.js'
 import { describeTeamConnectionDetailsContract } from '#/adapters/team-connection-details-contract.js'
+import { createFixtureConnectionDetails } from '#/adapters/team-connection-details-fixture.js'
 
 describeTeamConnectionDetailsContract('fixture', createFixtureConnectionDetails)
 

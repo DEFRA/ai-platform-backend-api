@@ -1,8 +1,8 @@
-import { recordAuditEvent } from '#/services/audit-service.js'
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
 } from '#/common/helpers/auth/system-actor.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
 
 // SYSTEM_ACTOR is the principal the backend attributes its own operations (a
 // revert) and audits its own steps to, in place of a person.

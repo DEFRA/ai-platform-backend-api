@@ -1,8 +1,8 @@
+import { mockServicePrincipalSwitch } from '#/adapters/mock-service-principal-switch.js'
 import {
   selectServicePrincipalSwitch,
   servicePrincipalSwitch
 } from '#/adapters/service-principal-switch-registry.js'
-import { mockServicePrincipalSwitch } from '#/adapters/mock-service-principal-switch.js'
 
 describe('#selectServicePrincipalSwitch', () => {
   const mock = { id: 'mock-switch' }

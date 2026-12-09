@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
 import Boom from '@hapi/boom'
+import { readFileSync } from 'node:fs'
 
 import { boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { escapeRegex } from '#/common/helpers/escape-regex.js'

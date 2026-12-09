@@ -1,10 +1,10 @@
 import { ObjectId } from 'mongodb'
 
-import { forEachSequentially } from '#/common/helpers/sequential.js'
 import { UNTIL_REVOKED } from '#/adapters/access-window-format.js'
 import { accessWindowStore } from '#/adapters/access-window-store-registry.js'
 import { servicePrincipalSwitch } from '#/adapters/service-principal-switch-registry.js'
 import { connectionDetailsOf } from '#/adapters/team-connection-details-registry.js'
+import { forEachSequentially } from '#/common/helpers/sequential.js'
 
 // What Disable and Enable credentials do to a team's registration in one
 // environment, beyond the `adminBlocked` flag (R-D1, R-D3, design F): the

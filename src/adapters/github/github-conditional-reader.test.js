@@ -1,11 +1,11 @@
 import nock from 'nock'
 import { Octokit } from 'octokit'
 
-import { readRequest } from '#/common/test-helpers/nock-request.js'
 import {
   createConditionalReader,
   isRateLimited
 } from '#/adapters/github/github-conditional-reader.js'
+import { readRequest } from '#/common/test-helpers/nock-request.js'
 
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which

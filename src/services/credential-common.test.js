@@ -1,3 +1,4 @@
+import { systemActor } from '#/common/helpers/auth/system-actor.js'
 import {
   assertNotRevoked,
   credentialLockName,
@@ -7,7 +8,6 @@ import {
   issuanceAuditActor,
   ROLE_OWNER
 } from '#/services/credential-common.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
 
 describe('#credential-common', () => {
   describe('environmentOf', () => {

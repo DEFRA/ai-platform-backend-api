@@ -1,3 +1,8 @@
+import { exampleCommand } from '#/common/test-helpers/gitops-messages.js'
+import {
+  validateCommand,
+  validateEvent
+} from '#/contracts/message-validators.js'
 import {
   assertFlociEndpoint,
   createEventBuilder,
@@ -7,11 +12,6 @@ import {
   statusesOf,
   takeMessage
 } from './local-gitops-events.js'
-import { exampleCommand } from '#/common/test-helpers/gitops-messages.js'
-import {
-  validateCommand,
-  validateEvent
-} from '#/contracts/message-validators.js'
 
 // The local helper is a dev script, outside the coverage and Sonar sources:
 // these tests keep what it sends valid against the vendored schemas and prove

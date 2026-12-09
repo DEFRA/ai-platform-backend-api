@@ -1,7 +1,7 @@
-import { config } from '#/config.js'
-import { mockCredentialVault } from '#/adapters/mock-credential-vault.js'
 import { createKeyVaultCredentialVault } from '#/adapters/azure/key-vault-credential-vault.js'
 import { AZURE_APIM } from '#/adapters/gateway-keys.js'
+import { mockCredentialVault } from '#/adapters/mock-credential-vault.js'
+import { config } from '#/config.js'
 
 /**
  * Creates a `CredentialVault` that stores each secret in the vault that

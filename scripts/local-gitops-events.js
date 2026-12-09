@@ -15,17 +15,16 @@
 // Never run in CI, never imported by src, and it refuses to run against
 // anything but Floci. It sends success events only: a failure is corroborated
 // against GitHub by the backend, so it cannot be made up here.
-import { createHash } from 'node:crypto'
-import { setTimeout as sleepFor } from 'node:timers/promises'
-import { pathToFileURL } from 'node:url'
-import { parseArgs } from 'node:util'
-
 import { PublishCommand } from '@aws-sdk/client-sns'
 import {
   DeleteMessageCommand,
   GetQueueAttributesCommand,
   ReceiveMessageCommand
 } from '@aws-sdk/client-sqs'
+import { createHash } from 'node:crypto'
+import { setTimeout as sleepFor } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
 import { createSnsClient } from '#/adapters/sns/sns-client.js'
 import { createSqsClient } from '#/adapters/sqs/sqs-client.js'

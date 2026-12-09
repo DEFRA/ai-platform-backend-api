@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { refuse } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
 
 /** The code a refused change carries (`409`), and the audit row with it. */

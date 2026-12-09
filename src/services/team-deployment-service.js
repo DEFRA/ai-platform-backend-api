@@ -1,20 +1,19 @@
 import { ObjectId } from 'mongodb'
 
-import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { isTeamEligible } from '#/services/catalogue-service.js'
 import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { principalOf } from '#/services/user-service.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin,
   requireTeamRole
 } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { findOperation } from '#/operations/operation-repository.js'
+import { forEachSequentially } from '#/common/helpers/sequential.js'
+import { config } from '#/config.js'
 import { projectOperation } from '#/operations/operation-projection.js'
+import { findOperation } from '#/operations/operation-repository.js'
+import { isTeamEligible } from '#/services/catalogue-service.js'
+import { findModelBySlug } from '#/services/models-service.js'
 import {
   QUEUED,
   REMOVED,
@@ -22,10 +21,11 @@ import {
   findEntry
 } from '#/services/team-deployment-entries.js'
 import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { resolveTeamId } from '#/services/team-service.js'
 import { toDeploymentView } from '#/services/team-deployment-view.js'
+import { resolveTeamTarget } from '#/services/team-desired-state.js'
 import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+import { resolveTeamId } from '#/services/team-service.js'
+import { principalOf } from '#/services/user-service.js'
 
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const REQUEST_ACTION = 'teamDeployment.request'

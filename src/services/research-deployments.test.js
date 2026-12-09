@@ -1,6 +1,6 @@
+import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { Boom } from '#/common/helpers/boom-with-code.js'
 import { config } from '#/config.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import {
   clearResearchDeploymentsCache,
   readResearchDeployments

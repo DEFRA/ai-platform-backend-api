@@ -1,19 +1,18 @@
+import { metrics } from '@defra/cdp-metrics'
+import { secureContext } from '@defra/hapi-secure-context'
 import Hapi from '@hapi/hapi'
 
-import { secureContext } from '@defra/hapi-secure-context'
-
-import { config } from '#/config.js'
-import { router } from '#/plugins/router.js'
-import { requestLogger } from '#/plugins/request-logger.js'
-import { mongoDb } from '#/plugins/mongodb.js'
-import { auth } from '#/plugins/auth.js'
 import { failAction } from '#/common/helpers/fail-action.js'
-import { pulse } from '#/plugins/pulse.js'
-import { requestTracing } from '#/plugins/request-tracing.js'
+import { config } from '#/config.js'
+import { auth } from '#/plugins/auth.js'
 import { credentialExpiryScheduler } from '#/plugins/credential-expiry-scheduler.js'
-import { operations } from '#/plugins/operations.js'
 import { directoryPlugin } from '#/plugins/directory.js'
-import { metrics } from '@defra/cdp-metrics'
+import { mongoDb } from '#/plugins/mongodb.js'
+import { operations } from '#/plugins/operations.js'
+import { pulse } from '#/plugins/pulse.js'
+import { requestLogger } from '#/plugins/request-logger.js'
+import { requestTracing } from '#/plugins/request-tracing.js'
+import { router } from '#/plugins/router.js'
 
 export async function createServer () {
   const server = Hapi.server({

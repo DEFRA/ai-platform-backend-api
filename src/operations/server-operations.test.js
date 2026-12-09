@@ -2,10 +2,6 @@ import { LockManager } from 'mongo-locks'
 import { MongoClient } from 'mongodb'
 
 import {
-  createMockTransport,
-  mockOutcomeOfPurpose
-} from '#/adapters/mock-gitops-worker.js'
-import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
@@ -15,6 +11,10 @@ import {
   FIXTURE_RELEASES,
   FIXTURE_SETTINGS_RELEASES
 } from '#/adapters/fixtures/platform-fixtures.js'
+import {
+  createMockTransport,
+  mockOutcomeOfPurpose
+} from '#/adapters/mock-gitops-worker.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { exampleEvent, OID } from '#/common/test-helpers/gitops-messages.js'
 import { gitopsSettings } from '#/operations/gitops-settings.js'

@@ -1,8 +1,8 @@
-import { config } from '#/config.js'
 import {
   mockDirectory as defaultMockDirectory,
   createMockDirectory
 } from '#/adapters/mock-directory.js'
+import { config } from '#/config.js'
 
 /**
  * Picks the `Directory` for a directory mode, the same switch the tenant

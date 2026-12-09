@@ -1,14 +1,14 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
+import { getDirectory } from '#/adapters/directory-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { isDuplicateKeyError } from '#/common/helpers/mongo-errors.js'
-import { getDirectory } from '#/adapters/directory-registry.js'
+import { config } from '#/config.js'
 import { recordAuditEvent } from '#/services/audit-service.js'
 import { emailOf, isEligible } from '#/services/directory-eligibility.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { requireTeamId } from '#/services/team-service.js'
 import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+import { requireTeamId } from '#/services/team-service.js'
 import { ensurePersonFromDirectory } from '#/services/user-service.js'
 
 // The most people one search returns; the Admin narrows the search for more.

@@ -1,8 +1,12 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { projectOperation } from '#/operations/operation-projection.js'
 import { findByIdempotencyKey } from '#/operations/operation-repository.js'
 import { withCredentialsBlockLock } from '#/services/credential-block.js'
-import { projectOperation } from '#/operations/operation-projection.js'
+import {
+  readRegistrations,
+  refusalFor
+} from '#/services/team-federation-checks.js'
 import {
   FEDERATION_HOSTS,
   FEDERATION_STATUS,
@@ -10,10 +14,6 @@ import {
   federationFingerprintOf,
   trustKeyOf
 } from '#/services/team-federation-entries.js'
-import {
-  readRegistrations,
-  refusalFor
-} from '#/services/team-federation-checks.js'
 import {
   ACTIONS,
   adminContext,

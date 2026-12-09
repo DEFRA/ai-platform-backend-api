@@ -1,9 +1,3 @@
-import {
-  endRefused,
-  finish,
-  promoteWaiting,
-  requestOperation
-} from '#/operations/operations-slots.js'
 import { requestPin, findPinReplay } from '#/operations/operations-pins.js'
 import {
   completeFollowUp,
@@ -16,6 +10,12 @@ import {
   settleRecoveredRevert,
   startRevert
 } from '#/operations/operations-revert.js'
+import {
+  endRefused,
+  finish,
+  promoteWaiting,
+  requestOperation
+} from '#/operations/operations-slots.js'
 
 // The principal the backend's own operations (a revert) are attributed to.
 export { SYSTEM_ACTOR as SYSTEM_PRINCIPAL } from '#/services/team-deployment-entries.js'

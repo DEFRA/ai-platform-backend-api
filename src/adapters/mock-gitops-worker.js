@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 
-import { config } from '#/config.js'
 import { fixtureApplyOf } from '#/adapters/fixtures/platform-fixtures.js'
 import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
 import { attachMockTeamFileDatabase } from '#/adapters/mock-team-file-reader.js'
+import { config } from '#/config.js'
 import { findOperation } from '#/operations/operation-repository.js'
 
 // The mock stands in for the GitOps worker and the workflows in local

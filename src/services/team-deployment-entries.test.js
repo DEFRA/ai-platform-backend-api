@@ -1,14 +1,14 @@
 import { ObjectId } from 'mongodb'
 
 import {
-  SYSTEM_ACTOR,
-  auditDeployment
-} from '#/services/team-deployment-entries.js'
-import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
 } from '#/common/helpers/auth/system-actor.js'
 import { actorFor } from '#/common/test-helpers/portal-token.js'
+import {
+  SYSTEM_ACTOR,
+  auditDeployment
+} from '#/services/team-deployment-entries.js'
 
 describe('#auditDeployment', () => {
   let server

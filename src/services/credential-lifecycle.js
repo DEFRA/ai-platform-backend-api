@@ -1,16 +1,18 @@
-import { config } from '#/config.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { requireLock } from '#/common/helpers/mongo-lock.js'
 import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
 import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { grantedModelSlugs } from '#/services/team-deployment-gateway.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { requireLock } from '#/common/helpers/mongo-lock.js'
+import { config } from '#/config.js'
+import { pendingMarker } from '#/services/admin-pending-audit.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
+import {
+  findCredentialForUser,
+  loadCredentialForAction
+} from '#/services/credential-access.js'
 import {
   isEnvironmentBlocked,
   withCredentialsBlockLock
 } from '#/services/credential-block.js'
-import { pendingMarker } from '#/services/admin-pending-audit.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
 import {
   ROLE_OWNER,
   assertNotRevoked,
@@ -19,10 +21,6 @@ import {
   environmentOf,
   externalGatewaySubscriptionIdOf
 } from '#/services/credential-common.js'
-import {
-  findCredentialForUser,
-  loadCredentialForAction
-} from '#/services/credential-access.js'
 import {
   withRenewalsRemaining,
   withTeamGrants,
@@ -34,6 +32,8 @@ import {
   markVaultUnwritten,
   writeSecretToVault
 } from '#/services/credential-vault-writer.js'
+import { grantedModelSlugs } from '#/services/team-deployment-gateway.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
 
 const HOURS_PER_DAY = 24
 const MINUTES_PER_HOUR = 60

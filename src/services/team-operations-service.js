@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { Boom } from '#/common/helpers/boom-with-code.js'
 import { requireTeamRole } from '#/common/helpers/auth/access.js'
+import { Boom } from '#/common/helpers/boom-with-code.js'
 import {
   findTeamOperation,
   findTeamOperations

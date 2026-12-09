@@ -1,8 +1,8 @@
-import Joi from 'joi'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
-import { config } from '#/config.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
+import { config } from '#/config.js'
 import {
   expireCredentials,
   reconcilePendingCredentials,

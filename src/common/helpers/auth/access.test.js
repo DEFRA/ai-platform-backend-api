@@ -1,7 +1,6 @@
+import { ObjectId } from 'mongodb'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join as joinPath, relative, sep } from 'node:path'
-
-import { ObjectId } from 'mongodb'
 
 import {
   ACCESS,
@@ -14,11 +13,11 @@ import {
   requirePlatformAdmin,
   requireTeamRole
 } from '#/common/helpers/auth/access.js'
-import { Boom } from '#/common/helpers/boom-with-code.js'
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
 } from '#/common/helpers/auth/system-actor.js'
+import { Boom } from '#/common/helpers/boom-with-code.js'
 
 const TEAM = 'team-1'
 

@@ -1,9 +1,9 @@
+import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import {
   createDocumentBuilder,
   refusalOf,
   traceOf
 } from '#/services/team-deployment-submission.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 
 const TRACEPARENT = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
 

@@ -1,13 +1,11 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { isResearchEligible } from '#/services/catalogue-service.js'
-import { readResearchDeployments } from '#/services/research-deployments.js'
 import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
 import { credentialVault } from '#/adapters/credential-vault-registry.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
+import { config } from '#/config.js'
+import { isResearchEligible } from '#/services/catalogue-service.js'
 import {
   SUBSCRIPTION_TYPE,
   credentialsCollection,
@@ -16,6 +14,8 @@ import {
   withCredentialRow
 } from '#/services/credential-common.js'
 import { issueAndActivate } from '#/services/credential-issuance.js'
+import { findModelBySlug } from '#/services/models-service.js'
+import { readResearchDeployments } from '#/services/research-deployments.js'
 
 const RESEARCH_TIER = 'research'
 

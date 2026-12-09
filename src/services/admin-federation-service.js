@@ -1,19 +1,19 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
 } from '#/common/helpers/auth/access.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
+import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { findTeamDeployment } from '#/services/admin-deployment-service.js'
+import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
 import {
   discardStagedAudit,
   recordStagedAudit,
   stageAudit
 } from '#/services/admin-pending-audit.js'
 import { recordAuditEvent } from '#/services/audit-service.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
 import { refusalOf } from '#/services/team-deployment-submission.js'
+import { resolveTeamTarget } from '#/services/team-desired-state.js'
 import { removeUnderLock } from '#/services/team-federation-remove.js'
 import {
   isRemovalMade,

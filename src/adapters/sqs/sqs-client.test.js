@@ -1,5 +1,5 @@
-import nock from 'nock'
 import { ReceiveMessageCommand } from '@aws-sdk/client-sqs'
+import nock from 'nock'
 
 import { readRequest } from '#/common/test-helpers/nock-request.js'
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch

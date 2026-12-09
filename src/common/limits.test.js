@@ -1,5 +1,5 @@
-import { config } from '#/config.js'
 import { getLimits } from '#/common/limits.js'
+import { config } from '#/config.js'
 
 describe('#getLimits', () => {
   afterEach(() => {

@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto'
-
 import { ObjectId } from 'mongodb'
+import { randomUUID } from 'node:crypto'
 
 import {
   fixtureEnvironmentRegistry,
@@ -13,12 +12,12 @@ import {
 } from '#/adapters/fixtures/platform-fixtures.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { buildOperation } from '#/operations/operation-factory.js'
 import {
   appAuth,
   authFor,
   withTestUsers
 } from '#/common/test-helpers/portal-token.js'
+import { buildOperation } from '#/operations/operation-factory.js'
 
 const ADMIN = 'platform-routes-admin'
 const PERSON = 'platform-routes-person'

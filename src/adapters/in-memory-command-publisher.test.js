@@ -1,5 +1,5 @@
-import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
 import { describeCommandPublisherContract } from '#/adapters/command-publisher-contract.js'
+import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
 import { exampleCommand } from '#/common/test-helpers/gitops-messages.js'
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000

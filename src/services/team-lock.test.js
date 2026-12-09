@@ -1,7 +1,7 @@
+import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
+import { actorFor } from '#/common/test-helpers/portal-token.js'
 import {
   LOCK_SCOPE,
   TEAM_DISABLED,
@@ -10,7 +10,6 @@ import {
   isTeamDisabled,
   requireTeamChangeAllowed
 } from '#/services/team-lock.js'
-import { actorFor } from '#/common/test-helpers/portal-token.js'
 
 describe('#team-lock', () => {
   describe('disabledEnvironmentsOf', () => {

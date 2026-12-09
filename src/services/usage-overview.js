@@ -1,5 +1,5 @@
-import { MODEL_PRICES, estimatedCostOf } from '#/services/model-prices.js'
 import { MODEL_CARBON, estimatedCarbonOf } from '#/services/model-carbon.js'
+import { MODEL_PRICES, estimatedCostOf } from '#/services/model-prices.js'
 import { modelSlugOf } from '#/services/usage-summary.js'
 
 const MS_PER_DAY = 86_400_000

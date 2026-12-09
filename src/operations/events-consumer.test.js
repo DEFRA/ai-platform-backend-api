@@ -1,10 +1,9 @@
+import nock from 'nock'
 import { createHash } from 'node:crypto'
 
-import nock from 'nock'
-
+import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
 import { exampleEvent } from '#/common/test-helpers/gitops-messages.js'
 import { readRequest } from '#/common/test-helpers/nock-request.js'
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
 import {
   createEventsConsumer,
   createMessageHandler

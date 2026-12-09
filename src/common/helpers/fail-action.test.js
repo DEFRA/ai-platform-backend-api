@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
-import { createLogger } from './logging/logger.js'
 import { failAction, failActionWithCode } from './fail-action.js'
+import { createLogger } from './logging/logger.js'
 
 describe('#fail-action', () => {
   afterEach(() => {

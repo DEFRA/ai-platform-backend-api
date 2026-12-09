@@ -1,20 +1,20 @@
-import { config } from '#/config.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
 } from '#/adapters/fixture-platform-sources.js'
+import { createGithubEnvironmentRegistry } from '#/adapters/github/github-environment-registry.js'
+import { createGithubReleaseSource } from '#/adapters/github/github-release-source.js'
+import { createGithubSettingsSource } from '#/adapters/github/github-settings-source.js'
+import { createGithubTeamFileReader } from '#/adapters/github/github-team-file-reader.js'
 import {
   createMockTransport,
   mockOutcomeOfName,
   mockOutcomeOfPurpose
 } from '#/adapters/mock-gitops-worker.js'
-import { createGithubTeamFileReader } from '#/adapters/github/github-team-file-reader.js'
-import { createGithubReleaseSource } from '#/adapters/github/github-release-source.js'
-import { createGithubSettingsSource } from '#/adapters/github/github-settings-source.js'
-import { createGithubEnvironmentRegistry } from '#/adapters/github/github-environment-registry.js'
+import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
 import { createSqsTransport } from '#/adapters/sqs/sqs-transport.js'
+import { config } from '#/config.js'
 
 export const MOCK_ORCHESTRATOR = 'mock'
 export const SQS_ORCHESTRATOR = 'sqs'

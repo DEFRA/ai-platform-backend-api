@@ -1,4 +1,3 @@
-import { findModelBySlug } from '#/services/models-service.js'
 import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
 import { credentialVault } from '#/adapters/credential-vault-registry.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
@@ -13,6 +12,7 @@ import {
   withCredentialRow
 } from '#/services/credential-common.js'
 import { issueAndActivate } from '#/services/credential-issuance.js'
+import { findModelBySlug } from '#/services/models-service.js'
 import { clientSecretsAllowedIn } from '#/services/team-oauth-block.js'
 
 const TEAM_TIER = 'team'

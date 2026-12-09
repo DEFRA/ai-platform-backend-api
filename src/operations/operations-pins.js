@@ -1,4 +1,5 @@
 import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import { pinPathOf } from '#/common/helpers/pin-path.js'
 import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
 import {
   buildOperation,
@@ -23,7 +24,6 @@ import {
   platformBusyConflict,
   publish
 } from '#/operations/operations-support.js'
-import { pinPathOf } from '#/common/helpers/pin-path.js'
 import { principalOf } from '#/services/user-service.js'
 
 // The platform pin (B24 P7a, P7b): one operation per environment, held in the

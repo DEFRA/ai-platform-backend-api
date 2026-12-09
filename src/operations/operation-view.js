@@ -1,4 +1,3 @@
-import { supportReferenceOf } from '#/operations/support-reference.js'
 import {
   ITEM_KINDS,
   isModelItem,
@@ -20,6 +19,7 @@ import {
   TIMED_OUT,
   rankOf
 } from '#/operations/operation-state-machine.js'
+import { supportReferenceOf } from '#/operations/support-reference.js'
 import { settingsOrderOfChange } from '#/services/platform-order.js'
 
 // What a team's members are shown of an operation: its kind and changes, the

@@ -1,6 +1,5 @@
-import { generateKeyPairSync } from 'node:crypto'
-
 import nock from 'nock'
+import { generateKeyPairSync } from 'node:crypto'
 
 import { readRequest } from '#/common/test-helpers/nock-request.js'
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch

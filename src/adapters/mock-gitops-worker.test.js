@@ -15,9 +15,9 @@ import {
   attachMockTeamFileDatabase,
   mockTeamFileReader
 } from '#/adapters/mock-team-file-reader.js'
-import { validateEvent } from '#/contracts/message-validators.js'
-import { exampleCommand } from '#/common/test-helpers/gitops-messages.js'
 import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { exampleCommand } from '#/common/test-helpers/gitops-messages.js'
+import { validateEvent } from '#/contracts/message-validators.js'
 
 const FORCED_CHECKS = 'entra:00000000-0000-0000-0001-000000000001'
 const FORCED_DEPLOY = 'entra:00000000-0000-0000-0002-000000000001'

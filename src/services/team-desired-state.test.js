@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 import { isPolicyRefusal } from '#/operations/operations-support.js'
 

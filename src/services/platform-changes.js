@@ -2,8 +2,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
-import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
 import { textOrNull } from '#/common/helpers/text-or-null.js'
 import {
   findBreakGlassCommits,

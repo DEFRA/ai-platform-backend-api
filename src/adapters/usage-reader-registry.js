@@ -1,6 +1,6 @@
-import { config } from '#/config.js'
-import { mockUsageReader } from '#/adapters/mock-usage-reader.js'
 import { createLogAnalyticsUsageReader } from '#/adapters/azure/log-analytics-usage-reader.js'
+import { mockUsageReader } from '#/adapters/mock-usage-reader.js'
+import { config } from '#/config.js'
 
 /**
  * Picks the `UsageReader` for a usage mode, as the directory registry does:

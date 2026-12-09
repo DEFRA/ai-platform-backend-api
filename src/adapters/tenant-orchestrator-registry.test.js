@@ -1,11 +1,4 @@
 import {
-  MOCK_ORCHESTRATOR,
-  SQS_ORCHESTRATOR,
-  createTenantOrchestratorRegistry,
-  tenantOrchestratorRegistry
-} from '#/adapters/tenant-orchestrator-registry.js'
-import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import {
   fixtureEnvironmentRegistry,
   fixtureReleaseSource,
   fixtureSettingsSource
@@ -14,6 +7,13 @@ import {
   mockOutcomeOfName,
   mockOutcomeOfPurpose
 } from '#/adapters/mock-gitops-worker.js'
+import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
+import {
+  MOCK_ORCHESTRATOR,
+  SQS_ORCHESTRATOR,
+  createTenantOrchestratorRegistry,
+  tenantOrchestratorRegistry
+} from '#/adapters/tenant-orchestrator-registry.js'
 
 describe('#createTenantOrchestratorRegistry', () => {
   const mock = {

@@ -1,7 +1,6 @@
-import { Writable } from 'node:stream'
-
 import Hapi from '@hapi/hapi'
 import hapiPino from 'hapi-pino'
+import { Writable } from 'node:stream'
 import pino from 'pino'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 

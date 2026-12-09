@@ -1,5 +1,5 @@
-import { createLogger } from './logging/logger.js'
 import { boomWithCode, Boom } from './boom-with-code.js'
+import { createLogger } from './logging/logger.js'
 
 const logger = createLogger()
 

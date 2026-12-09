@@ -1,7 +1,7 @@
+import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { config } from '#/config.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
 
 // The research tier is one platform-owned team file in `ai-platform-tenants`,
 // `environments/{env}/research.json`: every deployment in it is a catalogue

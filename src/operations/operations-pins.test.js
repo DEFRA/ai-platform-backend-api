@@ -1,7 +1,7 @@
 import { MongoClient } from 'mongodb'
 
-import { canonicalJson } from '#/common/helpers/canonical-json.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
+import { canonicalJson } from '#/common/helpers/canonical-json.js'
 import {
   exampleEvent,
   OID,

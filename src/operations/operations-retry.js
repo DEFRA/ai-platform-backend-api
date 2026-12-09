@@ -17,8 +17,8 @@ import {
   writeOperation,
   writeWithRetry
 } from '#/operations/operation-writer.js'
-import { endRefused, finish } from '#/operations/operations-slots.js'
 import { cancelStaleRevert } from '#/operations/operations-revert.js'
+import { endRefused, finish } from '#/operations/operations-slots.js'
 import {
   MAX_TRIES,
   busyConflict,

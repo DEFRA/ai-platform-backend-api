@@ -1,9 +1,9 @@
+import { textOrNull } from '#/common/helpers/text-or-null.js'
 import {
   DEPLOYED,
   OPERATION_TYPES
 } from '#/operations/operation-state-machine.js'
 import { writeWithRetry } from '#/operations/operation-writer.js'
-import { textOrNull } from '#/common/helpers/text-or-null.js'
 
 // What the apply put in the pin (B24 P7a, thread `-D2hc`, Q3 A). A portal pin
 // replaced by a later pin before its apply still gets `deployed`: the apply

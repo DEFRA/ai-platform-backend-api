@@ -1,13 +1,13 @@
-import Joi from 'joi'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
-import { findModelBySlug } from '#/services/models-service.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import {
   listModelsWithResearchAvailability,
   listResearchModels,
   listTeamModels
 } from '#/services/catalogue-service.js'
+import { findModelBySlug } from '#/services/models-service.js'
 
 const TEAM_TIER = 'team'
 const RESEARCH_TIER = 'research'

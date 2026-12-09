@@ -1,6 +1,6 @@
-import { supportReferenceOf } from '#/operations/support-reference.js'
 import { isFederationItem } from '#/operations/operation-items.js'
 import { RANK as STATE_RANK } from '#/operations/operation-state-machine.js'
+import { supportReferenceOf } from '#/operations/support-reference.js'
 import { REMOVED, withStatusTime } from '#/services/team-deployment-entries.js'
 import { FEDERATION_STATUS } from '#/services/team-federation-constants.js'
 

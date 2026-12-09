@@ -1,5 +1,5 @@
-import { recordAuditEvent } from '#/services/audit-service.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
 import {
   credentialsCollection,
   issuanceAuditActor

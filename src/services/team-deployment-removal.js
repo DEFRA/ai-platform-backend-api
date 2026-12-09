@@ -1,13 +1,12 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { principalOf } from '#/services/user-service.js'
 import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
+import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { projectOperation } from '#/operations/operation-projection.js'
 import {
   findSlotHolder,
   isDuplicateKey
 } from '#/operations/operation-repository.js'
-import { projectOperation } from '#/operations/operation-projection.js'
 import {
   REMOVED,
   REMOVING,
@@ -15,10 +14,11 @@ import {
   findEntry
 } from '#/services/team-deployment-entries.js'
 import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { resolveTeamId } from '#/services/team-service.js'
 import { toDeploymentView } from '#/services/team-deployment-view.js'
+import { resolveTeamTarget } from '#/services/team-desired-state.js'
 import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+import { resolveTeamId } from '#/services/team-service.js'
+import { principalOf } from '#/services/user-service.js'
 
 const REMOVE_ACTION = 'teamDeployment.remove'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'

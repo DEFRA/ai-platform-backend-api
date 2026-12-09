@@ -1,8 +1,8 @@
 import { MongoClient } from 'mongodb'
 
 import { pinPathOf } from '#/common/helpers/pin-path.js'
-import { exampleEvent } from '#/common/test-helpers/gitops-messages.js'
 import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { exampleEvent } from '#/common/test-helpers/gitops-messages.js'
 import { createExternalOperations } from '#/operations/external-operations.js'
 import { gitopsSettings } from '#/operations/gitops-settings.js'
 import {

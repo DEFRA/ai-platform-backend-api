@@ -1,5 +1,5 @@
-import { Db, MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
+import { Db, MongoClient } from 'mongodb'
 
 describe('#mongoDb', () => {
   let server

@@ -1,5 +1,5 @@
-import { mockCredentialIssuer } from '#/adapters/mock-credential-issuer.js'
 import { describeCredentialIssuerContract } from '#/adapters/credential-issuer-contract.js'
+import { mockCredentialIssuer } from '#/adapters/mock-credential-issuer.js'
 
 describeCredentialIssuerContract('mock', () => mockCredentialIssuer)
 

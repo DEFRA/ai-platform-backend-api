@@ -1,10 +1,9 @@
+import { OnBehalfOfCredential } from '@azure/identity'
 import { createHash } from 'node:crypto'
 
-import { OnBehalfOfCredential } from '@azure/identity'
-
-import { config } from '#/config.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
+import { config } from '#/config.js'
 
 const SELECT = 'id,displayName,mail,userPrincipalName'
 const SEARCH_TOP = 50

@@ -3,11 +3,11 @@ import {
   requireNotSelfAdd
 } from '#/common/helpers/auth/access.js'
 import { requireTeamForPlatformAdmin } from '#/services/admin-team-service.js'
-import { removeTeamMember } from '#/services/team-service.js'
 import {
   addTeamMember,
   findAddablePeople
 } from '#/services/team-people-service.js'
+import { removeTeamMember } from '#/services/team-service.js'
 
 // A Platform Admin manages any team's members whatever the team's status
 // (B31 "Members while stopped"): these functions check the Platform Admin

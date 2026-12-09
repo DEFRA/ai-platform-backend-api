@@ -1,10 +1,10 @@
 import { validateEvent } from '#/contracts/message-validators.js'
 import { appliedUnreadOn, recordAppliedPin } from '#/operations/applied-pin.js'
-import { findOperation } from '#/operations/operation-repository.js'
 import {
   FAILURE_CODES,
   projectOperation
 } from '#/operations/operation-projection.js'
+import { findOperation } from '#/operations/operation-repository.js'
 import {
   CHECKS_FAILED,
   DEPLOYED,

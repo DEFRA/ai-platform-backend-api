@@ -1,10 +1,14 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
+import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { escapeRegex } from '#/common/helpers/escape-regex.js'
-import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { config } from '#/config.js'
+import {
+  disabledEnvironmentsOf,
+  isEnvironmentDisabled
+} from '#/services/team-lock.js'
 import {
   normaliseName,
   readTeamFiles,
@@ -12,10 +16,6 @@ import {
   withMemberDisplayNames
 } from '#/services/team-service.js'
 import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
-import {
-  disabledEnvironmentsOf,
-  isEnvironmentDisabled
-} from '#/services/team-lock.js'
 
 /** Teams on a page of the Platform Admin Teams list (design F). */
 export const ADMIN_TEAMS_PAGE_SIZE = 10

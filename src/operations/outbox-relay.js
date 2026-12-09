@@ -1,10 +1,10 @@
+import { buildCommand } from '#/operations/operation-factory.js'
 import {
   claimOutboxEntry,
   findOperation,
   findPendingOutbox,
   markOutboxPublished
 } from '#/operations/operation-repository.js'
-import { buildCommand } from '#/operations/operation-factory.js'
 
 /**
  * The relay of the transactional outbox (plan 5, DD2): an operation's

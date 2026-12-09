@@ -1,14 +1,13 @@
-import { randomUUID } from 'node:crypto'
-
-import { onTestFinished } from 'vitest'
 import { ObjectId } from 'mongodb'
+import { randomUUID } from 'node:crypto'
+import { onTestFinished } from 'vitest'
 
 import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
 import { mockTeamFileReader } from '#/adapters/mock-team-file-reader.js'
-import { validateCommand } from '#/contracts/message-validators.js'
 import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { exampleEvent } from '#/common/test-helpers/gitops-messages.js'
 import { actorFor } from '#/common/test-helpers/portal-token.js'
+import { validateCommand } from '#/contracts/message-validators.js'
 
 const SANDBOX = 'sandbox'
 const VALID_TRACEPARENT =

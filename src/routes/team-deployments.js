@@ -1,17 +1,17 @@
-import Joi from 'joi'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { ACCESS } from '#/common/helpers/auth/access.js'
 import { environmentName } from '#/common/helpers/environment-name.js'
-import { REMOVING } from '#/services/team-deployment-entries.js'
 import { MODELS_PER_REQUEST_MAX, PURPOSE_MAX } from '#/common/limits.js'
+import { REMOVING } from '#/services/team-deployment-entries.js'
+import { removeDeployment } from '#/services/team-deployment-removal.js'
 import {
   getDeployment,
   listDeploymentsForTeam,
   requestDeployments
 } from '#/services/team-deployment-service.js'
-import { removeDeployment } from '#/services/team-deployment-removal.js'
 
 const idsParam = Joi.object({
   teamId: Joi.string().required(),

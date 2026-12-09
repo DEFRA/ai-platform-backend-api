@@ -1,8 +1,8 @@
-import { recordAuditEvent } from '#/services/audit-service.js'
 import {
   SYSTEM_PRINCIPAL_ID,
   systemActor
 } from '#/common/helpers/auth/system-actor.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
 
 describe('#recordAuditEvent', () => {
   let server

@@ -1,9 +1,14 @@
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { config } from '#/config.js'
 import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
 import { credentialVault } from '#/adapters/credential-vault-registry.js'
 import { AZURE_APIM } from '#/adapters/gateway-keys.js'
+import { systemActor } from '#/common/helpers/auth/system-actor.js'
+import { requireLock, acquireLock } from '#/common/helpers/mongo-lock.js'
+import {
+  forEachSequentially,
+  mapSequentially
+} from '#/common/helpers/sequential.js'
+import { config } from '#/config.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
 import { ADMIN_ADDED } from '#/services/credential-common.js'
 import {
   writeSecretToVault,
@@ -11,11 +16,6 @@ import {
   environmentOf,
   credentialLockName
 } from '#/services/credential-service.js'
-import { requireLock, acquireLock } from '#/common/helpers/mongo-lock.js'
-import {
-  forEachSequentially,
-  mapSequentially
-} from '#/common/helpers/sequential.js'
 
 const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
 

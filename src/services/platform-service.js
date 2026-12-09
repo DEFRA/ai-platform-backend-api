@@ -1,15 +1,15 @@
 import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
-import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
 import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
+import { createPlatformChanges } from '#/services/platform-changes.js'
 import {
   isOutOfOrder,
   ORDER,
   orderOf,
   settingsOrderOf
 } from '#/services/platform-order.js'
-import { createPlatformChanges } from '#/services/platform-changes.js'
 import { findRunning as readRunning } from '#/services/platform-runs.js'
 
 /** Releases are offered this many at a time (design F, choice Y). */

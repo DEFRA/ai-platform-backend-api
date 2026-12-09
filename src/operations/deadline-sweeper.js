@@ -1,10 +1,10 @@
 import { acquireLock } from '#/common/helpers/mongo-lock.js'
+import { FAILURE_CODES } from '#/operations/operation-projection.js'
 import {
   findOverdue,
   findVerificationDue,
   operationsOf
 } from '#/operations/operation-repository.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
 import {
   QUEUED,
   TIMED_OUT,

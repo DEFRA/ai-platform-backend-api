@@ -1,10 +1,10 @@
-import { config } from '#/config.js'
+import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
+import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { acceptsSchemaVersion } from '#/common/helpers/pin-schema.js'
 import { isReleaseTag } from '#/common/helpers/release-tag.js'
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
-import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
+import { config } from '#/config.js'
 
 // Read-only, down-scoped to the one repository: published releases and tags
 // are contents.

@@ -1,5 +1,5 @@
-import { operations } from '#/plugins/operations.js'
 import { createServerOperations } from '#/operations/server-operations.js'
+import { operations } from '#/plugins/operations.js'
 
 // The real runtime, spied on so a test can reach the document builder the
 // plugin wires into it.

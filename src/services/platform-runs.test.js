@@ -1,13 +1,13 @@
 import { MongoClient } from 'mongodb'
 
 import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { uuidv7 } from '#/common/helpers/uuid-v7.js'
 import { createOperationIndexes } from '#/operations/operation-repository.js'
 import {
   appliedPinCursor,
   findRunning,
   PLATFORM_APPLY_WORKFLOW
 } from '#/services/platform-runs.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
 
 const DATABASE = 'platform-runs-test'
 const ENVIRONMENT = 'infradev'

@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
+import { readFileSync } from 'node:fs'
 
 // Validates the vendored `aip.gitops.command/1` and `aip.gitops.event/1`
 // schemas (JSON Schema 2020-12, `additionalProperties: false`). The schemas

@@ -1,5 +1,6 @@
-import { findOperation } from '#/operations/operation-repository.js'
+import { isModelItem } from '#/operations/operation-items.js'
 import { FAILURE_CODES } from '#/operations/operation-projection.js'
+import { findOperation } from '#/operations/operation-repository.js'
 import {
   ACTIVE,
   DEPLOYED,
@@ -10,7 +11,6 @@ import {
   verifyOutcome
 } from '#/operations/operation-state-machine.js'
 import { writeOperation } from '#/operations/operation-writer.js'
-import { isModelItem } from '#/operations/operation-items.js'
 import { auditDeployment } from '#/services/team-deployment-entries.js'
 
 /**

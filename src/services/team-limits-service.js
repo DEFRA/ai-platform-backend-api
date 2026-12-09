@@ -1,7 +1,7 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
 import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
 import { ITEM_KINDS, requestedLimitsOf } from '#/operations/operation-items.js'
 import {
   findByIdempotencyKey,
@@ -10,8 +10,8 @@ import {
 import { recordAuditEvent } from '#/services/audit-service.js'
 import { teamEnvironments } from '#/services/team-deployment-service.js'
 import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { requireAvailableEnvironment } from '#/services/team-environments-service.js'
 import { resolveTeamTarget } from '#/services/team-desired-state.js'
+import { requireAvailableEnvironment } from '#/services/team-environments-service.js'
 import { limitBoundsFor, withinBounds } from '#/services/team-limit-bounds.js'
 import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
 import {

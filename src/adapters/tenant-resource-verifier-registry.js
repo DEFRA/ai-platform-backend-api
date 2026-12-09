@@ -1,6 +1,6 @@
-import { config } from '#/config.js'
-import { mockTenantResourceVerifier } from '#/adapters/mock-tenant-resource-verifier.js'
 import { createArmTenantResourceVerifier } from '#/adapters/azure/arm-tenant-resource-verifier.js'
+import { mockTenantResourceVerifier } from '#/adapters/mock-tenant-resource-verifier.js'
+import { config } from '#/config.js'
 
 /**
  * Picks the `TenantResourceVerifier` for a provisioning mode, the same switch

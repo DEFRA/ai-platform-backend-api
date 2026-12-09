@@ -1,5 +1,5 @@
-import { config } from '#/config.js'
 import { createSqsTransport } from '#/adapters/sqs/sqs-transport.js'
+import { config } from '#/config.js'
 
 const SETTINGS = {
   commandsTopicArn: 'arn:aws:sns:eu-west-2:000000000000:commands.fifo',

@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
-import { buildOperation } from '#/operations/operation-factory.js'
 import {
   appAuth,
   authFor,
   withTestUsers
 } from '#/common/test-helpers/portal-token.js'
 import { createTeamFixtures } from '#/common/test-helpers/team-fixtures.js'
+import { buildOperation } from '#/operations/operation-factory.js'
 
 const ADMIN = 'admin-operations-admin'
 const ENVIRONMENT = 'sandbox'

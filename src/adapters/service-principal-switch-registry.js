@@ -1,5 +1,5 @@
-import { config } from '#/config.js'
 import { mockServicePrincipalSwitch } from '#/adapters/mock-service-principal-switch.js'
+import { config } from '#/config.js'
 
 export const MOCK_SERVICE_PRINCIPAL_SWITCH = 'mock'
 

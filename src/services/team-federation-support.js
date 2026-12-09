@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { TEAM_ADMIN } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
 import { ITEM_KINDS, isFederationItem } from '#/operations/operation-items.js'
 import {
@@ -21,8 +21,8 @@ import {
   isOccupying,
   trustKeyOf
 } from '#/services/team-federation-entries.js'
-import { principalOf } from '#/services/user-service.js'
 import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+import { principalOf } from '#/services/user-service.js'
 
 // What the federation requests share (design E): the locks, the audit of each
 // action and refusal, the application's entry in the team's document, the

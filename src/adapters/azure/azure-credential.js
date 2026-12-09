@@ -4,8 +4,8 @@ import {
 } from '@azure/identity'
 import { WebIdentityTokenProvider } from '@defra/hapi-auth-oidc'
 
-import { config } from '#/config.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
+import { config } from '#/config.js'
 
 let cachedCredential = null
 

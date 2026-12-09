@@ -1,5 +1,5 @@
-import { config } from '#/config.js'
 import { createArmClient } from '#/adapters/azure/arm-client.js'
+import { config } from '#/config.js'
 
 const APIM_API_VERSION = '2024-05-01'
 const COGNITIVE_SERVICES_API_VERSION = '2025-06-01'

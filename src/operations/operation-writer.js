@@ -1,23 +1,23 @@
-import {
-  compareAndSet,
-  findOperation
-} from '#/operations/operation-repository.js'
+import { systemActor } from '#/common/helpers/auth/system-actor.js'
+import { isModelItem } from '#/operations/operation-items.js'
 import {
   FAILURE_CODES,
   projectOperation
 } from '#/operations/operation-projection.js'
+import {
+  compareAndSet,
+  findOperation
+} from '#/operations/operation-repository.js'
 import {
   DEPLOYED,
   deadlineFor,
   OPERATION_TYPES,
   TIMED_OUT
 } from '#/operations/operation-state-machine.js'
-import { isModelItem } from '#/operations/operation-items.js'
 import {
   failureLogFields,
   supportReferenceOf
 } from '#/operations/support-reference.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
 import { recordAuditEvent } from '#/services/audit-service.js'
 import { auditDeployment } from '#/services/team-deployment-entries.js'
 

@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { describeServicePrincipalSwitchContract } from '#/adapters/service-principal-switch-contract.js'
 import {
   createMockServicePrincipalSwitch,
   mockServicePrincipalSwitch
 } from '#/adapters/mock-service-principal-switch.js'
+import { describeServicePrincipalSwitchContract } from '#/adapters/service-principal-switch-contract.js'
 
 describeServicePrincipalSwitchContract('mock', createMockServicePrincipalSwitch)
 

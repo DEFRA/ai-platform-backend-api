@@ -1,7 +1,5 @@
 import { ObjectId } from 'mongodb'
-import { config } from '#/config.js'
 
-import { Boom } from '#/common/helpers/boom-with-code.js'
 import {
   TEAM_ADMIN,
   getActiveTeamIds,
@@ -9,6 +7,8 @@ import {
   refuse,
   requireTeamRole
 } from '#/common/helpers/auth/access.js'
+import { Boom } from '#/common/helpers/boom-with-code.js'
+import { config } from '#/config.js'
 import {
   ROLE_OWNER,
   credentialsCollection

@@ -1,5 +1,5 @@
-import { findModelBySlug } from '#/services/models-service.js'
 import { teamSkuOf } from '#/services/catalogue-service.js'
+import { findModelBySlug } from '#/services/models-service.js'
 
 // The bounds a team's limits sit within in one environment (plan D5, design
 // C: limits sit "within the catalogue `capacityPolicy` for this

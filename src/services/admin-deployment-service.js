@@ -1,12 +1,12 @@
 import { ObjectId } from 'mongodb'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { isLimitsItem } from '#/operations/operation-items.js'
 import {
   findOperation,
   findTeamOperations
 } from '#/operations/operation-repository.js'
-import { isLimitsItem } from '#/operations/operation-items.js'
 import {
   ACTIVE,
   CHECKS_FAILED,
@@ -25,6 +25,11 @@ import { environmentRank } from '#/services/admin-team-service.js'
 import { credentialStatusOf } from '#/services/credential-block.js'
 import { TEAM_CREDENTIAL_FILTER } from '#/services/credential-common.js'
 import { findModelBySlug } from '#/services/models-service.js'
+import {
+  clientSecretViewOf,
+  clientSecretsOf,
+  clientSecretsSummaryOf
+} from '#/services/team-client-secrets.js'
 import { REMOVING } from '#/services/team-deployment-entries.js'
 import { teamEnvironments } from '#/services/team-deployment-service.js'
 import {
@@ -32,14 +37,9 @@ import {
   federationViewOf,
   liveFederationsOf
 } from '#/services/team-federation-entries.js'
-import {
-  clientSecretViewOf,
-  clientSecretsOf,
-  clientSecretsSummaryOf
-} from '#/services/team-client-secrets.js'
 import { isEnvironmentDisabled } from '#/services/team-lock.js'
-import { normaliseName } from '#/services/team-service.js'
 import { MAX_OPERATIONS_LIMIT } from '#/services/team-operations-service.js'
+import { normaliseName } from '#/services/team-service.js'
 import { statusOf } from '#/services/team-status.js'
 
 /** Deployments on a page of the Platform Admin Deployments list (design F). */

@@ -1,19 +1,19 @@
 import { ObjectId } from 'mongodb'
 
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
+import { credentialVault } from '#/adapters/credential-vault-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
 } from '#/common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
 import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
 import {
   findTeamDeployment,
   readCredentialStatus
 } from '#/services/admin-deployment-service.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
 import {
   claimsOf,
   discardStagedAudit,
@@ -21,14 +21,14 @@ import {
   stageAudit,
   stagedAuditsOf
 } from '#/services/admin-pending-audit.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
+import { recordAuditEvent } from '#/services/audit-service.js'
+import { credentialsAccessChanged } from '#/services/credential-access-effects.js'
 import {
   blockCredentials,
   isEnvironmentBlocked,
   unblockCredentials,
   withCredentialsBlockLock
 } from '#/services/credential-block.js'
-import { credentialsAccessChanged } from '#/services/credential-access-effects.js'
 import {
   TEAM_CREDENTIAL_FILTER,
   credentialLockName,

@@ -1,13 +1,13 @@
 import { ObjectId } from 'mongodb'
 
+import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
 import { config } from '#/config.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { isTeamEligible, teamSkuOf } from '#/services/catalogue-service.js'
 import { isModelItem, requestedLimitsOf } from '#/operations/operation-items.js'
-import { oauthBlockOf } from '#/services/team-oauth-block.js'
+import { isTeamEligible, teamSkuOf } from '#/services/catalogue-service.js'
+import { findModelBySlug } from '#/services/models-service.js'
 import { limitBoundsFor, withinBounds } from '#/services/team-limit-bounds.js'
+import { oauthBlockOf } from '#/services/team-oauth-block.js'
 
 // WS6: builds the whole team file the submit workflow writes
 // (`ai-platform-infra/schemas/team.schema.json`). The file holds no resource

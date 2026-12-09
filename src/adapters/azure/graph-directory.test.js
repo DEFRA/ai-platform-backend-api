@@ -1,7 +1,7 @@
 import nock from 'nock'
 
-import { describeDirectoryContract } from '#/adapters/directory-contract.js'
 import { createGraphDirectory } from '#/adapters/azure/graph-directory.js'
+import { describeDirectoryContract } from '#/adapters/directory-contract.js'
 import { readRequest } from '#/common/test-helpers/nock-request.js'
 
 const TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'

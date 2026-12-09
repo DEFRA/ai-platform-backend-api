@@ -3,13 +3,13 @@ import {
   formatAccessWindow,
   parseAccessWindow
 } from '#/adapters/access-window-format.js'
-import { createArmClient } from '#/adapters/azure/arm-client.js'
 import {
   API_VERSION,
   serviceBasePath
 } from '#/adapters/azure/apim-credential-issuer.js'
-import { config } from '#/config.js'
+import { createArmClient } from '#/adapters/azure/arm-client.js'
 import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
+import { config } from '#/config.js'
 
 /**
  * Creates the real `AccessWindowStore` over the API Management named value

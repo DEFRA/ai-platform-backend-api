@@ -1,29 +1,29 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
-import { isReservedApiSlug } from '#/common/helpers/reserved-api-slugs.js'
-import { USAGE_NOT_AVAILABLE } from '#/adapters/usage-reader.js'
 import { usageReaderRegistry } from '#/adapters/usage-reader-registry.js'
-import {
-  findMemberTeam,
-  requireAvailableEnvironment
-} from '#/services/team-environments-service.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
-import {
-  MODEL_PRICES,
-  PRICE_CURRENCY,
-  PRICE_VERSION
-} from '#/services/model-prices.js'
-import { summariseUsage, usagePeriod } from '#/services/usage-summary.js'
-import { overviewOf, monthsWindow } from '#/services/usage-overview.js'
-import { MODEL_CARBON } from '#/services/model-carbon.js'
+import { USAGE_NOT_AVAILABLE } from '#/adapters/usage-reader.js'
+import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { isReservedApiSlug } from '#/common/helpers/reserved-api-slugs.js'
+import { config } from '#/config.js'
 import { findOwnCredential } from '#/services/credential-access.js'
 import {
   environmentOf,
   externalGatewaySubscriptionIdOf
 } from '#/services/credential-common.js'
+import { MODEL_CARBON } from '#/services/model-carbon.js'
+import {
+  MODEL_PRICES,
+  PRICE_CURRENCY,
+  PRICE_VERSION
+} from '#/services/model-prices.js'
+import { teamEnvironments } from '#/services/team-deployment-service.js'
+import {
+  findMemberTeam,
+  requireAvailableEnvironment
+} from '#/services/team-environments-service.js'
+import { overviewOf, monthsWindow } from '#/services/usage-overview.js'
+import { summariseUsage, usagePeriod } from '#/services/usage-summary.js'
 
 // Every figure is an estimate until the tariff and period are agreed (B19), and
 // says which prices it used.

@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { actorFor } from '#/common/test-helpers/portal-token.js'
 import {
   SYSTEM_PRINCIPAL_ID,
   SYSTEM_ROLE
 } from '#/common/helpers/auth/system-actor.js'
+import { actorFor } from '#/common/test-helpers/portal-token.js'
 
 // credential-service.js and credential-issuer-registry.js both import
 // #/config.js, which snapshots MONGO_URI via convict on first import -
