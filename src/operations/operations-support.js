@@ -1,8 +1,5 @@
 import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
-import {
-  newOutboxEntry,
-  submissionFields
-} from './operation-factory.js'
+import { newOutboxEntry, submissionFields } from './operation-factory.js'
 
 /**
  * How many times a request or a resubmission looks again when another writer
@@ -59,7 +56,10 @@ function isPolicyRefusal (error) {
 /**
  * Best effort straight after a write: the sweep publishes what this does
  * not, so an SNS outage never fails or loses a request.
- * @param {{relay: {publishOperation: (id: string) => Promise<number>}, logger?: import('pino').Logger}} ctx
+ * @param {{
+ *   relay: {publishOperation: (id: string) => Promise<number>},
+ *   logger?: import('pino').Logger
+ * }} ctx
  * @param {string} operationId
  * @returns {Promise<void>}
  */

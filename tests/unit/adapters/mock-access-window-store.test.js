@@ -14,40 +14,48 @@ describe('the mock access window store', () => {
     expiresAt: 'untilRevoked'
   }
 
-  test('hands out a copy, so changing what it read does not change the window', async () => {
-    const store = createMockAccessWindowStore()
+  test(
+    'hands out a copy, so changing what ' +
+      'it read does not change the window',
+    async () => {
+      const store = createMockAccessWindowStore()
 
-    await store.write({
-      environment: 'infradev',
-      teamSlug: 'cool-team',
-      entries: [entry]
-    })
-
-    const read = await store.read({
-      environment: 'infradev',
-      teamSlug: 'cool-team'
-    })
-    read[0].status = 'suspended'
-
-    await expect(
-      store.read({ environment: 'infradev', teamSlug: 'cool-team' })
-    ).resolves.toEqual([entry])
-  })
-
-  test('is one store for the whole process, so a write is seen by the next read', async () => {
-    await mockAccessWindowStore.write({
-      environment: 'infradev',
-      teamSlug: 'shared-team',
-      entries: [entry]
-    })
-
-    await expect(
-      mockAccessWindowStore.read({
+      await store.write({
         environment: 'infradev',
-        teamSlug: 'shared-team'
+        teamSlug: 'cool-team',
+        entries: [entry]
       })
-    ).resolves.toEqual([entry])
-  })
+
+      const read = await store.read({
+        environment: 'infradev',
+        teamSlug: 'cool-team'
+      })
+      read[0].status = 'suspended'
+
+      await expect(
+        store.read({ environment: 'infradev', teamSlug: 'cool-team' })
+      ).resolves.toEqual([entry])
+    }
+  )
+
+  test(
+    'is one store for the whole process, so a write is seen by the next ' +
+      'read',
+    async () => {
+      await mockAccessWindowStore.write({
+        environment: 'infradev',
+        teamSlug: 'shared-team',
+        entries: [entry]
+      })
+
+      await expect(
+        mockAccessWindowStore.read({
+          environment: 'infradev',
+          teamSlug: 'shared-team'
+        })
+      ).resolves.toEqual([entry])
+    }
+  )
 
   test('refuses a missing environment', async () => {
     await expect(

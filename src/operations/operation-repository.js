@@ -154,7 +154,8 @@ function findByIdempotencyKey (db, { teamId, key }) {
 /**
  * The operation holding a file's `active` or `waiting` slot.
  * @param {import('mongodb').Db} db
- * @param {{environment: string, teamId: string, slot: 'active'|'waiting'}} params
+ * @param {{environment: string, teamId: string, slot: 'active'|'waiting'}}
+ *   params
  * @returns {Promise<object|null>}
  */
 function findSlotHolder (db, { environment, teamId, slot }) {
@@ -176,13 +177,15 @@ const ADMIN_REDISPATCH_TYPES = [...TEAM_FILE_TYPES, OPERATION_TYPES.PIN]
  * A team's changes to its files, newest first. Every read carries the team.
  * `open` ones hold the file (a slot); `recent` ones have ended.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment?: string, status?: 'open'|'recent', limit?: number}} params
+ * @param {{
+ *   teamId: string,
+ *   environment?: string,
+ *   status?: 'open'|'recent',
+ *   limit?: number
+ * }} params
  * @returns {Promise<object[]>}
  */
-function findTeamOperations (
-  db,
-  { teamId, environment, status, limit = 10 }
-) {
+function findTeamOperations (db, { teamId, environment, status, limit = 10 }) {
   return operationsOf(db)
     .find({
       teamId,
@@ -201,7 +204,8 @@ function findTeamOperations (
  * (`recent`). An external pin (an `autoPin`) records no `pin` and holds no
  * slot, so it is not one of these; `findExternalPinOperations` finds those.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], status: 'open'|'recent', limit?: number}} params
+ * @param {{environments: string[], status: 'open'|'recent', limit?: number}}
+ *   params
  * @returns {Promise<object[]>}
  */
 function findPlatformPins (db, { environments, status, limit = 10 }) {
@@ -304,7 +308,12 @@ function externalPinOperationsCursor (
  * path, so this finds them by it (the `target.path` index). `skip` pages
  * through them.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], status: 'open'|'recent', limit?: number, skip?: number}} params
+ * @param {{
+ *   environments: string[],
+ *   status: 'open'|'recent',
+ *   limit?: number,
+ *   skip?: number
+ * }} params
  * @returns {Promise<object[]>}
  */
 function findExternalPinOperations (db, params) {
@@ -317,10 +326,7 @@ function findExternalPinOperations (db, params) {
  * @param {import('mongodb').Db} db
  * @param {{paths: string[], commitShas: string[]}} params
  */
-function externalPinOperationsAtCommitsCursor (
-  db,
-  { paths, commitShas }
-) {
+function externalPinOperationsAtCommitsCursor (db, { paths, commitShas }) {
   return operationsOf(db).find({
     'target.path': { $in: paths },
     externalKey: { $type: 'string' },
@@ -365,7 +371,12 @@ function breakGlassCommitsCursor (
  * so whether one changed a platform pin is for the caller to read. `skip`
  * pages through them.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], repository: string, limit?: number, skip?: number}} params
+ * @param {{
+ *   environments: string[],
+ *   repository: string,
+ *   limit?: number,
+ *   skip?: number
+ * }} params
  * @returns {Promise<object[]>}
  */
 function findBreakGlassCommits (db, params) {
@@ -408,8 +419,10 @@ function findTeamOperation (db, { teamId, id }) {
  * read, one wins and the other gets null and must re-read.
  * @param {import('mongodb').Db} db
  * @param {{_id: string, stateVersion: number}} operation
- * @param {{set?: object, unset?: string[], push?: object, addToSet?: object}} changes
- * @returns {Promise<object|null>} The operation as written, or null when it had moved.
+ * @param {{set?: object, unset?: string[], push?: object, addToSet?: object}}
+ *   changes
+ * @returns {Promise<object|null>} The operation as written, or null when it had
+ *   moved.
  */
 async function compareAndSet (
   db,
@@ -442,7 +455,12 @@ async function compareAndSet (
  * never publish the same entry together (plan 5, DD2). An entry already
  * published, or claimed and not yet expired, is not claimable.
  * @param {import('mongodb').Db} db
- * @param {{operationId: string, commandId: string, leaseMs: number, now?: number}} params
+ * @param {{
+ *   operationId: string,
+ *   commandId: string,
+ *   leaseMs: number,
+ *   now?: number
+ * }} params
  * @returns {Promise<boolean>} Whether this call holds the claim.
  */
 async function claimOutboxEntry (
@@ -538,10 +556,7 @@ function findOverdue (db, { now = Date.now(), limit = 100 } = {}) {
  * @param {{now?: number, limit?: number}} [params]
  * @returns {Promise<object[]>}
  */
-function findVerificationDue (
-  db,
-  { now = Date.now(), limit = 100 } = {}
-) {
+function findVerificationDue (db, { now = Date.now(), limit = 100 } = {}) {
   return operationsOf(db)
     .find({
       state: 'deployed',

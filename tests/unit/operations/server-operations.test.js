@@ -162,49 +162,62 @@ describe('server-operations', () => {
   })
 
   describe('with the mock transport', () => {
-    test('takes a request through to active, with every stage in its history', async () => {
-      const { operation } = await ops.operations.request(requestParams())
+    test(
+      'takes a request through to ' +
+        'active, with every stage in its ' +
+        'history',
+      async () => {
+        const { operation } = await ops.operations.request(requestParams())
 
-      const done = await ended(operation._id)
+        const done = await ended(operation._id)
 
-      expect(done.state).toBe('active')
-      expect(done.history.map(({ state }) => state)).toEqual([
-        'requested',
-        'committed',
-        'deploying',
-        'deployed',
-        'verified',
-        'active'
-      ])
-    })
+        expect(done.state).toBe('active')
+        expect(done.history.map(({ state }) => state)).toEqual([
+          'requested',
+          'committed',
+          'deploying',
+          'deployed',
+          'verified',
+          'active'
+        ])
+      }
+    )
 
-    test('a request whose purpose forces checks-failed ends there and frees the file', async () => {
-      const params = requestParams({ mockOutcome: 'checks-failed' })
-      const { operation } = await ops.operations.request(params)
+    test(
+      'a request whose purpose forces checks-failed ends there and frees ' +
+        'the file',
+      async () => {
+        const params = requestParams({ mockOutcome: 'checks-failed' })
+        const { operation } = await ops.operations.request(params)
 
-      const done = await ended(operation._id)
+        const done = await ended(operation._id)
 
-      expect(done).toMatchObject({
-        state: 'checks-failed',
-        error: { code: 'operation-checks-failed' }
-      })
-      expect(done.slot).toBeUndefined()
-    })
+        expect(done).toMatchObject({
+          state: 'checks-failed',
+          error: { code: 'operation-checks-failed' }
+        })
+        expect(done.slot).toBeUndefined()
+      }
+    )
 
-    test('a requester in the reserved range forces deploy-failed, final at once', async () => {
-      const params = requestParams({
-        requestedBy: 'entra:00000000-0000-0000-0002-000000000009'
-      })
-      const { operation } = await ops.operations.request(params)
+    test(
+      'a requester in the reserved range forces deploy-failed, final at ' +
+        'once',
+      async () => {
+        const params = requestParams({
+          requestedBy: 'entra:00000000-0000-0000-0002-000000000009'
+        })
+        const { operation } = await ops.operations.request(params)
 
-      const done = await ended(operation._id)
+        const done = await ended(operation._id)
 
-      expect(done).toMatchObject({
-        state: 'deploy-failed',
-        error: { code: 'operation-deploy-failed' }
-      })
-      expect(done.slot).toBeUndefined()
-    })
+        expect(done).toMatchObject({
+          state: 'deploy-failed',
+          error: { code: 'operation-deploy-failed' }
+        })
+        expect(done.slot).toBeUndefined()
+      }
+    )
   })
 
   describe('the sweeps', () => {
@@ -212,19 +225,23 @@ describe('server-operations', () => {
       vi.useRealTimers()
     })
 
-    test('start runs the outbox sweep and the deadline sweep, and starts the transport', async () => {
-      vi.useFakeTimers()
-      vi.spyOn(ops.relay, 'sweep').mockResolvedValue(0)
-      vi.spyOn(ops.sweeper, 'sweep').mockResolvedValue({})
-      vi.spyOn(transport, 'start')
+    test(
+      'start runs the outbox sweep and the deadline sweep, and starts the ' +
+        'transport',
+      async () => {
+        vi.useFakeTimers()
+        vi.spyOn(ops.relay, 'sweep').mockResolvedValue(0)
+        vi.spyOn(ops.sweeper, 'sweep').mockResolvedValue({})
+        vi.spyOn(transport, 'start')
 
-      ops.start()
-      await vi.advanceTimersByTimeAsync(45)
+        ops.start()
+        await vi.advanceTimersByTimeAsync(45)
 
-      expect(ops.relay.sweep).toHaveBeenCalledTimes(2)
-      expect(ops.sweeper.sweep).toHaveBeenCalledTimes(2)
-      expect(transport.start).toHaveBeenCalledTimes(1)
-    })
+        expect(ops.relay.sweep).toHaveBeenCalledTimes(2)
+        expect(ops.sweeper.sweep).toHaveBeenCalledTimes(2)
+        expect(transport.start).toHaveBeenCalledTimes(1)
+      }
+    )
 
     test('stop ends the sweeps and stops the transport', async () => {
       vi.useFakeTimers()
@@ -239,77 +256,90 @@ describe('server-operations', () => {
       expect(transport.stop).toHaveBeenCalledTimes(1)
     })
 
-    test('stop waits for a sweep that is already running before it stops the transport', async () => {
-      vi.useFakeTimers()
+    test(
+      'stop waits for a sweep that is already running before it stops the ' +
+        'transport',
+      async () => {
+        vi.useFakeTimers()
 
-      let release
-      vi.spyOn(ops.relay, 'sweep').mockImplementation(
-        () => new Promise((resolve) => (release = resolve))
-      )
-      vi.spyOn(transport, 'stop')
+        let release
+        vi.spyOn(ops.relay, 'sweep').mockImplementation(
+          () => new Promise((resolve) => (release = resolve))
+        )
+        vi.spyOn(transport, 'stop')
 
-      ops.start()
-      await vi.advanceTimersByTimeAsync(25)
+        ops.start()
+        await vi.advanceTimersByTimeAsync(25)
 
-      let stopped = false
-      const stopping = ops.stop().then(() => {
-        stopped = true
-      })
+        let stopped = false
+        const stopping = ops.stop().then(() => {
+          stopped = true
+        })
 
-      await vi.advanceTimersByTimeAsync(1000)
+        await vi.advanceTimersByTimeAsync(1000)
 
-      expect(stopped).toBe(false)
-      expect(transport.stop).not.toHaveBeenCalled()
+        expect(stopped).toBe(false)
+        expect(transport.stop).not.toHaveBeenCalled()
 
-      release(0)
-      await stopping
+        release(0)
+        await stopping
 
-      expect(stopped).toBe(true)
-      expect(transport.stop).toHaveBeenCalledTimes(1)
-    })
+        expect(stopped).toBe(true)
+        expect(transport.stop).toHaveBeenCalledTimes(1)
+      }
+    )
 
-    test('stop does not wait past its bound for a sweep that never finishes', async () => {
-      vi.useFakeTimers()
-      ops = build({ drainTimeoutMs: 50 })
-      vi.spyOn(ops.relay, 'sweep').mockImplementation(
-        () => new Promise(() => {})
-      )
-      vi.spyOn(transport, 'stop')
+    test(
+      'stop does not wait past its ' +
+        'bound for a sweep that never ' +
+        'finishes',
+      async () => {
+        vi.useFakeTimers()
+        ops = build({ drainTimeoutMs: 50 })
+        vi.spyOn(ops.relay, 'sweep').mockImplementation(
+          () => new Promise(() => {})
+        )
+        vi.spyOn(transport, 'stop')
 
-      ops.start()
-      await vi.advanceTimersByTimeAsync(25)
+        ops.start()
+        await vi.advanceTimersByTimeAsync(25)
 
-      let stopped = false
-      const stopping = ops.stop().then(() => {
-        stopped = true
-      })
+        let stopped = false
+        const stopping = ops.stop().then(() => {
+          stopped = true
+        })
 
-      await vi.advanceTimersByTimeAsync(49)
+        await vi.advanceTimersByTimeAsync(49)
 
-      expect(stopped).toBe(false)
+        expect(stopped).toBe(false)
 
-      await vi.advanceTimersByTimeAsync(2)
-      await stopping
+        await vi.advanceTimersByTimeAsync(2)
+        await stopping
 
-      expect(stopped).toBe(true)
-      expect(transport.stop).toHaveBeenCalledTimes(1)
-    })
+        expect(stopped).toBe(true)
+        expect(transport.stop).toHaveBeenCalledTimes(1)
+      }
+    )
 
-    test('a sweep that fails is logged and tried again, without its message being lost to the server', async () => {
-      vi.useFakeTimers()
-      vi.spyOn(ops.relay, 'sweep')
-        .mockRejectedValueOnce(new Error('mongo down'))
-        .mockResolvedValue(0)
+    test(
+      'a sweep that fails is logged and tried again, without its message ' +
+        'being lost to the server',
+      async () => {
+        vi.useFakeTimers()
+        vi.spyOn(ops.relay, 'sweep')
+          .mockRejectedValueOnce(new Error('mongo down'))
+          .mockResolvedValue(0)
 
-      ops.start()
-      await vi.advanceTimersByTimeAsync(45)
+        ops.start()
+        await vi.advanceTimersByTimeAsync(45)
 
-      expect(logger.error).toHaveBeenCalledWith(
-        { message: 'mongo down' },
-        'The outbox sweep failed'
-      )
-      expect(ops.relay.sweep).toHaveBeenCalledTimes(2)
-    })
+        expect(logger.error).toHaveBeenCalledWith(
+          { message: 'mongo down' },
+          'The outbox sweep failed'
+        )
+        expect(ops.relay.sweep).toHaveBeenCalledTimes(2)
+      }
+    )
 
     test('a sweep never overlaps itself', async () => {
       vi.useFakeTimers()
@@ -345,45 +375,53 @@ describe('server-operations', () => {
       await platformOps.stop()
     })
 
-    test('builds the platform service over the registry releases, registry and reader', async () => {
-      const result = await platformOps.platform.listReleases({
-        environment: 'infradev'
-      })
-
-      expect(result.environment).toBe('infradev')
-      // The first page: the 6 newest.
-      expect(result.releases.map(({ tag }) => tag)).toEqual(
-        FIXTURE_RELEASES.slice(0, 6).map(({ tag }) => tag)
-      )
-      expect(result.hasMore).toBe(true)
-      expect(result.promotesFrom).toBeNull()
-      await expect(platformOps.platform.listEnvironments()).resolves.toEqual([
-        expect.objectContaining({ name: 'infradev', promotesFrom: null })
-      ])
-    })
-
-    test('gives the operations service the release source, so a pin before the settings floor is refused', async () => {
-      await expect(
-        platformOps.operations.requestPin({
-          environment: 'infradev',
-          release: { tag: 'v0.9.0', sha: 'a'.repeat(40) },
-          settings: 'v0.5.0',
-          settingsSha: 'c'.repeat(40),
-          order: 'in-order',
-          pin: {
-            release: 'v0.15.0',
-            schemaVersion: 2,
-            settings: null,
-            settingsSha: null,
-            sha: 'b'.repeat(40)
-          },
-          actor: { oid: OID, userId: 'user-1' },
-          idempotencyKey: 'floor-key'
+    test(
+      'builds the platform service over the registry releases, registry ' +
+        'and reader',
+      async () => {
+        const result = await platformOps.platform.listReleases({
+          environment: 'infradev'
         })
-      ).rejects.toMatchObject({
-        data: { code: 'release-before-settings-pin' }
-      })
-    })
+
+        expect(result.environment).toBe('infradev')
+        // The first page: the 6 newest.
+        expect(result.releases.map(({ tag }) => tag)).toEqual(
+          FIXTURE_RELEASES.slice(0, 6).map(({ tag }) => tag)
+        )
+        expect(result.hasMore).toBe(true)
+        expect(result.promotesFrom).toBeNull()
+        await expect(platformOps.platform.listEnvironments()).resolves.toEqual([
+          expect.objectContaining({ name: 'infradev', promotesFrom: null })
+        ])
+      }
+    )
+
+    test(
+      'gives the operations service the release source, so a pin before ' +
+        'the settings floor is refused',
+      async () => {
+        await expect(
+          platformOps.operations.requestPin({
+            environment: 'infradev',
+            release: { tag: 'v0.9.0', sha: 'a'.repeat(40) },
+            settings: 'v0.5.0',
+            settingsSha: 'c'.repeat(40),
+            order: 'in-order',
+            pin: {
+              release: 'v0.15.0',
+              schemaVersion: 2,
+              settings: null,
+              settingsSha: null,
+              sha: 'b'.repeat(40)
+            },
+            actor: { oid: OID, userId: 'user-1' },
+            idempotencyKey: 'floor-key'
+          })
+        ).rejects.toMatchObject({
+          data: { code: 'release-before-settings-pin' }
+        })
+      }
+    )
   })
 
   describe('the mock path for a platform pin (B24 P7a)', () => {
@@ -424,79 +462,95 @@ describe('server-operations', () => {
     const infradev = async () =>
       (await platformOps.platform.listEnvironments())[0]
 
-    test('a fresh database has Infradev pinned and running v0.14.0, with a release list of more than 6', async () => {
-      const environment = await infradev()
-      const list = await platformOps.platform.listReleases({
-        environment: 'infradev'
-      })
+    test(
+      'a fresh database has Infradev pinned and running v0.14.0, with a ' +
+        'release list of more than 6',
+      async () => {
+        const environment = await infradev()
+        const list = await platformOps.platform.listReleases({
+          environment: 'infradev'
+        })
 
-      expect(environment.pinned).toMatchObject({
-        release: 'v0.14.0',
-        schemaVersion: 2,
-        settings: FIXTURE_PIN_SETTINGS.infradev,
-        settingsSha: PINNED_SETTINGS.sha
-      })
-      expect(environment.runs).toEqual({
-        release: 'v0.14.0',
-        settings: {
-          tag: FIXTURE_PIN_SETTINGS.infradev,
-          sha: PINNED_SETTINGS.sha
-        },
-        deployedAt: '2026-11-02T10:00:00.000Z'
-      })
-      expect(list.releases).toHaveLength(6)
-      expect(list.hasMore).toBe(true)
-    })
+        expect(environment.pinned).toMatchObject({
+          release: 'v0.14.0',
+          schemaVersion: 2,
+          settings: FIXTURE_PIN_SETTINGS.infradev,
+          settingsSha: PINNED_SETTINGS.sha
+        })
+        expect(environment.runs).toEqual({
+          release: 'v0.14.0',
+          settings: {
+            tag: FIXTURE_PIN_SETTINGS.infradev,
+            sha: PINNED_SETTINGS.sha
+          },
+          deployedAt: '2026-11-02T10:00:00.000Z'
+        })
+        expect(list.releases).toHaveLength(6)
+        expect(list.hasMore).toBe(true)
+      }
+    )
 
-    test('plays a pin to active, after which Infradev is pinned and runs the new release and the settings chosen', async () => {
-      const done = await deployV015()
+    test(
+      'plays a pin to active, after which Infradev is pinned and runs the ' +
+        'new release and the settings chosen',
+      async () => {
+        const done = await deployV015()
 
-      expect(done.state).toBe('active')
-      expect(done.history.map(({ state }) => state)).toEqual([
-        'requested',
-        'committed',
-        'deploying',
-        'deployed',
-        'verified',
-        'active'
-      ])
-      expect(await infradev()).toMatchObject({
-        pinned: {
-          release: 'v0.15.0',
-          settings: CHOSEN_SETTINGS.tag,
-          settingsSha: CHOSEN_SETTINGS.sha
-        },
-        runs: {
-          release: 'v0.15.0',
-          settings: { tag: CHOSEN_SETTINGS.tag, sha: CHOSEN_SETTINGS.sha }
-        }
-      })
-    })
+        expect(done.state).toBe('active')
+        expect(done.history.map(({ state }) => state)).toEqual([
+          'requested',
+          'committed',
+          'deploying',
+          'deployed',
+          'verified',
+          'active'
+        ])
+        expect(await infradev()).toMatchObject({
+          pinned: {
+            release: 'v0.15.0',
+            settings: CHOSEN_SETTINGS.tag,
+            settingsSha: CHOSEN_SETTINGS.sha
+          },
+          runs: {
+            release: 'v0.15.0',
+            settings: { tag: CHOSEN_SETTINGS.tag, sha: CHOSEN_SETTINGS.sha }
+          }
+        })
+      }
+    )
 
-    test('[mock:checks-failed] in the reason ends in checks-failed, frees the environment and changes nothing it runs', async () => {
-      const done = await deployV015('Try it [mock:checks-failed]')
+    test(
+      '[mock:checks-failed] in the reason ends in checks-failed, frees ' +
+        'the environment and changes nothing it runs',
+      async () => {
+        const done = await deployV015('Try it [mock:checks-failed]')
 
-      expect(done).toMatchObject({
-        state: 'checks-failed',
-        error: { code: 'operation-checks-failed' }
-      })
-      expect(done.slot).toBeUndefined()
-      expect(await infradev()).toMatchObject({
-        pinned: { release: 'v0.14.0' },
-        runs: { release: 'v0.14.0' }
-      })
-    })
+        expect(done).toMatchObject({
+          state: 'checks-failed',
+          error: { code: 'operation-checks-failed' }
+        })
+        expect(done.slot).toBeUndefined()
+        expect(await infradev()).toMatchObject({
+          pinned: { release: 'v0.14.0' },
+          runs: { release: 'v0.14.0' }
+        })
+      }
+    )
 
-    test('[mock:deploy-failed] in the reason ends in deploy-failed and Infradev still runs v0.14.0', async () => {
-      const done = await deployV015('[mock:deploy-failed]')
+    test(
+      '[mock:deploy-failed] in the reason ends in deploy-failed and ' +
+        'Infradev still runs v0.14.0',
+      async () => {
+        const done = await deployV015('[mock:deploy-failed]')
 
-      expect(done).toMatchObject({
-        state: 'deploy-failed',
-        error: { code: 'operation-deploy-failed' }
-      })
-      expect(done.slot).toBeUndefined()
-      expect((await infradev()).runs.release).toBe('v0.14.0')
-    })
+        expect(done).toMatchObject({
+          state: 'deploy-failed',
+          error: { code: 'operation-deploy-failed' }
+        })
+        expect(done.slot).toBeUndefined()
+        expect((await infradev()).runs.release).toBe('v0.14.0')
+      }
+    )
   })
 
   test('takes its settings from the configuration when none are given', () => {

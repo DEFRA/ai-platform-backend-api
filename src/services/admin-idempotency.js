@@ -9,7 +9,12 @@ import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
  * team, the environment and the one resource when the action is for them, and
  * the key.
  * @param {string} action
- * @param {{teamId: string, environment?: string, resourceId?: string, idempotencyKey: string}} parts
+ * @param {{
+ *   teamId: string,
+ *   environment?: string,
+ *   resourceId?: string,
+ *   idempotencyKey: string
+ * }} parts
  * @returns {string}
  */
 function eventIdOf (
@@ -30,7 +35,8 @@ function eventIdOf (
  * @param {import('mongodb').Db} db
  * @param {string} eventId
  * @param {string} reason
- * @param {string[]} [requested] - The environments the repeat asks for, in the order they were stored; leave out for an action that takes none
+ * @param {string[]} [requested] - The environments the repeat asks for, in the
+ *   order they were stored; leave out for an action that takes none
  * @returns {Promise<boolean>}
  */
 async function isReplay (db, eventId, reason, requested) {
@@ -69,7 +75,4 @@ function differs (earlier, requested) {
   )
 }
 
-export {
-  eventIdOf,
-  isReplay
-}
+export { eventIdOf, isReplay }

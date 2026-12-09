@@ -9,7 +9,8 @@ import { mockCredentialVault } from './mock-credential-vault.js'
  * credential's `issuerKey` (mock, azure-apim, ...), so a mock-issued secret
  * stays in the mock vault even after switching to live. Every live secret
  * goes to Key Vault; adding a gateway is one entry in `vaultFactories` below.
- * @param {Record<string, import('./credential-vault.js').CredentialVault>} vaultsByKey
+ * @param {Record<string, import('./credential-vault.js').CredentialVault>}
+ *   vaultsByKey
  * @returns {import('./credential-vault.js').CredentialVault}
  */
 function createCredentialVaultRegistry (vaultsByKey) {
@@ -58,7 +59,4 @@ configuredVaults.azure = configuredVaults[AZURE_APIM]
  */
 const credentialVault = createCredentialVaultRegistry(configuredVaults)
 
-export {
-  createCredentialVaultRegistry,
-  credentialVault
-}
+export { createCredentialVaultRegistry, credentialVault }

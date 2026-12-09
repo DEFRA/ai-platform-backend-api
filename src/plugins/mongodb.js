@@ -123,7 +123,8 @@ async function createCatalogueIndexes (db) {
   await db.collection('mongo-locks').createIndex({ id: 1 })
 
   await db.collection('models').createIndex({ slug: 1 }, { unique: true })
-  // Backs the provider filter on GET /v1/models and provider -> offering lookups.
+  // Backs the provider filter on GET /v1/models and provider -> offering
+  // lookups.
   await db.collection('models').createIndex({ provider: 1, offering: 1 })
   // `syncCatalogue` upserts providers by `id`.
   await db.collection('providers').createIndex({ id: 1 }, { unique: true })
@@ -154,7 +155,8 @@ async function createTeamIndexes (db) {
   await db.collection('teams').createIndex({ status: 1, normalisedName: 1 })
   // Makes the Idempotency-Key replay on POST /v1/teams atomic rather than
   // check-then-insert, so concurrent retries cannot create two teams.
-  // Partial: excludes legacy/null idempotencyKey docs from the uniqueness check.
+  // Partial: excludes legacy/null idempotencyKey docs from the uniqueness
+  // check.
   await ensureIndex(
     db.collection('teams'),
     { createdBy: 1, idempotencyKey: 1 },
@@ -210,7 +212,8 @@ async function createDeploymentIndexes (db) {
 }
 
 async function createCredentialIndexes (db) {
-  // Partial: excludes legacy/null idempotencyKey docs from the uniqueness check.
+  // Partial: excludes legacy/null idempotencyKey docs from the uniqueness
+  // check.
   await ensureIndex(
     db.collection('credentials'),
     { userId: 1, idempotencyKey: 1 },
@@ -228,7 +231,8 @@ async function createCredentialIndexes (db) {
   await db.collection('credentials').createIndex({ status: 1, expiresAt: 1 })
   // Per-gateway work (reconcile, bulk revoke) selects by gateway and status.
   await db.collection('credentials').createIndex({ gateway: 1, status: 1 })
-  // Superseded by the gateway index above once the credentials-gateway backfill renamed the field.
+  // Superseded by the gateway index above once the credentials-gateway backfill
+  // renamed the field.
   await dropIndexIfExists(db.collection('credentials'), 'adapter_1_status_1')
 }
 
@@ -240,7 +244,8 @@ async function createAuditIndexes (db) {
   await db.collection('auditEvents').createIndex({ at: -1, _id: -1 })
   await db.collection('auditEvents').createIndex({ teamId: 1, at: -1, _id: -1 })
   await createOperationIndexes(db)
-  // `at` must be a BSON Date (not an ISO string) for this TTL index to expire documents
+  // `at` must be a BSON Date (not an ISO string) for this TTL index to expire
+  // documents
   await db
     .collection('auditEvents')
     .createIndex(
@@ -249,6 +254,4 @@ async function createAuditIndexes (db) {
     )
 }
 
-export {
-  mongoDb
-}
+export { mongoDb }

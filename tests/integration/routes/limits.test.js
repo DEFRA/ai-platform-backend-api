@@ -1,8 +1,4 @@
-import {
-  appAuth,
-  authFor,
-  withTestUsers
-} from '../../fixtures/portal-token.js'
+import { appAuth, authFor, withTestUsers } from '../../fixtures/portal-token.js'
 
 describe('limits routes', () => {
   let server
@@ -52,16 +48,19 @@ describe('limits routes', () => {
   })
 
   describe('GET /v1/limits/research (before sign-in)', () => {
-    test('gives only the key lifetime to the frontend app-only token', async () => {
-      const { statusCode, result } = await server.inject({
-        method: 'GET',
-        url: '/v1/limits/research',
-        headers: appAuth()
-      })
+    test(
+      'gives only the key lifetime ' + 'to the frontend app-only ' + 'token',
+      async () => {
+        const { statusCode, result } = await server.inject({
+          method: 'GET',
+          url: '/v1/limits/research',
+          headers: appAuth()
+        })
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({ credentialDays: 7 })
-    })
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({ credentialDays: 7 })
+      }
+    )
 
     test('gives it to a signed-in person too', async () => {
       withTestUsers(server)

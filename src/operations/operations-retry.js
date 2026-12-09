@@ -1,9 +1,6 @@
 import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import { newOutboxEntry } from './operation-factory.js'
-import {
-  findOperation,
-  isDuplicateKey
-} from './operation-repository.js'
+import { findOperation, isDuplicateKey } from './operation-repository.js'
 import {
   DEPLOYING,
   DEPLOY_FAILED,
@@ -13,10 +10,7 @@ import {
   TIMED_OUT,
   heldDeadline
 } from './operation-state-machine.js'
-import {
-  writeOperation,
-  writeWithRetry
-} from './operation-writer.js'
+import { writeOperation, writeWithRetry } from './operation-writer.js'
 import { cancelStaleRevert } from './operations-revert.js'
 import { endRefused, finish } from './operations-slots.js'
 import {
@@ -170,7 +164,13 @@ function applyChange (operation, { attempt, state, reset, passed, pending }) {
  * sweep together publish the apply once.
  * @param {object} ctx
  * @param {string} operationId
- * @param {{attempt?: number, state?: string, reset?: boolean, passed?: boolean, pending?: boolean}} [options]
+ * @param {{
+ *   attempt?: number,
+ *   state?: string,
+ *   reset?: boolean,
+ *   passed?: boolean,
+ *   pending?: boolean
+ * }} [options]
  * @returns {Promise<object|null>}
  */
 async function publishApply (ctx, operationId, options = {}) {
@@ -231,11 +231,7 @@ function completeFollowUp (ctx, operation) {
  * @param {{extendDeadline?: boolean}} [options]
  * @returns {Promise<object|null>}
  */
-async function reconcile (
-  ctx,
-  operationId,
-  { extendDeadline = false } = {}
-) {
+async function reconcile (ctx, operationId, { extendDeadline = false } = {}) {
   const written = await writeWithRetry(ctx, operationId, (operation) => ({
     set: {
       outboxPending: true,

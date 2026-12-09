@@ -6,10 +6,7 @@ import { withCredentialsBlockLock } from './credential-block.js'
 import { teamEnvironments } from './team-deployment-service.js'
 import { resolveTeamTarget } from './team-desired-state.js'
 import { findMemberTeam } from './team-environments-service.js'
-import {
-  readRegistrations,
-  refusalFor
-} from './team-federation-checks.js'
+import { readRegistrations, refusalFor } from './team-federation-checks.js'
 import {
   FEDERATION_STATUS,
   definitionOf,
@@ -41,9 +38,25 @@ import {
  * federated there, or null: a dry run of the checks the request makes, with
  * no side effects. For any team member.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, request: {host: string, service?: string, principalId?: string, name?: string, environments: string[]}, actor: {userId: string}}} params - `teamId` is the team's id or slug
- * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
- * @returns {Promise<{environments: Array<{environment: string, code: string|null}>}>}
+ * @param {{
+ *   teamId: string,
+ *   request: {
+ *     host: string,
+ *     service?: string,
+ *     principalId?: string,
+ *     name?: string,
+ *     environments: string[]
+ *   },
+ *   actor: {userId: string}
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
+ * @returns {Promise<
+ *   {environments: Array<{environment: string, code: string|null}>}
+ * >}
  */
 async function checkFederation (
   db,
@@ -343,7 +356,8 @@ async function requestUnderTeamLock (db, context, environments) {
 
 /**
  * Federates an application in each environment asked for, for any team
- * member: one operation per environment, under the key `{Idempotency-Key}:{environment}`,
+ * member: one operation per environment, under the key
+ * `{Idempotency-Key}:{environment}`,
  * the environments in this instance's order, one request of a team at a time.
  * All or nothing up front: if any environment that does not already have the
  * key's operation would refuse it (`409 federation-refused` with each
@@ -354,9 +368,39 @@ async function requestUnderTeamLock (db, context, environments) {
  * another application is `409 idempotency-key-reused`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, request: {host: string, service?: string, principalId?: string, name?: string, environments: string[]}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
- * @returns {Promise<{federations: Array<{environment: string, id: string, status: string, operationId: string}>, refused?: Array<{environment: string, code: string}>, replay: boolean}>}
+ * @param {{
+ *   teamId: string,
+ *   request: {
+ *     host: string,
+ *     service?: string,
+ *     principalId?: string,
+ *     name?: string,
+ *     environments: string[]
+ *   },
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
+ * @returns {Promise<
+ *   {
+ *     federations: Array<
+ *       {environment: string, id: string, status: string, operationId: string}
+ *     >,
+ *     refused?: Array<{environment: string, code: string}>,
+ *     replay: boolean
+ *   }
+ * >}
  */
 async function requestFederations (
   db,
@@ -391,7 +435,4 @@ async function requestFederations (
   )
 }
 
-export {
-  checkFederation,
-  requestFederations
-}
+export { checkFederation, requestFederations }

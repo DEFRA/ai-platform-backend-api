@@ -18,49 +18,61 @@ describe('accepting a schema version with compiled rules', () => {
     vi.restoreAllMocks()
   })
 
-  test('compiles a rule once however often, and from however many parsed copies, it is asked (the memory does not grow on each read)', () => {
-    const compile = vi.spyOn(Ajv2020.prototype, 'compile')
+  test(
+    'compiles a rule once however often, and from however many parsed ' +
+      'copies, it is asked (the memory does not grow on each read)',
+    () => {
+      const compile = vi.spyOn(Ajv2020.prototype, 'compile')
 
-    for (let read = 0; read < 50; read += 1) {
-      // Each read of a release parses its own copy of the file.
-      const parsed = JSON.parse(
-        JSON.stringify(pinSchema({ const: 2, description: 'asked often' }))
+      for (let read = 0; read < 50; read += 1) {
+        // Each read of a release parses its own copy of the file.
+        const parsed = JSON.parse(
+          JSON.stringify(pinSchema({ const: 2, description: 'asked often' }))
+        )
+
+        expect(acceptsSchemaVersion(parsed, 2)).toBe(true)
+      }
+
+      expect(compile).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  test(
+    'remembers a rule that cannot be ' + 'compiled, and still answers false',
+    () => {
+      const compile = vi.spyOn(Ajv2020.prototype, 'compile')
+      const broken = () => pinSchema({ type: 'no-such-type', title: 'broken' })
+
+      expect(acceptsSchemaVersion(broken(), 2)).toBe(false)
+      expect(acceptsSchemaVersion(broken(), 2)).toBe(false)
+      expect(compile).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  test(
+    'keeps a bounded number of rules: past the limit it starts again, and ' +
+      'every answer stays right',
+    () => {
+      const rules = Array.from({ length: MAX_COMPILED_RULES + 5 }, (_, n) =>
+        pinSchema({ const: 2, description: `rule ${n}` })
       )
 
-      expect(acceptsSchemaVersion(parsed, 2)).toBe(true)
+      for (const schema of rules) {
+        expect(acceptsSchemaVersion(schema, 2)).toBe(true)
+        expect(acceptsSchemaVersion(schema, 1)).toBe(false)
+      }
+
+      const compile = vi.spyOn(Ajv2020.prototype, 'compile')
+
+      // The first rule was dropped when the cache filled, so it is compiled
+      // again.
+      expect(acceptsSchemaVersion(rules[0], 2)).toBe(true)
+      expect(compile).toHaveBeenCalledTimes(1)
+      // The newest is still held.
+      expect(acceptsSchemaVersion(rules.at(-1), 2)).toBe(true)
+      expect(compile).toHaveBeenCalledTimes(1)
     }
-
-    expect(compile).toHaveBeenCalledTimes(1)
-  })
-
-  test('remembers a rule that cannot be compiled, and still answers false', () => {
-    const compile = vi.spyOn(Ajv2020.prototype, 'compile')
-    const broken = () => pinSchema({ type: 'no-such-type', title: 'broken' })
-
-    expect(acceptsSchemaVersion(broken(), 2)).toBe(false)
-    expect(acceptsSchemaVersion(broken(), 2)).toBe(false)
-    expect(compile).toHaveBeenCalledTimes(1)
-  })
-
-  test('keeps a bounded number of rules: past the limit it starts again, and every answer stays right', () => {
-    const rules = Array.from({ length: MAX_COMPILED_RULES + 5 }, (_, n) =>
-      pinSchema({ const: 2, description: `rule ${n}` })
-    )
-
-    for (const schema of rules) {
-      expect(acceptsSchemaVersion(schema, 2)).toBe(true)
-      expect(acceptsSchemaVersion(schema, 1)).toBe(false)
-    }
-
-    const compile = vi.spyOn(Ajv2020.prototype, 'compile')
-
-    // The first rule was dropped when the cache filled, so it is compiled again.
-    expect(acceptsSchemaVersion(rules[0], 2)).toBe(true)
-    expect(compile).toHaveBeenCalledTimes(1)
-    // The newest is still held.
-    expect(acceptsSchemaVersion(rules.at(-1), 2)).toBe(true)
-    expect(compile).toHaveBeenCalledTimes(1)
-  })
+  )
 })
 
 describe('accepting a schema version', () => {

@@ -36,22 +36,26 @@ describe('fetching signing keys', () => {
     expect(keys.map(({ kid }) => kid)).toEqual([KID])
   })
 
-  test('drops an RSA key that createPublicKey cannot read, keeping the good one', async () => {
-    const [signing] = publicJwks().keys
-    nock(HOST)
-      .get(PATH)
-      .reply(200, {
-        keys: [
-          { ...signing, kid: 'numeric-exponent', e: 65537 },
-          { ...signing, kid: 'numeric-modulus', n: 12345 },
-          signing
-        ]
-      })
+  test(
+    'drops an RSA key that createPublicKey cannot read, keeping the good ' +
+      'one',
+    async () => {
+      const [signing] = publicJwks().keys
+      nock(HOST)
+        .get(PATH)
+        .reply(200, {
+          keys: [
+            { ...signing, kid: 'numeric-exponent', e: 65537 },
+            { ...signing, kid: 'numeric-modulus', n: 12345 },
+            signing
+          ]
+        })
 
-    const keys = await fetchSigningKeys(`${HOST}${PATH}`)
+      const keys = await fetchSigningKeys(`${HOST}${PATH}`)
 
-    expect(keys.map(({ kid }) => kid)).toEqual([KID])
-  })
+      expect(keys.map(({ kid }) => kid)).toEqual([KID])
+    }
+  )
 
   test('rejects a key set whose only keys are malformed', async () => {
     const [signing] = publicJwks().keys
@@ -64,13 +68,16 @@ describe('fetching signing keys', () => {
     )
   })
 
-  test('reads a plain http address, the local mock issuer, directly', async () => {
-    nock('http://localhost:3010').get('/jwks').reply(200, publicJwks())
+  test(
+    'reads a plain http address, ' + 'the local mock issuer, ' + 'directly',
+    async () => {
+      nock('http://localhost:3010').get('/jwks').reply(200, publicJwks())
 
-    const keys = await fetchSigningKeys('http://localhost:3010/jwks')
+      const keys = await fetchSigningKeys('http://localhost:3010/jwks')
 
-    expect(keys).toHaveLength(1)
-  })
+      expect(keys).toHaveLength(1)
+    }
+  )
 
   test.each([
     ['an error status', (scope) => scope.reply(503, 'down'), /answered 503/],

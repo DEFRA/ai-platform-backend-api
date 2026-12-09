@@ -48,15 +48,19 @@ describe('reading research deployments', () => {
     vi.useRealTimers()
   })
 
-  test('reads the research file of the research environment from the team file reader', async () => {
-    const registry = registryServing(researchFile([]))
+  test(
+    'reads the research file of the research environment from the team ' +
+      'file reader',
+    async () => {
+      const registry = registryServing(researchFile([]))
 
-    await readResearchDeployments({ registry })
+      await readResearchDeployments({ registry })
 
-    expect(registry.reader.getCurrentDocument).toHaveBeenCalledWith({
-      path: RESEARCH_PATH
-    })
-  })
+      expect(registry.reader.getCurrentDocument).toHaveBeenCalledWith({
+        path: RESEARCH_PATH
+      })
+    }
+  )
 
   test('returns the slugs of the active deployments only', async () => {
     const registry = registryServing(
@@ -91,23 +95,28 @@ describe('reading research deployments', () => {
   })
 
   describe('cache', () => {
-    test('reads once while the cache is fresh, then again once it has expired', async () => {
-      vi.useFakeTimers()
-      const registry = registryServing(
-        researchFile([{ slug: 'gpt-4o', status: 'active' }])
-      )
+    test(
+      'reads once while the cache is ' +
+        'fresh, then again once it has ' +
+        'expired',
+      async () => {
+        vi.useFakeTimers()
+        const registry = registryServing(
+          researchFile([{ slug: 'gpt-4o', status: 'active' }])
+        )
 
-      await readResearchDeployments({ registry })
-      vi.advanceTimersByTime(59_999)
-      await readResearchDeployments({ registry })
+        await readResearchDeployments({ registry })
+        vi.advanceTimersByTime(59_999)
+        await readResearchDeployments({ registry })
 
-      expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
+        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
 
-      vi.advanceTimersByTime(1)
-      await readResearchDeployments({ registry })
+        vi.advanceTimersByTime(1)
+        await readResearchDeployments({ registry })
 
-      expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(2)
-    })
+        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(2)
+      }
+    )
 
     test('shares one read between requests made at the same time', async () => {
       const registry = registryServing(researchFile([]))
@@ -120,26 +129,30 @@ describe('reading research deployments', () => {
       expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
     })
 
-    test('keeps sharing a slow read that outlasts the cache duration, counting the duration from when it succeeds', async () => {
-      vi.useFakeTimers()
-      const { registry, finish } = registryWithDeferredRead(
-        researchFile([{ slug: 'gpt-4o', status: 'active' }])
-      )
+    test(
+      'keeps sharing a slow read that outlasts the cache duration, ' +
+        'counting the duration from when it succeeds',
+      async () => {
+        vi.useFakeTimers()
+        const { registry, finish } = registryWithDeferredRead(
+          researchFile([{ slug: 'gpt-4o', status: 'active' }])
+        )
 
-      const first = readResearchDeployments({ registry })
-      vi.advanceTimersByTime(120_000)
-      const second = readResearchDeployments({ registry })
-      finish()
+        const first = readResearchDeployments({ registry })
+        vi.advanceTimersByTime(120_000)
+        const second = readResearchDeployments({ registry })
+        finish()
 
-      expect(await first).toEqual(new Set(['gpt-4o']))
-      expect(await second).toEqual(new Set(['gpt-4o']))
-      expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
+        expect(await first).toEqual(new Set(['gpt-4o']))
+        expect(await second).toEqual(new Set(['gpt-4o']))
+        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
 
-      vi.advanceTimersByTime(59_999)
-      await readResearchDeployments({ registry })
+        vi.advanceTimersByTime(59_999)
+        await readResearchDeployments({ registry })
 
-      expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
-    })
+        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
+      }
+    )
 
     describe('with the cache off', () => {
       const cacheMsBefore = config.get('research.deploymentsCacheMs')
@@ -152,22 +165,28 @@ describe('reading research deployments', () => {
         config.set('research.deploymentsCacheMs', cacheMsBefore)
       })
 
-      test('still shares a read made at the same time, and reads again once it has finished', async () => {
-        const { registry, finish } = registryWithDeferredRead(researchFile([]))
+      test(
+        'still shares a read made at the same time, and reads again once ' +
+          'it has finished',
+        async () => {
+          const { registry, finish } = registryWithDeferredRead(
+            researchFile([])
+          )
 
-        const first = readResearchDeployments({ registry })
-        const second = readResearchDeployments({ registry })
-        finish()
-        await Promise.all([first, second])
+          const first = readResearchDeployments({ registry })
+          const second = readResearchDeployments({ registry })
+          finish()
+          await Promise.all([first, second])
 
-        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
+          expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(1)
 
-        const third = readResearchDeployments({ registry })
-        finish()
-        await third
+          const third = readResearchDeployments({ registry })
+          finish()
+          await third
 
-        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(2)
-      })
+          expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(2)
+        }
+      )
     })
 
     test('does not share a read between registries', async () => {
@@ -206,18 +225,21 @@ describe('reading research deployments', () => {
       expect(error.message).not.toContain('GitHub is down')
     })
 
-    test('does not cache the failure, so the next read tries again', async () => {
-      const registry = failingRegistry()
+    test(
+      'does not cache the failure, ' + 'so the next read tries again',
+      async () => {
+        const registry = failingRegistry()
 
-      await expect(readResearchDeployments({ registry })).rejects.toThrow()
-      registry.reader.getCurrentDocument.mockResolvedValueOnce({
-        document: researchFile([{ slug: 'gpt-4o', status: 'active' }])
-      })
+        await expect(readResearchDeployments({ registry })).rejects.toThrow()
+        registry.reader.getCurrentDocument.mockResolvedValueOnce({
+          document: researchFile([{ slug: 'gpt-4o', status: 'active' }])
+        })
 
-      expect(await readResearchDeployments({ registry })).toEqual(
-        new Set(['gpt-4o'])
-      )
-      expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(2)
-    })
+        expect(await readResearchDeployments({ registry })).toEqual(
+          new Set(['gpt-4o'])
+        )
+        expect(registry.reader.getCurrentDocument).toHaveBeenCalledTimes(2)
+      }
+    )
   })
 })

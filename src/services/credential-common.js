@@ -17,7 +17,8 @@ const ROLE_OWNER = 'owner'
 // minted against the hand-built sandbox resources.
 const LEGACY_RESEARCH_ENVIRONMENT = 'sandbox'
 
-// The credential type of the gateway subscription every credential is issued as.
+// The credential type of the gateway subscription every credential is issued
+// as.
 const SUBSCRIPTION_TYPE = 'apim-subscription'
 
 // An attempt that did not finish, and so may be reused by a retry.
@@ -133,7 +134,8 @@ function resolveIssuer (registry, model, tier) {
     if (error.code === 'gateway-not-enabled') {
       throw boomWithCode(
         Boom.notImplemented,
-        'This model is not available through any gateway enabled in this environment',
+        'This model is not available through any gateway enabled in ' +
+          'this environment',
         'gateway-not-enabled'
       )
     }

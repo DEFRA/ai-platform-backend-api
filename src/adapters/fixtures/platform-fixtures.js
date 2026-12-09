@@ -107,7 +107,8 @@ const FIXTURE_PIN_TAGS = Object.freeze({
  * `FIXTURE_PIN_SETTINGS` names and its commit, QA's is schema 1, as `main`
  * holds a pin not yet moved to schema 2.
  * @param {string} environment
- * @returns {{document: object, sha: string}|null} null for an environment with no fixture
+ * @returns {{document: object, sha: string}|null} null for an environment with
+ *   no fixture
  */
 function fixturePinOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
@@ -144,7 +145,12 @@ function fixturePinOf (environment) {
  * that release's commit (both null for a schema 1 pin) and when it was
  * applied.
  * @param {string} environment
- * @returns {{release: string, settings: string|null, settingsSha: string|null, deployedAt: string}|null}
+ * @returns {{
+ *   release: string,
+ *   settings: string|null,
+ *   settingsSha: string|null,
+ *   deployedAt: string
+ * }|null}
  */
 function fixtureApplyOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]

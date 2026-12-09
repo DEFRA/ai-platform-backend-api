@@ -92,7 +92,12 @@ const adminPlatform = [
       app: { access: ACCESS.platformAdmin },
       ext: platformAdminFirst(),
       description:
-        "What each environment's platform is on (Platform Admin): `{environments: [{name, runs, pinned, promotesFrom, openOperation}], inProgress, recent}`, the changes to the pins in progress and the 10 most recent, each with its `source` (`portal`, `release` or `break-glass`). 403 for a person who is not a Platform Admin; 502 `upstream-unavailable`."
+        "What each environment's platform is on (Platform Admin): " +
+        '`{environments: [{name, runs, pinned, promotesFrom, ' +
+        'openOperation}], inProgress, recent}`, the changes to the pins ' +
+        'in progress and the 10 most recent, each with its `source` ' +
+        '(`portal`, `release` or `break-glass`). 403 for a person who ' +
+        'is not a Platform Admin; 502 `upstream-unavailable`.'
     },
     handler: async (request, h) =>
       h.response(
@@ -112,7 +117,14 @@ const adminPlatform = [
         resource: 'platform',
         resourceId: auditedEnvironmentOf(request.query.environment)
       })),
-      description: `The releases an environment may be deployed to (Platform Admin): the newest \`limit\` published releases (6 by default, a multiple of 6 up to ${MAX_RELEASES_LIMIT}) and the pinned one, marked \`current\`, newest first, each with its \`order\` and \`outOfOrder\`, and \`hasMore\`. 400 \`invalid-request\`; 403 for a person who is not a Platform Admin; 404 \`environment-not-found\`; 502 \`upstream-unavailable\`.`,
+      description:
+        'The releases an environment may be deployed to (Platform Admin): ' +
+        'the newest `limit` published releases (6 by default, a ' +
+        `multiple of 6 up to ${MAX_RELEASES_LIMIT}) and the pinned one, ` +
+        'marked `current`, newest first, each with its `order` and ' +
+        '`outOfOrder`, and `hasMore`. 400 `invalid-request`; 403 ' +
+        'for a person who is not a Platform Admin; 404 ' +
+        '`environment-not-found`; 502 `upstream-unavailable`.',
       validate: { query: releasesQuery, failAction: invalidRequest }
     },
     handler: async (request, h) =>
@@ -133,7 +145,22 @@ const adminPlatform = [
         resource: 'platform',
         resourceId: auditedEnvironmentOf(request.params.environment)
       })),
-      description: `The settings an environment may be deployed at (Platform Admin): \`{environment, pinned: {settings, settingsSha}, runs: {settings, settingsSha}|null, settings: [{tag, sha, publishedAt, current, runs, order}], hasMore}\`, the newest \`limit\` published releases of \`ai-platform-environments\` (6 by default, a multiple of 6 up to ${MAX_SETTINGS_LIMIT}) by version, newest first, each with its \`order\` against the pinned settings (\`rollback\` when earlier, else \`in-order\`), with the pinned release (\`current\`, listed even when no longer published, with \`publishedAt\` null and the pin's commit), the one that runs (\`runs\`, only when published) and an optional \`include\` (a \`vX.Y.Z\` release tag) when it is published. No release notes, no author. 400 \`invalid-request\`; 403 for a person who is not a Platform Admin; 404 \`environment-not-found\`; 502 \`upstream-unavailable\`.`,
+      description:
+        'The settings an environment may be deployed at (Platform Admin): ' +
+        '`{environment, pinned: {settings, settingsSha}, runs: ' +
+        '{settings, settingsSha}|null, settings: [{tag, sha, publishedAt, ' +
+        'current, runs, order}], hasMore}`, the newest `limit` ' +
+        'published releases of `ai-platform-environments` (6 by ' +
+        `default, a multiple of 6 up to ${MAX_SETTINGS_LIMIT}) by ` +
+        'version, newest first, each with its `order` against the ' +
+        'pinned settings (`rollback` when earlier, else `in-order`), ' +
+        'with the pinned release (`current`, listed even when no longer ' +
+        "published, with `publishedAt` null and the pin's commit), the " +
+        'one that runs (`runs`, only when published) and an optional ' +
+        '`include` (a `vX.Y.Z` release tag) when it is published. No ' +
+        'release notes, no author. 400 `invalid-request`; 403 for a ' +
+        'person who is not a Platform Admin; 404 ' +
+        '`environment-not-found`; 502 `upstream-unavailable`.',
       validate: {
         params: deployParams,
         query: settingsQuery,
@@ -163,7 +190,23 @@ const adminPlatform = [
         resourceId: auditedEnvironmentOf(request.params.environment)
       })),
       description:
-        "Deploys a release and settings to an environment (Platform Admin): commits the environment's platform pin (always schema 2) with no pull request. Takes an Idempotency-Key and `{release: 'vX.Y.Z', settings: 'vX.Y.Z', reason?}`, `settings` a published release of ai-platform-environments whose commit is on main, a reason of 1 to 500 characters that a rollback, a release the environment before has not applied or settings earlier than the pin's need (newer or unchanged settings need none). 202 `{operation}` with a Location of the operation; a repeat of the key and request returns the same operation and audits nothing more. 400 `invalid-request`, `reason-required`, `reason-too-long`; 403 for a person who is not a Platform Admin; 404 `environment-not-found`, `release-not-found`, `settings-not-found`; 409 `platform-deploy-in-progress`, `pin-unchanged`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`, and nothing is written.",
+        'Deploys a release and settings to an environment (Platform ' +
+        "Admin): commits the environment's platform pin (always schema " +
+        '2) with no pull request. Takes an Idempotency-Key and ' +
+        "`{release: 'vX.Y.Z', settings: 'vX.Y.Z', reason?}`, `settings` " +
+        'a published release of ai-platform-environments whose commit ' +
+        'is on main, a reason of 1 to 500 characters that a rollback, a ' +
+        'release the environment before has not applied or settings ' +
+        "earlier than the pin's need (newer or unchanged settings need " +
+        'none). 202 `{operation}` with a Location of the operation; a ' +
+        'repeat of the key and request returns the same operation and ' +
+        'audits nothing more. 400 `invalid-request`, `reason-required`, ' +
+        '`reason-too-long`; 403 for a person who is not a Platform ' +
+        'Admin; 404 `environment-not-found`, `release-not-found`, ' +
+        '`settings-not-found`; 409 `platform-deploy-in-progress`, ' +
+        '`pin-unchanged`, `release-before-settings-pin`, ' +
+        '`idempotency-key-reused`; 502 `upstream-unavailable`, and ' +
+        'nothing is written.',
       validate: {
         headers: idempotentHeaders,
         params: deployParams,
@@ -193,8 +236,4 @@ const adminPlatform = [
   }
 ]
 
-export {
-  MAX_RELEASES_LIMIT,
-  MAX_SETTINGS_LIMIT,
-  adminPlatform
-}
+export { MAX_RELEASES_LIMIT, MAX_SETTINGS_LIMIT, adminPlatform }

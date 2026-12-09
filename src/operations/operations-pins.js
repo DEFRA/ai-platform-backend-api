@@ -39,7 +39,8 @@ const PLATFORM_TEAM = 'platform'
 function beforeFloor () {
   return boomWithCode(
     Boom.conflict,
-    "This release is before the one that introduced the environment's pin settings",
+    "This release is before the one that introduced the environment's " +
+      'pin settings',
     'release-before-settings-pin'
   )
 }
@@ -63,7 +64,8 @@ function pinUnchanged () {
 function reasonRequired () {
   return boomWithCode(
     Boom.badRequest,
-    'A reason is required to roll back, to roll settings back or to deploy out of order',
+    'A reason is required to roll back, to roll settings back or to ' +
+      'deploy out of order',
     'reason-required'
   )
 }
@@ -71,7 +73,12 @@ function reasonRequired () {
 /**
  * What an Idempotency-Key asked for, so a key replayed for another request is
  * told apart: the environment, the release, the settings and the reason.
- * @param {{environment: string, release: {tag: string}, settings: string, reason?: string}} params
+ * @param {{
+ *   environment: string,
+ *   release: {tag: string},
+ *   settings: string,
+ *   reason?: string
+ * }} params
  * @returns {string}
  */
 function pinFingerprintOf ({ environment, release, settings, reason }) {
@@ -92,14 +99,21 @@ function pinFingerprintOf ({ environment, release, settings, reason }) {
  * `settings` keeps its `settingsSha` (the checks' ledger, D19): the caller
  * passes the pin's own for that case. A new environment (no pin yet) gets a
  * null `previousRelease`.
- * @param {{_id: string, environment: string, requestedBy: string, createdAt: string}} operation
- * @param {{release: {tag: string, sha: string}, settings: string, settingsSha: string, pin: {release: string, schemaVersion: number, settings?: string|null}|null}} params
+ * @param {{
+ *   _id: string,
+ *   environment: string,
+ *   requestedBy: string,
+ *   createdAt: string
+ * }} operation
+ * @param {{
+ *   release: {tag: string, sha: string},
+ *   settings: string,
+ *   settingsSha: string,
+ *   pin: {release: string, schemaVersion: number, settings?: string|null}|null
+ * }} params
  * @returns {object}
  */
-function buildPinDocument (
-  operation,
-  { release, settings, settingsSha, pin }
-) {
+function buildPinDocument (operation, { release, settings, settingsSha, pin }) {
   return {
     schemaVersion: SETTINGS_PIN_SCHEMA,
     environment: operation.environment,
@@ -123,7 +137,13 @@ function buildPinDocument (
  * only the operations, so a caller can answer a repeat before it reads
  * anything else.
  * @param {object} ctx - the operations context
- * @param {{environment: string, release: {tag: string}, settings: string, reason?: string, idempotencyKey: string}} params
+ * @param {{
+ *   environment: string,
+ *   release: {tag: string},
+ *   settings: string,
+ *   reason?: string,
+ *   idempotencyKey: string
+ * }} params
  * @returns {Promise<{operation: object, replay: true}|null>}
  */
 async function findPinReplay (ctx, params) {
@@ -288,7 +308,8 @@ async function tryRequest (ctx, params, paused) {
  * environment is paused). A repeat of the Idempotency-Key and request returns
  * the same operation with `replay: true`; the key for another request is `409
  * idempotency-key-reused`. A deployment that needs a reason (`reasonRequired`,
- * a rollback, earlier settings or one out of order) and has none is `400 reason-required`, and
+ * a rollback, earlier settings or one out of order) and has none is
+ * `400 reason-required`, and
  * one that changes neither the release nor the settings the pin names is `409
  * pin-unchanged`, both checked after the replay. A release before the floor
  * is refused whatever the schema of the pin it replaces (`409
@@ -296,8 +317,31 @@ async function tryRequest (ctx, params, paused) {
  * platform-deploy-in-progress`: nothing is written for any of them. The
  * release, settings, order and pin are the caller's reads
  * (`platform-service`); this reads nothing but the release's pin schema.
- * @param {object} ctx - the operations context, with the release source (`ctx.releaseSource`)
- * @param {{environment: string, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, reason?: string, reasonRequired?: boolean, pin: {release: string, schemaVersion: number, settings?: string|null, settingsSha?: string|null, sha: string}|null, actor: {oid: string, userId: string}, idempotencyKey: string, traceparent?: string|null, cdpRequestId?: string|null}} params - `settings` is the settings release chosen (a `vX.Y.Z` tag) and `settingsSha` its commit (40 lowercase hex; the pin's own when the tag is the pin's `settings`); `pin` is the pin on `main` as read (its blob `sha` is the `expectedBase`), or null for an environment with none
+ * @param {object} ctx - the operations context, with the release source
+ *   (`ctx.releaseSource`)
+ * @param {{
+ *   environment: string,
+ *   release: {tag: string, sha: string},
+ *   settings: string,
+ *   settingsSha: string,
+ *   order: string,
+ *   reason?: string,
+ *   reasonRequired?: boolean,
+ *   pin: {
+ *     release: string,
+ *     schemaVersion: number,
+ *     settings?: string|null,
+ *     settingsSha?: string|null,
+ *     sha: string
+ *   }|null,
+ *   actor: {oid: string, userId: string},
+ *   idempotencyKey: string,
+ *   traceparent?: string|null,
+ *   cdpRequestId?: string|null
+ * }} params - `settings` is the settings release chosen (a `vX.Y.Z` tag) and
+ *   `settingsSha` its commit (40 lowercase hex; the pin's own when the tag is
+ *   the pin's `settings`); `pin` is the pin on `main` as read (its blob `sha`
+ *   is the `expectedBase`), or null for an environment with none
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
 async function requestPin (ctx, params) {

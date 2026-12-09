@@ -44,11 +44,15 @@ describe('team-people-service: adding people from the directory', () => {
     await server?.stop({ timeout: 0 })
   })
 
-  test('runs against the in-memory database the setup file started, not a localhost one', async () => {
-    const { config } = await import('../../../src/config.js')
+  test(
+    'runs against the in-memory database the setup file started, not a ' +
+      'localhost one',
+    async () => {
+      const { config } = await import('../../../src/config.js')
 
-    expect(config.get('mongo.mongoUrl')).toBe(process.env.MONGO_URI)
-  })
+      expect(config.get('mongo.mongoUrl')).toBe(process.env.MONGO_URI)
+    }
+  )
 
   const DOMAINS = ['defra.gov.uk']
 
@@ -132,121 +136,145 @@ describe('team-people-service: adding people from the directory', () => {
       .countDocuments({ teamId: team.teamId, status: 'active' })
   }
 
-  test('addMember lets one of two people who race for the same key win, and refuses the other as a reused key (F2)', async () => {
-    const team = await teamWithAdmin('svc-race-other')
-    const first = ada()
-    const second = ada({ displayName: 'Bea Service' })
-    const directory = directoryOf(first, second)
-    const idempotencyKey = randomUUID()
+  test(
+    'addMember lets one of two people who race for the same key win, and ' +
+      'refuses the other as a reused key (F2)',
+    async () => {
+      const team = await teamWithAdmin('svc-race-other')
+      const first = ada()
+      const second = ada({ displayName: 'Bea Service' })
+      const directory = directoryOf(first, second)
+      const idempotencyKey = randomUUID()
 
-    const { won, refused } = await settled(
-      Array.from({ length: 8 }, (_, index) =>
-        add(team, index % 2 ? second : first, directory, { idempotencyKey })
+      const { won, refused } = await settled(
+        Array.from({ length: 8 }, (_, index) =>
+          add(team, index % 2 ? second : first, directory, { idempotencyKey })
+        )
       )
-    )
 
-    expect(new Set(won.map((member) => member.userId)).size).toBe(1)
-    expect(refused).toHaveLength(4)
-    for (const error of refused) {
-      expect(error).toMatchObject({
-        output: { statusCode: 409 },
-        data: { code: 'idempotency-key-reused' }
-      })
+      expect(new Set(won.map((member) => member.userId)).size).toBe(1)
+      expect(refused).toHaveLength(4)
+      for (const error of refused) {
+        expect(error).toMatchObject({
+          output: { statusCode: 409 },
+          data: { code: 'idempotency-key-reused' }
+        })
+      }
+      expect(await activeMemberships(team)).toBe(2)
     }
-    expect(await activeMemberships(team)).toBe(2)
-  })
+  )
 
-  test('addMember lets one of two roles that race for the same key win, and refuses the other as a reused key (F2)', async () => {
-    const team = await teamWithAdmin('svc-race-role')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
+  test(
+    'addMember lets one of two roles that race for the same key win, and ' +
+      'refuses the other as a reused key (F2)',
+    async () => {
+      const team = await teamWithAdmin('svc-race-role')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
 
-    const { won, refused } = await settled(
-      ['user', 'admin', 'user', 'admin'].map((role) =>
-        add(team, person, directory, { idempotencyKey, role })
+      const { won, refused } = await settled(
+        ['user', 'admin', 'user', 'admin'].map((role) =>
+          add(team, person, directory, { idempotencyKey, role })
+        )
       )
-    )
 
-    expect(new Set(won.map((member) => member._id.toString())).size).toBe(1)
-    expect(refused).toHaveLength(2)
-    for (const error of refused) {
-      expect(error).toMatchObject({ data: { code: 'idempotency-key-reused' } })
+      expect(new Set(won.map((member) => member._id.toString())).size).toBe(1)
+      expect(refused).toHaveLength(2)
+      for (const error of refused) {
+        expect(error).toMatchObject({
+          data: { code: 'idempotency-key-reused' }
+        })
+      }
+      expect(await activeMemberships(team)).toBe(2)
     }
-    expect(await activeMemberships(team)).toBe(2)
-  })
+  )
 
-  test('addMember adds a person once when requests with different keys race for them, and refuses the rest as a duplicate', async () => {
-    const team = await teamWithAdmin('svc-race-person')
-    const person = ada()
-    const directory = directoryOf(person)
+  test(
+    'addMember adds a person once when requests with different keys race ' +
+      'for them, and refuses the rest as a duplicate',
+    async () => {
+      const team = await teamWithAdmin('svc-race-person')
+      const person = ada()
+      const directory = directoryOf(person)
 
-    const { won, refused } = await settled(
-      Array.from({ length: 6 }, () => add(team, person, directory))
-    )
+      const { won, refused } = await settled(
+        Array.from({ length: 6 }, () => add(team, person, directory))
+      )
 
-    expect(won).toHaveLength(1)
-    expect(refused).toHaveLength(5)
-    for (const error of refused) {
-      expect(error).toMatchObject({
-        output: { statusCode: 409 },
-        data: { code: 'member-exists' }
+      expect(won).toHaveLength(1)
+      expect(refused).toHaveLength(5)
+      for (const error of refused) {
+        expect(error).toMatchObject({
+          output: { statusCode: 409 },
+          data: { code: 'member-exists' }
+        })
+      }
+      expect(await activeMemberships(team)).toBe(2)
+    }
+  )
+
+  test(
+    'addMember refuses a key reused ' + 'with another role, as a replay',
+    async () => {
+      const team = await teamWithAdmin('svc-role')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
+
+      await add(team, person, directory, { idempotencyKey, role: 'user' })
+
+      await expect(
+        add(team, person, directory, { idempotencyKey, role: 'admin' })
+      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
+    }
+  )
+
+  test(
+    'addMember refuses a key reused ' + 'for another person, as a replay',
+    async () => {
+      const team = await teamWithAdmin('svc-other-person')
+      const first = ada()
+      const second = ada({ displayName: 'Bea Service' })
+      const directory = directoryOf(first, second)
+      const idempotencyKey = randomUUID()
+
+      await add(team, first, directory, { idempotencyKey })
+
+      await expect(
+        add(team, second, directory, { idempotencyKey })
+      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
+    }
+  )
+
+  test(
+    'addMember replays a retry after the member’s role was changed, and ' +
+      'still refuses another role for the key (thread 2)',
+    async () => {
+      const team = await teamWithAdmin('svc-role-changed')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
+      const first = await add(team, person, directory, {
+        idempotencyKey,
+        role: 'user'
       })
+
+      await db
+        .collection('teamMembers')
+        .updateOne({ _id: first._id }, { $set: { role: 'admin' } })
+      const retry = await add(team, person, directory, {
+        idempotencyKey,
+        role: 'user'
+      })
+
+      expect(retry._id.toString()).toBe(first._id.toString())
+      expect(retry.role).toBe('admin')
+      await expect(
+        add(team, person, directory, { idempotencyKey, role: 'admin' })
+      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
     }
-    expect(await activeMemberships(team)).toBe(2)
-  })
-
-  test('addMember refuses a key reused with another role, as a replay', async () => {
-    const team = await teamWithAdmin('svc-role')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
-
-    await add(team, person, directory, { idempotencyKey, role: 'user' })
-
-    await expect(
-      add(team, person, directory, { idempotencyKey, role: 'admin' })
-    ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
-  })
-
-  test('addMember refuses a key reused for another person, as a replay', async () => {
-    const team = await teamWithAdmin('svc-other-person')
-    const first = ada()
-    const second = ada({ displayName: 'Bea Service' })
-    const directory = directoryOf(first, second)
-    const idempotencyKey = randomUUID()
-
-    await add(team, first, directory, { idempotencyKey })
-
-    await expect(
-      add(team, second, directory, { idempotencyKey })
-    ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
-  })
-
-  test('addMember replays a retry after the member’s role was changed, and still refuses another role for the key (thread 2)', async () => {
-    const team = await teamWithAdmin('svc-role-changed')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
-    const first = await add(team, person, directory, {
-      idempotencyKey,
-      role: 'user'
-    })
-
-    await db
-      .collection('teamMembers')
-      .updateOne({ _id: first._id }, { $set: { role: 'admin' } })
-    const retry = await add(team, person, directory, {
-      idempotencyKey,
-      role: 'user'
-    })
-
-    expect(retry._id.toString()).toBe(first._id.toString())
-    expect(retry.role).toBe('admin')
-    await expect(
-      add(team, person, directory, { idempotencyKey, role: 'admin' })
-    ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
-  })
+  )
 
   test('addMember keeps the role the add asked for with its key', async () => {
     const team = await teamWithAdmin('svc-requested-role')
@@ -266,7 +294,8 @@ describe('team-people-service: adding people from the directory', () => {
     ['spaces', '   '],
     ['a tab', '\t']
   ])(
-    'addMember stores and returns the user principal name when the mail is %s, never a blank email (thread 3)',
+    'addMember stores and returns the user principal name when the mail ' +
+      'is %s, never a blank email (thread 3)',
     async (_, mail) => {
       const team = await teamWithAdmin('svc-blank-mail')
       const person = ada({
@@ -283,49 +312,57 @@ describe('team-people-service: adding people from the directory', () => {
     }
   )
 
-  test('addMember hands the user assertion to the directory and checks the person against the allowed domains', async () => {
-    const team = await teamWithAdmin('svc-assertion')
-    const outsider = ada({
-      userPrincipalName: 'ada@elsewhere.example.com',
-      mail: null
-    })
-    const directory = directoryOf(outsider)
+  test(
+    'addMember hands the user assertion to the directory and checks the ' +
+      'person against the allowed domains',
+    async () => {
+      const team = await teamWithAdmin('svc-assertion')
+      const outsider = ada({
+        userPrincipalName: 'ada@elsewhere.example.com',
+        mail: null
+      })
+      const directory = directoryOf(outsider)
 
-    await expect(add(team, outsider, directory)).rejects.toMatchObject({
-      output: { statusCode: 422 },
-      data: { code: 'person-not-eligible' }
-    })
-    expect(directory.getPerson).toHaveBeenCalledWith({
-      userAssertion: 'user-token',
-      oid: outsider.oid
-    })
-  })
+      await expect(add(team, outsider, directory)).rejects.toMatchObject({
+        output: { statusCode: 422 },
+        data: { code: 'person-not-eligible' }
+      })
+      expect(directory.getPerson).toHaveBeenCalledWith({
+        userAssertion: 'user-token',
+        oid: outsider.oid
+      })
+    }
+  )
 
-  test('addMember makes the person’s record in the tenant the token names, and audits the actor with the role used', async () => {
-    const team = await teamWithAdmin('svc-tenant')
-    const person = ada()
-    const otherTenant = randomUUID()
-    const actor = { ...team.actor, tid: otherTenant }
+  test(
+    'addMember makes the person’s record in the tenant the token names, ' +
+      'and audits the actor with the role used',
+    async () => {
+      const team = await teamWithAdmin('svc-tenant')
+      const person = ada()
+      const otherTenant = randomUUID()
+      const actor = { ...team.actor, tid: otherTenant }
 
-    await add({ ...team, actor }, person, directoryOf(person))
+      await add({ ...team, actor }, person, directoryOf(person))
 
-    const made = await db
-      .collection('users')
-      .findOne({ oid: person.oid, tid: otherTenant })
-    const event = await db
-      .collection('auditEvents')
-      .findOne({ resourceId: team.teamId, action: 'team.addMember' })
+      const made = await db
+        .collection('users')
+        .findOne({ oid: person.oid, tid: otherTenant })
+      const event = await db
+        .collection('auditEvents')
+        .findOne({ resourceId: team.teamId, action: 'team.addMember' })
 
-    expect(made).not.toBeNull()
-    expect(event).toMatchObject({
-      actorUserId: team.adminId,
-      oid: actor.oid,
-      tid: otherTenant,
-      azp: actor.azp,
-      role: 'admin',
-      subjectOid: person.oid
-    })
-  })
+      expect(made).not.toBeNull()
+      expect(event).toMatchObject({
+        actorUserId: team.adminId,
+        oid: actor.oid,
+        tid: otherTenant,
+        azp: actor.azp,
+        role: 'admin',
+        subjectOid: person.oid
+      })
+    }
+  )
 
   test.each([
     ['a member who is not an admin', 'user', 403, 'admin-required'],
@@ -368,330 +405,373 @@ describe('team-people-service: adding people from the directory', () => {
     }
   )
 
-  test('addMember replays the same membership for twin requests that arrive together', async () => {
-    const team = await teamWithAdmin('svc-twins')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
+  test(
+    'addMember replays the same membership for twin requests that arrive ' +
+      'together',
+    async () => {
+      const team = await teamWithAdmin('svc-twins')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
 
-    const members = await Promise.all(
-      Array.from({ length: 6 }, () =>
-        add(team, person, directory, { idempotencyKey })
+      const members = await Promise.all(
+        Array.from({ length: 6 }, () =>
+          add(team, person, directory, { idempotencyKey })
+        )
       )
-    )
 
-    expect(new Set(members.map((member) => member._id.toString())).size).toBe(1)
-    expect(await activeMemberships(team)).toBe(2)
-  })
-
-  test('addMember cannot confirm a replay whose person’s record has gone, so refuses it as a different request', async () => {
-    const team = await teamWithAdmin('svc-gone')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
-
-    await add(team, person, directory, { idempotencyKey })
-    await db.collection('users').deleteOne({ oid: person.oid })
-
-    await expect(
-      add(team, person, directory, { idempotencyKey })
-    ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
-  })
-
-  test('addMember does not hide a failure to write the membership', async () => {
-    const team = await teamWithAdmin('svc-write-fails')
-    const person = ada()
-    // A real MongoDB cannot be made to lose its connection on demand, so
-    // this one write fails through a wrapper over the db the service is given.
-    const failing = dbFailingOn(
-      db,
-      'teamMembers',
-      'insertOne',
-      new Error('connection lost')
-    )
-
-    await expect(
-      peopleService.addMember(
-        failing,
-        {
-          teamId: team.teamId,
-          actor: team.actor,
-          oid: person.oid,
-          role: 'user',
-          idempotencyKey: randomUUID(),
-          userAssertion: 'user-token'
-        },
-        { directory: directoryOf(person), allowedDomains: DOMAINS }
+      expect(new Set(members.map((member) => member._id.toString())).size).toBe(
+        1
       )
-    ).rejects.toThrow('connection lost')
-    expect(await activeMemberships(team)).toBe(1)
-  })
-
-  test('addMember repairs a missing audit event when the same key is retried after the audit write failed, and audits once (PR 71 round 3)', async () => {
-    const team = await teamWithAdmin('svc-audit-fails')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
-    const auditEvents = () =>
-      db
-        .collection('auditEvents')
-        .countDocuments({ resourceId: team.teamId, action: 'team.addMember' })
-    // The membership is written first, so a lost audit write leaves the person
-    // a member: the retry, not the first request, must make the audit exist.
-    const failing = dbFailingOn(
-      db,
-      'auditEvents',
-      'insertOne',
-      new Error('connection lost')
-    )
-
-    await expect(
-      peopleService.addMember(
-        failing,
-        {
-          teamId: team.teamId,
-          actor: team.actor,
-          oid: person.oid,
-          role: 'user',
-          idempotencyKey,
-          userAssertion: 'user-token'
-        },
-        { directory, allowedDomains: DOMAINS }
-      )
-    ).rejects.toThrow('connection lost')
-    expect(await activeMemberships(team)).toBe(2)
-    expect(await auditEvents()).toBe(0)
-
-    const retried = await add(team, person, directory, { idempotencyKey })
-
-    expect(retried.userId).toBeDefined()
-    expect(await auditEvents()).toBe(1)
-
-    await add(team, person, directory, { idempotencyKey })
-
-    expect(await auditEvents()).toBe(1)
-    expect(await activeMemberships(team)).toBe(2)
-  })
-
-  test('addMember audits the admin who made the add when another admin replays the key after the audit write failed', async () => {
-    const team = await teamWithAdmin('svc-audit-origin')
-    const second = ada()
-    const added = ada()
-    const directory = directoryOf(second, added)
-    const idempotencyKey = randomUUID()
-    const secondAdmin = await add(team, second, directory, { role: 'admin' })
-    const replayer = actorFor(secondAdmin.userId, {
-      oid: second.oid,
-      uti: 'uti-replaying-admin'
-    })
-    const lostAudit = dbFailingOn(
-      db,
-      'auditEvents',
-      'insertOne',
-      new Error('connection lost')
-    )
-    const request = {
-      teamId: team.teamId,
-      oid: added.oid,
-      role: 'user',
-      idempotencyKey,
-      userAssertion: 'user-token'
+      expect(await activeMemberships(team)).toBe(2)
     }
-    const deps = { directory, allowedDomains: DOMAINS }
+  )
 
-    await expect(
-      peopleService.addMember(
-        lostAudit,
-        { ...request, actor: { ...team.actor, uti: 'uti-original-admin' } },
-        deps
+  test(
+    'addMember cannot confirm a replay whose person’s record has gone, so ' +
+      'refuses it as a different request',
+    async () => {
+      const team = await teamWithAdmin('svc-gone')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
+
+      await add(team, person, directory, { idempotencyKey })
+      await db.collection('users').deleteOne({ oid: person.oid })
+
+      await expect(
+        add(team, person, directory, { idempotencyKey })
+      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
+    }
+  )
+
+  test(
+    'addMember does not hide a ' + 'failure to write the ' + 'membership',
+    async () => {
+      const team = await teamWithAdmin('svc-write-fails')
+      const person = ada()
+      // A real MongoDB cannot be made to lose its connection on demand, so
+      // this one write fails through a wrapper over the db the service is
+      // given.
+      const failing = dbFailingOn(
+        db,
+        'teamMembers',
+        'insertOne',
+        new Error('connection lost')
       )
-    ).rejects.toThrow('connection lost')
 
-    await peopleService.addMember(db, { ...request, actor: replayer }, deps)
+      await expect(
+        peopleService.addMember(
+          failing,
+          {
+            teamId: team.teamId,
+            actor: team.actor,
+            oid: person.oid,
+            role: 'user',
+            idempotencyKey: randomUUID(),
+            userAssertion: 'user-token'
+          },
+          { directory: directoryOf(person), allowedDomains: DOMAINS }
+        )
+      ).rejects.toThrow('connection lost')
+      expect(await activeMemberships(team)).toBe(1)
+    }
+  )
 
-    const event = await db.collection('auditEvents').findOne({
-      resourceId: team.teamId,
-      action: 'team.addMember',
-      subjectOid: added.oid
-    })
-
-    expect(event).toMatchObject({
-      actorUserId: team.adminId,
-      oid: team.actor.oid,
-      uti: 'uti-original-admin'
-    })
-  })
-
-  test('addMember audits the replaying admin for a membership that holds no record of who added it', async () => {
-    const team = await teamWithAdmin('svc-audit-no-origin')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
-
-    await add(team, person, directory, { idempotencyKey })
-    await db
-      .collection('teamMembers')
-      .updateOne(
-        { teamId: team.teamId, idempotencyKey },
-        { $unset: { addedBy: '' } }
+  test(
+    'addMember repairs a missing audit event when the same key is retried ' +
+      'after the audit write failed, and audits once (PR 71 round 3)',
+    async () => {
+      const team = await teamWithAdmin('svc-audit-fails')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
+      const auditEvents = () =>
+        db
+          .collection('auditEvents')
+          .countDocuments({ resourceId: team.teamId, action: 'team.addMember' })
+      // The membership is written first, so a lost audit write leaves the
+      // person
+      // a member: the retry, not the first request, must make the audit exist.
+      const failing = dbFailingOn(
+        db,
+        'auditEvents',
+        'insertOne',
+        new Error('connection lost')
       )
-    await db.collection('auditEvents').deleteMany({
-      resourceId: team.teamId,
-      action: 'team.addMember'
-    })
 
-    await add(team, person, directory, { idempotencyKey })
+      await expect(
+        peopleService.addMember(
+          failing,
+          {
+            teamId: team.teamId,
+            actor: team.actor,
+            oid: person.oid,
+            role: 'user',
+            idempotencyKey,
+            userAssertion: 'user-token'
+          },
+          { directory, allowedDomains: DOMAINS }
+        )
+      ).rejects.toThrow('connection lost')
+      expect(await activeMemberships(team)).toBe(2)
+      expect(await auditEvents()).toBe(0)
 
-    expect(
-      await db.collection('auditEvents').findOne({
+      const retried = await add(team, person, directory, { idempotencyKey })
+
+      expect(retried.userId).toBeDefined()
+      expect(await auditEvents()).toBe(1)
+
+      await add(team, person, directory, { idempotencyKey })
+
+      expect(await auditEvents()).toBe(1)
+      expect(await activeMemberships(team)).toBe(2)
+    }
+  )
+
+  test(
+    'addMember audits the admin who made the add when another admin ' +
+      'replays the key after the audit write failed',
+    async () => {
+      const team = await teamWithAdmin('svc-audit-origin')
+      const second = ada()
+      const added = ada()
+      const directory = directoryOf(second, added)
+      const idempotencyKey = randomUUID()
+      const secondAdmin = await add(team, second, directory, { role: 'admin' })
+      const replayer = actorFor(secondAdmin.userId, {
+        oid: second.oid,
+        uti: 'uti-replaying-admin'
+      })
+      const lostAudit = dbFailingOn(
+        db,
+        'auditEvents',
+        'insertOne',
+        new Error('connection lost')
+      )
+      const request = {
+        teamId: team.teamId,
+        oid: added.oid,
+        role: 'user',
+        idempotencyKey,
+        userAssertion: 'user-token'
+      }
+      const deps = { directory, allowedDomains: DOMAINS }
+
+      await expect(
+        peopleService.addMember(
+          lostAudit,
+          { ...request, actor: { ...team.actor, uti: 'uti-original-admin' } },
+          deps
+        )
+      ).rejects.toThrow('connection lost')
+
+      await peopleService.addMember(db, { ...request, actor: replayer }, deps)
+
+      const event = await db.collection('auditEvents').findOne({
+        resourceId: team.teamId,
+        action: 'team.addMember',
+        subjectOid: added.oid
+      })
+
+      expect(event).toMatchObject({
+        actorUserId: team.adminId,
+        oid: team.actor.oid,
+        uti: 'uti-original-admin'
+      })
+    }
+  )
+
+  test(
+    'addMember audits the replaying admin for a membership that holds no ' +
+      'record of who added it',
+    async () => {
+      const team = await teamWithAdmin('svc-audit-no-origin')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
+
+      await add(team, person, directory, { idempotencyKey })
+      await db
+        .collection('teamMembers')
+        .updateOne(
+          { teamId: team.teamId, idempotencyKey },
+          { $unset: { addedBy: '' } }
+        )
+      await db.collection('auditEvents').deleteMany({
         resourceId: team.teamId,
         action: 'team.addMember'
       })
-    ).toMatchObject({ actorUserId: team.adminId })
-  })
 
-  test('addMember audits a first add once, and a replay of it does not audit again', async () => {
-    const team = await teamWithAdmin('svc-audit-once')
-    const person = ada()
-    const directory = directoryOf(person)
-    const idempotencyKey = randomUUID()
+      await add(team, person, directory, { idempotencyKey })
 
-    await add(team, person, directory, { idempotencyKey })
-    await add(team, person, directory, { idempotencyKey })
+      expect(
+        await db.collection('auditEvents').findOne({
+          resourceId: team.teamId,
+          action: 'team.addMember'
+        })
+      ).toMatchObject({ actorUserId: team.adminId })
+    }
+  )
 
-    expect(
-      await db
-        .collection('auditEvents')
-        .countDocuments({ resourceId: team.teamId, action: 'team.addMember' })
-    ).toBe(1)
-  })
+  test(
+    'addMember audits a first add once, and a replay of it does not audit ' +
+      'again',
+    async () => {
+      const team = await teamWithAdmin('svc-audit-once')
+      const person = ada()
+      const directory = directoryOf(person)
+      const idempotencyKey = randomUUID()
 
-  test('searchTeamPeople shows the user principal name for a person whose mail is blank (thread 3)', async () => {
-    const team = await teamWithAdmin('svc-search-blank')
-    const person = ada({
-      mail: '   ',
-      userPrincipalName: 'blank.search@defra.gov.uk'
-    })
+      await add(team, person, directory, { idempotencyKey })
+      await add(team, person, directory, { idempotencyKey })
 
-    const { items } = await peopleService.searchTeamPeople(
-      db,
-      {
-        teamId: team.teamId,
-        actor: team.actor,
-        search: 'blank',
-        userAssertion: 'user-token'
-      },
-      { directory: directoryOf(person), allowedDomains: DOMAINS }
-    )
+      expect(
+        await db
+          .collection('auditEvents')
+          .countDocuments({ resourceId: team.teamId, action: 'team.addMember' })
+      ).toBe(1)
+    }
+  )
 
-    expect(items).toEqual([
-      {
-        oid: person.oid,
-        displayName: person.displayName,
-        email: 'blank.search@defra.gov.uk'
-      }
-    ])
-  })
-
-  test('searchTeamPeople drops ineligible people and members, sorts by name and takes 20', async () => {
-    const team = await teamWithAdmin('svc-search')
-    const member = ada({ displayName: 'Aaron Member' })
-    await add(team, member, directoryOf(member))
-    const crowd = Array.from({ length: 25 }, (_, index) =>
-      ada({ displayName: `Zed ${String(25 - index).padStart(2, '0')}` })
-    )
-    const stranger = ada({
-      displayName: 'Mallory',
-      userPrincipalName: 'mallory@example.com'
-    })
-    const directory = directoryOf(member, stranger, ...crowd)
-
-    const { items } = await peopleService.searchTeamPeople(
-      db,
-      {
-        teamId: team.teamId,
-        actor: team.actor,
-        search: 'zed',
-        userAssertion: 'user-token'
-      },
-      { directory, allowedDomains: DOMAINS }
-    )
-
-    expect(directory.searchPeople).toHaveBeenCalledWith({
-      userAssertion: 'user-token',
-      query: 'zed'
-    })
-    expect(items).toHaveLength(20)
-    expect(items[0].displayName).toBe('Zed 01')
-    expect(items.map((item) => item.oid)).not.toContain(member.oid)
-    expect(items.map((item) => item.oid)).not.toContain(stranger.oid)
-  })
-
-  test('searchTeamPeople finds an addable person on the second Graph page, behind a first page of a member, a guest and an outsider', async () => {
-    const team = await teamWithAdmin('svc-search-pages')
-    const member = ada({ displayName: 'Page One Member' })
-    await add(team, member, directoryOf(member))
-    const guest = ada({
-      displayName: 'Page One Guest',
-      userPrincipalName: 'guest_example.com#EXT#@defra.onmicrosoft.com'
-    })
-    const outsider = ada({
-      displayName: 'Page One Outsider',
-      mail: 'outsider@example.com',
-      userPrincipalName: 'outsider@example.com'
-    })
-    const addable = ada({ displayName: 'Page Two Addable' })
-    const asGraph = (person) => ({
-      id: person.oid,
-      displayName: person.displayName,
-      mail: person.mail,
-      userPrincipalName: person.userPrincipalName
-    })
-    const graph = 'https://graph.microsoft.com'
-
-    nock('https://login.microsoftonline.com')
-      .persist()
-      .post(`/${TENANT_ID}/oauth2/v2.0/token`)
-      .query(true)
-      .reply(200, { access_token: 'graph-token', expires_in: 3600 })
-    nock(graph)
-      .get('/v1.0/users')
-      .query((query) => !query.$skiptoken)
-      .reply(200, {
-        value: [member, guest, outsider].map(asGraph),
-        '@odata.nextLink': `${graph}/v1.0/users?$search=%22x%22&$skiptoken=2`
+  test(
+    'searchTeamPeople shows the user principal name for a person whose ' +
+      'mail is blank (thread 3)',
+    async () => {
+      const team = await teamWithAdmin('svc-search-blank')
+      const person = ada({
+        mail: '   ',
+        userPrincipalName: 'blank.search@defra.gov.uk'
       })
-    nock(graph)
-      .get('/v1.0/users')
-      .query((query) => query.$skiptoken === '2')
-      .reply(200, { value: [asGraph(addable)] })
 
-    vi.stubGlobal('fetch', realFetch)
-
-    try {
       const { items } = await peopleService.searchTeamPeople(
         db,
         {
           teamId: team.teamId,
           actor: team.actor,
-          search: 'page',
+          search: 'blank',
           userAssertion: 'user-token'
         },
-        {
-          directory: createGraphDirectory({
-            tenantId: TENANT_ID,
-            clientId: '11111111-1111-4111-8111-111111111111',
-            getClientAssertion: async () => 'client-assertion',
-            logger: { warn: vi.fn() }
-          }),
-          allowedDomains: ['defra.gov.uk', 'defra.onmicrosoft.com']
-        }
+        { directory: directoryOf(person), allowedDomains: DOMAINS }
       )
 
-      expect(items.map((item) => item.oid)).toEqual([addable.oid])
-    } finally {
-      vi.unstubAllGlobals()
-      nock.cleanAll()
+      expect(items).toEqual([
+        {
+          oid: person.oid,
+          displayName: person.displayName,
+          email: 'blank.search@defra.gov.uk'
+        }
+      ])
     }
-  })
+  )
+
+  test(
+    'searchTeamPeople drops ineligible people and members, sorts by name ' +
+      'and takes 20',
+    async () => {
+      const team = await teamWithAdmin('svc-search')
+      const member = ada({ displayName: 'Aaron Member' })
+      await add(team, member, directoryOf(member))
+      const crowd = Array.from({ length: 25 }, (_, index) =>
+        ada({ displayName: `Zed ${String(25 - index).padStart(2, '0')}` })
+      )
+      const stranger = ada({
+        displayName: 'Mallory',
+        userPrincipalName: 'mallory@example.com'
+      })
+      const directory = directoryOf(member, stranger, ...crowd)
+
+      const { items } = await peopleService.searchTeamPeople(
+        db,
+        {
+          teamId: team.teamId,
+          actor: team.actor,
+          search: 'zed',
+          userAssertion: 'user-token'
+        },
+        { directory, allowedDomains: DOMAINS }
+      )
+
+      expect(directory.searchPeople).toHaveBeenCalledWith({
+        userAssertion: 'user-token',
+        query: 'zed'
+      })
+      expect(items).toHaveLength(20)
+      expect(items[0].displayName).toBe('Zed 01')
+      expect(items.map((item) => item.oid)).not.toContain(member.oid)
+      expect(items.map((item) => item.oid)).not.toContain(stranger.oid)
+    }
+  )
+
+  test(
+    'searchTeamPeople finds an addable person on the second Graph page, ' +
+      'behind a first page of a member, a guest and an outsider',
+    async () => {
+      const team = await teamWithAdmin('svc-search-pages')
+      const member = ada({ displayName: 'Page One Member' })
+      await add(team, member, directoryOf(member))
+      const guest = ada({
+        displayName: 'Page One Guest',
+        userPrincipalName: 'guest_example.com#EXT#@defra.onmicrosoft.com'
+      })
+      const outsider = ada({
+        displayName: 'Page One Outsider',
+        mail: 'outsider@example.com',
+        userPrincipalName: 'outsider@example.com'
+      })
+      const addable = ada({ displayName: 'Page Two Addable' })
+      const asGraph = (person) => ({
+        id: person.oid,
+        displayName: person.displayName,
+        mail: person.mail,
+        userPrincipalName: person.userPrincipalName
+      })
+      const graph = 'https://graph.microsoft.com'
+
+      nock('https://login.microsoftonline.com')
+        .persist()
+        .post(`/${TENANT_ID}/oauth2/v2.0/token`)
+        .query(true)
+        .reply(200, { access_token: 'graph-token', expires_in: 3600 })
+      nock(graph)
+        .get('/v1.0/users')
+        .query((query) => !query.$skiptoken)
+        .reply(200, {
+          value: [member, guest, outsider].map(asGraph),
+          '@odata.nextLink': `${graph}/v1.0/users?$search=%22x%22&$skiptoken=2`
+        })
+      nock(graph)
+        .get('/v1.0/users')
+        .query((query) => query.$skiptoken === '2')
+        .reply(200, { value: [asGraph(addable)] })
+
+      vi.stubGlobal('fetch', realFetch)
+
+      try {
+        const { items } = await peopleService.searchTeamPeople(
+          db,
+          {
+            teamId: team.teamId,
+            actor: team.actor,
+            search: 'page',
+            userAssertion: 'user-token'
+          },
+          {
+            directory: createGraphDirectory({
+              tenantId: TENANT_ID,
+              clientId: '11111111-1111-4111-8111-111111111111',
+              getClientAssertion: async () => 'client-assertion',
+              logger: { warn: vi.fn() }
+            }),
+            allowedDomains: ['defra.gov.uk', 'defra.onmicrosoft.com']
+          }
+        )
+
+        expect(items.map((item) => item.oid)).toEqual([addable.oid])
+      } finally {
+        vi.unstubAllGlobals()
+        nock.cleanAll()
+      }
+    }
+  )
 })

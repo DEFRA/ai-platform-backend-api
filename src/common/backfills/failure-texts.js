@@ -10,35 +10,44 @@ const REWRITES = new Map([
   ],
   [
     'The apply failed again after a fresh retry, so the change was reverted',
-    'The deployment failed again after a fresh retry, so the change was reverted'
+    'The deployment failed again after a fresh retry, so the change was ' +
+      'reverted'
   ],
   [
-    'The change has not progressed in time and platform engineers have been alerted',
+    'The change has not progressed in time and platform engineers have ' +
+      'been alerted',
     'The setup did not finish in time'
   ],
   [
-    'The apply failed and the revert was cancelled; platform engineers have been alerted',
+    'The apply failed and the revert was cancelled; platform engineers ' +
+      'have been alerted',
     'The deployment failed and the revert was cancelled'
   ],
   [
-    'The apply failed again after a fresh retry and reverting the change failed too, so platform engineers have been alerted',
-    'The deployment failed again after a fresh retry and reverting the change failed too'
+    'The apply failed again after a fresh retry and reverting the ' +
+      'change failed too, so platform engineers have been alerted',
+    'The deployment failed again after a fresh retry and reverting the ' +
+      'change failed too'
   ]
 ])
 
 const OLD_REMOVE_FAILED =
-  'The model could not be removed, so it is still deployed; platform engineers have been alerted'
+  'The model could not be removed, so it is still deployed; platform ' +
+  'engineers have been alerted'
 
 /**
  * The failure text an entry should show now, or null when it already does.
  * @param {string} text - the stored `failureReason`
- * @param {string|undefined} operationId - the entry's operation, for the support reference
+ * @param {string|undefined} operationId - the entry's operation, for the
+ *   support reference
  * @returns {string|null}
  */
 function currentFailureText (text, operationId) {
   const rewritten =
     text === OLD_REMOVE_FAILED
-      ? `The model could not be removed, so it is still deployed. Contact AI Platform Support, quoting reference ${supportReferenceOf(operationId)}`
+      ? 'The model could not be removed, so it is still deployed. Contact ' +
+        'AI Platform Support, quoting reference ' +
+        `${supportReferenceOf(operationId)}`
       : (REWRITES.get(text) ??
         text
           .replace(' in Azure (', ' (')
@@ -99,7 +108,4 @@ async function rewriteFailureTexts (db) {
   return { modifiedCount }
 }
 
-export {
-  currentFailureText,
-  rewriteFailureTexts
-}
+export { currentFailureText, rewriteFailureTexts }

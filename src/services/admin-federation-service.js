@@ -79,7 +79,8 @@ function removalAuditOf ({ actor, teamId, environment }, resourceId) {
   }
 }
 
-// A refused or failed removal is audited as a failure, then the refusal is thrown.
+// A refused or failed removal is audited as a failure, then the refusal is
+// thrown.
 async function removeAndAudit (db, context, federationId, { reason, eventId }) {
   const { teamId, environment } = context
 
@@ -150,9 +151,35 @@ async function removeOnce (db, context, { federationId, reason, eventId }) {
  * federation-in-progress`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string, federationId: string, reason: string, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
- * @returns {Promise<{federation: object, operationId: string|null, done: boolean, replay: boolean}>}
+ * @param {{
+ *   actor: object,
+ *   teamId: string,
+ *   environment: string,
+ *   federationId: string,
+ *   reason: string,
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `actor` is the token's credentials; `reason` is kept in the audit
+ *   event only
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
+ * @returns {Promise<
+ *   {
+ *     federation: object,
+ *     operationId: string|null,
+ *     done: boolean,
+ *     replay: boolean
+ *   }
+ * >}
  */
 async function removeFederationAsPlatformAdmin (
   db,
@@ -208,6 +235,4 @@ async function removeFederationAsPlatformAdmin (
   )
 }
 
-export {
-  removeFederationAsPlatformAdmin
-}
+export { removeFederationAsPlatformAdmin }

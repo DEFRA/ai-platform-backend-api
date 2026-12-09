@@ -107,7 +107,14 @@ function directoryUnavailable (logger, operation, cause) {
  * @param {number} params.timeoutMs
  * @param {number} params.maxCachedTokens
  * @param {() => number} params.now
- * @param {(options: object) => {getToken: (scope: string, options: {abortSignal: AbortSignal}) => Promise<{token: string, expiresOnTimestamp: number}>}} params.createCredential
+ * @param {(
+ *   options: object
+ * ) => {
+ *   getToken: (
+ *     scope: string,
+ *     options: {abortSignal: AbortSignal}
+ *   ) => Promise<{token: string, expiresOnTimestamp: number}>
+ * }} params.createCredential
  * @returns {(userAssertion: string, signal?: AbortSignal) => Promise<string>}
  */
 function createTokenSource ({
@@ -163,7 +170,12 @@ function createTokenSource ({
  * person (stopping at `signal` as well as at the per-call timeout), read its
  * JSON, and make the `503` for a failure.
  * @typedef {object} GraphClient
- * @property {(operation: string, userAssertion: string|undefined, path: string, signal?: AbortSignal) => Promise<Response>} send
+ * @property {(
+ *   operation: string,
+ *   userAssertion: string|undefined,
+ *   path: string,
+ *   signal?: AbortSignal
+ * ) => Promise<Response>} send
  * @property {(operation: string, response: Response) => Promise<any>} readJson
  * @property {(operation: string, cause: unknown) => Error} unavailable
  */
@@ -325,14 +337,17 @@ async function getPerson (
  * @param {object} params
  * @param {string} params.tenantId
  * @param {string} params.clientId
- * @param {() => Promise<string>} params.getClientAssertion - the portal's federated client assertion
+ * @param {() => Promise<string>} params.getClientAssertion - the portal's
+ *   federated client assertion
  * @param {string} [params.baseUrl]
  * @param {number} [params.timeoutMs] - for each Graph or token call
  * @param {number} [params.searchMaxPages] - the most pages one search reads
- * @param {number} [params.searchTimeoutMs] - for the whole search, across its pages
+ * @param {number} [params.searchTimeoutMs] - for the whole search, across its
+ *   pages
  * @param {number} [params.maxCachedTokens]
  * @param {() => number} [params.now]
- * @param {(options: object) => {getToken: Function}} [params.createCredential] - the on-behalf-of credential, replaceable in tests
+ * @param {(options: object) => {getToken: Function}} [params.createCredential]
+ *   - the on-behalf-of credential, replaceable in tests
  * @param {{warn: (fields: object, message: string) => void}} [params.logger]
  * @returns {import('../directory.js').Directory}
  */
@@ -410,6 +425,4 @@ function createGraphDirectory ({
   }
 }
 
-export {
-  createGraphDirectory
-}
+export { createGraphDirectory }

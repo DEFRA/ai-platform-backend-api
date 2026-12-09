@@ -13,7 +13,8 @@ afterAll(() => {
   vi.unstubAllGlobals()
 })
 
-const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+const { createArmClient } =
+  await import('../../../../src/adapters/azure/arm-client.js')
 const { createArmTenantResourceVerifier, collectResourceIds } =
   await import('../../../../src/adapters/azure/arm-tenant-resource-verifier.js')
 
@@ -69,34 +70,41 @@ describe('the ARM tenant resource verifier', () => {
     nock.cleanAll()
   })
 
-  test('verifies a team whose every resource exists and has succeeded', async () => {
-    replyWithState(PROJECT_ID, '2025-06-01', 'Succeeded')
-    replyWithState(DEPLOYMENT_ID, '2025-06-01', 'Succeeded')
-    replyWithState(API_ID, '2024-05-01', 'Succeeded')
+  test(
+    'verifies a team whose every ' + 'resource exists and has ' + 'succeeded',
+    async () => {
+      replyWithState(PROJECT_ID, '2025-06-01', 'Succeeded')
+      replyWithState(DEPLOYMENT_ID, '2025-06-01', 'Succeeded')
+      replyWithState(API_ID, '2024-05-01', 'Succeeded')
 
-    await expect(
-      createVerifier().verify({
-        environment: 'infradev',
-        resources: teamOutputs()
-      })
-    ).resolves.toEqual({ verified: true })
-  })
+      await expect(
+        createVerifier().verify({
+          environment: 'infradev',
+          resources: teamOutputs()
+        })
+      ).resolves.toEqual({ verified: true })
+    }
+  )
 
-  test('verifies a resource type that reports no provisioning state by its existence', async () => {
-    replyWithState(PROJECT_ID, '2025-06-01', 'Succeeded')
-    replyWithState(DEPLOYMENT_ID, '2025-06-01', 'Succeeded')
-    nock(ARM_BASE_URL)
-      .get(API_ID)
-      .query({ 'api-version': '2024-05-01' })
-      .reply(200, { id: API_ID, properties: { path: 'alpha' } })
+  test(
+    'verifies a resource type that reports no provisioning state by its ' +
+      'existence',
+    async () => {
+      replyWithState(PROJECT_ID, '2025-06-01', 'Succeeded')
+      replyWithState(DEPLOYMENT_ID, '2025-06-01', 'Succeeded')
+      nock(ARM_BASE_URL)
+        .get(API_ID)
+        .query({ 'api-version': '2024-05-01' })
+        .reply(200, { id: API_ID, properties: { path: 'alpha' } })
 
-    await expect(
-      createVerifier().verify({
-        environment: 'infradev',
-        resources: teamOutputs()
-      })
-    ).resolves.toEqual({ verified: true })
-  })
+      await expect(
+        createVerifier().verify({
+          environment: 'infradev',
+          resources: teamOutputs()
+        })
+      ).resolves.toEqual({ verified: true })
+    }
+  )
 
   test('does not verify a resource that is still being created', async () => {
     replyWithState(PROJECT_ID, '2025-06-01', 'Succeeded')
@@ -124,24 +132,27 @@ describe('the ARM tenant resource verifier', () => {
     ).resolves.toEqual({ verified: false, reason: 'resource-unavailable' })
   })
 
-  test('refuses a resource outside the environment without calling ARM', async () => {
-    const outside = nock(ARM_BASE_URL).get(/.*/).reply(200, {})
+  test(
+    'refuses a resource outside the ' + 'environment without calling ARM',
+    async () => {
+      const outside = nock(ARM_BASE_URL).get(/.*/).reply(200, {})
 
-    const result = await createVerifier().verify({
-      environment: 'infradev',
-      resources: teamOutputs({
-        api: {
-          id: `/subscriptions/${SUBSCRIPTION}/resourceGroups/rg-other/providers/Microsoft.ApiManagement/service/apim-other/apis/alpha`
-        }
+      const result = await createVerifier().verify({
+        environment: 'infradev',
+        resources: teamOutputs({
+          api: {
+            id: `/subscriptions/${SUBSCRIPTION}/resourceGroups/rg-other/providers/Microsoft.ApiManagement/service/apim-other/apis/alpha`
+          }
+        })
       })
-    })
 
-    expect(result).toEqual({
-      verified: false,
-      reason: 'resource-outside-environment'
-    })
-    expect(outside.isDone()).toBe(false)
-  })
+      expect(result).toEqual({
+        verified: false,
+        reason: 'resource-outside-environment'
+      })
+      expect(outside.isDone()).toBe(false)
+    }
+  )
 
   test('fails a resource type it has no api-version for', async () => {
     await expect(
@@ -174,13 +185,18 @@ describe('the ARM tenant resource verifier', () => {
 })
 
 describe('collecting resource ids', () => {
-  test('collects each ARM resource ID once and ignores names and Entra IDs', () => {
-    expect(
-      collectResourceIds({
-        ...teamOutputs(),
-        again: [PROJECT_ID],
-        count: 2
-      })
-    ).toEqual([PROJECT_ID, DEPLOYMENT_ID, API_ID])
-  })
+  test(
+    'collects each ARM resource ID ' +
+      'once and ignores names and Entra ' +
+      'IDs',
+    () => {
+      expect(
+        collectResourceIds({
+          ...teamOutputs(),
+          again: [PROJECT_ID],
+          count: 2
+        })
+      ).toEqual([PROJECT_ID, DEPLOYMENT_ID, API_ID])
+    }
+  )
 })

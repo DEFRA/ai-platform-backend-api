@@ -6,10 +6,7 @@ import {
   ensureTeamCredential,
   teamCredentialNeedsRetry
 } from './credential-service.js'
-import {
-  auditDeployment,
-  findEntry
-} from './team-deployment-entries.js'
+import { auditDeployment, findEntry } from './team-deployment-entries.js'
 
 // Stable codes a team credential failure is audited under.
 const VAULT_WRITE_FAILED = 'vault-write-failed'
@@ -39,8 +36,14 @@ function settingsOf ({
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, environment: string}} doc - the team's document
  * @param {object} entry - the active deployment entry
- * @param {{ensureCredential?: Function, locker: import('mongo-locks').LockManager, logger?: import('pino').Logger, retryAfterMs?: number}} settings
- * @param {{retry?: boolean}} [options] - `retry` for a later attempt, not the activation
+ * @param {{
+ *   ensureCredential?: Function,
+ *   locker: import('mongo-locks').LockManager,
+ *   logger?: import('pino').Logger,
+ *   retryAfterMs?: number
+ * }} settings
+ * @param {{retry?: boolean}} [options] - `retry` for a later attempt, not the
+ *   activation
  * @returns {Promise<boolean>} whether a credential was created
  */
 async function grantTeamCredential (
@@ -66,7 +69,8 @@ async function grantTeamCredential (
     if (!lock || (await isEnvironmentBlocked(db, doc))) {
       logger?.debug(
         { operationId: entry.operationId },
-        'No team credential is created: credentials are disabled or being changed for the environment'
+        'No team credential is created: credentials are disabled or ' +
+          'being changed for the environment'
       )
 
       return false
@@ -88,7 +92,8 @@ async function grantTeamCredential (
       await reportCredentialFailure(db, entry, logger, {
         code: VAULT_WRITE_FAILED,
         message:
-          'The team secret could not be written to the vault, reconciliation will retry it',
+          'The team secret could not be written to the vault, ' +
+          'reconciliation will retry it',
         retry: false
       })
     }
@@ -143,8 +148,20 @@ async function reportCredentialFailure (
  * `ensureCredential` creates the team's one credential and leaves it alone
  * after. An operation that only removes models grants nothing. It never
  * throws, as `grantTeamCredential`.
- * @param {{db: import('mongodb').Db, ensureCredential?: Function, locker: import('mongo-locks').LockManager, logger?: import('pino').Logger, retryAfterMs?: number}} deps
- * @returns {(operation: {teamId: string, environment: string, items: Array<{entryId: string, change: string}>}) => Promise<void>}
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   ensureCredential?: Function,
+ *   locker: import('mongo-locks').LockManager,
+ *   logger?: import('pino').Logger,
+ *   retryAfterMs?: number
+ * }} deps
+ * @returns {(
+ *   operation: {
+ *     teamId: string,
+ *     environment: string,
+ *     items: Array<{entryId: string, change: string}>
+ *   }
+ * ) => Promise<void>}
  */
 function createCredentialGranter ({ db, ...settings }) {
   return async function grantCredentials (operation) {
@@ -184,9 +201,16 @@ function newestActive (doc, fallback) {
  * the newest activation (`teamCredentialNeedsRetry`), at most once per retry
  * interval.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, deployments: object[]}} doc - the team's document
- * @param {{ensureCredential?: Function, locker: import('mongo-locks').LockManager, logger?: import('pino').Logger, retryAfterMs?: number}} settings
- * @param {object} [entry] - an entry known to be active that `doc` may not show as such yet
+ * @param {{teamId: string, environment: string, deployments: object[]}} doc -
+ *   the team's document
+ * @param {{
+ *   ensureCredential?: Function,
+ *   locker: import('mongo-locks').LockManager,
+ *   logger?: import('pino').Logger,
+ *   retryAfterMs?: number
+ * }} settings
+ * @param {object} [entry] - an entry known to be active that `doc` may not show
+ *   as such yet
  * @returns {Promise<boolean>} whether a credential was created
  */
 async function retryTeamCredential (db, doc, settings, entry) {
@@ -209,7 +233,12 @@ async function retryTeamCredential (db, doc, settings, entry) {
  * is tried at most once per retry interval, and a credential an admin
  * revoked is left alone (`teamCredentialNeedsRetry`).
  * @param {import('mongodb').Db} db
- * @param {{logger?: import('pino').Logger, locker?: import('mongo-locks').LockManager, retryAfterMs?: number, ensureCredential?: Function}} [deps]
+ * @param {{
+ *   logger?: import('pino').Logger,
+ *   locker?: import('mongo-locks').LockManager,
+ *   retryAfterMs?: number,
+ *   ensureCredential?: Function
+ * }} [deps]
  * @returns {Promise<number>} how many credentials were created
  */
 async function recoverTeamCredentials (db, deps = {}) {

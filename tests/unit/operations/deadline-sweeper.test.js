@@ -17,11 +17,14 @@ import { OID } from '../../fixtures/gitops-messages.js'
 
 // The real state machine, except that a test can make it find an operation
 // not overdue after all (the clock moved between the query and the decision).
-vi.mock('../../../src/operations/operation-state-machine.js', async (importOriginal) => {
-  const actual = await importOriginal()
+vi.mock(
+  '../../../src/operations/operation-state-machine.js',
+  async (importOriginal) => {
+    const actual = await importOriginal()
 
-  return { ...actual, overdueAction: vi.fn(actual.overdueAction) }
-})
+    return { ...actual, overdueAction: vi.fn(actual.overdueAction) }
+  }
+)
 
 const DATABASE = 'deadline-sweeper-test'
 const LOCK_NAME = 'gitops-deadline-sweeper'
@@ -159,19 +162,23 @@ describe('deadline-sweeper', () => {
   })
 
   describe('the lock', () => {
-    test('returns null and touches nothing while another instance holds the lock', async () => {
-      const operation = await seed()
-      const lock = await locker.lock(LOCK_NAME)
+    test(
+      'returns null and touches nothing while another instance holds the ' +
+        'lock',
+      async () => {
+        const operation = await seed()
+        const lock = await locker.lock(LOCK_NAME)
 
-      expect(await sweeper.sweep()).toBeNull()
+        expect(await sweeper.sweep()).toBeNull()
 
-      await lock.free()
-      expect(await findOperation(db, operation._id)).toMatchObject({
-        stateVersion: 0,
-        reconcileCount: 0
-      })
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-    })
+        await lock.free()
+        expect(await findOperation(db, operation._id)).toMatchObject({
+          stateVersion: 0,
+          reconcileCount: 0
+        })
+        expect(relay.publishOperation).not.toHaveBeenCalled()
+      }
+    )
 
     test('frees the lock after a sweep so the next one runs', async () => {
       expect(await sweeper.sweep()).toEqual({
@@ -193,145 +200,174 @@ describe('deadline-sweeper', () => {
   })
 
   describe('an operation past its deadline', () => {
-    test('finishes an ended operation whose slot release was left undone, and promotes the waiting request', async () => {
-      const ended = await seed({
-        state: 'checks-failed',
-        followUp: 'finish'
-      })
+    test(
+      'finishes an ended operation whose slot release was left undone, ' +
+        'and promotes the waiting request',
+      async () => {
+        const ended = await seed({
+          state: 'checks-failed',
+          followUp: 'finish'
+        })
 
-      await seed({ state: 'queued', slot: 'waiting', teamId: ended.teamId })
+        await seed({ state: 'queued', slot: 'waiting', teamId: ended.teamId })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, ended._id)
-      const promoted = await db
-        .collection('operations')
-        .findOne({ teamId: ended.teamId, slot: 'active' })
+        const swept = await findOperation(db, ended._id)
+        const promoted = await db
+          .collection('operations')
+          .findOne({ teamId: ended.teamId, slot: 'active' })
 
-      expect(swept).toMatchObject({ state: 'checks-failed', deadlineAt: null })
-      expect(swept.slot).toBeUndefined()
-      expect(swept.followUp).toBeUndefined()
-      expect(promoted).toMatchObject({ state: 'requested' })
-      expect(promoted._id).not.toBe(ended._id)
-      expect(relay.publishOperation).toHaveBeenCalledWith(promoted._id)
-    })
+        expect(swept).toMatchObject({
+          state: 'checks-failed',
+          deadlineAt: null
+        })
+        expect(swept.slot).toBeUndefined()
+        expect(swept.followUp).toBeUndefined()
+        expect(promoted).toMatchObject({ state: 'requested' })
+        expect(promoted._id).not.toBe(ended._id)
+        expect(relay.publishOperation).toHaveBeenCalledWith(promoted._id)
+      }
+    )
 
-    test('promotes the waiting request when the file was freed but the promotion was not made', async () => {
-      const ended = await seed({ state: 'active', followUp: 'finish' })
+    test(
+      'promotes the waiting request when the file was freed but the ' +
+        'promotion was not made',
+      async () => {
+        const ended = await seed({ state: 'active', followUp: 'finish' })
 
-      await db
-        .collection('operations')
-        .updateOne({ _id: ended._id }, { $unset: { slot: '' } })
-      const waiting = await seed({
-        state: 'queued',
-        slot: 'waiting',
-        teamId: ended.teamId,
-        deadlineAt: null
-      })
+        await db
+          .collection('operations')
+          .updateOne({ _id: ended._id }, { $unset: { slot: '' } })
+        const waiting = await seed({
+          state: 'queued',
+          slot: 'waiting',
+          teamId: ended.teamId,
+          deadlineAt: null
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      expect(await findOperation(db, waiting._id)).toMatchObject({
-        slot: 'active',
-        state: 'requested'
-      })
-      expect((await findOperation(db, ended._id)).followUp).toBeUndefined()
-    })
+        expect(await findOperation(db, waiting._id)).toMatchObject({
+          slot: 'active',
+          state: 'requested'
+        })
+        expect((await findOperation(db, ended._id)).followUp).toBeUndefined()
+      }
+    )
 
-    test('finishes a verified operation by verifying it again, not by reconciling or timing it out', async () => {
-      const operation = await seed({ state: 'verified', reconcileCount: 1 })
+    test(
+      'finishes a verified operation by verifying it again, not by ' +
+        'reconciling or timing it out',
+      async () => {
+        const operation = await seed({ state: 'verified', reconcileCount: 1 })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(verifier.verify).toHaveBeenCalledWith(operation._id)
-      expect(swept.state).toBe('verified')
-      expect(swept.outbox).toEqual([])
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-    })
+        expect(verifier.verify).toHaveBeenCalledWith(operation._id)
+        expect(swept.state).toBe('verified')
+        expect(swept.outbox).toEqual([])
+        expect(relay.publishOperation).not.toHaveBeenCalled()
+      }
+    )
 
-    test('is reconciled first: a reconcile command is published and the deadline moves 10 minutes on', async () => {
-      const operation = await seed()
-      const before = Date.now()
+    test(
+      'is reconciled first: a reconcile command is published and the ' +
+        'deadline moves 10 minutes on',
+      async () => {
+        const operation = await seed()
+        const before = Date.now()
 
-      const totals = await sweeper.sweep()
+        const totals = await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(totals.overdue).toBe(1)
-      expect(swept.state).toBe('committed')
-      expect(swept.reconcileCount).toBe(1)
-      expect(Date.parse(swept.deadlineAt)).toBeGreaterThanOrEqual(
-        before + RECONCILE_GRACE_MS
-      )
-      expect(Date.parse(swept.deadlineAt)).toBeLessThanOrEqual(
-        Date.now() + RECONCILE_GRACE_MS
-      )
-      expect(swept.outbox).toEqual([
-        expect.objectContaining({ type: 'reconcile', state: 'committed' })
-      ])
-      expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
-    })
+        expect(totals.overdue).toBe(1)
+        expect(swept.state).toBe('committed')
+        expect(swept.reconcileCount).toBe(1)
+        expect(Date.parse(swept.deadlineAt)).toBeGreaterThanOrEqual(
+          before + RECONCILE_GRACE_MS
+        )
+        expect(Date.parse(swept.deadlineAt)).toBeLessThanOrEqual(
+          Date.now() + RECONCILE_GRACE_MS
+        )
+        expect(swept.outbox).toEqual([
+          expect.objectContaining({ type: 'reconcile', state: 'committed' })
+        ])
+        expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
+      }
+    )
 
-    test('times out on the second pass with no progress, keeping the state it left', async () => {
-      const operation = await seed({ reconcileCount: 1 })
+    test(
+      'times out on the second pass with no progress, keeping the state ' +
+        'it left',
+      async () => {
+        const operation = await seed({ reconcileCount: 1 })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({
-        state: 'timed-out',
-        leftState: 'committed',
-        deadlineAt: null,
-        error: {
-          code: 'operation-timed-out',
-          message: 'No progress after a reconcile',
-          retryable: false
-        }
-      })
-      expect(swept.history.at(-1)).toMatchObject({
-        state: 'timed-out',
-        source: 'backend'
-      })
-      expect(swept.slot).toBe('active')
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-      expect(logger.error).toHaveBeenCalledWith(
-        expect.objectContaining({
-          operationId: operation._id,
-          leftState: 'committed',
-          code: 'operation-timed-out',
-          alert: true
-        }),
-        'An operation timed out and needs a platform engineer'
-      )
-      expect(logger.error).toHaveBeenCalledWith(
-        expect.objectContaining({
-          supportReference: `AIP-${operation._id.slice(-5).toUpperCase()}`,
-          operationId: operation._id,
-          teamId: operation.teamId,
-          environment: 'infradev',
-          entries: [{ entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' }],
+        expect(swept).toMatchObject({
           state: 'timed-out',
-          previousState: 'committed',
-          errorCode: 'operation-timed-out'
-        }),
-        `Deployment failed, support reference AIP-${operation._id.slice(-5).toUpperCase()}`
-      )
-    })
+          leftState: 'committed',
+          deadlineAt: null,
+          error: {
+            code: 'operation-timed-out',
+            message: 'No progress after a reconcile',
+            retryable: false
+          }
+        })
+        expect(swept.history.at(-1)).toMatchObject({
+          state: 'timed-out',
+          source: 'backend'
+        })
+        expect(swept.slot).toBe('active')
+        expect(relay.publishOperation).not.toHaveBeenCalled()
+        expect(logger.error).toHaveBeenCalledWith(
+          expect.objectContaining({
+            operationId: operation._id,
+            leftState: 'committed',
+            code: 'operation-timed-out',
+            alert: true
+          }),
+          'An operation timed out and needs a platform engineer'
+        )
+        expect(logger.error).toHaveBeenCalledWith(
+          expect.objectContaining({
+            supportReference: `AIP-${operation._id.slice(-5).toUpperCase()}`,
+            operationId: operation._id,
+            teamId: operation.teamId,
+            environment: 'infradev',
+            entries: [
+              { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' }
+            ],
+            state: 'timed-out',
+            previousState: 'committed',
+            errorCode: 'operation-timed-out'
+          }),
+          'Deployment failed, support reference ' +
+            `AIP-${operation._id.slice(-5).toUpperCase()}`
+        )
+      }
+    )
 
-    test('goes through reconcile then timed-out across two sweeps', async () => {
-      const operation = await seed()
+    test(
+      'goes through reconcile then ' + 'timed-out across two sweeps',
+      async () => {
+        const operation = await seed()
 
-      await sweeper.sweep()
-      await db
-        .collection('operations')
-        .updateOne({ _id: operation._id }, { $set: { deadlineAt: ago(1) } })
-      await sweeper.sweep()
+        await sweeper.sweep()
+        await db
+          .collection('operations')
+          .updateOne({ _id: operation._id }, { $set: { deadlineAt: ago(1) } })
+        await sweeper.sweep()
 
-      expect((await findOperation(db, operation._id)).state).toBe('timed-out')
-    })
+        expect((await findOperation(db, operation._id)).state).toBe('timed-out')
+      }
+    )
 
     test('drops a stale held marker when it times out', async () => {
       const operation = await seed({
@@ -362,68 +398,80 @@ describe('deadline-sweeper', () => {
       expect((await findOperation(db, operation._id)).state).toBe('timed-out')
     })
 
-    test('does nothing when the state machine finds it not overdue after all', async () => {
-      const operation = await seed()
+    test(
+      'does nothing when the state ' +
+        'machine finds it not overdue ' +
+        'after all',
+      async () => {
+        const operation = await seed()
 
-      overdueAction.mockReturnValueOnce('wait')
+        overdueAction.mockReturnValueOnce('wait')
 
-      expect((await sweeper.sweep()).overdue).toBe(1)
-      expect((await findOperation(db, operation._id)).stateVersion).toBe(0)
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-    })
-
-    test('does not alarm or log a timeout it lost to another writer', async () => {
-      const operation = await seed({ reconcileCount: 1 })
-      const racing = {
-        collection (name) {
-          const collection = db.collection(name)
-
-          if (name === 'operations') {
-            const original = collection.findOneAndUpdate.bind(collection)
-
-            collection.findOneAndUpdate = async (filter, ...rest) => {
-              await collection.updateOne(
-                { _id: filter._id },
-                { $inc: { stateVersion: 1 } }
-              )
-
-              return original(filter, ...rest)
-            }
-          }
-
-          return collection
-        }
+        expect((await sweeper.sweep()).overdue).toBe(1)
+        expect((await findOperation(db, operation._id)).stateVersion).toBe(0)
+        expect(relay.publishOperation).not.toHaveBeenCalled()
       }
-      const losing = createDeadlineSweeper({
-        ctx: { db: racing, settings, logger },
-        locker,
-        operations: {},
-        verifier,
-        controls: { isPaused: vi.fn() }
-      })
+    )
 
-      await losing.sweep()
+    test(
+      'does not alarm or log a ' + 'timeout it lost to another ' + 'writer',
+      async () => {
+        const operation = await seed({ reconcileCount: 1 })
+        const racing = {
+          collection (name) {
+            const collection = db.collection(name)
 
-      expect((await findOperation(db, operation._id)).state).toBe('committed')
-      expect(logger.error).not.toHaveBeenCalled()
-    })
+            if (name === 'operations') {
+              const original = collection.findOneAndUpdate.bind(collection)
 
-    test('leaves an operation whose deadline is still ahead, and one that holds no slot', async () => {
-      const waiting = await seed({ deadlineAt: ago(-60000) })
-      const ended = await seed({ state: 'active' })
+              collection.findOneAndUpdate = async (filter, ...rest) => {
+                await collection.updateOne(
+                  { _id: filter._id },
+                  { $inc: { stateVersion: 1 } }
+                )
 
-      await db
-        .collection('operations')
-        .updateOne({ _id: ended._id }, { $unset: { slot: '' } })
+                return original(filter, ...rest)
+              }
+            }
 
-      expect(await sweeper.sweep()).toEqual({
-        overdue: 0,
-        verified: 0,
-        alarms: 0
-      })
-      expect((await findOperation(db, waiting._id)).stateVersion).toBe(0)
-      expect((await findOperation(db, ended._id)).stateVersion).toBe(0)
-    })
+            return collection
+          }
+        }
+        const losing = createDeadlineSweeper({
+          ctx: { db: racing, settings, logger },
+          locker,
+          operations: {},
+          verifier,
+          controls: { isPaused: vi.fn() }
+        })
+
+        await losing.sweep()
+
+        expect((await findOperation(db, operation._id)).state).toBe('committed')
+        expect(logger.error).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'leaves an operation whose deadline is still ahead, and one that ' +
+        'holds no slot',
+      async () => {
+        const waiting = await seed({ deadlineAt: ago(-60000) })
+        const ended = await seed({ state: 'active' })
+
+        await db
+          .collection('operations')
+          .updateOne({ _id: ended._id }, { $unset: { slot: '' } })
+
+        expect(await sweeper.sweep()).toEqual({
+          overdue: 0,
+          verified: 0,
+          alarms: 0
+        })
+        expect((await findOperation(db, waiting._id)).stateVersion).toBe(0)
+        expect((await findOperation(db, ended._id)).stateVersion).toBe(0)
+      }
+    )
 
     test('counts every overdue operation, oldest first', async () => {
       const older = await seed({ deadlineAt: ago(60000) })
@@ -465,42 +513,54 @@ describe('deadline-sweeper', () => {
       expect((await findOperation(db, operation._id)).resubmitCount).toBe(1)
     })
 
-    test('times out once the resubmissions are used up, keeping requested as the state it left', async () => {
-      const operation = await seedHeld('stale-revision', {
-        resubmitCount: RESUBMIT_MAX
-      })
+    test(
+      'times out once the resubmissions are used up, keeping requested as ' +
+        'the state it left',
+      async () => {
+        const operation = await seedHeld('stale-revision', {
+          resubmitCount: RESUBMIT_MAX
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({
-        state: 'timed-out',
-        leftState: 'requested',
-        deadlineAt: null
-      })
-      expect(swept.held).toBeUndefined()
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-    })
+        expect(swept).toMatchObject({
+          state: 'timed-out',
+          leftState: 'requested',
+          deadlineAt: null
+        })
+        expect(swept.held).toBeUndefined()
+        expect(relay.publishOperation).not.toHaveBeenCalled()
+      }
+    )
 
-    test('resubmits a paused write, uncounted, when the environment is no longer paused', async () => {
-      const operation = await seedHeld('paused', { resubmitCount: 1 })
+    test(
+      'resubmits a paused write, uncounted, when the environment is no ' +
+        'longer paused',
+      async () => {
+        const operation = await seedHeld('paused', { resubmitCount: 1 })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({ state: 'requested', resubmitCount: 1 })
-      expect(entryTypes(swept)).toEqual(['submit'])
-    })
+        expect(swept).toMatchObject({ state: 'requested', resubmitCount: 1 })
+        expect(entryTypes(swept)).toEqual(['submit'])
+      }
+    )
 
-    test('does not time out a paused write however many times it was resubmitted', async () => {
-      const operation = await seedHeld('paused', { resubmitCount: 9 })
+    test(
+      'does not time out a paused write however many times it was ' +
+        'resubmitted',
+      async () => {
+        const operation = await seedHeld('paused', { resubmitCount: 9 })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      expect((await findOperation(db, operation._id)).state).toBe('requested')
-    })
+        expect((await findOperation(db, operation._id)).state).toBe('requested')
+      }
+    )
 
     test('ignores a pause of another environment', async () => {
       await pause('sandbox')
@@ -511,129 +571,160 @@ describe('deadline-sweeper', () => {
       expect((await findOperation(db, operation._id)).state).toBe('requested')
     })
 
-    test('resubmits a paused write even while the cached flag says paused, so a lost resume cannot hold it for ever', async () => {
-      await pause()
-      const since = ago(5000)
-      const operation = await seedHeld('paused', {
-        held: { code: 'paused', since },
-        heldPasses: 2
-      })
+    test(
+      'resubmits a paused write even while the cached flag says paused, ' +
+        'so a lost resume cannot hold it for ever',
+      async () => {
+        await pause()
+        const since = ago(5000)
+        const operation = await seedHeld('paused', {
+          held: { code: 'paused', since },
+          heldPasses: 2
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({
-        state: 'requested',
-        heldPasses: 3,
-        heldSince: since
-      })
-      expect(swept.held).toBeUndefined()
-      expect(entryTypes(swept)).toEqual(['submit'])
-      expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
-    })
+        expect(swept).toMatchObject({
+          state: 'requested',
+          heldPasses: 3,
+          heldSince: since
+        })
+        expect(swept.held).toBeUndefined()
+        expect(entryTypes(swept)).toEqual(['submit'])
+        expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
+      }
+    )
 
-    test('keeps the first hold time through the passes, so the alarm still counts from it', async () => {
-      await pause()
-      const since = ago(2 * HOUR_MS)
-      const operation = await seedHeld('paused', {
-        held: { code: 'paused', since },
-        heldSince: ago(3 * HOUR_MS)
-      })
+    test(
+      'keeps the first hold time through the passes, so the alarm still ' +
+        'counts from it',
+      async () => {
+        await pause()
+        const since = ago(2 * HOUR_MS)
+        const operation = await seedHeld('paused', {
+          held: { code: 'paused', since },
+          heldSince: ago(3 * HOUR_MS)
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      expect((await findOperation(db, operation._id)).heldSince).toBe(
-        operation.heldSince
-      )
-    })
+        expect((await findOperation(db, operation._id)).heldSince).toBe(
+          operation.heldSince
+        )
+      }
+    )
   })
 
   describe('deferred work at its deadline', () => {
-    test('starts the revert of a failed apply that is deferred to revert', async () => {
-      const parent = await seed({
-        state: 'deploy-failed',
-        attempt: 2,
-        deferred: 'revert',
-        gitops: { applyRunId: 7 },
-        lastFailure: { runId: 7, runAttempt: 1 }
-      })
+    test(
+      'starts the revert of a failed ' +
+        'apply that is deferred to ' +
+        'revert',
+      async () => {
+        const parent = await seed({
+          state: 'deploy-failed',
+          attempt: 2,
+          deferred: 'revert',
+          gitops: { applyRunId: 7 },
+          lastFailure: { runId: 7, runAttempt: 1 }
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, parent._id)
-      const child = await db
-        .collection('operations')
-        .findOne({ parentId: parent._id })
+        const swept = await findOperation(db, parent._id)
+        const child = await db
+          .collection('operations')
+          .findOne({ parentId: parent._id })
 
-      expect(child).toMatchObject({ type: 'team-file.revert', slot: 'revert' })
-      expect(swept.revertId).toBe(child._id)
-      expect(swept.deferred).toBeUndefined()
-      expect(swept.deadlineAt).toBeNull()
-    })
+        expect(child).toMatchObject({
+          type: 'team-file.revert',
+          slot: 'revert'
+        })
+        expect(swept.revertId).toBe(child._id)
+        expect(swept.deferred).toBeUndefined()
+        expect(swept.deadlineAt).toBeNull()
+      }
+    )
 
-    test('publishes a fresh apply for a deferred retry when the environment is not paused', async () => {
-      const operation = await seed({
-        state: 'deploying',
-        deferred: 'retry',
-        deferredSince: ago(1000)
-      })
+    test(
+      'publishes a fresh apply for a deferred retry when the environment ' +
+        'is not paused',
+      async () => {
+        const operation = await seed({
+          state: 'deploying',
+          deferred: 'retry',
+          deferredSince: ago(1000)
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept.deferred).toBeUndefined()
-      expect(swept.retrying).toBe(true)
-      expect(entryTypes(swept)).toEqual(['apply'])
-      expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
-    })
+        expect(swept.deferred).toBeUndefined()
+        expect(swept.retrying).toBe(true)
+        expect(entryTypes(swept)).toEqual(['apply'])
+        expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
+      }
+    )
 
-    test('counts the first pass of a paused deferred retry from none', async () => {
-      await pause()
-      const operation = await seed({ state: 'deploying', deferred: 'retry' })
+    test(
+      'counts the first pass of a ' + 'paused deferred retry from ' + 'none',
+      async () => {
+        await pause()
+        const operation = await seed({ state: 'deploying', deferred: 'retry' })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      expect((await findOperation(db, operation._id)).heldPasses).toBe(1)
-    })
+        expect((await findOperation(db, operation._id)).heldPasses).toBe(1)
+      }
+    )
 
-    test('publishes the apply of a deferred retry even while the cached flag says paused, so a lost resume cannot defer it for ever', async () => {
-      await pause()
-      const operation = await seed({
-        state: 'deploying',
-        deferred: 'retry',
-        heldPasses: 1
-      })
+    test(
+      'publishes the apply of a deferred retry even while the cached flag ' +
+        'says paused, so a lost resume cannot defer it for ever',
+      async () => {
+        await pause()
+        const operation = await seed({
+          state: 'deploying',
+          deferred: 'retry',
+          heldPasses: 1
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({ heldPasses: 2, retrying: true })
-      expect(swept.deferred).toBeUndefined()
-      expect(entryTypes(swept)).toEqual(['apply'])
-      expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
-    })
+        expect(swept).toMatchObject({ heldPasses: 2, retrying: true })
+        expect(swept.deferred).toBeUndefined()
+        expect(entryTypes(swept)).toEqual(['apply'])
+        expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
+      }
+    )
 
-    test('publishes the deferred retry at the attempt it was deferred for, not the current one', async () => {
-      const operation = await seed({
-        state: 'deploy-failed',
-        attempt: 1,
-        deferred: 'retry',
-        deferredAttempt: 2
-      })
+    test(
+      'publishes the deferred retry at the attempt it was deferred for, ' +
+        'not the current one',
+      async () => {
+        const operation = await seed({
+          state: 'deploy-failed',
+          attempt: 1,
+          deferred: 'retry',
+          deferredAttempt: 2
+        })
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept.attempt).toBe(2)
-      expect(swept.deferredAttempt).toBeUndefined()
-      expect(swept.outbox).toEqual([
-        expect.objectContaining({ type: 'apply', attempt: 2 })
-      ])
-    })
+        expect(swept.attempt).toBe(2)
+        expect(swept.deferredAttempt).toBeUndefined()
+        expect(swept.outbox).toEqual([
+          expect.objectContaining({ type: 'apply', attempt: 2 })
+        ])
+      }
+    )
   })
 
   describe('a failed apply whose retry was left undone', () => {
@@ -649,82 +740,96 @@ describe('deadline-sweeper', () => {
       })
     }
 
-    test('publishes the apply once, at the attempt it was persisted for, and clears the follow-up and the deadline', async () => {
-      const operation = await seedPendingRetry()
+    test(
+      'publishes the apply once, at the attempt it was persisted for, and ' +
+        'clears the follow-up and the deadline',
+      async () => {
+        const operation = await seedPendingRetry()
 
-      await sweeper.sweep()
-      await sweeper.sweep()
+        await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({
-        attempt: 2,
-        retrying: true,
-        deadlineAt: null
-      })
-      expect(swept.followUp).toBeUndefined()
-      expect(swept.deferredAttempt).toBeUndefined()
-      expect(swept.outbox).toEqual([
-        expect.objectContaining({ type: 'apply', attempt: 2 })
-      ])
-      expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
-    })
+        expect(swept).toMatchObject({
+          attempt: 2,
+          retrying: true,
+          deadlineAt: null
+        })
+        expect(swept.followUp).toBeUndefined()
+        expect(swept.deferredAttempt).toBeUndefined()
+        expect(swept.outbox).toEqual([
+          expect.objectContaining({ type: 'apply', attempt: 2 })
+        ])
+        expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
+      }
+    )
 
-    test('defers the retry for the held deadline while the environment is paused', async () => {
-      await pause()
-      const operation = await seedPendingRetry()
-      const before = Date.now()
+    test(
+      'defers the retry for the held deadline while the environment is ' +
+        'paused',
+      async () => {
+        await pause()
+        const operation = await seedPendingRetry()
+        const before = Date.now()
 
-      await sweeper.sweep()
+        await sweeper.sweep()
 
-      const swept = await findOperation(db, operation._id)
+        const swept = await findOperation(db, operation._id)
 
-      expect(swept).toMatchObject({
-        attempt: 1,
-        deferred: 'retry',
-        deferredAttempt: 2,
-        retrying: true
-      })
-      expect(swept.followUp).toBeUndefined()
-      expect(swept.outbox).toEqual([])
-      expect(Date.parse(swept.deadlineAt)).toBeGreaterThanOrEqual(
-        before + HELD_MS
-      )
-    })
+        expect(swept).toMatchObject({
+          attempt: 1,
+          deferred: 'retry',
+          deferredAttempt: 2,
+          retrying: true
+        })
+        expect(swept.followUp).toBeUndefined()
+        expect(swept.outbox).toEqual([])
+        expect(Date.parse(swept.deadlineAt)).toBeGreaterThanOrEqual(
+          before + HELD_MS
+        )
+      }
+    )
   })
 
   describe('verification retries', () => {
-    test('verifies a deployed operation whose verify.nextAt has passed', async () => {
-      const due = await seed({
-        state: 'deployed',
-        deadlineAt: ago(-60000),
-        verify: { attempts: 1, nextAt: ago(1000) }
-      })
+    test(
+      'verifies a deployed operation ' + 'whose verify.nextAt has passed',
+      async () => {
+        const due = await seed({
+          state: 'deployed',
+          deadlineAt: ago(-60000),
+          verify: { attempts: 1, nextAt: ago(1000) }
+        })
 
-      const totals = await sweeper.sweep()
+        const totals = await sweeper.sweep()
 
-      expect(totals.verified).toBe(1)
-      expect(verifier.verify).toHaveBeenCalledWith(due._id)
-    })
+        expect(totals.verified).toBe(1)
+        expect(verifier.verify).toHaveBeenCalledWith(due._id)
+      }
+    )
 
-    test('leaves one that is not due yet, or not deployed, or has no nextAt', async () => {
-      await seed({
-        state: 'deployed',
-        deadlineAt: ago(-60000),
-        verify: { attempts: 1, nextAt: ago(-60000) }
-      })
-      await seed({
-        state: 'deploying',
-        deadlineAt: ago(-60000),
-        verify: { attempts: 1, nextAt: ago(1000) }
-      })
-      await seed({ state: 'deployed', deadlineAt: ago(-60000) })
+    test(
+      'leaves one that is not due yet, ' + 'or not deployed, or has no nextAt',
+      async () => {
+        await seed({
+          state: 'deployed',
+          deadlineAt: ago(-60000),
+          verify: { attempts: 1, nextAt: ago(-60000) }
+        })
+        await seed({
+          state: 'deploying',
+          deadlineAt: ago(-60000),
+          verify: { attempts: 1, nextAt: ago(1000) }
+        })
+        await seed({ state: 'deployed', deadlineAt: ago(-60000) })
 
-      const totals = await sweeper.sweep()
+        const totals = await sweeper.sweep()
 
-      expect(totals.verified).toBe(0)
-      expect(verifier.verify).not.toHaveBeenCalled()
-    })
+        expect(totals.verified).toBe(0)
+        expect(verifier.verify).not.toHaveBeenCalled()
+      }
+    )
 
     test('verifies each due operation', async () => {
       for (let count = 0; count < 3; count += 1) {
@@ -754,36 +859,45 @@ describe('deadline-sweeper', () => {
       return { deadlineAt: ago(-HOUR_MS) }
     }
 
-    test('raises an alarm for a held operation older than the threshold', async () => {
-      const operation = await seed({
-        state: 'queued',
-        held: { code: 'paused', since: ago(HOUR_MS + 1000) },
-        ...farFromDeadline()
-      })
+    test(
+      'raises an alarm for a held ' + 'operation older than the ' + 'threshold',
+      async () => {
+        const operation = await seed({
+          state: 'queued',
+          held: { code: 'paused', since: ago(HOUR_MS + 1000) },
+          ...farFromDeadline()
+        })
 
-      const totals = await sweeper.sweep()
+        const totals = await sweeper.sweep()
 
-      expect(totals.alarms).toBe(1)
-      expect(logger.error).toHaveBeenCalledWith(
-        {
-          operationId: operation._id,
-          environment: 'infradev',
-          alert: true
-        },
-        'An operation has been held or deferred longer than the alarm threshold'
-      )
-    })
+        expect(totals.alarms).toBe(1)
+        expect(logger.error).toHaveBeenCalledWith(
+          {
+            operationId: operation._id,
+            environment: 'infradev',
+            alert: true
+          },
+          'An operation has been held or deferred longer than the alarm ' +
+            'threshold'
+        )
+      }
+    )
 
-    test('raises an alarm for a deferred operation older than the threshold', async () => {
-      await seed({
-        state: 'deploying',
-        deferred: 'retry',
-        deferredSince: ago(HOUR_MS + 1000),
-        ...farFromDeadline()
-      })
+    test(
+      'raises an alarm for a deferred ' +
+        'operation older than the ' +
+        'threshold',
+      async () => {
+        await seed({
+          state: 'deploying',
+          deferred: 'retry',
+          deferredSince: ago(HOUR_MS + 1000),
+          ...farFromDeadline()
+        })
 
-      expect((await sweeper.sweep()).alarms).toBe(1)
-    })
+        expect((await sweeper.sweep()).alarms).toBe(1)
+      }
+    )
 
     test('stays quiet for work held for less than the threshold', async () => {
       await seed({
@@ -802,19 +916,24 @@ describe('deadline-sweeper', () => {
       expect(logger.error).not.toHaveBeenCalled()
     })
 
-    test('ignores an old hold on an operation that no longer holds a slot', async () => {
-      const operation = await seed({
-        state: 'timed-out',
-        held: { code: 'paused', since: ago(HOUR_MS * 2) },
-        ...farFromDeadline()
-      })
+    test(
+      'ignores an old hold on an ' +
+        'operation that no longer holds ' +
+        'a slot',
+      async () => {
+        const operation = await seed({
+          state: 'timed-out',
+          held: { code: 'paused', since: ago(HOUR_MS * 2) },
+          ...farFromDeadline()
+        })
 
-      await db
-        .collection('operations')
-        .updateOne({ _id: operation._id }, { $unset: { slot: '' } })
+        await db
+          .collection('operations')
+          .updateOne({ _id: operation._id }, { $unset: { slot: '' } })
 
-      expect((await sweeper.sweep()).alarms).toBe(0)
-    })
+        expect((await sweeper.sweep()).alarms).toBe(0)
+      }
+    )
 
     test('alarms again on every sweep until the work moves', async () => {
       await seed({

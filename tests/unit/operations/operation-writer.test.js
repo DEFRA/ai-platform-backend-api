@@ -118,40 +118,51 @@ describe('operation-writer', () => {
 
   describe('writeOperation', () => {
     describe('a state change', () => {
-      test('records the transition in the history with its source, event and event time', async () => {
-        const operation = await seedOperation()
+      test(
+        'records the transition in the history with its source, event and ' +
+          'event time',
+        async () => {
+          const operation = await seedOperation()
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'committed',
-          source: 'submit',
-          eventId: 'event-1',
-          eventAt: '2026-10-26T12:00:05Z'
-        })
+          const written = await writeOperation(ctx(), operation, {
+            state: 'committed',
+            source: 'submit',
+            eventId: 'event-1',
+            eventAt: '2026-10-26T12:00:05Z'
+          })
 
-        expect(written.state).toBe('committed')
-        expect(written.stateVersion).toBe(1)
-        expect(written.history).toHaveLength(2)
-        expect(written.history[1]).toEqual({
-          state: 'committed',
-          at: '2026-10-26T12:00:05Z',
-          receivedAt: expect.any(String),
-          source: 'submit',
-          eventId: 'event-1'
-        })
-        expect((await findOperation(db, operation._id)).state).toBe('committed')
-      })
+          expect(written.state).toBe('committed')
+          expect(written.stateVersion).toBe(1)
+          expect(written.history).toHaveLength(2)
+          expect(written.history[1]).toEqual({
+            state: 'committed',
+            at: '2026-10-26T12:00:05Z',
+            receivedAt: expect.any(String),
+            source: 'submit',
+            eventId: 'event-1'
+          })
+          expect((await findOperation(db, operation._id)).state).toBe(
+            'committed'
+          )
+        }
+      )
 
-      test('records a backend transition with no event when none is named', async () => {
-        const operation = await seedOperation()
+      test(
+        'records a backend transition ' +
+          'with no event when none is ' +
+          'named',
+        async () => {
+          const operation = await seedOperation()
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'committed'
-        })
-        const entry = written.history[1]
+          const written = await writeOperation(ctx(), operation, {
+            state: 'committed'
+          })
+          const entry = written.history[1]
 
-        expect(entry).toMatchObject({ source: 'backend', eventId: null })
-        expect(entry.at).toBe(entry.receivedAt)
-      })
+          expect(entry).toMatchObject({ source: 'backend', eventId: null })
+          expect(entry.at).toBe(entry.receivedAt)
+        }
+      )
 
       test('resets the reconcile count', async () => {
         const operation = await seedOperation({ reconcileCount: 1 })
@@ -163,18 +174,21 @@ describe('operation-writer', () => {
         expect(written.reconcileCount).toBe(0)
       })
 
-      test('sets the deadline from the settings for the new state', async () => {
-        const operation = await seedOperation()
-        const before = Date.now()
+      test(
+        'sets the deadline from the ' + 'settings for the new state',
+        async () => {
+          const operation = await seedOperation()
+          const before = Date.now()
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'deploying'
-        })
-        const deadline = Date.parse(written.deadlineAt)
+          const written = await writeOperation(ctx(), operation, {
+            state: 'deploying'
+          })
+          const deadline = Date.parse(written.deadlineAt)
 
-        expect(deadline).toBeGreaterThanOrEqual(before + DEADLINES.deploying)
-        expect(deadline).toBeLessThanOrEqual(Date.now() + DEADLINES.deploying)
-      })
+          expect(deadline).toBeGreaterThanOrEqual(before + DEADLINES.deploying)
+          expect(deadline).toBeLessThanOrEqual(Date.now() + DEADLINES.deploying)
+        }
+      )
 
       test('has no deadline in a state the settings give none', async () => {
         const operation = await seedOperation({
@@ -188,16 +202,19 @@ describe('operation-writer', () => {
         expect(written.deadlineAt).toBeNull()
       })
 
-      test('uses the deadline the change names over the state default', async () => {
-        const operation = await seedOperation()
+      test(
+        'uses the deadline the change ' + 'names over the state default',
+        async () => {
+          const operation = await seedOperation()
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'committed',
-          deadlineAt: '2030-01-01T00:00:00.000Z'
-        })
+          const written = await writeOperation(ctx(), operation, {
+            state: 'committed',
+            deadlineAt: '2030-01-01T00:00:00.000Z'
+          })
 
-        expect(written.deadlineAt).toBe('2030-01-01T00:00:00.000Z')
-      })
+          expect(written.deadlineAt).toBe('2030-01-01T00:00:00.000Z')
+        }
+      )
 
       test('clears the deadline when the change names null', async () => {
         const operation = await seedOperation({
@@ -212,39 +229,48 @@ describe('operation-writer', () => {
         expect(written.deadlineAt).toBeNull()
       })
 
-      test('records a pending follow-up and falls due at the next sweep for a change that ends the operation', async () => {
-        const operation = await seedOperation()
-        const before = Date.now()
+      test(
+        'records a pending follow-up and falls due at the next sweep for ' +
+          'a change that ends the operation',
+        async () => {
+          const operation = await seedOperation()
+          const before = Date.now()
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'checks-failed',
-          finishes: true
-        })
+          const written = await writeOperation(ctx(), operation, {
+            state: 'checks-failed',
+            finishes: true
+          })
 
-        expect(written.followUp).toBe('finish')
-        expect(Date.parse(written.deadlineAt)).toBeGreaterThanOrEqual(
-          before + settings.sweepIntervalMs
-        )
-        expect(Date.parse(written.deadlineAt)).toBeLessThanOrEqual(
-          Date.now() + settings.sweepIntervalMs
-        )
-      })
+          expect(written.followUp).toBe('finish')
+          expect(Date.parse(written.deadlineAt)).toBeGreaterThanOrEqual(
+            before + settings.sweepIntervalMs
+          )
+          expect(Date.parse(written.deadlineAt)).toBeLessThanOrEqual(
+            Date.now() + settings.sweepIntervalMs
+          )
+        }
+      )
 
-      test('unsets the state a timed-out operation left when it moves on', async () => {
-        const operation = await seedOperation({
-          state: 'timed-out',
-          leftState: 'deploying'
-        })
+      test(
+        'unsets the state a timed-out ' +
+          'operation left when it moves ' +
+          'on',
+        async () => {
+          const operation = await seedOperation({
+            state: 'timed-out',
+            leftState: 'deploying'
+          })
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'deployed'
-        })
+          const written = await writeOperation(ctx(), operation, {
+            state: 'deployed'
+          })
 
-        expect(written).not.toHaveProperty('leftState')
-        expect(await findOperation(db, operation._id)).not.toHaveProperty(
-          'leftState'
-        )
-      })
+          expect(written).not.toHaveProperty('leftState')
+          expect(await findOperation(db, operation._id)).not.toHaveProperty(
+            'leftState'
+          )
+        }
+      )
 
       test('keeps leftState when the operation was not timed out', async () => {
         const operation = await seedOperation({ leftState: 'deploying' })
@@ -270,27 +296,31 @@ describe('operation-writer', () => {
     })
 
     describe('a change with no state', () => {
-      test('writes the fields without a history entry, a new deadline or a reset count', async () => {
-        const operation = await seedOperation({
-          reconcileCount: 1,
-          deadlineAt: '2030-01-01T00:00:00.000Z'
-        })
+      test(
+        'writes the fields without a history entry, a new deadline or a ' +
+          'reset count',
+        async () => {
+          const operation = await seedOperation({
+            reconcileCount: 1,
+            deadlineAt: '2030-01-01T00:00:00.000Z'
+          })
 
-        const written = await writeOperation(ctx(), operation, {
-          set: { held: { reason: 'paused' } },
-          unset: ['slot']
-        })
+          const written = await writeOperation(ctx(), operation, {
+            set: { held: { reason: 'paused' } },
+            unset: ['slot']
+          })
 
-        expect(written).toMatchObject({
-          state: 'requested',
-          stateVersion: 1,
-          reconcileCount: 1,
-          deadlineAt: '2030-01-01T00:00:00.000Z',
-          held: { reason: 'paused' }
-        })
-        expect(written.history).toHaveLength(1)
-        expect(written).not.toHaveProperty('slot')
-      })
+          expect(written).toMatchObject({
+            state: 'requested',
+            stateVersion: 1,
+            reconcileCount: 1,
+            deadlineAt: '2030-01-01T00:00:00.000Z',
+            held: { reason: 'paused' }
+          })
+          expect(written.history).toHaveLength(1)
+          expect(written).not.toHaveProperty('slot')
+        }
+      )
 
       test('writes no audit event', async () => {
         const operation = await seedOperation()
@@ -328,23 +358,28 @@ describe('operation-writer', () => {
     })
 
     describe('facts', () => {
-      test('are written under gitops without losing the facts already held', async () => {
-        const operation = await seedOperation({
-          gitops: { submitRunId: 11, submitRunUrl: 'https://github.test/11' }
-        })
+      test(
+        'are written under gitops ' +
+          'without losing the facts ' +
+          'already held',
+        async () => {
+          const operation = await seedOperation({
+            gitops: { submitRunId: 11, submitRunUrl: 'https://github.test/11' }
+          })
 
-        const written = await writeOperation(ctx(), operation, {
-          state: 'committed',
-          facts: { commitSha: 'abc123', committedAt: '2026-10-26T12:00:24Z' }
-        })
+          const written = await writeOperation(ctx(), operation, {
+            state: 'committed',
+            facts: { commitSha: 'abc123', committedAt: '2026-10-26T12:00:24Z' }
+          })
 
-        expect(written.gitops).toEqual({
-          submitRunId: 11,
-          submitRunUrl: 'https://github.test/11',
-          commitSha: 'abc123',
-          committedAt: '2026-10-26T12:00:24Z'
-        })
-      })
+          expect(written.gitops).toEqual({
+            submitRunId: 11,
+            submitRunUrl: 'https://github.test/11',
+            commitSha: 'abc123',
+            committedAt: '2026-10-26T12:00:24Z'
+          })
+        }
+      )
 
       test('replace a fact of the same name', async () => {
         const operation = await seedOperation({ gitops: { applyRunId: 10 } })
@@ -369,32 +404,35 @@ describe('operation-writer', () => {
     })
 
     describe('the projection', () => {
-      test('is written onto the entries of the items after the change', async () => {
-        await db.collection('teamDeployments').insertOne({
-          teamId: 'team-1',
-          environment: 'infradev',
-          gateway: { allowedDeployments: [] },
-          deployments: ITEMS.map(({ entryId, modelSlug }) => ({
-            id: entryId,
-            modelSlug,
-            status: 'requested'
-          }))
-        })
-        const operation = await seedOperation()
+      test(
+        'is written onto the entries ' + 'of the items after the change',
+        async () => {
+          await db.collection('teamDeployments').insertOne({
+            teamId: 'team-1',
+            environment: 'infradev',
+            gateway: { allowedDeployments: [] },
+            deployments: ITEMS.map(({ entryId, modelSlug }) => ({
+              id: entryId,
+              modelSlug,
+              status: 'requested'
+            }))
+          })
+          const operation = await seedOperation()
 
-        await writeOperation(ctx(), operation, { state: 'committed' })
+          await writeOperation(ctx(), operation, { state: 'committed' })
 
-        const doc = await db.collection('teamDeployments').findOne({})
+          const doc = await db.collection('teamDeployments').findOne({})
 
-        expect(doc.deployments.map(({ status }) => status)).toEqual([
-          'committed',
-          'committed'
-        ])
-        expect(doc.deployments[0].operation).toMatchObject({
-          id: operation._id,
-          state: 'committed'
-        })
-      })
+          expect(doc.deployments.map(({ status }) => status)).toEqual([
+            'committed',
+            'committed'
+          ])
+          expect(doc.deployments[0].operation).toMatchObject({
+            id: operation._id,
+            state: 'committed'
+          })
+        }
+      )
     })
 
     describe('the audit events', () => {
@@ -420,47 +458,57 @@ describe('operation-writer', () => {
         })
       })
 
-      test('record no transition for a limits change, which has no deployment to audit', async () => {
-        const operation = await seedOperation({
-          items: [
-            { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' },
-            {
-              kind: 'limits',
-              change: 'set',
-              limits: { tokensPerMinute: 2000, requestsPerMinute: 30 }
-            }
-          ]
-        })
+      test(
+        'record no transition for a limits change, which has no ' +
+          'deployment to audit',
+        async () => {
+          const operation = await seedOperation({
+            items: [
+              { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'add' },
+              {
+                kind: 'limits',
+                change: 'set',
+                limits: { tokensPerMinute: 2000, requestsPerMinute: 30 }
+              }
+            ]
+          })
 
-        await writeOperation(ctx(), operation, { state: 'committed' })
+          await writeOperation(ctx(), operation, { state: 'committed' })
 
-        expect(
-          (await auditEvents()).map(({ resourceId }) => resourceId)
-        ).toEqual(['entry-1'])
-      })
+          expect(
+            (await auditEvents()).map(({ resourceId }) => resourceId)
+          ).toEqual(['entry-1'])
+        }
+      )
 
-      test('name the team and environment of the file holding each entry', async () => {
-        await db.collection('teamDeployments').insertOne({
-          teamId: 'team-1',
-          environment: 'infradev',
-          deployments: ITEMS.map(({ entryId, modelSlug }) => ({
-            id: entryId,
-            modelSlug,
-            status: 'requested'
-          }))
-        })
-        const operation = await seedOperation()
-
-        await writeOperation(ctx(), operation, { state: 'committed' })
-
-        expect(await auditEvents()).toEqual([
-          expect.objectContaining({
+      test(
+        'name the team and environment ' + 'of the file holding each entry',
+        async () => {
+          await db.collection('teamDeployments').insertOne({
             teamId: 'team-1',
-            environment: 'infradev'
-          }),
-          expect.objectContaining({ teamId: 'team-1', environment: 'infradev' })
-        ])
-      })
+            environment: 'infradev',
+            deployments: ITEMS.map(({ entryId, modelSlug }) => ({
+              id: entryId,
+              modelSlug,
+              status: 'requested'
+            }))
+          })
+          const operation = await seedOperation()
+
+          await writeOperation(ctx(), operation, { state: 'committed' })
+
+          expect(await auditEvents()).toEqual([
+            expect.objectContaining({
+              teamId: 'team-1',
+              environment: 'infradev'
+            }),
+            expect.objectContaining({
+              teamId: 'team-1',
+              environment: 'infradev'
+            })
+          ])
+        }
+      )
 
       test.each(['checks-failed', 'deploy-failed', 'timed-out'])(
         'record a failure outcome for the state %s',
@@ -489,53 +537,71 @@ describe('operation-writer', () => {
           return { state: 'deploy-failed', set: { ...FAILURE, ...overrides } }
         }
 
-        test('is one error with the reference and the operation facts for a move into a failed state', async () => {
-          const operation = await seedOperation()
-          const context = ctx()
+        test(
+          'is one error with the reference and the operation facts for a ' +
+            'move into a failed state',
+          async () => {
+            const operation = await seedOperation()
+            const context = ctx()
 
-          await writeOperation(context, operation, failedWith())
+            await writeOperation(context, operation, failedWith())
 
-          expect(context.logger.error).toHaveBeenCalledTimes(1)
-          expect(context.logger.error).toHaveBeenCalledWith(
-            expect.objectContaining({
-              supportReference: `AIP-${operation._id.slice(-5).toUpperCase()}`,
-              operationId: operation._id,
-              state: 'deploy-failed',
-              previousState: operation.state,
-              errorCode: 'operation-deploy-failed'
-            }),
-            `Deployment failed, support reference AIP-${operation._id.slice(-5).toUpperCase()}`
-          )
-        })
+            expect(context.logger.error).toHaveBeenCalledTimes(1)
+            expect(context.logger.error).toHaveBeenCalledWith(
+              expect.objectContaining({
+                supportReference: `AIP-${operation._id.slice(-5).toUpperCase()}`,
+                operationId: operation._id,
+                state: 'deploy-failed',
+                previousState: operation.state,
+                errorCode: 'operation-deploy-failed'
+              }),
+              'Deployment failed, support reference ' +
+                `AIP-${operation._id.slice(-5).toUpperCase()}`
+            )
+          }
+        )
 
-        test('is logged again when a retry fails the same operation in a new run', async () => {
-          const operation = await seedOperation()
-          const context = ctx()
+        test(
+          'is logged again when a retry fails the same operation in a new ' +
+            'run',
+          async () => {
+            const operation = await seedOperation()
+            const context = ctx()
 
-          const first = await writeOperation(context, operation, failedWith())
-          const second = await writeOperation(
-            context,
-            first,
-            failedWith({ lastFailure: { runId: 8, runAttempt: 1 } })
-          )
+            const first = await writeOperation(context, operation, failedWith())
+            const second = await writeOperation(
+              context,
+              first,
+              failedWith({ lastFailure: { runId: 8, runAttempt: 1 } })
+            )
 
-          expect(context.logger.error).toHaveBeenCalledTimes(2)
-          expect(second.lastFailure).toEqual({ runId: 8, runAttempt: 1 })
-        })
+            expect(context.logger.error).toHaveBeenCalledTimes(2)
+            expect(second.lastFailure).toEqual({ runId: 8, runAttempt: 1 })
+          }
+        )
 
-        test('is not repeated for a write that leaves the failure as it was', async () => {
-          const operation = await seedOperation()
-          const context = ctx()
+        test(
+          'is not repeated for a write ' +
+            'that leaves the failure as it ' +
+            'was',
+          async () => {
+            const operation = await seedOperation()
+            const context = ctx()
 
-          const failed = await writeOperation(context, operation, failedWith())
-          const noted = await writeOperation(context, failed, {
-            set: { note: 'same failure' }
-          })
-          const again = await writeOperation(context, noted, failedWith())
+            const failed = await writeOperation(
+              context,
+              operation,
+              failedWith()
+            )
+            const noted = await writeOperation(context, failed, {
+              set: { note: 'same failure' }
+            })
+            const again = await writeOperation(context, noted, failedWith())
 
-          expect(again.state).toBe('deploy-failed')
-          expect(context.logger.error).toHaveBeenCalledTimes(1)
-        })
+            expect(again.state).toBe('deploy-failed')
+            expect(context.logger.error).toHaveBeenCalledTimes(1)
+          }
+        )
 
         test('is not written for a state that is not a failure', async () => {
           const operation = await seedOperation()
@@ -584,37 +650,43 @@ describe('operation-writer', () => {
           expect(context.logger.error).toHaveBeenCalledTimes(1)
         })
       })
-      test('record a success outcome for a state that is not a failure', async () => {
-        const operation = await seedOperation()
+      test(
+        'record a success outcome for ' + 'a state that is not a failure',
+        async () => {
+          const operation = await seedOperation()
 
-        await writeOperation(ctx(), operation, { state: 'active' })
+          await writeOperation(ctx(), operation, { state: 'active' })
 
-        expect((await auditEvents())[0]).toMatchObject({
-          outcome: 'success',
-          code: 'active'
-        })
-      })
+          expect((await auditEvents())[0]).toMatchObject({
+            outcome: 'success',
+            code: 'active'
+          })
+        }
+      )
 
-      test('use the action, outcome, code and reason the change names', async () => {
-        const operation = await seedOperation()
+      test(
+        'use the action, outcome, ' + 'code and reason the change ' + 'names',
+        async () => {
+          const operation = await seedOperation()
 
-        await writeOperation(ctx(), operation, {
-          state: 'deploy-failed',
-          audit: {
+          await writeOperation(ctx(), operation, {
+            state: 'deploy-failed',
+            audit: {
+              action: 'teamDeployment.revert',
+              outcome: 'success',
+              code: 'operation-reverted',
+              reason: 'reverted after a second failure'
+            }
+          })
+
+          expect((await auditEvents())[0]).toMatchObject({
             action: 'teamDeployment.revert',
             outcome: 'success',
             code: 'operation-reverted',
             reason: 'reverted after a second failure'
-          }
-        })
-
-        expect((await auditEvents())[0]).toMatchObject({
-          action: 'teamDeployment.revert',
-          outcome: 'success',
-          code: 'operation-reverted',
-          reason: 'reverted after a second failure'
-        })
-      })
+          })
+        }
+      )
 
       test('are not written for an operation with no items', async () => {
         const operation = await seedOperation({ items: undefined })
@@ -700,30 +772,34 @@ describe('operation-writer', () => {
           }
         )
 
-        test('logs an audit write that fails and keeps the transition', async () => {
-          const operation = await seedPin()
-          const logger = { warn: vi.fn(), error: vi.fn() }
-          const failing = {
-            collection: (name) =>
-              name === 'auditEvents'
-                ? {
-                    insertOne: () => Promise.reject(new Error('audit is down'))
-                  }
-                : db.collection(name)
+        test(
+          'logs an audit write that ' + 'fails and keeps the ' + 'transition',
+          async () => {
+            const operation = await seedPin()
+            const logger = { warn: vi.fn(), error: vi.fn() }
+            const failing = {
+              collection: (name) =>
+                name === 'auditEvents'
+                  ? {
+                      insertOne: () =>
+                        Promise.reject(new Error('audit is down'))
+                    }
+                  : db.collection(name)
+            }
+
+            const written = await writeOperation(
+              ctx({ db: failing, logger }),
+              operation,
+              { state: 'deploy-failed' }
+            )
+
+            expect(written.state).toBe('deploy-failed')
+            expect(logger.warn).toHaveBeenCalledWith(
+              { operationId: operation._id, message: 'audit is down' },
+              'The operation transition could not be audited'
+            )
           }
-
-          const written = await writeOperation(
-            ctx({ db: failing, logger }),
-            operation,
-            { state: 'deploy-failed' }
-          )
-
-          expect(written.state).toBe('deploy-failed')
-          expect(logger.warn).toHaveBeenCalledWith(
-            { operationId: operation._id, message: 'audit is down' },
-            'The operation transition could not be audited'
-          )
-        })
+        )
       })
 
       describe('when the audit write fails', () => {
@@ -842,55 +918,73 @@ describe('operation-writer', () => {
       expect(written.stateVersion).toBe(3)
     })
 
-    test('stops with null when the change is no longer needed after a lost race', async () => {
-      const operation = await seedOperation()
-      const changeOf = vi
-        .fn()
-        .mockReturnValueOnce({ state: 'committed' })
-        .mockReturnValueOnce(null)
+    test(
+      'stops with null when the change is no longer needed after a lost ' +
+        'race',
+      async () => {
+        const operation = await seedOperation()
+        const changeOf = vi
+          .fn()
+          .mockReturnValueOnce({ state: 'committed' })
+          .mockReturnValueOnce(null)
 
-      const written = await writeWithRetry(
-        ctx({ db: racingDb(1) }),
-        operation._id,
-        changeOf
-      )
-      const stored = await findOperation(db, operation._id)
+        const written = await writeWithRetry(
+          ctx({ db: racingDb(1) }),
+          operation._id,
+          changeOf
+        )
+        const stored = await findOperation(db, operation._id)
 
-      expect(written).toBeNull()
-      expect(changeOf).toHaveBeenCalledTimes(2)
-      expect(stored.state).toBe('requested')
-      expect(stored.history).toHaveLength(1)
-    })
+        expect(written).toBeNull()
+        expect(changeOf).toHaveBeenCalledTimes(2)
+        expect(stored.state).toBe('requested')
+        expect(stored.history).toHaveLength(1)
+      }
+    )
 
-    test('returns null without writing when there is nothing to do', async () => {
-      const operation = await seedOperation()
+    test(
+      'returns null without ' + 'writing when there is ' + 'nothing to do',
+      async () => {
+        const operation = await seedOperation()
 
-      const written = await writeWithRetry(ctx(), operation._id, () => null)
+        const written = await writeWithRetry(ctx(), operation._id, () => null)
 
-      expect(written).toBeNull()
-      expect((await findOperation(db, operation._id)).stateVersion).toBe(0)
-    })
+        expect(written).toBeNull()
+        expect((await findOperation(db, operation._id)).stateVersion).toBe(0)
+      }
+    )
 
-    test('returns null without asking for a change when the operation does not exist', async () => {
-      const changeOf = vi.fn()
+    test(
+      'returns null without asking for a change when the operation does ' +
+        'not exist',
+      async () => {
+        const changeOf = vi.fn()
 
-      const written = await writeWithRetry(ctx(), 'no-such-operation', changeOf)
+        const written = await writeWithRetry(
+          ctx(),
+          'no-such-operation',
+          changeOf
+        )
 
-      expect(written).toBeNull()
-      expect(changeOf).not.toHaveBeenCalled()
-    })
+        expect(written).toBeNull()
+        expect(changeOf).not.toHaveBeenCalled()
+      }
+    )
 
-    test('throws once the attempts are used up, having written nothing', async () => {
-      const operation = await seedOperation()
-      const changeOf = vi.fn(() => ({ state: 'committed' }))
+    test(
+      'throws once the attempts are ' + 'used up, having written ' + 'nothing',
+      async () => {
+        const operation = await seedOperation()
+        const changeOf = vi.fn(() => ({ state: 'committed' }))
 
-      await expect(
-        writeWithRetry(ctx({ db: racingDb(10) }), operation._id, changeOf, 3)
-      ).rejects.toThrow(`Operation ${operation._id} kept moving; try again`)
+        await expect(
+          writeWithRetry(ctx({ db: racingDb(10) }), operation._id, changeOf, 3)
+        ).rejects.toThrow(`Operation ${operation._id} kept moving; try again`)
 
-      expect(changeOf).toHaveBeenCalledTimes(3)
-      expect((await findOperation(db, operation._id)).state).toBe('requested')
-    })
+        expect(changeOf).toHaveBeenCalledTimes(3)
+        expect((await findOperation(db, operation._id)).state).toBe('requested')
+      }
+    )
 
     test('tries four times by default', async () => {
       const operation = await seedOperation()

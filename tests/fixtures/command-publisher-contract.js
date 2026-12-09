@@ -7,8 +7,19 @@ import { exampleCommand } from './gitops-messages.js'
  * to undefined for a valid command, rejects when its transport fails, and
  * refuses a command that fails the schema without leaking the document.
  * @param {string} name
- * @param {() => import('../../src/adapters/command-publisher.js').CommandPublisher} createPublisher
- * @param {{arrange?: () => void, failTransport: (publisher: import('../../src/adapters/command-publisher.js').CommandPublisher) => void}} options - `arrange` makes the transport accept sends; `failTransport` makes it fail them
+ * @param {(
+ * ) => import(
+ *   '../../src/adapters/command-publisher.js'
+ * ).CommandPublisher} createPublisher
+ * @param {{
+ *   arrange?: () => void,
+ *   failTransport: (
+ *     publisher: import(
+ *       '../../src/adapters/command-publisher.js'
+ *     ).CommandPublisher
+ *   ) => void
+ * }} options - `arrange` makes the transport accept sends; `failTransport`
+ *   makes it fail them
  */
 export function describeCommandPublisherContract (
   name,
@@ -34,20 +45,24 @@ export function describeCommandPublisherContract (
       await expect(publisher.publish(exampleCommand())).rejects.toThrow()
     })
 
-    test('publish refuses a command with an extra field, without leaking the document', async () => {
-      arrange()
+    test(
+      'publish refuses a command with an extra field, without leaking the ' +
+        'document',
+      async () => {
+        arrange()
 
-      const command = exampleCommand({ unexpected: true })
+        const command = exampleCommand({ unexpected: true })
 
-      const refusal = await createPublisher()
-        .publish(command)
-        .then(
-          () => undefined,
-          (error) => error
-        )
+        const refusal = await createPublisher()
+          .publish(command)
+          .then(
+            () => undefined,
+            (error) => error
+          )
 
-      expect(refusal).toBeInstanceOf(Error)
-      expect(refusal.message).not.toContain(command.document)
-    })
+        expect(refusal).toBeInstanceOf(Error)
+        expect(refusal.message).not.toContain(command.document)
+      }
+    )
   })
 }

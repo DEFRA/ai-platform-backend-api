@@ -74,9 +74,14 @@ function startRead (registry, path) {
  * deployment is `active` in its `research.json` on `ai-platform-tenants`. No
  * file means nothing is deployed, so an empty set. Cached for
  * `research.deploymentsCacheMs`; a failed read is never cached.
- * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  * @returns {Promise<ReadonlySet<string>>}
- * @throws {Error} `502 research-deployments-unavailable` when the file cannot be read
+ * @throws {Error} `502 research-deployments-unavailable` when the file cannot
+ *   be read
  */
 async function readResearchDeployments ({
   registry = tenantOrchestratorRegistry
@@ -102,7 +107,4 @@ function clearResearchDeploymentsCache () {
   cached = null
 }
 
-export {
-  readResearchDeployments,
-  clearResearchDeploymentsCache
-}
+export { readResearchDeployments, clearResearchDeploymentsCache }

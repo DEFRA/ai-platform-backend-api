@@ -84,7 +84,12 @@ function stepBoundaries (entry) {
  * third label names the model. Returns `null` for a failure status (a
  * timed-out operation included) or a removal - the frontend shows its own
  * messaging there.
- * @param {{status: string, statusTimes?: Record<string, string>, createdAt?: string, activatedAt?: string|null}} entry
+ * @param {{
+ *   status: string,
+ *   statusTimes?: Record<string, string>,
+ *   createdAt?: string,
+ *   activatedAt?: string|null
+ * }} entry
  * @param {string} modelName - the model's display name
  * @returns {Array<{label: string, state: string, at: string|null}>|null}
  */
@@ -118,8 +123,11 @@ function buildProgressSteps (entry, modelName) {
  * `appRegistration`, `verificationFailure`); the view only names it.
  * @param {{teamId: string, environment: string}} doc
  * @param {object} entry
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {string} [modelName] - the model's display name, for the step labels; the slug when not given
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
+ * @param {string} [modelName] - the model's display name, for the step labels;
+ *   the slug when not given
  * @returns {object}
  */
 function toDeploymentView (
@@ -153,7 +161,4 @@ function toDeploymentView (
   }
 }
 
-export {
-  buildProgressSteps,
-  toDeploymentView
-}
+export { buildProgressSteps, toDeploymentView }

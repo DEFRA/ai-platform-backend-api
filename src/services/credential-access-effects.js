@@ -138,7 +138,8 @@ async function switchPrincipal (
 
 /**
  * Called after a Platform Admin's Disable, Enable or Revoke of one secret. A
- * revoke has no registration-wide effect. Disable writes the window `suspended`,
+ * revoke has no registration-wide effect. Disable writes the window
+ * `suspended`,
  * then switches the service principal off and keeps the time that was
  * confirmed on the `teamDeployments` record; Enable switches the principal on
  * (where the ordinary window allows), then restores the ordinary window. A
@@ -146,8 +147,24 @@ async function switchPrincipal (
  * service principal object ID has no switch made; a team with no registration
  * and no client ID has no window to write.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, change: 'disabled'|'enabled'|'revoked'}} change
- * @param {{store?: import('../adapters/access-window-store.js').AccessWindowStore, servicePrincipal?: import('../adapters/service-principal-switch.js').ServicePrincipalSwitch, ordinaryEntry?: (params: {environment: string, teamSlug: string, clientId: string}) => Promise<import('../adapters/access-window-format.js').AccessWindowEntry|null>, connection?: typeof connectionDetailsOf, now?: () => Date}} [deps]
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   change: 'disabled'|'enabled'|'revoked'
+ * }} change
+ * @param {{
+ *   store?: import('../adapters/access-window-store.js').AccessWindowStore,
+ *   servicePrincipal?: import(
+ *     '../adapters/service-principal-switch.js'
+ *   ).ServicePrincipalSwitch,
+ *   ordinaryEntry?: (
+ *     params: {environment: string, teamSlug: string, clientId: string}
+ *   ) => Promise<
+ *     import('../adapters/access-window-format.js').AccessWindowEntry|null
+ *   >,
+ *   connection?: typeof connectionDetailsOf,
+ *   now?: () => Date
+ * }} [deps]
  * @returns {Promise<void>}
  */
 async function credentialsAccessChanged (
@@ -197,6 +214,4 @@ async function credentialsAccessChanged (
   )
 }
 
-export {
-  credentialsAccessChanged
-}
+export { credentialsAccessChanged }

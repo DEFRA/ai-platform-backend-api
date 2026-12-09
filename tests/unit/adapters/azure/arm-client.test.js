@@ -24,24 +24,31 @@ describe('the ARM client', () => {
     nock.cleanAll()
   })
 
-  test('sends a bearer token from the credential and returns parsed JSON', async () => {
-    nock(ARM_BASE_URL)
-      .matchHeader('authorization', 'Bearer fake-arm-token')
-      .get('/path')
-      .reply(200, { properties: { state: 'active' } })
+  test(
+    'sends a bearer token from the ' +
+      'credential and returns parsed ' +
+      'JSON',
+    async () => {
+      nock(ARM_BASE_URL)
+        .matchHeader('authorization', 'Bearer fake-arm-token')
+        .get('/path')
+        .reply(200, { properties: { state: 'active' } })
 
-    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
-    const armClient = createArmClient({ getCredential: stubCredential() })
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
+      const armClient = createArmClient({ getCredential: stubCredential() })
 
-    const result = await armClient.request('GET', '/path')
+      const result = await armClient.request('GET', '/path')
 
-    expect(result).toEqual({ properties: { state: 'active' } })
-  })
+      expect(result).toEqual({ properties: { state: 'active' } })
+    }
+  )
 
   test('sends the If-Match header when ifMatch is provided', async () => {
     nock(ARM_BASE_URL).matchHeader('if-match', '*').delete('/path').reply(204)
 
-    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+    const { createArmClient } =
+      await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     await armClient.request('DELETE', '/path', { ifMatch: '*' })
@@ -52,7 +59,8 @@ describe('the ARM client', () => {
   test('returns null for a 204 response', async () => {
     nock(ARM_BASE_URL).post('/path').reply(204)
 
-    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+    const { createArmClient } =
+      await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     const result = await armClient.request('POST', '/path')
@@ -63,7 +71,8 @@ describe('the ARM client', () => {
   test('returns null for a 200 response with an empty body', async () => {
     nock(ARM_BASE_URL).delete('/path').reply(200, '')
 
-    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+    const { createArmClient } =
+      await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     const result = await armClient.request('DELETE', '/path')
@@ -76,7 +85,8 @@ describe('the ARM client', () => {
       .put('/path', { properties: { state: 'active' } })
       .reply(200, {})
 
-    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+    const { createArmClient } =
+      await import('../../../../src/adapters/azure/arm-client.js')
     const armClient = createArmClient({ getCredential: stubCredential() })
 
     await armClient.request('PUT', '/path', {
@@ -86,18 +96,22 @@ describe('the ARM client', () => {
     expect(nock.isDone()).toBe(true)
   })
 
-  test('throws on a non-2xx response without leaking the response body', async () => {
-    nock(ARM_BASE_URL)
-      .get('/path')
-      .reply(403, { error: { message: 'do-not-leak-this' } })
+  test(
+    'throws on a non-2xx response ' + 'without leaking the response ' + 'body',
+    async () => {
+      nock(ARM_BASE_URL)
+        .get('/path')
+        .reply(403, { error: { message: 'do-not-leak-this' } })
 
-    const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
-    const armClient = createArmClient({ getCredential: stubCredential() })
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
+      const armClient = createArmClient({ getCredential: stubCredential() })
 
-    await expect(armClient.request('GET', '/path')).rejects.toThrow(
-      'ARM request failed: GET /path -> 403'
-    )
-  })
+      await expect(armClient.request('GET', '/path')).rejects.toThrow(
+        'ARM request failed: GET /path -> 403'
+      )
+    }
+  )
 
   describe('a 202 Accepted', () => {
     const OPERATION = '/operations/1'
@@ -109,29 +123,35 @@ describe('the ARM client', () => {
       })
 
     async function createArmClientWith (options) {
-      const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
 
       return createArmClient({ getCredential: stubCredential(), ...options })
     }
 
-    test('is polled at Azure-AsyncOperation until Succeeded, then resolves', async () => {
-      nock(ARM_BASE_URL)
-        .patch('/path')
-        .reply(202, '', {
-          'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`,
-          'retry-after': '0'
-        })
-      nock(ARM_BASE_URL)
-        .get(OPERATION)
-        .reply(200, { status: 'InProgress' })
-        .get(OPERATION)
-        .reply(200, { status: 'Succeeded' })
+    test(
+      'is polled at ' +
+        'Azure-AsyncOperation until ' +
+        'Succeeded, then resolves',
+      async () => {
+        nock(ARM_BASE_URL)
+          .patch('/path')
+          .reply(202, '', {
+            'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`,
+            'retry-after': '0'
+          })
+        nock(ARM_BASE_URL)
+          .get(OPERATION)
+          .reply(200, { status: 'InProgress' })
+          .get(OPERATION)
+          .reply(200, { status: 'Succeeded' })
 
-      await expect(
-        (await client()).request('PATCH', '/path', { body: { a: 1 } })
-      ).resolves.toBeNull()
-      expect(nock.isDone()).toBe(true)
-    })
+        await expect(
+          (await client()).request('PATCH', '/path', { body: { a: 1 } })
+        ).resolves.toBeNull()
+        expect(nock.isDone()).toBe(true)
+      }
+    )
 
     test.each(['Failed', 'Canceled'])(
       'throws when the operation is %s, without its body',
@@ -153,48 +173,55 @@ describe('the ARM client', () => {
       }
     )
 
-    test('throws when the operation does not end within the timeout', async () => {
-      nock(ARM_BASE_URL)
-        .patch('/path')
-        .reply(202, '', {
-          'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`
-        })
-      nock(ARM_BASE_URL)
-        .get(OPERATION)
-        .times(1000)
-        .reply(200, { status: 'InProgress' })
+    test(
+      'throws when the operation ' + 'does not end within the ' + 'timeout',
+      async () => {
+        nock(ARM_BASE_URL)
+          .patch('/path')
+          .reply(202, '', {
+            'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`
+          })
+        nock(ARM_BASE_URL)
+          .get(OPERATION)
+          .times(1000)
+          .reply(200, { status: 'InProgress' })
 
-      await expect(
-        (await client({ operationTimeoutMs: 50 })).request('PATCH', '/path')
-      ).rejects.toThrow(
-        'ARM request failed: PATCH /path -> operation timed out'
-      )
-    })
-
-    test('a call’s own maxWaitMs bounds the wait, whatever the client’s timeout', async () => {
-      nock(ARM_BASE_URL)
-        .patch('/path')
-        .reply(202, '', {
-          'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`
-        })
-      nock(ARM_BASE_URL)
-        .get(OPERATION)
-        .times(1000)
-        .reply(200, { status: 'InProgress' })
-
-      const started = Date.now()
-
-      await expect(
-        (await client({ operationTimeoutMs: 60_000 })).request(
-          'PATCH',
-          '/path',
-          { maxWaitMs: 50 }
+        await expect(
+          (await client({ operationTimeoutMs: 50 })).request('PATCH', '/path')
+        ).rejects.toThrow(
+          'ARM request failed: PATCH /path -> operation timed out'
         )
-      ).rejects.toThrow(
-        'ARM request failed: PATCH /path -> operation timed out'
-      )
-      expect(Date.now() - started).toBeLessThan(5000)
-    })
+      }
+    )
+
+    test(
+      'a call’s own maxWaitMs bounds the wait, whatever the client’s ' +
+        'timeout',
+      async () => {
+        nock(ARM_BASE_URL)
+          .patch('/path')
+          .reply(202, '', {
+            'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`
+          })
+        nock(ARM_BASE_URL)
+          .get(OPERATION)
+          .times(1000)
+          .reply(200, { status: 'InProgress' })
+
+        const started = Date.now()
+
+        await expect(
+          (await client({ operationTimeoutMs: 60_000 })).request(
+            'PATCH',
+            '/path',
+            { maxWaitMs: 50 }
+          )
+        ).rejects.toThrow(
+          'ARM request failed: PATCH /path -> operation timed out'
+        )
+        expect(Date.now() - started).toBeLessThan(5000)
+      }
+    )
 
     test('a delayed first response is cut off at maxWaitMs', async () => {
       nock(ARM_BASE_URL)
@@ -212,7 +239,8 @@ describe('the ARM client', () => {
     })
 
     test('a token that never arrives is cut off at maxWaitMs', async () => {
-      const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
       const armClient = createArmClient({
         getCredential: () => ({ getToken: () => new Promise(() => {}) })
       })
@@ -222,20 +250,23 @@ describe('the ARM client', () => {
       ).rejects.toThrow('ARM request failed: GET /path -> operation timed out')
     })
 
-    test('a caller’s own abort stops the request before the deadline', async () => {
-      nock(ARM_BASE_URL)
-        .get('/path')
-        .reply(() => new Promise(() => {}))
+    test(
+      'a caller’s own abort stops ' + 'the request before the ' + 'deadline',
+      async () => {
+        nock(ARM_BASE_URL)
+          .get('/path')
+          .reply(() => new Promise(() => {}))
 
-      const controller = new AbortController()
-      const pending = (await client()).request('GET', '/path', {
-        signal: controller.signal
-      })
+        const controller = new AbortController()
+        const pending = (await client()).request('GET', '/path', {
+          signal: controller.signal
+        })
 
-      controller.abort(new Error('caller gave up'))
+        controller.abort(new Error('caller gave up'))
 
-      await expect(pending).rejects.toThrow('caller gave up')
-    })
+        await expect(pending).rejects.toThrow('caller gave up')
+      }
+    )
 
     test.each([
       ['absent', undefined],
@@ -303,20 +334,25 @@ describe('the ARM client', () => {
       expect(cancelled).toHaveBeenCalledTimes(2)
     })
 
-    test('follows Location until it answers 200 and returns that body', async () => {
-      nock(ARM_BASE_URL)
-        .put('/path')
-        .reply(202, '', { location: `${ARM_BASE_URL}${OPERATION}` })
-      nock(ARM_BASE_URL)
-        .get(OPERATION)
-        .reply(202, '')
-        .get(OPERATION)
-        .reply(200, { id: 'done' })
+    test(
+      'follows Location until it ' + 'answers 200 and returns that ' + 'body',
+      async () => {
+        nock(ARM_BASE_URL)
+          .put('/path')
+          .reply(202, '', { location: `${ARM_BASE_URL}${OPERATION}` })
+        nock(ARM_BASE_URL)
+          .get(OPERATION)
+          .reply(202, '')
+          .get(OPERATION)
+          .reply(200, { id: 'done' })
 
-      await expect((await client()).request('PUT', '/path')).resolves.toEqual({
-        id: 'done'
-      })
-    })
+        await expect((await client()).request('PUT', '/path')).resolves.toEqual(
+          {
+            id: 'done'
+          }
+        )
+      }
+    )
 
     test('throws when polling is refused', async () => {
       nock(ARM_BASE_URL)

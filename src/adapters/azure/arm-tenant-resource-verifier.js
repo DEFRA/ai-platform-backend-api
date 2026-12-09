@@ -78,7 +78,13 @@ function isInEnvironment (resourceId, { subscriptionId, resourceGroup }) {
  * group (from `AIP_ENVIRONMENTS`), exist, and report `provisioningState`
  * `Succeeded` where the type reports one. Reads only; failures return a
  * stable `reason` code and never the ARM response body.
- * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string}>}} [deps]
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   environments?: Record<
+ *     string,
+ *     {subscriptionId: string, resourceGroup: string}
+ *   >
+ * }} [deps]
  * @returns {import('../tenant-resource-verifier.js').TenantResourceVerifier}
  */
 function createArmTenantResourceVerifier ({
@@ -147,7 +153,4 @@ function createArmTenantResourceVerifier ({
   }
 }
 
-export {
-  collectResourceIds,
-  createArmTenantResourceVerifier
-}
+export { collectResourceIds, createArmTenantResourceVerifier }

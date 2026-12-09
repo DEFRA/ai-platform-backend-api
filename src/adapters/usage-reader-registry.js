@@ -6,7 +6,8 @@ import { mockUsageReader } from './mock-usage-reader.js'
  * Picks the `UsageReader` for a usage mode, as the directory registry does:
  * the mock is refused in the prod environment, where invented figures must
  * never stand beside real ones.
- * @param {Record<string, import('./usage-reader.js').UsageReader>} readersByMode
+ * @param {Record<string, import('./usage-reader.js').UsageReader>}
+ *   readersByMode
  * @param {string} mode - `mock` or `log-analytics`
  * @param {string} cdpEnvironment
  * @returns {import('./usage-reader.js').UsageReader}
@@ -38,7 +39,4 @@ const usageReaderRegistry = {
   )
 }
 
-export {
-  selectUsageReader,
-  usageReaderRegistry
-}
+export { selectUsageReader, usageReaderRegistry }

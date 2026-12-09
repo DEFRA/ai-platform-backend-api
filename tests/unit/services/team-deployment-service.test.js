@@ -4,7 +4,10 @@ import { onTestFinished } from 'vitest'
 
 import { createInMemoryCommandPublisher } from '../../../src/adapters/in-memory-command-publisher.js'
 import { mockTeamFileReader } from '../../../src/adapters/mock-team-file-reader.js'
-import { Boom, boomWithCode } from '../../../src/common/helpers/boom-with-code.js'
+import {
+  Boom,
+  boomWithCode
+} from '../../../src/common/helpers/boom-with-code.js'
 import { validateCommand } from '../../../src/contracts/message-validators.js'
 import { exampleEvent } from '../../fixtures/gitops-messages.js'
 import { actorFor } from '../../fixtures/portal-token.js'
@@ -39,7 +42,8 @@ describe('team-deployment-service (operations)', () => {
     const { createServer } = await import('../../../src/server.js')
     const { createOperationsRuntime } =
       await import('../../../src/operations/operations-runtime.js')
-    const { gitopsSettings } = await import('../../../src/operations/gitops-settings.js')
+    const { gitopsSettings } =
+      await import('../../../src/operations/gitops-settings.js')
     const { createDocumentBuilder } =
       await import('../../../src/services/team-deployment-submission.js')
     const { createTeamDesiredStateBuilder } =
@@ -323,268 +327,302 @@ describe('team-deployment-service (operations)', () => {
   }
 
   describe('requestDeployments', () => {
-    test('fails with desired-state-unavailable and records nothing when the team has no file to build', async () => {
-      const member = await signedInMember({}, { slug: '' })
+    test(
+      'fails with desired-state-unavailable and records nothing when the ' +
+        'team has no file to build',
+      async () => {
+        const member = await signedInMember({}, { slug: '' })
 
-      await expect(requestOne(member)).rejects.toMatchObject({
-        output: { statusCode: 501 },
-        data: { code: 'desired-state-unavailable' }
-      })
+        await expect(requestOne(member)).rejects.toMatchObject({
+          output: { statusCode: 501 },
+          data: { code: 'desired-state-unavailable' }
+        })
 
-      expect(
-        await db
+        expect(
+          await db
+            .collection('teamDeployments')
+            .findOne({ teamId: member.teamId })
+        ).toBeNull()
+        expect(await operationsOf(member.teamId)).toEqual([])
+      }
+    )
+
+    test(
+      'records one operation for the whole file, built now, with its ' +
+        'submit command in the outbox',
+      async () => {
+        const member = await signedInMember()
+        const key = randomUUID()
+        const deployment = await requestOne(member, 'gpt-4o', {
+          idempotencyKey: key,
+          traceParent: VALID_TRACEPARENT,
+          cdpRequestId: 'cdp-request-1'
+        })
+        const operation = await operationOf(member.teamId)
+        const document = JSON.parse(operation.document)
+
+        expect(deployment).toMatchObject({
+          status: 'requested',
+          operationId: operation._id,
+          operation: {
+            id: operation._id,
+            state: 'requested',
+            attempt: 1,
+            runUrl: null,
+            commitSha: null,
+            failureReason: null
+          },
+          links: {}
+        })
+        expect(operation).toMatchObject({
+          type: 'team-file.write',
+          state: 'requested',
+          slot: 'active',
+          environment: SANDBOX,
+          target: {
+            repository: 'DEFRA/ai-platform-tenants',
+            team: member.slug,
+            path: `environments/${SANDBOX}/${member.slug}.json`
+          },
+          items: [
+            { entryId: deployment._id, modelSlug: 'gpt-4o', change: 'add' }
+          ],
+          requestedBy: member.principal,
+          requestedByUserId: member.userId,
+          idempotencyKeys: [key],
+          traceparent: VALID_TRACEPARENT,
+          cdpRequestId: 'cdp-request-1',
+          expectedRevision: 0
+        })
+        expect(document).toMatchObject({
+          revision: 1,
+          operationId: operation._id,
+          updatedBy: member.principal,
+          team: { slug: member.slug, serviceCode: 'ABC' }
+        })
+        expect(document.deployments.map(({ slug }) => slug)).toEqual(['gpt-4o'])
+        expect(document.gateway.allowedDeployments).toEqual(['gpt-4o'])
+
+        // Published within the request, the entry marked as published.
+        const [command] = commandsOf(operation._id)
+
+        expect(commandsOf(operation._id)).toHaveLength(1)
+        expect(validateCommand(command).valid).toBe(true)
+        expect(command).toMatchObject({
+          type: 'submit',
+          action: 'write',
+          expectedRevision: 0,
+          requestedBy: member.principal,
+          traceparent: VALID_TRACEPARENT,
+          cdpRequestId: 'cdp-request-1'
+        })
+        expect(operation.outbox).toEqual([
+          expect.objectContaining({
+            commandId: command.commandId,
+            type: 'submit',
+            publishedAt: expect.any(String)
+          })
+        ])
+        expect(operation.outboxPending).toBe(false)
+        expect(await auditOf(deployment._id)).toEqual([
+          expect.objectContaining({
+            action: 'teamDeployment.request',
+            actorUserId: member.userId,
+            outcome: 'success',
+            teamId: member.teamId,
+            environment: SANDBOX
+          })
+        ])
+      }
+    )
+
+    test(
+      'builds the document from the revision main holds, as the next ' +
+        'revision',
+      async () => {
+        const member = await signedInMember()
+
+        fileOnMain = {
+          schemaVersion: 1,
+          revision: 4,
+          environment: SANDBOX,
+          status: 'active',
+          deployments: [
+            {
+              slug: 'svc-b',
+              sku: 'DataZoneStandard',
+              capacity: 1,
+              status: 'active'
+            }
+          ],
+          gateway: {
+            credentialType: 'oauth',
+            allowedDeployments: ['svc-b'],
+            limits: { tokensPerMinute: 1000, requestsPerMinute: 60 }
+          },
+          oauth: { federations: [], externalClients: [], secretsAllowed: true }
+        }
+        await requestOne(member)
+
+        const operation = await operationOf(member.teamId)
+        const document = JSON.parse(operation.document)
+
+        expect(operation.expectedRevision).toBe(4)
+        expect(commandsOf(operation._id)[0].expectedRevision).toBe(4)
+        expect(document.revision).toBe(5)
+        expect(document.deployments.map(({ slug }) => slug)).toEqual([
+          'svc-b',
+          'gpt-4o'
+        ])
+      }
+    )
+
+    test(
+      'drops a traceparent and a request ID the command contract would ' +
+        'refuse',
+      async () => {
+        const member = await signedInMember()
+
+        await requestOne(member, 'gpt-4o', {
+          traceParent: 'not-a-traceparent',
+          cdpRequestId: 'not a request id!'
+        })
+
+        const operation = await operationOf(member.teamId)
+
+        expect(operation).toMatchObject({
+          traceparent: null,
+          cdpRequestId: null
+        })
+        expect(validateCommand(commandsOf(operation._id)[0]).valid).toBe(true)
+      }
+    )
+
+    test(
+      'refuses a document too large to submit, removes the entry and ' +
+        'queues nothing',
+      async () => {
+        const member = await signedInMember()
+
+        buildDesiredState.mockImplementationOnce(
+          async function (database, params) {
+            const built = await realBuild(database, params)
+
+            return {
+              ...built,
+              document: { ...built.document, padding: 'x'.repeat(70 * 1024) }
+            }
+          }
+        )
+
+        await expect(requestOne(member)).rejects.toMatchObject({
+          output: { statusCode: 422 },
+          data: { code: 'desired-state-too-large' }
+        })
+
+        const doc = await db
           .collection('teamDeployments')
           .findOne({ teamId: member.teamId })
-      ).toBeNull()
-      expect(await operationsOf(member.teamId)).toEqual([])
-    })
 
-    test('records one operation for the whole file, built now, with its submit command in the outbox', async () => {
-      const member = await signedInMember()
-      const key = randomUUID()
-      const deployment = await requestOne(member, 'gpt-4o', {
-        idempotencyKey: key,
-        traceParent: VALID_TRACEPARENT,
-        cdpRequestId: 'cdp-request-1'
-      })
-      const operation = await operationOf(member.teamId)
-      const document = JSON.parse(operation.document)
+        expect(doc.deployments).toEqual([])
+        expect(await operationsOf(member.teamId)).toEqual([])
+        expect(publisher.published).toEqual([])
+      }
+    )
 
-      expect(deployment).toMatchObject({
-        status: 'requested',
-        operationId: operation._id,
-        operation: {
-          id: operation._id,
-          state: 'requested',
-          attempt: 1,
-          runUrl: null,
-          commitSha: null,
-          failureReason: null
-        },
-        links: {}
-      })
-      expect(operation).toMatchObject({
-        type: 'team-file.write',
-        state: 'requested',
-        slot: 'active',
-        environment: SANDBOX,
-        target: {
-          repository: 'DEFRA/ai-platform-tenants',
-          team: member.slug,
-          path: `environments/${SANDBOX}/${member.slug}.json`
-        },
-        items: [
-          { entryId: deployment._id, modelSlug: 'gpt-4o', change: 'add' }
-        ],
-        requestedBy: member.principal,
-        requestedByUserId: member.userId,
-        idempotencyKeys: [key],
-        traceparent: VALID_TRACEPARENT,
-        cdpRequestId: 'cdp-request-1',
-        expectedRevision: 0
-      })
-      expect(document).toMatchObject({
-        revision: 1,
-        operationId: operation._id,
-        updatedBy: member.principal,
-        team: { slug: member.slug, serviceCode: 'ABC' }
-      })
-      expect(document.deployments.map(({ slug }) => slug)).toEqual(['gpt-4o'])
-      expect(document.gateway.allowedDeployments).toEqual(['gpt-4o'])
+    test(
+      'refuses as upstream-unavailable, with nothing left behind, when ' +
+        'the file cannot be read',
+      async () => {
+        const member = await signedInMember()
 
-      // Published within the request, the entry marked as published.
-      const [command] = commandsOf(operation._id)
+        buildDesiredState.mockRejectedValueOnce(new Error('GitHub is down'))
 
-      expect(commandsOf(operation._id)).toHaveLength(1)
-      expect(validateCommand(command).valid).toBe(true)
-      expect(command).toMatchObject({
-        type: 'submit',
-        action: 'write',
-        expectedRevision: 0,
-        requestedBy: member.principal,
-        traceparent: VALID_TRACEPARENT,
-        cdpRequestId: 'cdp-request-1'
-      })
-      expect(operation.outbox).toEqual([
-        expect.objectContaining({
-          commandId: command.commandId,
-          type: 'submit',
-          publishedAt: expect.any(String)
+        await expect(requestOne(member)).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
         })
-      ])
-      expect(operation.outboxPending).toBe(false)
-      expect(await auditOf(deployment._id)).toEqual([
-        expect.objectContaining({
-          action: 'teamDeployment.request',
-          actorUserId: member.userId,
-          outcome: 'success',
+
+        const doc = await db
+          .collection('teamDeployments')
+          .findOne({ teamId: member.teamId })
+
+        expect(doc.deployments).toEqual([])
+        expect(await operationsOf(member.teamId)).toEqual([])
+        expect(
+          await db.collection('auditEvents').findOne({
+            action: 'teamDeployment.request',
+            outcome: 'failure',
+            actorUserId: member.userId
+          })
+        ).toMatchObject({
+          code: 'upstream-unavailable',
           teamId: member.teamId,
           environment: SANDBOX
         })
-      ])
-    })
-
-    test('builds the document from the revision main holds, as the next revision', async () => {
-      const member = await signedInMember()
-
-      fileOnMain = {
-        schemaVersion: 1,
-        revision: 4,
-        environment: SANDBOX,
-        status: 'active',
-        deployments: [
-          {
-            slug: 'svc-b',
-            sku: 'DataZoneStandard',
-            capacity: 1,
-            status: 'active'
-          }
-        ],
-        gateway: {
-          credentialType: 'oauth',
-          allowedDeployments: ['svc-b'],
-          limits: { tokensPerMinute: 1000, requestsPerMinute: 60 }
-        },
-        oauth: { federations: [], externalClients: [], secretsAllowed: true }
       }
-      await requestOne(member)
+    )
 
-      const operation = await operationOf(member.teamId)
-      const document = JSON.parse(operation.document)
+    test(
+      'queues nothing for a policy refusal: no operation, no outbox ' +
+        'entry, no entry',
+      async () => {
+        const member = await signedInMember()
 
-      expect(operation.expectedRevision).toBe(4)
-      expect(commandsOf(operation._id)[0].expectedRevision).toBe(4)
-      expect(document.revision).toBe(5)
-      expect(document.deployments.map(({ slug }) => slug)).toEqual([
-        'svc-b',
-        'gpt-4o'
-      ])
-    })
-
-    test('drops a traceparent and a request ID the command contract would refuse', async () => {
-      const member = await signedInMember()
-
-      await requestOne(member, 'gpt-4o', {
-        traceParent: 'not-a-traceparent',
-        cdpRequestId: 'not a request id!'
-      })
-
-      const operation = await operationOf(member.teamId)
-
-      expect(operation).toMatchObject({ traceparent: null, cdpRequestId: null })
-      expect(validateCommand(commandsOf(operation._id)[0]).valid).toBe(true)
-    })
-
-    test('refuses a document too large to submit, removes the entry and queues nothing', async () => {
-      const member = await signedInMember()
-
-      buildDesiredState.mockImplementationOnce(
-        async function (database, params) {
-          const built = await realBuild(database, params)
-
-          return {
-            ...built,
-            document: { ...built.document, padding: 'x'.repeat(70 * 1024) }
-          }
-        }
-      )
-
-      await expect(requestOne(member)).rejects.toMatchObject({
-        output: { statusCode: 422 },
-        data: { code: 'desired-state-too-large' }
-      })
-
-      const doc = await db
-        .collection('teamDeployments')
-        .findOne({ teamId: member.teamId })
-
-      expect(doc.deployments).toEqual([])
-      expect(await operationsOf(member.teamId)).toEqual([])
-      expect(publisher.published).toEqual([])
-    })
-
-    test('refuses as upstream-unavailable, with nothing left behind, when the file cannot be read', async () => {
-      const member = await signedInMember()
-
-      buildDesiredState.mockRejectedValueOnce(new Error('GitHub is down'))
-
-      await expect(requestOne(member)).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-
-      const doc = await db
-        .collection('teamDeployments')
-        .findOne({ teamId: member.teamId })
-
-      expect(doc.deployments).toEqual([])
-      expect(await operationsOf(member.teamId)).toEqual([])
-      expect(
-        await db.collection('auditEvents').findOne({
-          action: 'teamDeployment.request',
-          outcome: 'failure',
-          actorUserId: member.userId
-        })
-      ).toMatchObject({
-        code: 'upstream-unavailable',
-        teamId: member.teamId,
-        environment: SANDBOX
-      })
-    })
-
-    test('queues nothing for a policy refusal: no operation, no outbox entry, no entry', async () => {
-      const member = await signedInMember()
-
-      buildDesiredState.mockRejectedValueOnce(
-        boomWithCode(
-          Boom.badRequest,
-          'Model is not eligible for this environment',
-          'model-not-eligible'
+        buildDesiredState.mockRejectedValueOnce(
+          boomWithCode(
+            Boom.badRequest,
+            'Model is not eligible for this environment',
+            'model-not-eligible'
+          )
         )
-      )
 
-      await expect(
-        requestModels(member, ['gpt-4o', 'svc-b'])
-      ).rejects.toMatchObject({ data: { code: 'model-not-eligible' } })
+        await expect(
+          requestModels(member, ['gpt-4o', 'svc-b'])
+        ).rejects.toMatchObject({ data: { code: 'model-not-eligible' } })
 
-      const doc = await db
-        .collection('teamDeployments')
-        .findOne({ teamId: member.teamId })
+        const doc = await db
+          .collection('teamDeployments')
+          .findOne({ teamId: member.teamId })
 
-      expect(doc.deployments).toEqual([])
-      expect(await operationsOf(member.teamId)).toEqual([])
-      expect(publisher.published).toEqual([])
-    })
+        expect(doc.deployments).toEqual([])
+        expect(await operationsOf(member.teamId)).toEqual([])
+        expect(publisher.published).toEqual([])
+      }
+    )
 
-    test('is one operation, one commit and one command for three models', async () => {
-      const member = await signedInMember()
-      const views = await requestModels(member, ['gpt-4o', 'svc-b', 'svc-c'])
-      const operations = await operationsOf(member.teamId)
-      const [operation] = operations
-      const document = JSON.parse(operation.document)
+    test(
+      'is one operation, one commit ' + 'and one command for three ' + 'models',
+      async () => {
+        const member = await signedInMember()
+        const views = await requestModels(member, ['gpt-4o', 'svc-b', 'svc-c'])
+        const operations = await operationsOf(member.teamId)
+        const [operation] = operations
+        const document = JSON.parse(operation.document)
 
-      expect(operations).toHaveLength(1)
-      expect(operation.items.map(({ modelSlug }) => modelSlug)).toEqual([
-        'gpt-4o',
-        'svc-b',
-        'svc-c'
-      ])
-      expect(views.map(({ modelSlug }) => modelSlug)).toEqual([
-        'gpt-4o',
-        'svc-b',
-        'svc-c'
-      ])
-      expect(new Set(views.map(({ operationId }) => operationId))).toEqual(
-        new Set([operation._id])
-      )
-      expect(views.every(({ status }) => status === 'requested')).toBe(true)
-      expect(document.deployments.map(({ slug }) => slug)).toEqual([
-        'gpt-4o',
-        'svc-b',
-        'svc-c'
-      ])
-      expect(commandsOf(operation._id)).toHaveLength(1)
-    })
+        expect(operations).toHaveLength(1)
+        expect(operation.items.map(({ modelSlug }) => modelSlug)).toEqual([
+          'gpt-4o',
+          'svc-b',
+          'svc-c'
+        ])
+        expect(views.map(({ modelSlug }) => modelSlug)).toEqual([
+          'gpt-4o',
+          'svc-b',
+          'svc-c'
+        ])
+        expect(new Set(views.map(({ operationId }) => operationId))).toEqual(
+          new Set([operation._id])
+        )
+        expect(views.every(({ status }) => status === 'requested')).toBe(true)
+        expect(document.deployments.map(({ slug }) => slug)).toEqual([
+          'gpt-4o',
+          'svc-b',
+          'svc-c'
+        ])
+        expect(commandsOf(operation._id)).toHaveLength(1)
+      }
+    )
 
     test('moves all three models together to active', async () => {
       const member = await signedInMember()
@@ -618,348 +656,411 @@ describe('team-deployment-service (operations)', () => {
       expect(operation.items).toHaveLength(1)
     })
 
-    test('refuses a non-member and a team that does not exist as not found', async () => {
-      const member = await signedInMember()
-      const stranger = await signedInMember()
-
-      await expect(
-        requestOne({ ...member, actor: stranger.actor })
-      ).rejects.toMatchObject({ output: { statusCode: 404 } })
-      await expect(
-        requestOne({ ...member, teamId: new ObjectId().toString() })
-      ).rejects.toMatchObject({ output: { statusCode: 404 } })
-    })
-
-    test('refuses an environment this instance does not deploy to', async () => {
-      const member = await signedInMember()
-
-      await expect(
-        requestOne(member, 'gpt-4o', { environment: 'infradev' })
-      ).rejects.toMatchObject({ data: { code: 'environment-not-available' } })
-    })
-
-    test('refuses a model that is not eligible, naming every offender, before anything is written', async () => {
-      const member = await signedInMember()
-
-      await expect(
-        requestModels(member, ['gpt-4o', 'no-such-model'])
-      ).rejects.toMatchObject({
-        data: { code: 'model-not-eligible', modelSlugs: ['no-such-model'] }
-      })
-      expect(await operationsOf(member.teamId)).toEqual([])
-    })
-
-    describe('idempotency', () => {
-      test('returns the same entries for a replayed key, with no second operation or command', async () => {
+    test(
+      'refuses a non-member and a team ' + 'that does not exist as not found',
+      async () => {
         const member = await signedInMember()
-        const key = randomUUID()
-        const [first] = await requestModels({ ...member, idempotencyKey: key })
-        const [replay] = await requestModels({ ...member, idempotencyKey: key })
-        const operations = await operationsOf(member.teamId)
-
-        expect(replay._id).toBe(first._id)
-        expect(operations).toHaveLength(1)
-        expect(commandsOf(operations[0]._id)).toHaveLength(1)
-        expect(
-          (
-            await db
-              .collection('teamDeployments')
-              .findOne({ teamId: member.teamId })
-          ).deployments
-        ).toHaveLength(1)
-      })
-
-      test('finishes a request a crashed attempt did not get to, under the same entry', async () => {
-        const member = await signedInMember()
-        const key = randomUUID()
-        const id = new ObjectId().toString()
-
-        await db.collection('teamDeployments').insertOne({
-          teamId: member.teamId,
-          environment: SANDBOX,
-          gateway: {
-            credentialType: 'oauth',
-            allowedDeployments: [],
-            limits: {}
-          },
-          deployments: [
-            {
-              id,
-              modelSlug: 'gpt-4o',
-              status: 'queued',
-              statusTimes: {},
-              operationId: null,
-              requestedBy: member.userId,
-              idempotencyKey: key,
-              createdAt: new Date().toISOString(),
-              activatedAt: null,
-              failureReason: null
-            }
-          ]
-        })
-
-        const [finished] = await requestModels({
-          ...member,
-          idempotencyKey: key
-        })
-        const operation = await operationOf(member.teamId)
-
-        expect(finished._id).toBe(id)
-        expect(finished.status).toBe('requested')
-        expect(operation.items).toEqual([
-          { entryId: id, modelSlug: 'gpt-4o', change: 'add' }
-        ])
-      })
-
-      test('refuses a model the team already has, but not one it removed', async () => {
-        const member = await signedInMember()
-        const first = await requestOne(member)
+        const stranger = await signedInMember()
 
         await expect(
-          requestOne({ ...member, idempotencyKey: randomUUID() })
+          requestOne({ ...member, actor: stranger.actor })
+        ).rejects.toMatchObject({ output: { statusCode: 404 } })
+        await expect(
+          requestOne({ ...member, teamId: new ObjectId().toString() })
+        ).rejects.toMatchObject({ output: { statusCode: 404 } })
+      }
+    )
+
+    test(
+      'refuses an environment this ' + 'instance does not deploy to',
+      async () => {
+        const member = await signedInMember()
+
+        await expect(
+          requestOne(member, 'gpt-4o', { environment: 'infradev' })
+        ).rejects.toMatchObject({ data: { code: 'environment-not-available' } })
+      }
+    )
+
+    test(
+      'refuses a model that is not eligible, naming every offender, ' +
+        'before anything is written',
+      async () => {
+        const member = await signedInMember()
+
+        await expect(
+          requestModels(member, ['gpt-4o', 'no-such-model'])
         ).rejects.toMatchObject({
-          output: { statusCode: 409 },
-          data: {
-            code: 'deployment-exists',
-            existingId: first._id,
-            existing: [{ id: first._id, modelSlug: 'gpt-4o' }]
-          }
+          data: { code: 'model-not-eligible', modelSlugs: ['no-such-model'] }
         })
+        expect(await operationsOf(member.teamId)).toEqual([])
+      }
+    )
 
-        await db
-          .collection('teamDeployments')
-          .updateOne(
-            { teamId: member.teamId },
-            { $set: { 'deployments.0.status': 'removed' } }
-          )
-        await db.collection('operations').deleteMany({ teamId: member.teamId })
+    describe('idempotency', () => {
+      test(
+        'returns the same entries for a replayed key, with no second ' +
+          'operation or command',
+        async () => {
+          const member = await signedInMember()
+          const key = randomUUID()
+          const [first] = await requestModels({
+            ...member,
+            idempotencyKey: key
+          })
+          const [replay] = await requestModels({
+            ...member,
+            idempotencyKey: key
+          })
+          const operations = await operationsOf(member.teamId)
 
-        const again = await requestOne(member)
+          expect(replay._id).toBe(first._id)
+          expect(operations).toHaveLength(1)
+          expect(commandsOf(operations[0]._id)).toHaveLength(1)
+          expect(
+            (
+              await db
+                .collection('teamDeployments')
+                .findOne({ teamId: member.teamId })
+            ).deployments
+          ).toHaveLength(1)
+        }
+      )
 
-        expect(again._id).not.toBe(first._id)
-      })
+      test(
+        'finishes a request a crashed attempt did not get to, under the ' +
+          'same entry',
+        async () => {
+          const member = await signedInMember()
+          const key = randomUUID()
+          const id = new ObjectId().toString()
+
+          await db.collection('teamDeployments').insertOne({
+            teamId: member.teamId,
+            environment: SANDBOX,
+            gateway: {
+              credentialType: 'oauth',
+              allowedDeployments: [],
+              limits: {}
+            },
+            deployments: [
+              {
+                id,
+                modelSlug: 'gpt-4o',
+                status: 'queued',
+                statusTimes: {},
+                operationId: null,
+                requestedBy: member.userId,
+                idempotencyKey: key,
+                createdAt: new Date().toISOString(),
+                activatedAt: null,
+                failureReason: null
+              }
+            ]
+          })
+
+          const [finished] = await requestModels({
+            ...member,
+            idempotencyKey: key
+          })
+          const operation = await operationOf(member.teamId)
+
+          expect(finished._id).toBe(id)
+          expect(finished.status).toBe('requested')
+          expect(operation.items).toEqual([
+            { entryId: id, modelSlug: 'gpt-4o', change: 'add' }
+          ])
+        }
+      )
+
+      test(
+        'refuses a model the team ' +
+          'already has, but not one it ' +
+          'removed',
+        async () => {
+          const member = await signedInMember()
+          const first = await requestOne(member)
+
+          await expect(
+            requestOne({ ...member, idempotencyKey: randomUUID() })
+          ).rejects.toMatchObject({
+            output: { statusCode: 409 },
+            data: {
+              code: 'deployment-exists',
+              existingId: first._id,
+              existing: [{ id: first._id, modelSlug: 'gpt-4o' }]
+            }
+          })
+
+          await db
+            .collection('teamDeployments')
+            .updateOne(
+              { teamId: member.teamId },
+              { $set: { 'deployments.0.status': 'removed' } }
+            )
+          await db
+            .collection('operations')
+            .deleteMany({ teamId: member.teamId })
+
+          const again = await requestOne(member)
+
+          expect(again._id).not.toBe(first._id)
+        }
+      )
     })
 
     describe('one change per file', () => {
-      test('queues a request made while another holds the file, then merges later ones into it', async () => {
-        const member = await signedInMember()
-        const first = await requestOne(member, 'gpt-4o')
-        const secondKey = randomUUID()
-        const thirdKey = randomUUID()
-        const second = await requestOne(member, 'svc-b', {
-          idempotencyKey: secondKey
-        })
-        const third = await requestOne(member, 'svc-c', {
-          idempotencyKey: thirdKey
-        })
-        const [active, waiting, ...others] = await operationsOf(member.teamId)
+      test(
+        'queues a request made while another holds the file, then merges ' +
+          'later ones into it',
+        async () => {
+          const member = await signedInMember()
+          const first = await requestOne(member, 'gpt-4o')
+          const secondKey = randomUUID()
+          const thirdKey = randomUUID()
+          const second = await requestOne(member, 'svc-b', {
+            idempotencyKey: secondKey
+          })
+          const third = await requestOne(member, 'svc-c', {
+            idempotencyKey: thirdKey
+          })
+          const [active, waiting, ...others] = await operationsOf(member.teamId)
 
-        expect(others).toEqual([])
-        expect(first.status).toBe('requested')
-        expect(second.status).toBe('queued')
-        expect(third.status).toBe('queued')
-        expect(waiting).toMatchObject({
-          slot: 'waiting',
-          state: 'queued',
-          idempotencyKeys: [secondKey, thirdKey]
-        })
-        expect(waiting.items.map(({ modelSlug }) => modelSlug)).toEqual([
-          'svc-b',
-          'svc-c'
-        ])
-        expect(waiting).not.toHaveProperty('document')
-        expect(waiting.outbox).toEqual([])
-        expect(publisher.published).toHaveLength(1)
-        expect(commandsOf(active._id)).toHaveLength(1)
-        expect(second.operationId).toBe(waiting._id)
-        expect(third.operationId).toBe(waiting._id)
+          expect(others).toEqual([])
+          expect(first.status).toBe('requested')
+          expect(second.status).toBe('queued')
+          expect(third.status).toBe('queued')
+          expect(waiting).toMatchObject({
+            slot: 'waiting',
+            state: 'queued',
+            idempotencyKeys: [secondKey, thirdKey]
+          })
+          expect(waiting.items.map(({ modelSlug }) => modelSlug)).toEqual([
+            'svc-b',
+            'svc-c'
+          ])
+          expect(waiting).not.toHaveProperty('document')
+          expect(waiting.outbox).toEqual([])
+          expect(publisher.published).toHaveLength(1)
+          expect(commandsOf(active._id)).toHaveLength(1)
+          expect(second.operationId).toBe(waiting._id)
+          expect(third.operationId).toBe(waiting._id)
 
-        const replay = await requestOne(member, 'svc-c', {
-          idempotencyKey: thirdKey
-        })
+          const replay = await requestOne(member, 'svc-c', {
+            idempotencyKey: thirdKey
+          })
 
-        expect(replay._id).toBe(third._id)
-        expect(await operationsOf(member.teamId)).toHaveLength(2)
-      })
+          expect(replay._id).toBe(third._id)
+          expect(await operationsOf(member.teamId)).toHaveLength(2)
+        }
+      )
 
-      test('submits the waiting request, built from main then, once the first ends', async () => {
-        const member = await signedInMember()
+      test(
+        'submits the waiting request, built from main then, once the ' +
+          'first ends',
+        async () => {
+          const member = await signedInMember()
 
-        await requestOne(member, 'gpt-4o')
-        const second = await requestOne(member, 'svc-b')
-        const [active, waiting] = await operationsOf(member.teamId)
+          await requestOne(member, 'gpt-4o')
+          const second = await requestOne(member, 'svc-b')
+          const [active, waiting] = await operationsOf(member.teamId)
 
-        expect(publisher.published).toHaveLength(1)
+          expect(publisher.published).toHaveLength(1)
 
-        await deliver(active, 'requested', 'committed', 'deploying', 'deployed')
+          await deliver(
+            active,
+            'requested',
+            'committed',
+            'deploying',
+            'deployed'
+          )
 
-        const promoted = await db
-          .collection('operations')
-          .findOne({ _id: waiting._id })
-        const [command] = commandsOf(waiting._id)
+          const promoted = await db
+            .collection('operations')
+            .findOne({ _id: waiting._id })
+          const [command] = commandsOf(waiting._id)
 
-        expect(promoted).toMatchObject({ state: 'requested', slot: 'active' })
-        expect(
-          JSON.parse(promoted.document).deployments.map(({ slug }) => slug)
-        ).toEqual(['svc-b'])
-        expect(validateCommand(command).valid).toBe(true)
-        expect(await view(member, second._id)).toMatchObject({
-          status: 'requested',
-          operation: { id: waiting._id, state: 'requested' }
-        })
-      })
+          expect(promoted).toMatchObject({ state: 'requested', slot: 'active' })
+          expect(
+            JSON.parse(promoted.document).deployments.map(({ slug }) => slug)
+          ).toEqual(['svc-b'])
+          expect(validateCommand(command).valid).toBe(true)
+          expect(await view(member, second._id)).toMatchObject({
+            status: 'requested',
+            operation: { id: waiting._id, state: 'requested' }
+          })
+        }
+      )
 
-      test('holds a request while its environment is paused, committing nothing', async () => {
-        const member = await signedInMember()
+      test(
+        'holds a request while its environment is paused, committing ' +
+          'nothing',
+        async () => {
+          const member = await signedInMember()
 
-        await db
-          .collection('environmentControls')
-          .insertOne({ _id: SANDBOX, paused: true })
+          await db
+            .collection('environmentControls')
+            .insertOne({ _id: SANDBOX, paused: true })
 
-        const held = await requestOne(member)
-        const operation = await operationOf(member.teamId)
+          const held = await requestOne(member)
+          const operation = await operationOf(member.teamId)
 
-        expect(held.status).toBe('queued')
-        expect(operation).toMatchObject({
-          state: 'queued',
-          slot: 'active',
-          held: { code: 'paused' }
-        })
-        expect(publisher.published).toEqual([])
-      })
+          expect(held.status).toBe('queued')
+          expect(operation).toMatchObject({
+            state: 'queued',
+            slot: 'active',
+            held: { code: 'paused' }
+          })
+          expect(publisher.published).toEqual([])
+        }
+      )
     })
 
     describe('the mock orchestrator marker', () => {
       const registryOf = (mockOutcomeOf) => ({ key: 'x', mockOutcomeOf })
       const marker = 'Journey test [mock:deploy-failed]'
 
-      test('records the outcome the registry reads from the purpose, and no purpose', async () => {
-        const member = await signedInMember()
+      test(
+        'records the outcome the registry reads from the purpose, and no ' +
+          'purpose',
+        async () => {
+          const member = await signedInMember()
 
-        await requestOne(
-          member,
-          'gpt-4o',
-          { purpose: marker },
-          {
-            ...deps,
-            registry: registryOf((purpose) =>
-              purpose?.includes('[mock:deploy-failed]') ? 'deploy-failed' : null
-            )
-          }
-        )
+          await requestOne(
+            member,
+            'gpt-4o',
+            { purpose: marker },
+            {
+              ...deps,
+              registry: registryOf((purpose) =>
+                purpose?.includes('[mock:deploy-failed]')
+                  ? 'deploy-failed'
+                  : null
+              )
+            }
+          )
 
-        expect((await operationOf(member.teamId)).mockOutcome).toBe(
-          'deploy-failed'
-        )
+          expect((await operationOf(member.teamId)).mockOutcome).toBe(
+            'deploy-failed'
+          )
 
-        const other = await signedInMember()
+          const other = await signedInMember()
 
-        await requestOne(
-          other,
-          'gpt-4o',
-          {},
-          {
-            ...deps,
-            registry: registryOf(() => null)
-          }
-        )
+          await requestOne(
+            other,
+            'gpt-4o',
+            {},
+            {
+              ...deps,
+              registry: registryOf(() => null)
+            }
+          )
 
-        expect(await operationOf(other.teamId)).not.toHaveProperty(
-          'mockOutcome'
-        )
-      })
+          expect(await operationOf(other.teamId)).not.toHaveProperty(
+            'mockOutcome'
+          )
+        }
+      )
 
-      test('has no effect with the sqs orchestrator, whatever the purpose says', async () => {
-        const { createTenantOrchestratorRegistry } =
-          await import('../../../src/adapters/tenant-orchestrator-registry.js')
-        const sqs = createTenantOrchestratorRegistry(
-          { sqs: { reader: {}, createTransport: vi.fn() } },
-          'sqs',
-          'dev'
-        )
-        const member = await signedInMember()
+      test(
+        'has no effect with the sqs orchestrator, whatever the purpose ' +
+          'says',
+        async () => {
+          const { createTenantOrchestratorRegistry } =
+            await import('../../../src/adapters/tenant-orchestrator-registry.js')
+          const sqs = createTenantOrchestratorRegistry(
+            { sqs: { reader: {}, createTransport: vi.fn() } },
+            'sqs',
+            'dev'
+          )
+          const member = await signedInMember()
 
-        await requestOne(
-          member,
-          'gpt-4o',
-          { purpose: marker },
-          {
-            ...deps,
-            registry: sqs
-          }
-        )
+          await requestOne(
+            member,
+            'gpt-4o',
+            { purpose: marker },
+            {
+              ...deps,
+              registry: sqs
+            }
+          )
 
-        expect(await operationOf(member.teamId)).not.toHaveProperty(
-          'mockOutcome'
-        )
-      })
+          expect(await operationOf(member.teamId)).not.toHaveProperty(
+            'mockOutcome'
+          )
+        }
+      )
     })
   })
 
   describe('following the operation', () => {
-    test('goes through every state to active, with each stage time in the history and the credential made once', async () => {
-      const member = await signedInMember()
-      const { deployment, operation } = await activeDeployment(member)
-      const ended = await db
-        .collection('operations')
-        .findOne({ _id: operation._id })
-      const doc = await db
-        .collection('teamDeployments')
-        .findOne({ teamId: member.teamId })
-      const active = await view(member, deployment._id)
+    test(
+      'goes through every state to active, with each stage time in the ' +
+        'history and the credential made once',
+      async () => {
+        const member = await signedInMember()
+        const { deployment, operation } = await activeDeployment(member)
+        const ended = await db
+          .collection('operations')
+          .findOne({ _id: operation._id })
+        const doc = await db
+          .collection('teamDeployments')
+          .findOne({ teamId: member.teamId })
+        const active = await view(member, deployment._id)
 
-      expect(ended.state).toBe('active')
-      expect(ended.slot).toBeUndefined()
-      expect(ended.history.map(({ state }) => state)).toEqual([
-        'requested',
-        'committed',
-        'deploying',
-        'deployed',
-        'verified',
-        'active'
-      ])
-      expect(
-        ended.history.every(({ at, receivedAt }) => at && receivedAt)
-      ).toBe(true)
-      expect(active).toMatchObject({
-        status: 'active',
-        activatedAt: expect.any(String),
-        failureReason: null,
-        operation: {
-          id: operation._id,
-          state: 'active',
-          attempt: 1,
-          commitSha: expect.stringMatching(/^[0-9a-f]{40}$/),
-          runUrl: expect.stringContaining('/actions/runs/'),
-          failureReason: null
-        },
-        links: {
-          submitRun: expect.stringContaining('/actions/runs/'),
-          applyRun: expect.stringContaining('/actions/runs/')
-        }
-      })
-      expect(active.links).not.toHaveProperty('pullRequest')
-      expect(active.progressSteps.map(({ state }) => state)).toEqual([
-        'done',
-        'done',
-        'done',
-        'done',
-        'done'
-      ])
-      expect(Object.keys(doc.deployments[0].statusTimes).sort()).toEqual(
-        [
-          'active',
-          'committed',
-          'deployed',
-          'deploying',
+        expect(ended.state).toBe('active')
+        expect(ended.slot).toBeUndefined()
+        expect(ended.history.map(({ state }) => state)).toEqual([
           'requested',
-          'verified'
-        ].sort()
-      )
-      expect(doc.gateway.allowedDeployments).toEqual(['gpt-4o'])
-      expect(ensureCredential).toHaveBeenCalledTimes(1)
-      expect(verifier.verify).toHaveBeenCalledTimes(1)
-    })
+          'committed',
+          'deploying',
+          'deployed',
+          'verified',
+          'active'
+        ])
+        expect(
+          ended.history.every(({ at, receivedAt }) => at && receivedAt)
+        ).toBe(true)
+        expect(active).toMatchObject({
+          status: 'active',
+          activatedAt: expect.any(String),
+          failureReason: null,
+          operation: {
+            id: operation._id,
+            state: 'active',
+            attempt: 1,
+            commitSha: expect.stringMatching(/^[0-9a-f]{40}$/),
+            runUrl: expect.stringContaining('/actions/runs/'),
+            failureReason: null
+          },
+          links: {
+            submitRun: expect.stringContaining('/actions/runs/'),
+            applyRun: expect.stringContaining('/actions/runs/')
+          }
+        })
+        expect(active.links).not.toHaveProperty('pullRequest')
+        expect(active.progressSteps.map(({ state }) => state)).toEqual([
+          'done',
+          'done',
+          'done',
+          'done',
+          'done'
+        ])
+        expect(Object.keys(doc.deployments[0].statusTimes).sort()).toEqual(
+          [
+            'active',
+            'committed',
+            'deployed',
+            'deploying',
+            'requested',
+            'verified'
+          ].sort()
+        )
+        expect(doc.gateway.allowedDeployments).toEqual(['gpt-4o'])
+        expect(ensureCredential).toHaveBeenCalledTimes(1)
+        expect(verifier.verify).toHaveBeenCalledTimes(1)
+      }
+    )
 
     test('shows each state as the events arrive', async () => {
       const member = await signedInMember()
@@ -975,186 +1076,213 @@ describe('team-deployment-service (operations)', () => {
       expect(seen).toEqual(['requested', 'committed', 'deploying'])
     })
 
-    test('ends checks-failed with the reason, shows no steps and frees the file', async () => {
-      const member = await signedInMember()
-      const deployment = await requestOne(member)
-      const operation = await operationOf(member.teamId)
+    test(
+      'ends checks-failed with the reason, shows no steps and frees the ' +
+        'file',
+      async () => {
+        const member = await signedInMember()
+        const deployment = await requestOne(member)
+        const operation = await operationOf(member.teamId)
 
-      await deliver(operation, 'requested', 'checks-failed')
+        await deliver(operation, 'requested', 'checks-failed')
 
-      const failed = await view(member, deployment._id)
+        const failed = await view(member, deployment._id)
 
-      expect(failed).toMatchObject({
-        status: 'checks-failed',
-        failureReason: 'The file failed validation',
-        progressSteps: null,
-        operation: {
-          state: 'checks-failed',
-          failureReason: 'operation-checks-failed'
-        }
-      })
-      expect(
-        (await db.collection('operations').findOne({ _id: operation._id })).slot
-      ).toBeUndefined()
+        expect(failed).toMatchObject({
+          status: 'checks-failed',
+          failureReason: 'The file failed validation',
+          progressSteps: null,
+          operation: {
+            state: 'checks-failed',
+            failureReason: 'operation-checks-failed'
+          }
+        })
+        expect(
+          (await db.collection('operations').findOne({ _id: operation._id }))
+            .slot
+        ).toBeUndefined()
 
-      // Another request is accepted as soon as the file is free.
-      const next = await requestOne(member, 'svc-b')
+        // Another request is accepted as soon as the file is free.
+        const next = await requestOne(member, 'svc-b')
 
-      expect(next.status).toBe('requested')
-    })
-
-    test('gives an attributable failure one fresh apply, then a revert of the whole operation', async () => {
-      const member = await signedInMember()
-      const deployment = await requestOne(member)
-      const operation = await operationOf(member.teamId)
-
-      await deliver(
-        operation,
-        'requested',
-        'committed',
-        'deploying',
-        'deploy-failed'
-      )
-
-      const retried = await db
-        .collection('operations')
-        .findOne({ _id: operation._id })
-
-      expect(retried).toMatchObject({ state: 'deploy-failed', attempt: 2 })
-      expect(commandsOf(operation._id, 'apply')).toEqual([
-        expect.objectContaining({ attempt: 2 })
-      ])
-      expect(await view(member, deployment._id)).toMatchObject({
-        status: 'deploy-failed',
-        failureReason: 'The deployment failed'
-      })
-
-      // The retry's own failure, from a later run, schedules the revert.
-      await runtime.handler.handle(
-        eventFor(operation, 'deploy-failed', { runId: RETRY_RUN })
-      )
-
-      const reverting = await db
-        .collection('operations')
-        .findOne({ _id: operation._id })
-
-      expect(reverting).toMatchObject({ deferred: 'revert', slot: 'active' })
-
-      await runtime.operations.startRevert(reverting)
-
-      const [, revert] = await operationsOf(member.teamId)
-
-      expect(revert).toMatchObject({
-        type: 'team-file.revert',
-        parentId: operation._id,
-        action: 'remove'
-      })
-      expect(commandsOf(revert._id, 'submit')).toEqual([
-        expect.objectContaining({ action: 'remove' })
-      ])
-    })
-
-    test('recovers when the retry deploys: active, with the one retry used', async () => {
-      const member = await signedInMember()
-      const deployment = await requestOne(member)
-      const operation = await operationOf(member.teamId)
-
-      await deliver(
-        operation,
-        'requested',
-        'committed',
-        'deploying',
-        'deploy-failed'
-      )
-      await runtime.handler.handle(
-        eventFor(operation, 'deployed', { runId: RETRY_RUN })
-      )
-
-      expect(await view(member, deployment._id)).toMatchObject({
-        status: 'active',
-        failureReason: null,
-        operation: { state: 'active', attempt: 2 }
-      })
-    })
-
-    test('keeps verifying against ARM, up to five attempts, before it fails for good with the reason', async () => {
-      const member = await signedInMember()
-      const deployment = await requestOne(member)
-      const operation = await operationOf(member.teamId)
-
-      verifier.verify.mockResolvedValue({
-        verified: false,
-        reason: 'resource-unavailable'
-      })
-      await deliver(
-        operation,
-        'requested',
-        'committed',
-        'deploying',
-        'deployed'
-      )
-
-      expect(await view(member, deployment._id)).toMatchObject({
-        status: 'deployed',
-        verificationFailure: { reason: 'resource-unavailable', attempts: 1 }
-      })
-
-      for (let attempt = 2; attempt <= 5; attempt += 1) {
-        await runtime.verifier.verify(operation._id)
+        expect(next.status).toBe('requested')
       }
+    )
 
-      expect(verifier.verify).toHaveBeenCalledTimes(5)
+    test(
+      'gives an attributable failure one fresh apply, then a revert of ' +
+        'the whole operation',
+      async () => {
+        const member = await signedInMember()
+        const deployment = await requestOne(member)
+        const operation = await operationOf(member.teamId)
 
-      const failed = await view(member, deployment._id)
+        await deliver(
+          operation,
+          'requested',
+          'committed',
+          'deploying',
+          'deploy-failed'
+        )
 
-      expect(failed.status).toBe('deploy-failed')
-      expect(failed.failureReason).toContain('could not be confirmed')
-      expect(failed.failureReason).toContain('resource-unavailable')
-      expect(failed.operation.failureReason).toBe('operation-verify-failed')
-      expect(ensureCredential).not.toHaveBeenCalled()
-    })
+        const retried = await db
+          .collection('operations')
+          .findOne({ _id: operation._id })
 
-    test('lets a later verification succeed, so the deployment activates', async () => {
-      const member = await signedInMember()
-      const deployment = await requestOne(member)
-      const operation = await operationOf(member.teamId)
+        expect(retried).toMatchObject({ state: 'deploy-failed', attempt: 2 })
+        expect(commandsOf(operation._id, 'apply')).toEqual([
+          expect.objectContaining({ attempt: 2 })
+        ])
+        expect(await view(member, deployment._id)).toMatchObject({
+          status: 'deploy-failed',
+          failureReason: 'The deployment failed'
+        })
 
-      verifier.verify.mockResolvedValueOnce({
-        verified: false,
-        reason: 'resource-not-succeeded'
-      })
-      await deliver(
-        operation,
-        'requested',
-        'committed',
-        'deploying',
-        'deployed'
-      )
-      await runtime.verifier.verify(operation._id)
+        // The retry's own failure, from a later run, schedules the revert.
+        await runtime.handler.handle(
+          eventFor(operation, 'deploy-failed', { runId: RETRY_RUN })
+        )
 
-      expect((await view(member, deployment._id)).status).toBe('active')
-      expect(ensureCredential).toHaveBeenCalledTimes(1)
-    })
+        const reverting = await db
+          .collection('operations')
+          .findOne({ _id: operation._id })
+
+        expect(reverting).toMatchObject({ deferred: 'revert', slot: 'active' })
+
+        await runtime.operations.startRevert(reverting)
+
+        const [, revert] = await operationsOf(member.teamId)
+
+        expect(revert).toMatchObject({
+          type: 'team-file.revert',
+          parentId: operation._id,
+          action: 'remove'
+        })
+        expect(commandsOf(revert._id, 'submit')).toEqual([
+          expect.objectContaining({ action: 'remove' })
+        ])
+      }
+    )
+
+    test(
+      'recovers when the retry ' +
+        'deploys: active, with the one ' +
+        'retry used',
+      async () => {
+        const member = await signedInMember()
+        const deployment = await requestOne(member)
+        const operation = await operationOf(member.teamId)
+
+        await deliver(
+          operation,
+          'requested',
+          'committed',
+          'deploying',
+          'deploy-failed'
+        )
+        await runtime.handler.handle(
+          eventFor(operation, 'deployed', { runId: RETRY_RUN })
+        )
+
+        expect(await view(member, deployment._id)).toMatchObject({
+          status: 'active',
+          failureReason: null,
+          operation: { state: 'active', attempt: 2 }
+        })
+      }
+    )
+
+    test(
+      'keeps verifying against ARM, up to five attempts, before it fails ' +
+        'for good with the reason',
+      async () => {
+        const member = await signedInMember()
+        const deployment = await requestOne(member)
+        const operation = await operationOf(member.teamId)
+
+        verifier.verify.mockResolvedValue({
+          verified: false,
+          reason: 'resource-unavailable'
+        })
+        await deliver(
+          operation,
+          'requested',
+          'committed',
+          'deploying',
+          'deployed'
+        )
+
+        expect(await view(member, deployment._id)).toMatchObject({
+          status: 'deployed',
+          verificationFailure: { reason: 'resource-unavailable', attempts: 1 }
+        })
+
+        for (let attempt = 2; attempt <= 5; attempt += 1) {
+          await runtime.verifier.verify(operation._id)
+        }
+
+        expect(verifier.verify).toHaveBeenCalledTimes(5)
+
+        const failed = await view(member, deployment._id)
+
+        expect(failed.status).toBe('deploy-failed')
+        expect(failed.failureReason).toContain('could not be confirmed')
+        expect(failed.failureReason).toContain('resource-unavailable')
+        expect(failed.operation.failureReason).toBe('operation-verify-failed')
+        expect(ensureCredential).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'lets a later verification ' +
+        'succeed, so the deployment ' +
+        'activates',
+      async () => {
+        const member = await signedInMember()
+        const deployment = await requestOne(member)
+        const operation = await operationOf(member.teamId)
+
+        verifier.verify.mockResolvedValueOnce({
+          verified: false,
+          reason: 'resource-not-succeeded'
+        })
+        await deliver(
+          operation,
+          'requested',
+          'committed',
+          'deploying',
+          'deployed'
+        )
+        await runtime.verifier.verify(operation._id)
+
+        expect((await view(member, deployment._id)).status).toBe('active')
+        expect(ensureCredential).toHaveBeenCalledTimes(1)
+      }
+    )
   })
 
   describe('reading', () => {
-    test('finds nothing when a member asks after an unknown deployment, or a non-member asks', async () => {
-      const member = await signedInMember()
-      const stranger = await signedInMember()
-      const deployment = await requestOne(member)
+    test(
+      'finds nothing when a member asks after an unknown deployment, or a ' +
+        'non-member asks',
+      async () => {
+        const member = await signedInMember()
+        const stranger = await signedInMember()
+        const deployment = await requestOne(member)
 
-      expect(await view(member, new ObjectId().toString())).toBeNull()
-      await expect(
-        view({ ...member, actor: stranger.actor }, deployment._id)
-      ).rejects.toMatchObject({ output: { statusCode: 404 } })
-      expect(
-        await service.getDeployment(db, {
-          id: deployment._id,
-          teamId: 'no-such-team',
-          actor: member.actor
-        })
-      ).toBeNull()
-    })
+        expect(await view(member, new ObjectId().toString())).toBeNull()
+        await expect(
+          view({ ...member, actor: stranger.actor }, deployment._id)
+        ).rejects.toMatchObject({ output: { statusCode: 404 } })
+        expect(
+          await service.getDeployment(db, {
+            id: deployment._id,
+            teamId: 'no-such-team',
+            actor: member.actor
+          })
+        ).toBeNull()
+      }
+    )
 
     test('lists every deployment of the team, naming the model', async () => {
       const member = await signedInMember()
@@ -1234,145 +1362,162 @@ describe('team-deployment-service (operations)', () => {
       return id
     }
 
-    test('submits the team file without the model as the requester, and the entry is removing', async () => {
-      const member = await signedInMember()
-      const { deployment } = await activeDeployment(member)
+    test(
+      'submits the team file without the model as the requester, and the ' +
+        'entry is removing',
+      async () => {
+        const member = await signedInMember()
+        const { deployment } = await activeDeployment(member)
 
-      fileOnMain = {
-        schemaVersion: 1,
-        revision: 2,
-        environment: SANDBOX,
-        status: 'active',
-        deployments: [
-          {
-            slug: 'gpt-4o',
-            sku: 'DataZoneStandard',
-            capacity: 1,
-            status: 'active'
+        fileOnMain = {
+          schemaVersion: 1,
+          revision: 2,
+          environment: SANDBOX,
+          status: 'active',
+          deployments: [
+            {
+              slug: 'gpt-4o',
+              sku: 'DataZoneStandard',
+              capacity: 1,
+              status: 'active'
+            },
+            {
+              slug: 'svc-b',
+              sku: 'DataZoneStandard',
+              capacity: 1,
+              status: 'active'
+            }
+          ],
+          gateway: {
+            credentialType: 'oauth',
+            allowedDeployments: ['gpt-4o', 'svc-b'],
+            limits: { tokensPerMinute: 1000, requestsPerMinute: 60 }
           },
-          {
-            slug: 'svc-b',
-            sku: 'DataZoneStandard',
-            capacity: 1,
-            status: 'active'
-          }
-        ],
-        gateway: {
-          credentialType: 'oauth',
-          allowedDeployments: ['gpt-4o', 'svc-b'],
-          limits: { tokensPerMinute: 1000, requestsPerMinute: 60 }
-        },
-        oauth: { federations: [], externalClients: [], secretsAllowed: true }
-      }
+          oauth: { federations: [], externalClients: [], secretsAllowed: true }
+        }
 
-      const removing = await remove(member, deployment._id, {
-        traceParent: VALID_TRACEPARENT
-      })
-      const [, operation] = await operationsOf(member.teamId)
-      const document = JSON.parse(operation.document)
+        const removing = await remove(member, deployment._id, {
+          traceParent: VALID_TRACEPARENT
+        })
+        const [, operation] = await operationsOf(member.teamId)
+        const document = JSON.parse(operation.document)
 
-      expect(removing).toMatchObject({
-        status: 'removing',
-        progressSteps: null,
-        operation: { id: operation._id, state: 'requested' }
-      })
-      expect(operation).toMatchObject({
-        type: 'team-file.write',
-        items: [
-          { entryId: deployment._id, modelSlug: 'gpt-4o', change: 'remove' }
-        ],
-        requestedBy: member.principal,
-        traceparent: VALID_TRACEPARENT,
-        expectedRevision: 2
-      })
-      expect(document.revision).toBe(3)
-      expect(document.deployments.map(({ slug }) => slug)).toEqual(['svc-b'])
-      expect(document.gateway.allowedDeployments).toEqual(['svc-b'])
-      expect(commandsOf(operation._id)).toEqual([
-        expect.objectContaining({ type: 'submit', action: 'write' })
-      ])
-      expect(
-        (await auditOf(deployment._id)).map(({ action, reason }) => [
-          action,
-          reason
+        expect(removing).toMatchObject({
+          status: 'removing',
+          progressSteps: null,
+          operation: { id: operation._id, state: 'requested' }
+        })
+        expect(operation).toMatchObject({
+          type: 'team-file.write',
+          items: [
+            { entryId: deployment._id, modelSlug: 'gpt-4o', change: 'remove' }
+          ],
+          requestedBy: member.principal,
+          traceparent: VALID_TRACEPARENT,
+          expectedRevision: 2
+        })
+        expect(document.revision).toBe(3)
+        expect(document.deployments.map(({ slug }) => slug)).toEqual(['svc-b'])
+        expect(document.gateway.allowedDeployments).toEqual(['svc-b'])
+        expect(commandsOf(operation._id)).toEqual([
+          expect.objectContaining({ type: 'submit', action: 'write' })
         ])
-      ).toContainEqual([
-        'teamDeployment.remove',
-        `remove operation ${operation._id}`
-      ])
-    })
+        expect(
+          (await auditOf(deployment._id)).map(({ action, reason }) => [
+            action,
+            reason
+          ])
+        ).toContainEqual([
+          'teamDeployment.remove',
+          `remove operation ${operation._id}`
+        ])
+      }
+    )
 
-    test('ends removed, with the grant withdrawn, once the removal has applied', async () => {
-      const member = await signedInMember()
-      const { deployment } = await activeDeployment(member)
+    test(
+      'ends removed, with the grant withdrawn, once the removal has ' +
+        'applied',
+      async () => {
+        const member = await signedInMember()
+        const { deployment } = await activeDeployment(member)
 
-      await remove(member, deployment._id)
+        await remove(member, deployment._id)
 
-      const [, operation] = await operationsOf(member.teamId)
+        const [, operation] = await operationsOf(member.teamId)
 
-      await deliver(
-        operation,
-        'requested',
-        'committed',
-        'deploying',
-        'deployed'
-      )
+        await deliver(
+          operation,
+          'requested',
+          'committed',
+          'deploying',
+          'deployed'
+        )
 
-      const removed = await view(member, deployment._id)
-      const doc = await db
-        .collection('teamDeployments')
-        .findOne({ teamId: member.teamId })
+        const removed = await view(member, deployment._id)
+        const doc = await db
+          .collection('teamDeployments')
+          .findOne({ teamId: member.teamId })
 
-      expect(removed).toMatchObject({
-        status: 'removed',
-        removedAt: expect.any(String),
-        progressSteps: null,
-        operation: { id: operation._id, state: 'removed' }
-      })
-      expect(doc.gateway.allowedDeployments).toEqual([])
-      expect(verifier.verify).toHaveBeenCalledTimes(1)
-    })
+        expect(removed).toMatchObject({
+          status: 'removed',
+          removedAt: expect.any(String),
+          progressSteps: null,
+          operation: { id: operation._id, state: 'removed' }
+        })
+        expect(doc.gateway.allowedDeployments).toEqual([])
+        expect(verifier.verify).toHaveBeenCalledTimes(1)
+      }
+    )
 
-    test('puts the model back as active when the removal fails, and says so', async () => {
-      const member = await signedInMember()
-      const { deployment } = await activeDeployment(member)
+    test(
+      'puts the model back as active ' +
+        'when the removal fails, and says ' +
+        'so',
+      async () => {
+        const member = await signedInMember()
+        const { deployment } = await activeDeployment(member)
 
-      await remove(member, deployment._id)
+        await remove(member, deployment._id)
 
-      const [, operation] = await operationsOf(member.teamId)
+        const [, operation] = await operationsOf(member.teamId)
 
-      await deliver(operation, 'requested', 'checks-failed')
+        await deliver(operation, 'requested', 'checks-failed')
 
-      expect(await view(member, deployment._id)).toMatchObject({
-        status: 'active',
-        failureReason: expect.stringContaining('still deployed')
-      })
-    })
+        expect(await view(member, deployment._id)).toMatchObject({
+          status: 'active',
+          failureReason: expect.stringContaining('still deployed')
+        })
+      }
+    )
 
-    test('returns the entry as it is while a removal is in progress, or once removed', async () => {
-      const member = await signedInMember()
-      const { deployment } = await activeDeployment(member)
+    test(
+      'returns the entry as it is while a removal is in progress, or once ' +
+        'removed',
+      async () => {
+        const member = await signedInMember()
+        const { deployment } = await activeDeployment(member)
 
-      await remove(member, deployment._id)
+        await remove(member, deployment._id)
 
-      const again = await remove(member, deployment._id)
+        const again = await remove(member, deployment._id)
 
-      expect(again.status).toBe('removing')
-      expect(await operationsOf(member.teamId)).toHaveLength(2)
+        expect(again.status).toBe('removing')
+        expect(await operationsOf(member.teamId)).toHaveLength(2)
 
-      const [, operation] = await operationsOf(member.teamId)
+        const [, operation] = await operationsOf(member.teamId)
 
-      await deliver(
-        operation,
-        'requested',
-        'committed',
-        'deploying',
-        'deployed'
-      )
+        await deliver(
+          operation,
+          'requested',
+          'committed',
+          'deploying',
+          'deployed'
+        )
 
-      expect((await remove(member, deployment._id)).status).toBe('removed')
-      expect(await operationsOf(member.teamId)).toHaveLength(2)
-    })
+        expect((await remove(member, deployment._id)).status).toBe('removed')
+        expect(await operationsOf(member.teamId)).toHaveLength(2)
+      }
+    )
 
     test('refuses a model whose request the checks refused', async () => {
       const member = await signedInMember()
@@ -1442,79 +1587,91 @@ describe('team-deployment-service (operations)', () => {
       expect(await operationsOf(member.teamId)).toHaveLength(1)
     })
 
-    test('is for team admins only, and hides the entry from non-members', async () => {
-      const admin = await signedInMember()
-      const id = await seededActive(admin)
-      const plain = await signedInMember()
+    test(
+      'is for team admins only, and ' + 'hides the entry from ' + 'non-members',
+      async () => {
+        const admin = await signedInMember()
+        const id = await seededActive(admin)
+        const plain = await signedInMember()
 
-      await db.collection('teamMembers').insertOne({
-        teamId: admin.teamId,
-        userId: plain.userId,
-        role: 'user',
-        status: 'active'
-      })
+        await db.collection('teamMembers').insertOne({
+          teamId: admin.teamId,
+          userId: plain.userId,
+          role: 'user',
+          status: 'active'
+        })
 
-      await expect(
-        remove({ ...admin, actor: plain.actor }, id)
-      ).rejects.toMatchObject({
-        output: { statusCode: 403 },
-        data: { code: 'admin-required' }
-      })
-      expect(await remove(plain, id)).toBeNull()
-      expect(await remove(admin, new ObjectId().toString())).toBeNull()
-      expect(await operationsOf(admin.teamId)).toEqual([])
-    })
+        await expect(
+          remove({ ...admin, actor: plain.actor }, id)
+        ).rejects.toMatchObject({
+          output: { statusCode: 403 },
+          data: { code: 'admin-required' }
+        })
+        expect(await remove(plain, id)).toBeNull()
+        expect(await remove(admin, new ObjectId().toString())).toBeNull()
+        expect(await operationsOf(admin.teamId)).toEqual([])
+      }
+    )
 
-    test('names the team and environment of a removal, a failed one too, without looking the file up by entry again', async () => {
-      const member = await signedInMember()
-      const other = await signedInMember()
-      const refused = await seededActive(member)
-      const accepted = await seededActive(other, 'svc-b')
-      const findOne = spyOnFileReads()
+    test(
+      'names the team and environment of a removal, a failed one too, ' +
+        'without looking the file up by entry again',
+      async () => {
+        const member = await signedInMember()
+        const other = await signedInMember()
+        const refused = await seededActive(member)
+        const accepted = await seededActive(other, 'svc-b')
+        const findOne = spyOnFileReads()
 
-      buildDesiredState.mockRejectedValueOnce(new Error('GitHub is down'))
-      await expect(remove(member, refused)).rejects.toMatchObject({
-        output: { statusCode: 502 }
-      })
-      await remove(other, accepted)
+        buildDesiredState.mockRejectedValueOnce(new Error('GitHub is down'))
+        await expect(remove(member, refused)).rejects.toMatchObject({
+          output: { statusCode: 502 }
+        })
+        await remove(other, accepted)
 
-      expect(entryLookups(findOne)).toBe(0)
-      for (const [owner, id] of [
-        [member, refused],
-        [other, accepted]
-      ]) {
+        expect(entryLookups(findOne)).toBe(0)
+        for (const [owner, id] of [
+          [member, refused],
+          [other, accepted]
+        ]) {
+          expect(
+            (await auditOf(id)).find(
+              ({ action }) => action === 'teamDeployment.remove'
+            )
+          ).toMatchObject({ teamId: owner.teamId, environment: SANDBOX })
+        }
+      }
+    )
+
+    test(
+      'leaves the deployment active ' +
+        'when the removal cannot be ' +
+        'submitted',
+      async () => {
+        const member = await signedInMember()
+        const id = await seededActive(member)
+
+        buildDesiredState.mockRejectedValueOnce(new Error('GitHub is down'))
+
+        await expect(remove(member, id)).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+
+        expect((await storedEntry(member.teamId, id)).status).toBe('active')
+        expect(await operationsOf(member.teamId)).toEqual([])
         expect(
           (await auditOf(id)).find(
             ({ action }) => action === 'teamDeployment.remove'
           )
-        ).toMatchObject({ teamId: owner.teamId, environment: SANDBOX })
+        ).toMatchObject({
+          outcome: 'failure',
+          code: 'upstream-unavailable',
+          teamId: member.teamId,
+          environment: SANDBOX
+        })
       }
-    })
-
-    test('leaves the deployment active when the removal cannot be submitted', async () => {
-      const member = await signedInMember()
-      const id = await seededActive(member)
-
-      buildDesiredState.mockRejectedValueOnce(new Error('GitHub is down'))
-
-      await expect(remove(member, id)).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-
-      expect((await storedEntry(member.teamId, id)).status).toBe('active')
-      expect(await operationsOf(member.teamId)).toEqual([])
-      expect(
-        (await auditOf(id)).find(
-          ({ action }) => action === 'teamDeployment.remove'
-        )
-      ).toMatchObject({
-        outcome: 'failure',
-        code: 'upstream-unavailable',
-        teamId: member.teamId,
-        environment: SANDBOX
-      })
-    })
+    )
 
     test('passes a policy refusal on as it is', async () => {
       const member = await signedInMember()
@@ -1594,7 +1751,8 @@ describe('team-deployment-service (operations)', () => {
     }
 
     test.each(['retry', 'reconcile'])(
-      'names the team and environment of a %s, a failed one too, with no read of the file beyond the one that found the entry',
+      'names the team and environment of a %s, a failed one too, with ' +
+        'no read of the file beyond the one that found the entry',
       async (kind) => {
         const member = await signedInMember()
         const { deployment } = await failedDeployment(member)
@@ -1670,51 +1828,58 @@ describe('team-deployment-service (operations)', () => {
       }
     )
 
-    test('retries a failed deployment with a fresh apply at the next attempt, back at deploying', async () => {
-      const member = await signedInMember()
-      const { deployment, operation } = await failedDeployment(member)
-      const admin = await adminActor()
+    test(
+      'retries a failed deployment with a fresh apply at the next ' +
+        'attempt, back at deploying',
+      async () => {
+        const member = await signedInMember()
+        const { deployment, operation } = await failedDeployment(member)
+        const admin = await adminActor()
 
-      expect((await view(member, deployment._id)).status).toBe('deploy-failed')
-
-      const retried = await redispatch(deployment._id, 'retry', admin)
-      const stored = await db
-        .collection('operations')
-        .findOne({ _id: operation._id })
-
-      expect(retried).toMatchObject({
-        status: 'deploying',
-        failureReason: null,
-        operation: { state: 'deploying', attempt: 2 }
-      })
-      expect(stored).toMatchObject({
-        state: 'deploying',
-        attempt: 2,
-        slot: 'active'
-      })
-      expect(stored.verify).toEqual({ attempts: 0, nextAt: null })
-      expect(commandsOf(operation._id, 'apply')).toEqual([
-        expect.objectContaining({ attempt: 2 })
-      ])
-      expect(
-        (await auditOf(deployment._id)).find(
-          ({ action }) => action === 'teamDeployment.retry'
+        expect((await view(member, deployment._id)).status).toBe(
+          'deploy-failed'
         )
-      ).toMatchObject({
-        actorUserId: admin.userId,
-        role: 'platform-admin',
-        tid: admin.tid,
-        azp: admin.azp,
-        uti: admin.uti,
-        outcome: 'success',
-        reason: 'deploy-failed -> deploying',
-        teamId: member.teamId,
-        environment: SANDBOX
-      })
-    })
+
+        const retried = await redispatch(deployment._id, 'retry', admin)
+        const stored = await db
+          .collection('operations')
+          .findOne({ _id: operation._id })
+
+        expect(retried).toMatchObject({
+          status: 'deploying',
+          failureReason: null,
+          operation: { state: 'deploying', attempt: 2 }
+        })
+        expect(stored).toMatchObject({
+          state: 'deploying',
+          attempt: 2,
+          slot: 'active'
+        })
+        expect(stored.verify).toEqual({ attempts: 0, nextAt: null })
+        expect(commandsOf(operation._id, 'apply')).toEqual([
+          expect.objectContaining({ attempt: 2 })
+        ])
+        expect(
+          (await auditOf(deployment._id)).find(
+            ({ action }) => action === 'teamDeployment.retry'
+          )
+        ).toMatchObject({
+          actorUserId: admin.userId,
+          role: 'platform-admin',
+          tid: admin.tid,
+          azp: admin.azp,
+          uti: admin.uti,
+          outcome: 'success',
+          reason: 'deploy-failed -> deploying',
+          teamId: member.teamId,
+          environment: SANDBOX
+        })
+      }
+    )
 
     test.each([['requested'], ['committed'], ['deploying']])(
-      'resumes a timed-out operation that left %s, with a submit before committed and an apply after',
+      'resumes a timed-out operation that left %s, with a submit before ' +
+        'committed and an apply after',
       async (leftState) => {
         const type = leftState === 'requested' ? 'submit' : 'apply'
         const member = await signedInMember()
@@ -1746,81 +1911,95 @@ describe('team-deployment-service (operations)', () => {
       }
     )
 
-    test('reconciles a deployment in any state by publishing a reconcile for it', async () => {
-      const member = await signedInMember()
-      const deployment = await requestOne(member)
-      const operation = await operationOf(member.teamId)
+    test(
+      'reconciles a deployment in any state by publishing a reconcile for ' +
+        'it',
+      async () => {
+        const member = await signedInMember()
+        const deployment = await requestOne(member)
+        const operation = await operationOf(member.teamId)
 
-      await deliver(operation, 'requested', 'committed')
+        await deliver(operation, 'requested', 'committed')
 
-      const reconciled = await redispatch(deployment._id, 'reconcile')
-      const [command] = commandsOf(operation._id, 'reconcile')
+        const reconciled = await redispatch(deployment._id, 'reconcile')
+        const [command] = commandsOf(operation._id, 'reconcile')
 
-      expect(reconciled.status).toBe('committed')
-      expect(command).toMatchObject({ state: 'committed' })
-      expect(validateCommand(command).valid).toBe(true)
-      expect(
-        (await auditOf(deployment._id)).find(
-          ({ action }) => action === 'teamDeployment.reconcile'
-        )
-      ).toMatchObject({ outcome: 'success' })
-    })
+        expect(reconciled.status).toBe('committed')
+        expect(command).toMatchObject({ state: 'committed' })
+        expect(validateCommand(command).valid).toBe(true)
+        expect(
+          (await auditOf(deployment._id)).find(
+            ({ action }) => action === 'teamDeployment.reconcile'
+          )
+        ).toMatchObject({ outcome: 'success' })
+      }
+    )
 
-    test('returns 404 for an unknown deployment, and for one with no operation', async () => {
-      const member = await signedInMember()
-      const id = new ObjectId().toString()
+    test(
+      'returns 404 for an unknown deployment, and for one with no ' +
+        'operation',
+      async () => {
+        const member = await signedInMember()
+        const id = new ObjectId().toString()
 
-      await db.collection('teamDeployments').insertOne({
-        teamId: member.teamId,
-        environment: SANDBOX,
-        deployments: [{ id, modelSlug: 'gpt-4o', status: 'queued' }]
-      })
-
-      await expect(
-        redispatch(new ObjectId().toString(), 'retry')
-      ).rejects.toMatchObject({ output: { statusCode: 404 } })
-      await expect(redispatch(id, 'reconcile')).rejects.toMatchObject({
-        output: { statusCode: 404 }
-      })
-    })
-
-    test('reports and audits a command that could not be handed on', async () => {
-      const member = await signedInMember()
-      const { deployment } = await failedDeployment(member)
-      const admin = await adminActor()
-
-      await expect(
-        redispatch(deployment._id, 'retry', admin, {
-          operations: {
-            retry: vi.fn().mockRejectedValue(new Error('mongo down'))
-          }
+        await db.collection('teamDeployments').insertOne({
+          teamId: member.teamId,
+          environment: SANDBOX,
+          deployments: [{ id, modelSlug: 'gpt-4o', status: 'queued' }]
         })
-      ).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-      expect(
-        (await auditOf(deployment._id)).find(
-          ({ action }) => action === 'teamDeployment.retry'
-        )
-      ).toMatchObject({ outcome: 'failure', code: 'upstream-unavailable' })
-    })
 
-    test('passes on a refusal the operations service already made', async () => {
-      const member = await signedInMember()
-      const { deployment } = await failedDeployment(member)
-
-      await expect(
-        redispatch(deployment._id, 'retry', undefined, {
-          operations: {
-            retry: vi
-              .fn()
-              .mockRejectedValue(
-                boomWithCode(Boom.conflict, 'Busy', 'team-file-busy')
-              )
-          }
+        await expect(
+          redispatch(new ObjectId().toString(), 'retry')
+        ).rejects.toMatchObject({ output: { statusCode: 404 } })
+        await expect(redispatch(id, 'reconcile')).rejects.toMatchObject({
+          output: { statusCode: 404 }
         })
-      ).rejects.toMatchObject({ data: { code: 'team-file-busy' } })
-    })
+      }
+    )
+
+    test(
+      'reports and audits a ' + 'command that could not be ' + 'handed on',
+      async () => {
+        const member = await signedInMember()
+        const { deployment } = await failedDeployment(member)
+        const admin = await adminActor()
+
+        await expect(
+          redispatch(deployment._id, 'retry', admin, {
+            operations: {
+              retry: vi.fn().mockRejectedValue(new Error('mongo down'))
+            }
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+        expect(
+          (await auditOf(deployment._id)).find(
+            ({ action }) => action === 'teamDeployment.retry'
+          )
+        ).toMatchObject({ outcome: 'failure', code: 'upstream-unavailable' })
+      }
+    )
+
+    test(
+      'passes on a refusal the ' + 'operations service already ' + 'made',
+      async () => {
+        const member = await signedInMember()
+        const { deployment } = await failedDeployment(member)
+
+        await expect(
+          redispatch(deployment._id, 'retry', undefined, {
+            operations: {
+              retry: vi
+                .fn()
+                .mockRejectedValue(
+                  boomWithCode(Boom.conflict, 'Busy', 'team-file-busy')
+                )
+            }
+          })
+        ).rejects.toMatchObject({ data: { code: 'team-file-busy' } })
+      }
+    )
   })
 })

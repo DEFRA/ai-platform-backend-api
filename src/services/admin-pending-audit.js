@@ -41,8 +41,20 @@ function withoutPendingMarker (doc) {
 
 /**
  * Only the named claims an audit event keeps: never the email, name or token.
- * @param {{userId: string, oid?: string, tid?: string, azp?: string, uti?: string}} actor
- * @returns {{userId: string, oid?: string, tid?: string, azp?: string, uti?: string}}
+ * @param {{
+ *   userId: string,
+ *   oid?: string,
+ *   tid?: string,
+ *   azp?: string,
+ *   uti?: string
+ * }} actor
+ * @returns {{
+ *   userId: string,
+ *   oid?: string,
+ *   tid?: string,
+ *   azp?: string,
+ *   uti?: string
+ * }}
  */
 function claimsOf ({ userId, oid, tid, azp, uti }) {
   return { userId, oid, tid, azp, uti }
@@ -55,7 +67,9 @@ function claimsOf ({ userId, oid, tid, azp, uti }) {
  * replaces the earlier one: the caller settles what was pending first.
  * @param {import('mongodb').Db} db
  * @param {string} id - names the document the change is made to
- * @param {{actor: object, change?: string, eventId?: string}} staged - `change` is what the access hook is told; the rest is the `recordAuditEvent` parameters
+ * @param {{actor: object, change?: string, eventId?: string}} staged - `change`
+ *   is what the access hook is told; the rest is the `recordAuditEvent`
+ *   parameters
  * @returns {Promise<void>}
  */
 async function stageAudit (db, id, { actor, change, ...event }) {
@@ -155,7 +169,9 @@ async function stagedAuditsOf (db, holder, filter) {
  * @param {import('mongodb').Db} db
  * @param {string} holder - the collection the changes were made in
  * @param {object} filter - the documents to look at
- * @param {(staged: {actor: object, change?: string, event: object}) => Promise<void>} [notify]
+ * @param {(
+ *   staged: {actor: object, change?: string, event: object}
+ * ) => Promise<void>} [notify]
  * @returns {Promise<string[]>} the ids of the events this call recorded
  */
 async function settlePendingAudits (db, holder, filter, notify) {

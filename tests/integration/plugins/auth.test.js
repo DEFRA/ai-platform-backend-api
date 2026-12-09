@@ -36,17 +36,21 @@ describe('the token source', () => {
     })
   })
 
-  test("uses the mock provider's address, without a trailing slash, when one is set", () => {
-    expect(
-      tokenSource({
-        tenantId: TENANT_ID,
-        mockIssuerUrl: 'http://localhost:3010/'
+  test(
+    "uses the mock provider's address, without a trailing slash, when one " +
+      'is set',
+    () => {
+      expect(
+        tokenSource({
+          tenantId: TENANT_ID,
+          mockIssuerUrl: 'http://localhost:3010/'
+        })
+      ).toEqual({
+        issuer: 'http://localhost:3010',
+        jwksUri: 'http://localhost:3010/jwks'
       })
-    ).toEqual({
-      issuer: 'http://localhost:3010',
-      jwksUri: 'http://localhost:3010/jwks'
-    })
-  })
+    }
+  )
 })
 
 describe('authentication', () => {
@@ -160,14 +164,19 @@ describe('authentication', () => {
       })
     })
 
-    test('carries no token ID, email or name the token does not hold', async () => {
-      const { result } = await get(
-        '/probe/user',
-        bearer(mintToken(known({ uti: undefined, email: undefined, name: 42 })))
-      )
+    test(
+      'carries no token ID, email ' + 'or name the token does not ' + 'hold',
+      async () => {
+        const { result } = await get(
+          '/probe/user',
+          bearer(
+            mintToken(known({ uti: undefined, email: undefined, name: 42 }))
+          )
+        )
 
-      expect(result).toMatchObject({ uti: null, email: null, name: null })
-    })
+        expect(result).toMatchObject({ uti: null, email: null, name: null })
+      }
+    )
 
     test('ignores an x-user-id header', async () => {
       const { result } = await get('/probe/user', {
@@ -530,44 +539,56 @@ describe('authentication key refresh', () => {
       headers: { authorization: `Bearer ${token}` }
     })
 
-  test('keeps verifying tokens when a refresh of stale keys fails', async () => {
-    const token = await tokenAfter(SIX_MINUTES)
-    nock.cleanAll()
-    nock(ENTRA_HOST).get(JWKS_PATH).times(3).reply(503, 'down')
+  test(
+    'keeps verifying tokens when ' + 'a refresh of stale keys fails',
+    async () => {
+      const token = await tokenAfter(SIX_MINUTES)
+      nock.cleanAll()
+      nock(ENTRA_HOST).get(JWKS_PATH).times(3).reply(503, 'down')
 
-    expect((await get(token)).statusCode).toBe(200)
-    expect((await get(token)).statusCode).toBe(200)
-  })
+      expect((await get(token)).statusCode).toBe(200)
+      expect((await get(token)).statusCode).toBe(200)
+    }
+  )
 
-  test('keeps verifying tokens when a refresh holds only malformed keys', async () => {
-    const token = await tokenAfter(SIX_MINUTES)
-    const [signing] = publicJwks().keys
-    nock.cleanAll()
-    nock(ENTRA_HOST)
-      .get(JWKS_PATH)
-      .times(3)
-      .reply(200, { keys: [{ ...signing, e: 65537 }] })
+  test(
+    'keeps verifying tokens when a ' + 'refresh holds only malformed ' + 'keys',
+    async () => {
+      const token = await tokenAfter(SIX_MINUTES)
+      const [signing] = publicJwks().keys
+      nock.cleanAll()
+      nock(ENTRA_HOST)
+        .get(JWKS_PATH)
+        .times(3)
+        .reply(200, { keys: [{ ...signing, e: 65537 }] })
 
-    expect((await get(token)).statusCode).toBe(200)
-    expect((await get(token)).statusCode).toBe(200)
-  })
+      expect((await get(token)).statusCode).toBe(200)
+      expect((await get(token)).statusCode).toBe(200)
+    }
+  )
 
-  test('refuses a token it has no key for once the keys have expired', async () => {
-    const token = await tokenAfter(TWENTY_FIVE_HOURS)
-    nock.cleanAll()
-    nock(ENTRA_HOST).get(JWKS_PATH).times(3).reply(503, 'down')
+  test(
+    'refuses a token it has no key ' + 'for once the keys have expired',
+    async () => {
+      const token = await tokenAfter(TWENTY_FIVE_HOURS)
+      nock.cleanAll()
+      nock(ENTRA_HOST).get(JWKS_PATH).times(3).reply(503, 'down')
 
-    expect((await get(token)).statusCode).not.toBe(200)
-  })
+      expect((await get(token)).statusCode).not.toBe(200)
+    }
+  )
 
-  test('uses the keys it fetches again when the endpoint recovers', async () => {
-    const token = await tokenAfter(SIX_MINUTES)
-    nock.cleanAll()
-    const keys = nock(ENTRA_HOST).get(JWKS_PATH).reply(200, publicJwks())
+  test(
+    'uses the keys it fetches ' + 'again when the endpoint ' + 'recovers',
+    async () => {
+      const token = await tokenAfter(SIX_MINUTES)
+      nock.cleanAll()
+      const keys = nock(ENTRA_HOST).get(JWKS_PATH).reply(200, publicJwks())
 
-    expect((await get(token)).statusCode).toBe(200)
-    expect(keys.isDone()).toBe(true)
-  })
+      expect((await get(token)).statusCode).toBe(200)
+      expect(keys.isDone()).toBe(true)
+    }
+  )
 })
 
 // CDP gives every service a forward proxy through HTTPS_PROXY and no other

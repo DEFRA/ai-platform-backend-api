@@ -20,11 +20,15 @@ describe('selecting the access window store', () => {
     }
   )
 
-  test('refuses the mock in the prod environment, where a block would never reach the gateway', () => {
-    expect(() => selectAccessWindowStore({ mock }, 'mock', 'prod')).toThrow(
-      'ACCESS_WINDOW_STORE must not be "mock" in the prod environment'
-    )
-  })
+  test(
+    'refuses the mock in the prod environment, where a block would never ' +
+      'reach the gateway',
+    () => {
+      expect(() => selectAccessWindowStore({ mock }, 'mock', 'prod')).toThrow(
+        'ACCESS_WINDOW_STORE must not be "mock" in the prod environment'
+      )
+    }
+  )
 
   test('refuses a mode it has no store for', () => {
     expect(() => selectAccessWindowStore({ mock }, 'redis', 'dev')).toThrow(
@@ -65,7 +69,8 @@ describe('the access window store at start-up', () => {
     vi.resetModules()
     vi.stubEnv('ACCESS_WINDOW_STORE', 'apim')
 
-    const registry = await import('../../../src/adapters/access-window-store-registry.js')
+    const registry =
+      await import('../../../src/adapters/access-window-store-registry.js')
 
     expect(registry.accessWindowStore).not.toBe(mockAccessWindowStore)
     expect(registry.accessWindowStore).toEqual({

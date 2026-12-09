@@ -118,79 +118,97 @@ describe('the platform service', () => {
   })
 
   describe('listEnvironments', () => {
-    test('is each configured environment with its pin, what it runs and what it promotes from', async () => {
-      await expect(service.listEnvironments()).resolves.toEqual([
-        {
-          name: 'infradev',
-          pinned: { release: 'v0.12.0', schemaVersion: 1, sha: 'blob-sha' },
-          runs: running.infradev,
-          promotesFrom: null,
-          sourceRunning: null
-        },
-        {
-          name: 'qa',
-          pinned: { release: 'v0.10.0', schemaVersion: 1, sha: 'blob-sha' },
-          runs: running.qa,
-          promotesFrom: 'infradev',
-          sourceRunning: 'v0.12.0'
-        }
-      ])
-      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledWith({
-        path: 'environments/infradev/platform.json'
-      })
-    })
+    test(
+      'is each configured environment with its pin, what it runs and what ' +
+        'it promotes from',
+      async () => {
+        await expect(service.listEnvironments()).resolves.toEqual([
+          {
+            name: 'infradev',
+            pinned: { release: 'v0.12.0', schemaVersion: 1, sha: 'blob-sha' },
+            runs: running.infradev,
+            promotesFrom: null,
+            sourceRunning: null
+          },
+          {
+            name: 'qa',
+            pinned: { release: 'v0.10.0', schemaVersion: 1, sha: 'blob-sha' },
+            runs: running.qa,
+            promotesFrom: 'infradev',
+            sourceRunning: 'v0.12.0'
+          }
+        ])
+        expect(teamFileReader.getCurrentDocument).toHaveBeenCalledWith({
+          path: 'environments/infradev/platform.json'
+        })
+      }
+    )
 
-    test('reads what an environment runs from the deployments repository', async () => {
-      await service.listEnvironments()
+    test(
+      'reads what an environment runs ' + 'from the deployments repository',
+      async () => {
+        await service.listEnvironments()
 
-      expect(findRunning).toHaveBeenCalledWith(
-        expect.objectContaining({
-          repository: 'DEFRA/ai-platform-deployments'
-        }),
-        'infradev'
-      )
-    })
+        expect(findRunning).toHaveBeenCalledWith(
+          expect.objectContaining({
+            repository: 'DEFRA/ai-platform-deployments'
+          }),
+          'infradev'
+        )
+      }
+    )
 
-    test('carries the settings tag and its commit of a pin at schema 2', async () => {
-      pins.infradev = pin('v0.14.0', {
-        schemaVersion: 2,
-        settings: 'v0.2.0',
-        settingsSha: 'a'.repeat(40)
-      })
+    test(
+      'carries the settings tag and ' + 'its commit of a pin at schema ' + '2',
+      async () => {
+        pins.infradev = pin('v0.14.0', {
+          schemaVersion: 2,
+          settings: 'v0.2.0',
+          settingsSha: 'a'.repeat(40)
+        })
 
-      const [infradev] = await service.listEnvironments()
+        const [infradev] = await service.listEnvironments()
 
-      expect(infradev.pinned).toEqual({
-        release: 'v0.14.0',
-        schemaVersion: 2,
-        settings: 'v0.2.0',
-        settingsSha: 'a'.repeat(40),
-        sha: 'blob-sha'
-      })
-    })
+        expect(infradev.pinned).toEqual({
+          release: 'v0.14.0',
+          schemaVersion: 2,
+          settings: 'v0.2.0',
+          settingsSha: 'a'.repeat(40),
+          sha: 'blob-sha'
+        })
+      }
+    )
 
-    test('has no pin for an environment with no pin file, and none that cannot be read as a release', async () => {
-      pins.infradev = { document: null, sha: null }
-      pins.qa = { document: { schemaVersion: 1 }, sha: 'blob-sha' }
+    test(
+      'has no pin for an environment with no pin file, and none that ' +
+        'cannot be read as a release',
+      async () => {
+        pins.infradev = { document: null, sha: null }
+        pins.qa = { document: { schemaVersion: 1 }, sha: 'blob-sha' }
 
-      const environments = await service.listEnvironments()
+        const environments = await service.listEnvironments()
 
-      expect(environments.map(({ pinned }) => pinned)).toEqual([null, null])
-    })
+        expect(environments.map(({ pinned }) => pinned)).toEqual([null, null])
+      }
+    )
 
-    test('an environment that runs nothing known has runs null, and one with no registry entry promotes from nothing', async () => {
-      running = {}
-      registry = []
+    test(
+      'an environment that runs nothing known has runs null, and one with ' +
+        'no registry entry promotes from nothing',
+      async () => {
+        running = {}
+        registry = []
 
-      const environments = await service.listEnvironments()
+        const environments = await service.listEnvironments()
 
-      expect(
-        environments.map(({ runs, promotesFrom }) => [runs, promotesFrom])
-      ).toEqual([
-        [null, null],
-        [null, null]
-      ])
-    })
+        expect(
+          environments.map(({ runs, promotesFrom }) => [runs, promotesFrom])
+        ).toEqual([
+          [null, null],
+          [null, null]
+        ])
+      }
+    )
 
     test('reads the registry once for all environments', async () => {
       const getEnvironments = vi.fn(async () => registry)
@@ -242,25 +260,29 @@ describe('the platform service', () => {
   })
 
   describe('listChanges', () => {
-    test('is 502 upstream-unavailable, never a shorter list, when a read of the changes fails', async () => {
-      const logger = { warn: vi.fn() }
+    test(
+      'is 502 upstream-unavailable, never a shorter list, when a read of ' +
+        'the changes fails',
+      async () => {
+        const logger = { warn: vi.fn() }
 
-      service = create({
-        db: {
-          collection () {
-            throw new Error('the database is down')
-          }
-        },
-        logger
-      })
+        service = create({
+          db: {
+            collection () {
+              throw new Error('the database is down')
+            }
+          },
+          logger
+        })
 
-      await expect(service.listChanges({ limit: 10 })).rejects.toMatchObject({
-        isBoom: true,
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-      expect(logger.warn).toHaveBeenCalled()
-    })
+        await expect(service.listChanges({ limit: 10 })).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+        expect(logger.warn).toHaveBeenCalled()
+      }
+    )
   })
 
   describe('getEnvironment', () => {
@@ -292,26 +314,30 @@ describe('the platform service', () => {
       expect(RELEASE_PAGE_SIZE).toBe(6)
     })
 
-    test('lists the 6 newest by default, newest first, and the current one when it is older, with hasMore', async () => {
-      pins.infradev = pin('v0.3.0')
-      running.infradev = { release: 'v0.3.0', deployedAt: null }
+    test(
+      'lists the 6 newest by default, newest first, and the current one ' +
+        'when it is older, with hasMore',
+      async () => {
+        pins.infradev = pin('v0.3.0')
+        running.infradev = { release: 'v0.3.0', deployedAt: null }
 
-      const result = await list()
+        const result = await list()
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0',
-        'v0.11.0',
-        'v0.10.0',
-        'v0.9.0',
-        'v0.3.0'
-      ])
-      expect(
-        result.releases.filter(({ current }) => current).map(({ tag }) => tag)
-      ).toEqual(['v0.3.0'])
-      expect(result.hasMore).toBe(true)
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.13.0',
+          'v0.12.0',
+          'v0.11.0',
+          'v0.10.0',
+          'v0.9.0',
+          'v0.3.0'
+        ])
+        expect(
+          result.releases.filter(({ current }) => current).map(({ tag }) => tag)
+        ).toEqual(['v0.3.0'])
+        expect(result.hasMore).toBe(true)
+      }
+    )
 
     test('has the shape of the contract', async () => {
       const result = await list()
@@ -342,66 +368,86 @@ describe('the platform service', () => {
       })
     })
 
-    test('after one Show more it lists 12, and 14 releases are all there at 18 with hasMore false', async () => {
-      expect((await list(12)).releases).toHaveLength(12)
-      expect((await list(12)).hasMore).toBe(true)
+    test(
+      'after one Show more it lists 12, and 14 releases are all there at ' +
+        '18 with hasMore false',
+      async () => {
+        expect((await list(12)).releases).toHaveLength(12)
+        expect((await list(12)).hasMore).toBe(true)
 
-      const all = await list(18)
+        const all = await list(18)
 
-      expect(all.releases).toHaveLength(14)
-      expect(all.hasMore).toBe(false)
-    })
-
-    test('hasMore is false when the only release not in the first page is the current one, which is listed anyway', async () => {
-      releaseSource.listReleases.mockResolvedValue(RELEASES.slice(0, 7))
-      pins.infradev = pin('v0.8.0')
-      running.infradev = { release: 'v0.8.0', deployedAt: null }
-
-      const result = await list()
-
-      expect(result.releases).toHaveLength(7)
-      expect(result.hasMore).toBe(false)
-    })
-
-    test('lists exactly the releases there are when there are fewer than a page', async () => {
-      releaseSource.listReleases.mockResolvedValue(RELEASES.slice(0, 3))
-
-      const result = await list()
-
-      expect(result.releases).toHaveLength(3)
-      expect(result.hasMore).toBe(false)
-    })
-
-    test('keeps the release the environment runs, after a failed apply, beside the pin and the page', async () => {
-      pins.infradev = pin('v0.14.0')
-      running.infradev = {
-        release: 'v0.4.0',
-        deployedAt: '2026-11-04T10:00:00.000Z'
+        expect(all.releases).toHaveLength(14)
+        expect(all.hasMore).toBe(false)
       }
+    )
 
-      const tags = (await list()).releases.map(({ tag }) => tag)
+    test(
+      'hasMore is false when the only release not in the first page is ' +
+        'the current one, which is listed anyway',
+      async () => {
+        releaseSource.listReleases.mockResolvedValue(RELEASES.slice(0, 7))
+        pins.infradev = pin('v0.8.0')
+        running.infradev = { release: 'v0.8.0', deployedAt: null }
 
-      expect(tags).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0',
-        'v0.11.0',
-        'v0.10.0',
-        'v0.9.0',
-        'v0.4.0'
-      ])
-    })
+        const result = await list()
 
-    test('marks only the pin current, and lists nothing twice when the current one is in the page', async () => {
-      const { releases } = await list()
+        expect(result.releases).toHaveLength(7)
+        expect(result.hasMore).toBe(false)
+      }
+    )
 
-      expect(releases.map(({ tag }) => tag)).toEqual([
-        ...new Set(releases.map(({ tag }) => tag))
-      ])
-      expect(
-        releases.filter(({ current }) => current).map(({ tag }) => tag)
-      ).toEqual(['v0.12.0'])
-    })
+    test(
+      'lists exactly the releases there are when there are fewer than a ' +
+        'page',
+      async () => {
+        releaseSource.listReleases.mockResolvedValue(RELEASES.slice(0, 3))
+
+        const result = await list()
+
+        expect(result.releases).toHaveLength(3)
+        expect(result.hasMore).toBe(false)
+      }
+    )
+
+    test(
+      'keeps the release the environment runs, after a failed apply, ' +
+        'beside the pin and the page',
+      async () => {
+        pins.infradev = pin('v0.14.0')
+        running.infradev = {
+          release: 'v0.4.0',
+          deployedAt: '2026-11-04T10:00:00.000Z'
+        }
+
+        const tags = (await list()).releases.map(({ tag }) => tag)
+
+        expect(tags).toEqual([
+          'v0.14.0',
+          'v0.13.0',
+          'v0.12.0',
+          'v0.11.0',
+          'v0.10.0',
+          'v0.9.0',
+          'v0.4.0'
+        ])
+      }
+    )
+
+    test(
+      'marks only the pin current, and lists nothing twice when the ' +
+        'current one is in the page',
+      async () => {
+        const { releases } = await list()
+
+        expect(releases.map(({ tag }) => tag)).toEqual([
+          ...new Set(releases.map(({ tag }) => tag))
+        ])
+        expect(
+          releases.filter(({ current }) => current).map(({ tag }) => tag)
+        ).toEqual(['v0.12.0'])
+      }
+    )
 
     test('an environment with no pin has no current release', async () => {
       pins.infradev = { document: null, sha: null }
@@ -413,18 +459,24 @@ describe('the platform service', () => {
       expect(result.releases.some(({ current }) => current)).toBe(false)
     })
 
-    test('a pin that is not a published release is reported but not listed', async () => {
-      pins.infradev = pin('a'.repeat(40))
-      running.infradev = null
+    test(
+      'a pin that is not a published ' +
+        'release is reported but not ' +
+        'listed',
+      async () => {
+        pins.infradev = pin('a'.repeat(40))
+        running.infradev = null
 
-      const result = await list()
+        const result = await list()
 
-      expect(result.pinned.release).toBe('a'.repeat(40))
-      expect(result.releases).toHaveLength(6)
-    })
+        expect(result.pinned.release).toBe('a'.repeat(40))
+        expect(result.releases).toHaveLength(6)
+      }
+    )
 
     test.each([5, 7, 0, -6, 6.5, 'six', '12', null, Number.NaN])(
-      'refuses a limit of %j (not a positive multiple of 6) as 400 invalid-request, before anything is read',
+      'refuses a limit of %j (not a positive multiple of 6) as 400 ' +
+        'invalid-request, before anything is read',
       async (limit) => {
         await expect(list(limit)).rejects.toMatchObject({
           output: { statusCode: 400 },
@@ -434,20 +486,28 @@ describe('the platform service', () => {
       }
     )
 
-    test('is 404 environment-not-found for an environment that is not configured', async () => {
-      await expect(
-        service.listReleases({ environment: 'sandbox', limit: 6 })
-      ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
-    })
+    test(
+      'is 404 environment-not-found for an environment that is not ' +
+        'configured',
+      async () => {
+        await expect(
+          service.listReleases({ environment: 'sandbox', limit: 6 })
+        ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
+      }
+    )
 
-    test("is 502 upstream-unavailable when the releases cannot be read, and lets the source's own coded error through", async () => {
-      releaseSource.listReleases.mockRejectedValue(new Error('down'))
+    test(
+      'is 502 upstream-unavailable when the releases cannot be read, and ' +
+        "lets the source's own coded error through",
+      async () => {
+        releaseSource.listReleases.mockRejectedValue(new Error('down'))
 
-      await expect(list()).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-    })
+        await expect(list()).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+      }
+    )
   })
 
   describe("each release's order (D7)", () => {
@@ -460,45 +520,61 @@ describe('the platform service', () => {
       return Object.fromEntries(releases.map(({ tag, order }) => [tag, order]))
     }
 
-    test('an environment with nothing to promote from: newer is in order, earlier is a rollback, the release that runs is in order', async () => {
-      const result = await orders('infradev')
+    test(
+      'an environment with nothing to promote from: newer is in order, ' +
+        'earlier is a rollback, the release that runs is in order',
+      async () => {
+        const result = await orders('infradev')
 
-      expect(result['v0.14.0']).toBe('in-order')
-      expect(result['v0.12.0']).toBe('in-order')
-      expect(result['v0.11.0']).toBe('rollback')
-      expect(result['v0.1.0']).toBe('rollback')
-    })
+        expect(result['v0.14.0']).toBe('in-order')
+        expect(result['v0.12.0']).toBe('in-order')
+        expect(result['v0.11.0']).toBe('rollback')
+        expect(result['v0.1.0']).toBe('rollback')
+      }
+    )
 
-    test('an environment that promotes from another: out of order above what the other runs, a rollback below what it runs, in order between', async () => {
-      // qa runs v0.10.0; infradev (its source) runs v0.12.0.
-      const result = await orders('qa')
+    test(
+      'an environment that promotes from another: out of order above what ' +
+        'the other runs, a rollback below what it runs, in order between',
+      async () => {
+        // qa runs v0.10.0; infradev (its source) runs v0.12.0.
+        const result = await orders('qa')
 
-      expect(result['v0.14.0']).toBe('out-of-order')
-      expect(result['v0.13.0']).toBe('out-of-order')
-      expect(result['v0.12.0']).toBe('in-order')
-      expect(result['v0.11.0']).toBe('in-order')
-      expect(result['v0.10.0']).toBe('in-order')
-      expect(result['v0.9.0']).toBe('rollback')
-    })
+        expect(result['v0.14.0']).toBe('out-of-order')
+        expect(result['v0.13.0']).toBe('out-of-order')
+        expect(result['v0.12.0']).toBe('in-order')
+        expect(result['v0.11.0']).toBe('in-order')
+        expect(result['v0.10.0']).toBe('in-order')
+        expect(result['v0.9.0']).toBe('rollback')
+      }
+    )
 
-    test('earlier than what the environment runs and not applied before is a rollback, not out of order', async () => {
-      running.qa = { release: 'v0.13.0', deployedAt: null }
-      running.infradev = { release: 'v0.5.0', deployedAt: null }
-      pins.qa = pin('v0.13.0')
+    test(
+      'earlier than what the environment runs and not applied before is a ' +
+        'rollback, not out of order',
+      async () => {
+        running.qa = { release: 'v0.13.0', deployedAt: null }
+        running.infradev = { release: 'v0.5.0', deployedAt: null }
+        pins.qa = pin('v0.13.0')
 
-      expect((await orders('qa'))['v0.8.0']).toBe('rollback')
-    })
+        expect((await orders('qa'))['v0.8.0']).toBe('rollback')
+      }
+    )
 
-    test('after a failed apply, the order is against what runs, so choosing it again to put it back is in order', async () => {
-      pins.infradev = pin('v0.14.0')
-      running.infradev = { release: 'v0.12.0', deployedAt: null }
+    test(
+      'after a failed apply, the order is against what runs, so choosing ' +
+        'it again to put it back is in order',
+      async () => {
+        pins.infradev = pin('v0.14.0')
+        running.infradev = { release: 'v0.12.0', deployedAt: null }
 
-      const result = await orders('infradev')
+        const result = await orders('infradev')
 
-      expect(result['v0.12.0']).toBe('in-order')
-      expect(result['v0.14.0']).toBe('in-order')
-      expect(result['v0.11.0']).toBe('rollback')
-    })
+        expect(result['v0.12.0']).toBe('in-order')
+        expect(result['v0.14.0']).toBe('in-order')
+        expect(result['v0.11.0']).toBe('rollback')
+      }
+    )
 
     test('with nothing known to run, the pin stands in', async () => {
       running.infradev = null
@@ -522,31 +598,42 @@ describe('the platform service', () => {
       )
     }
 
-    test('is true for out of order, false for in order, and a rollback the environment before has applied', async () => {
-      // qa runs v0.10.0; infradev (its source) runs v0.12.0.
-      const result = await flags('qa')
+    test(
+      'is true for out of order, false for in order, and a rollback the ' +
+        'environment before has applied',
+      async () => {
+        // qa runs v0.10.0; infradev (its source) runs v0.12.0.
+        const result = await flags('qa')
 
-      expect(result['v0.14.0']).toEqual({
-        order: 'out-of-order',
-        outOfOrder: true
-      })
-      expect(result['v0.12.0']).toEqual({
-        order: 'in-order',
-        outOfOrder: false
-      })
-      expect(result['v0.9.0']).toEqual({ order: 'rollback', outOfOrder: false })
-    })
+        expect(result['v0.14.0']).toEqual({
+          order: 'out-of-order',
+          outOfOrder: true
+        })
+        expect(result['v0.12.0']).toEqual({
+          order: 'in-order',
+          outOfOrder: false
+        })
+        expect(result['v0.9.0']).toEqual({
+          order: 'rollback',
+          outOfOrder: false
+        })
+      }
+    )
 
-    test('is true for a rollback the environment before has not applied (screen 12b)', async () => {
-      running.qa = { release: 'v0.13.0', deployedAt: null }
-      running.infradev = { release: 'v0.5.0', deployedAt: null }
-      pins.qa = pin('v0.13.0')
+    test(
+      'is true for a rollback the environment before has not applied ' +
+        '(screen 12b)',
+      async () => {
+        running.qa = { release: 'v0.13.0', deployedAt: null }
+        running.infradev = { release: 'v0.5.0', deployedAt: null }
+        pins.qa = pin('v0.13.0')
 
-      expect((await flags('qa'))['v0.8.0']).toEqual({
-        order: 'rollback',
-        outOfOrder: true
-      })
-    })
+        expect((await flags('qa'))['v0.8.0']).toEqual({
+          order: 'rollback',
+          outOfOrder: true
+        })
+      }
+    )
 
     test.each([
       ['runs nothing known', null],
@@ -560,14 +647,17 @@ describe('the platform service', () => {
       expect(result['v0.14.0'].outOfOrder).toBe(true)
     })
 
-    test('is false everywhere with no promotesFrom, a rollback included', async () => {
-      const result = await flags('infradev')
+    test(
+      'is false everywhere with no ' + 'promotesFrom, a rollback ' + 'included',
+      async () => {
+        const result = await flags('infradev')
 
-      expect(
-        Object.values(result).every(({ outOfOrder }) => outOfOrder === false)
-      ).toBe(true)
-      expect(result['v0.11.0'].order).toBe('rollback')
-    })
+        expect(
+          Object.values(result).every(({ outOfOrder }) => outOfOrder === false)
+        ).toBe(true)
+        expect(result['v0.11.0'].order).toBe('rollback')
+      }
+    )
 
     test('is set on the current release too', async () => {
       const { releases } = await service.listReleases({ environment: 'qa' })
@@ -582,34 +672,39 @@ describe('the platform service', () => {
   describe('resolveDeployment', () => {
     const CHOSEN = settingsTag(5)
 
-    test('is the pin as read, the published release with its sha, the settings release with its commit and the order for the environment', async () => {
-      // qa runs v0.10.0; infradev (its source) runs v0.12.0.
-      await expect(
-        service.resolveDeployment({
+    test(
+      'is the pin as read, the published release with its sha, the ' +
+        'settings release with its commit and the order for the environment',
+      async () => {
+        // qa runs v0.10.0; infradev (its source) runs v0.12.0.
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: CHOSEN
+          })
+        ).resolves.toEqual({
           environment: 'qa',
-          release: 'v0.11.0',
-          settings: CHOSEN
+          pin: { release: 'v0.10.0', schemaVersion: 1, sha: 'blob-sha' },
+          release: { tag: 'v0.11.0', sha: sha(11) },
+          settings: CHOSEN,
+          settingsSha: sha(1005),
+          order: 'in-order',
+          outOfOrder: false,
+          settingsOrder: 'in-order',
+          promotesFrom: 'infradev'
         })
-      ).resolves.toEqual({
-        environment: 'qa',
-        pin: { release: 'v0.10.0', schemaVersion: 1, sha: 'blob-sha' },
-        release: { tag: 'v0.11.0', sha: sha(11) },
-        settings: CHOSEN,
-        settingsSha: sha(1005),
-        order: 'in-order',
-        outOfOrder: false,
-        settingsOrder: 'in-order',
-        promotesFrom: 'infradev'
-      })
-      expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1005))
-    })
+        expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1005))
+      }
+    )
 
     test.each([
       ['earlier than the pin’s settings', 5, 'rollback'],
       ['the pin’s own settings', 7, 'in-order'],
       ['newer than the pin’s settings', 9, 'in-order']
     ])(
-      'says settingsOrder for settings %s, whatever the release (design F, Rollback)',
+      'says settingsOrder for settings %s, whatever the release (design ' +
+        'F, Rollback)',
       async (_name, chosen, expected) => {
         pins.qa = pin('v0.10.0', {
           schemaVersion: 2,
@@ -631,44 +726,55 @@ describe('the platform service', () => {
       }
     )
 
-    test('says in-order settings when the pin holds none (schema 1)', async () => {
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.11.0',
-          settings: settingsTag(1)
-        })
-      ).resolves.toMatchObject({ settingsOrder: 'in-order' })
-    })
+    test(
+      'says in-order settings when ' + 'the pin holds none (schema 1)',
+      async () => {
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: settingsTag(1)
+          })
+        ).resolves.toMatchObject({ settingsOrder: 'in-order' })
+      }
+    )
 
-    test('is 404 settings-not-found for a settings release that is not published, after the release is found, asking nothing about main', async () => {
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.11.0',
-          settings: 'v0.99.0'
+    test(
+      'is 404 settings-not-found for a settings release that is not ' +
+        'published, after the release is found, asking nothing about main',
+      async () => {
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: 'v0.99.0'
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 404 },
+          data: { code: 'settings-not-found' }
         })
-      ).rejects.toMatchObject({
-        output: { statusCode: 404 },
-        data: { code: 'settings-not-found' }
-      })
-      expect(settingsSource.isOnMain).not.toHaveBeenCalled()
-    })
+        expect(settingsSource.isOnMain).not.toHaveBeenCalled()
+      }
+    )
 
-    test('is 404 settings-not-found for a settings release whose commit is not on main', async () => {
-      settingsSource.isOnMain.mockResolvedValue(false)
+    test(
+      'is 404 settings-not-found for a settings release whose commit is ' +
+        'not on main',
+      async () => {
+        settingsSource.isOnMain.mockResolvedValue(false)
 
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.11.0',
-          settings: CHOSEN
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: CHOSEN
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 404 },
+          data: { code: 'settings-not-found' }
         })
-      ).rejects.toMatchObject({
-        output: { statusCode: 404 },
-        data: { code: 'settings-not-found' }
-      })
-    })
+      }
+    )
 
     test('says release-not-found before it reads the settings', async () => {
       await expect(
@@ -686,7 +792,8 @@ describe('the platform service', () => {
       ['release-not-found', { release: 'v9.9.9', settings: CHOSEN }],
       ['settings-not-found', { release: 'v0.11.0', settings: 'v0.99.0' }]
     ])(
-      'hands the pin it read to onPinRead before it refuses with %s, so the refusal can name what the pin held',
+      'hands the pin it read to onPinRead before it refuses with %s, so ' +
+        'the refusal can name what the pin held',
       async (code, asked) => {
         pins.qa = pin('v0.10.0', {
           schemaVersion: 2,
@@ -709,26 +816,30 @@ describe('the platform service', () => {
       }
     )
 
-    test('hands over a null pin for an environment with none, and never calls onPinRead for an environment that is not configured', async () => {
-      pins.infradev = { document: null, sha: null }
+    test(
+      'hands over a null pin for an environment with none, and never ' +
+        'calls onPinRead for an environment that is not configured',
+      async () => {
+        pins.infradev = { document: null, sha: null }
 
-      const onPinRead = vi.fn()
+        const onPinRead = vi.fn()
 
-      await service.resolveDeployment(
-        { environment: 'infradev', release: 'v0.1.0', settings: CHOSEN },
-        { onPinRead }
-      )
-      expect(onPinRead).toHaveBeenCalledWith(null)
-
-      onPinRead.mockClear()
-      await expect(
-        service.resolveDeployment(
-          { environment: 'prod', release: 'v0.1.0', settings: CHOSEN },
+        await service.resolveDeployment(
+          { environment: 'infradev', release: 'v0.1.0', settings: CHOSEN },
           { onPinRead }
         )
-      ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
-      expect(onPinRead).not.toHaveBeenCalled()
-    })
+        expect(onPinRead).toHaveBeenCalledWith(null)
+
+        onPinRead.mockClear()
+        await expect(
+          service.resolveDeployment(
+            { environment: 'prod', release: 'v0.1.0', settings: CHOSEN },
+            { onPinRead }
+          )
+        ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
+        expect(onPinRead).not.toHaveBeenCalled()
+      }
+    )
 
     describe('when the tag is the settings the pin already names', () => {
       function pinnedAt (n, extra = {}) {
@@ -740,152 +851,190 @@ describe('the platform service', () => {
         })
       }
 
-      test('carries the pin’s own commit, resolving nothing and asking nothing about main', async () => {
-        pinnedAt(3)
+      test(
+        'carries the pin’s own commit, resolving nothing and asking ' +
+          'nothing about main',
+        async () => {
+          pinnedAt(3)
+
+          await expect(
+            service.resolveDeployment({
+              environment: 'qa',
+              release: 'v0.11.0',
+              settings: settingsTag(3)
+            })
+          ).resolves.toMatchObject({
+            settings: settingsTag(3),
+            settingsSha: sha(1003)
+          })
+          expect(settingsSource.listReleases).not.toHaveBeenCalled()
+          expect(settingsSource.isOnMain).not.toHaveBeenCalled()
+        }
+      )
+
+      test(
+        'carries the pin’s commit even when the release is no longer ' +
+          'published or on main (the pin is what the environment is on)',
+        async () => {
+          pinnedAt(3, { settingsSha: 'b'.repeat(40) })
+          settingsSource.isOnMain.mockResolvedValue(false)
+          settingsSource.listReleases.mockResolvedValue([])
+
+          await expect(
+            service.resolveDeployment({
+              environment: 'qa',
+              release: 'v0.11.0',
+              settings: settingsTag(3)
+            })
+          ).resolves.toMatchObject({ settingsSha: 'b'.repeat(40) })
+        }
+      )
+
+      test(
+        'resolves the tag when the pin names the tag but holds no commit ' +
+          'for it',
+        async () => {
+          pinnedAt(3, { settingsSha: undefined })
+
+          await expect(
+            service.resolveDeployment({
+              environment: 'qa',
+              release: 'v0.11.0',
+              settings: settingsTag(3)
+            })
+          ).resolves.toMatchObject({ settingsSha: sha(1003) })
+          expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1003))
+        }
+      )
+
+      test(
+        'resolves another tag as any ' + 'other, whatever the pin holds',
+        async () => {
+          pinnedAt(3)
+
+          await expect(
+            service.resolveDeployment({
+              environment: 'qa',
+              release: 'v0.11.0',
+              settings: settingsTag(4)
+            })
+          ).resolves.toMatchObject({ settingsSha: sha(1004) })
+          expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1004))
+        }
+      )
+    })
+
+    test(
+      'is 502 upstream-unavailable when it cannot be told whether the ' +
+        'settings are on main',
+      async () => {
+        settingsSource.isOnMain.mockRejectedValue(new Error('GitHub is down'))
 
         await expect(
           service.resolveDeployment({
             environment: 'qa',
             release: 'v0.11.0',
-            settings: settingsTag(3)
+            settings: CHOSEN
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+      }
+    )
+
+    test(
+      'is 502 upstream-unavailable when the settings releases cannot be ' +
+        'read',
+      async () => {
+        settingsSource.listReleases.mockRejectedValue(
+          new Error('GitHub is down')
+        )
+
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: CHOSEN
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+      }
+    )
+
+    test(
+      'a settings-only change, the release the pin names, is in order and ' +
+        'not out of order, even over a pinned release that is out of order ' +
+        'or behind what runs (D7)',
+      async () => {
+        // qa is pinned to v0.14.0 though infradev, its source, runs v0.12.0:
+        // out of order.
+        pins.qa = pin('v0.14.0')
+        running.qa = { release: 'v0.10.0', deployedAt: null }
+
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.14.0',
+            settings: CHOSEN
+          })
+        ).resolves.toMatchObject({ order: 'in-order', outOfOrder: false })
+
+        // infradev is pinned to v0.5.0 though it runs v0.12.0: a rollback.
+        pins.infradev = pin('v0.5.0')
+
+        await expect(
+          service.resolveDeployment({
+            environment: 'infradev',
+            release: 'v0.5.0',
+            settings: CHOSEN
+          })
+        ).resolves.toMatchObject({ order: 'in-order', outOfOrder: false })
+      }
+    )
+
+    test(
+      'says out of order for a release the environment before has not ' +
+        'applied, and a rollback that is also out of order says both',
+      async () => {
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.14.0',
+            settings: CHOSEN
+          })
+        ).resolves.toMatchObject({ order: 'out-of-order', outOfOrder: true })
+
+        running.qa = { release: 'v0.13.0', deployedAt: null }
+        running.infradev = { release: 'v0.5.0', deployedAt: null }
+
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.8.0',
+            settings: CHOSEN
+          })
+        ).resolves.toMatchObject({ order: 'rollback', outOfOrder: true })
+      }
+    )
+
+    test(
+      'finds a published release ' + 'however far down the list it ' + 'is',
+      async () => {
+        await expect(
+          service.resolveDeployment({
+            environment: 'infradev',
+            release: 'v0.1.0',
+            settings: CHOSEN
           })
         ).resolves.toMatchObject({
-          settings: settingsTag(3),
-          settingsSha: sha(1003)
+          release: { tag: 'v0.1.0', sha: sha(1) },
+          order: 'rollback'
         })
-        expect(settingsSource.listReleases).not.toHaveBeenCalled()
-        expect(settingsSource.isOnMain).not.toHaveBeenCalled()
-      })
-
-      test('carries the pin’s commit even when the release is no longer published or on main (the pin is what the environment is on)', async () => {
-        pinnedAt(3, { settingsSha: 'b'.repeat(40) })
-        settingsSource.isOnMain.mockResolvedValue(false)
-        settingsSource.listReleases.mockResolvedValue([])
-
-        await expect(
-          service.resolveDeployment({
-            environment: 'qa',
-            release: 'v0.11.0',
-            settings: settingsTag(3)
-          })
-        ).resolves.toMatchObject({ settingsSha: 'b'.repeat(40) })
-      })
-
-      test('resolves the tag when the pin names the tag but holds no commit for it', async () => {
-        pinnedAt(3, { settingsSha: undefined })
-
-        await expect(
-          service.resolveDeployment({
-            environment: 'qa',
-            release: 'v0.11.0',
-            settings: settingsTag(3)
-          })
-        ).resolves.toMatchObject({ settingsSha: sha(1003) })
-        expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1003))
-      })
-
-      test('resolves another tag as any other, whatever the pin holds', async () => {
-        pinnedAt(3)
-
-        await expect(
-          service.resolveDeployment({
-            environment: 'qa',
-            release: 'v0.11.0',
-            settings: settingsTag(4)
-          })
-        ).resolves.toMatchObject({ settingsSha: sha(1004) })
-        expect(settingsSource.isOnMain).toHaveBeenCalledWith(sha(1004))
-      })
-    })
-
-    test('is 502 upstream-unavailable when it cannot be told whether the settings are on main', async () => {
-      settingsSource.isOnMain.mockRejectedValue(new Error('GitHub is down'))
-
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.11.0',
-          settings: CHOSEN
-        })
-      ).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-    })
-
-    test('is 502 upstream-unavailable when the settings releases cannot be read', async () => {
-      settingsSource.listReleases.mockRejectedValue(new Error('GitHub is down'))
-
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.11.0',
-          settings: CHOSEN
-        })
-      ).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-    })
-
-    test('a settings-only change, the release the pin names, is in order and not out of order, even over a pinned release that is out of order or behind what runs (D7)', async () => {
-      // qa is pinned to v0.14.0 though infradev, its source, runs v0.12.0: out of order.
-      pins.qa = pin('v0.14.0')
-      running.qa = { release: 'v0.10.0', deployedAt: null }
-
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.14.0',
-          settings: CHOSEN
-        })
-      ).resolves.toMatchObject({ order: 'in-order', outOfOrder: false })
-
-      // infradev is pinned to v0.5.0 though it runs v0.12.0: a rollback.
-      pins.infradev = pin('v0.5.0')
-
-      await expect(
-        service.resolveDeployment({
-          environment: 'infradev',
-          release: 'v0.5.0',
-          settings: CHOSEN
-        })
-      ).resolves.toMatchObject({ order: 'in-order', outOfOrder: false })
-    })
-
-    test('says out of order for a release the environment before has not applied, and a rollback that is also out of order says both', async () => {
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.14.0',
-          settings: CHOSEN
-        })
-      ).resolves.toMatchObject({ order: 'out-of-order', outOfOrder: true })
-
-      running.qa = { release: 'v0.13.0', deployedAt: null }
-      running.infradev = { release: 'v0.5.0', deployedAt: null }
-
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.8.0',
-          settings: CHOSEN
-        })
-      ).resolves.toMatchObject({ order: 'rollback', outOfOrder: true })
-    })
-
-    test('finds a published release however far down the list it is', async () => {
-      await expect(
-        service.resolveDeployment({
-          environment: 'infradev',
-          release: 'v0.1.0',
-          settings: CHOSEN
-        })
-      ).resolves.toMatchObject({
-        release: { tag: 'v0.1.0', sha: sha(1) },
-        order: 'rollback'
-      })
-    })
+      }
+    )
 
     test('is the pin as null for an environment with no pin', async () => {
       pins.infradev = { document: null, sha: null }
@@ -900,44 +1049,56 @@ describe('the platform service', () => {
       ).resolves.toMatchObject({ pin: null, order: 'in-order' })
     })
 
-    test('is 404 release-not-found for a release that is not published', async () => {
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v9.9.9',
-          settings: CHOSEN
+    test(
+      'is 404 release-not-found for ' + 'a release that is not ' + 'published',
+      async () => {
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v9.9.9',
+            settings: CHOSEN
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 404 },
+          data: { code: 'release-not-found' }
         })
-      ).rejects.toMatchObject({
-        output: { statusCode: 404 },
-        data: { code: 'release-not-found' }
-      })
-    })
+      }
+    )
 
-    test('is 404 environment-not-found for an environment that is not configured, reading no release', async () => {
-      await expect(
-        service.resolveDeployment({
-          environment: 'prod',
-          release: 'v0.1.0',
-          settings: CHOSEN
+    test(
+      'is 404 environment-not-found for an environment that is not ' +
+        'configured, reading no release',
+      async () => {
+        await expect(
+          service.resolveDeployment({
+            environment: 'prod',
+            release: 'v0.1.0',
+            settings: CHOSEN
+          })
+        ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
+        expect(releaseSource.listReleases).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'is 502 upstream-unavailable ' + 'when the releases cannot be ' + 'read',
+      async () => {
+        releaseSource.listReleases.mockRejectedValue(
+          new Error('GitHub is down')
+        )
+
+        await expect(
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: CHOSEN
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
         })
-      ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
-      expect(releaseSource.listReleases).not.toHaveBeenCalled()
-    })
-
-    test('is 502 upstream-unavailable when the releases cannot be read', async () => {
-      releaseSource.listReleases.mockRejectedValue(new Error('GitHub is down'))
-
-      await expect(
-        service.resolveDeployment({
-          environment: 'qa',
-          release: 'v0.11.0',
-          settings: CHOSEN
-        })
-      ).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-    })
+      }
+    )
   })
 
   describe('the release floor at every pin schema (D6, D14)', () => {
@@ -955,202 +1116,252 @@ describe('the platform service', () => {
       )
     }
 
-    test('a schema 1 environment leaves out the releases whose pin schema does not accept 2, asking for schema 2', async () => {
-      accepting('v0.14.0', 'v0.13.0', 'v0.12.0')
+    test(
+      'a schema 1 environment leaves out the releases whose pin schema ' +
+        'does not accept 2, asking for schema 2',
+      async () => {
+        accepting('v0.14.0', 'v0.13.0', 'v0.12.0')
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 18
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 18
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0'
-      ])
-      expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith('v0.14.0', 2)
-      expect(result.hasMore).toBe(false)
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.13.0',
+          'v0.12.0'
+        ])
+        expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith(
+          'v0.14.0',
+          2
+        )
+        expect(result.hasMore).toBe(false)
+      }
+    )
 
-    test('an environment with no pin leaves out the releases whose pin schema does not accept 2', async () => {
-      pins.infradev = { document: null, sha: null }
-      accepting('v0.14.0', 'v0.13.0')
+    test(
+      'an environment with no pin leaves out the releases whose pin ' +
+        'schema does not accept 2',
+      async () => {
+        pins.infradev = { document: null, sha: null }
+        accepting('v0.14.0', 'v0.13.0')
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 18
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 18
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0'
-      ])
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.13.0'
+        ])
+      }
+    )
 
-    test('does not offer the release a schema 1 environment runs when it is before the floor, and keeps the pinned one', async () => {
-      accepting('v0.14.0', 'v0.13.0')
-      running.infradev = { release: 'v0.4.0', deployedAt: null }
+    test(
+      'does not offer the release a schema 1 environment runs when it is ' +
+        'before the floor, and keeps the pinned one',
+      async () => {
+        accepting('v0.14.0', 'v0.13.0')
+        running.infradev = { release: 'v0.4.0', deployedAt: null }
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 6
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 6
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0'
-      ])
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.13.0',
+          'v0.12.0'
+        ])
+      }
+    )
 
-    test('a schema 2 environment leaves out the releases whose pin schema does not accept 2, asking for schema 2', async () => {
-      const accepting = new Set(['v0.14.0', 'v0.13.0', 'v0.12.0', 'v0.11.0'])
+    test(
+      'a schema 2 environment leaves out the releases whose pin schema ' +
+        'does not accept 2, asking for schema 2',
+      async () => {
+        const accepting = new Set(['v0.14.0', 'v0.13.0', 'v0.12.0', 'v0.11.0'])
 
-      releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
-        accepting.has(tag)
-      )
-      atSchema2('v0.12.0')
+        releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
+          accepting.has(tag)
+        )
+        atSchema2('v0.12.0')
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 18
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 18
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0',
-        'v0.11.0'
-      ])
-      expect(result.hasMore).toBe(false)
-      expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith('v0.14.0', 2)
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.13.0',
+          'v0.12.0',
+          'v0.11.0'
+        ])
+        expect(result.hasMore).toBe(false)
+        expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith(
+          'v0.14.0',
+          2
+        )
+      }
+    )
 
-    test('keeps the pinned release even when its own pin schema does not accept 2 (it is what the environment is on)', async () => {
-      releaseSource.acceptsPinSchema.mockImplementation(
-        async (tag) => tag === 'v0.14.0'
-      )
-      atSchema2('v0.12.0')
+    test(
+      'keeps the pinned release even when its own pin schema does not ' +
+        'accept 2 (it is what the environment is on)',
+      async () => {
+        releaseSource.acceptsPinSchema.mockImplementation(
+          async (tag) => tag === 'v0.14.0'
+        )
+        atSchema2('v0.12.0')
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 18
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 18
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.12.0'
-      ])
-      expect(result.releases[1].current).toBe(true)
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.12.0'
+        ])
+        expect(result.releases[1].current).toBe(true)
+      }
+    )
 
-    test('does not offer the release the environment runs when it is before the floor', async () => {
-      const accepting = new Set(['v0.14.0', 'v0.13.0', 'v0.12.0'])
+    test(
+      'does not offer the release the environment runs when it is before ' +
+        'the floor',
+      async () => {
+        const accepting = new Set(['v0.14.0', 'v0.13.0', 'v0.12.0'])
 
-      releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
-        accepting.has(tag)
-      )
-      pins.infradev = pin('v0.14.0', {
-        schemaVersion: 2,
-        settings: 'a'.repeat(40)
-      })
-      running.infradev = { release: 'v0.4.0', deployedAt: null }
+        releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
+          accepting.has(tag)
+        )
+        pins.infradev = pin('v0.14.0', {
+          schemaVersion: 2,
+          settings: 'a'.repeat(40)
+        })
+        running.infradev = { release: 'v0.4.0', deployedAt: null }
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 6
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 6
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0'
-      ])
-    })
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
+          'v0.14.0',
+          'v0.13.0',
+          'v0.12.0'
+        ])
+      }
+    )
 
-    test('offers the release the environment runs when it is at or above the floor but beyond the page', async () => {
-      releaseSource.acceptsPinSchema.mockImplementation(
-        async (tag) => !['v0.2.0', 'v0.1.0'].includes(tag)
-      )
-      pins.infradev = pin('v0.14.0', {
-        schemaVersion: 2,
-        settings: 'a'.repeat(40)
-      })
-      running.infradev = { release: 'v0.4.0', deployedAt: null }
+    test(
+      'offers the release the environment runs when it is at or above the ' +
+        'floor but beyond the page',
+      async () => {
+        releaseSource.acceptsPinSchema.mockImplementation(
+          async (tag) => !['v0.2.0', 'v0.1.0'].includes(tag)
+        )
+        pins.infradev = pin('v0.14.0', {
+          schemaVersion: 2,
+          settings: 'a'.repeat(40)
+        })
+        running.infradev = { release: 'v0.4.0', deployedAt: null }
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 6
-      })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 6
+        })
 
-      expect(result.releases.map(({ tag }) => tag)).toEqual([
-        'v0.14.0',
-        'v0.13.0',
-        'v0.12.0',
-        'v0.11.0',
-        'v0.10.0',
-        'v0.9.0',
-        'v0.4.0'
-      ])
-      expect(result.hasMore).toBe(true)
-    })
-
-    test('pages over the eligible releases only, and stops reading pin schemas once it knows there are more', async () => {
-      atSchema2('v0.14.0')
-
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 6
-      })
-
-      expect(result.releases).toHaveLength(6)
-      expect(result.hasMore).toBe(true)
-      expect(
-        releaseSource.acceptsPinSchema.mock.calls.length
-      ).toBeLessThanOrEqual(12)
-    })
-
-    test('hasMore is false when the releases left over are all below the floor', async () => {
-      releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
-        [
+        expect(result.releases.map(({ tag }) => tag)).toEqual([
           'v0.14.0',
           'v0.13.0',
           'v0.12.0',
           'v0.11.0',
           'v0.10.0',
-          'v0.9.0'
-        ].includes(tag)
-      )
-      atSchema2('v0.14.0')
+          'v0.9.0',
+          'v0.4.0'
+        ])
+        expect(result.hasMore).toBe(true)
+      }
+    )
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 6
-      })
+    test(
+      'pages over the eligible releases only, and stops reading pin ' +
+        'schemas once it knows there are more',
+      async () => {
+        atSchema2('v0.14.0')
 
-      expect(result.releases).toHaveLength(6)
-      expect(result.hasMore).toBe(false)
-    })
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 6
+        })
 
-    test('a pin schema that cannot be read is 502 upstream-unavailable, never a shorter list', async () => {
-      releaseSource.acceptsPinSchema.mockRejectedValue(new Error('down'))
-      atSchema2('v0.12.0')
+        expect(result.releases).toHaveLength(6)
+        expect(result.hasMore).toBe(true)
+        expect(
+          releaseSource.acceptsPinSchema.mock.calls.length
+        ).toBeLessThanOrEqual(12)
+      }
+    )
 
-      await expect(
-        service.listReleases({ environment: 'infradev', limit: 6 })
-      ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
-    })
+    test(
+      'hasMore is false when the releases left over are all below the ' +
+        'floor',
+      async () => {
+        releaseSource.acceptsPinSchema.mockImplementation(async (tag) =>
+          [
+            'v0.14.0',
+            'v0.13.0',
+            'v0.12.0',
+            'v0.11.0',
+            'v0.10.0',
+            'v0.9.0'
+          ].includes(tag)
+        )
+        atSchema2('v0.14.0')
 
-    test('with every release accepting 2, an environment with no pin lists them all', async () => {
-      pins.infradev = { document: null, sha: null }
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 6
+        })
 
-      const result = await service.listReleases({
-        environment: 'infradev',
-        limit: 18
-      })
+        expect(result.releases).toHaveLength(6)
+        expect(result.hasMore).toBe(false)
+      }
+    )
 
-      expect(result.releases).toHaveLength(14)
-    })
+    test(
+      'a pin schema that cannot be read is 502 upstream-unavailable, ' +
+        'never a shorter list',
+      async () => {
+        releaseSource.acceptsPinSchema.mockRejectedValue(new Error('down'))
+        atSchema2('v0.12.0')
+
+        await expect(
+          service.listReleases({ environment: 'infradev', limit: 6 })
+        ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
+      }
+    )
+
+    test(
+      'with every release accepting 2, an environment with no pin lists ' +
+        'them all',
+      async () => {
+        pins.infradev = { document: null, sha: null }
+
+        const result = await service.listReleases({
+          environment: 'infradev',
+          limit: 18
+        })
+
+        expect(result.releases).toHaveLength(14)
+      }
+    )
   })
 
   describe('listSettings (D23, D15)', () => {
@@ -1169,112 +1380,139 @@ describe('the platform service', () => {
 
     const tagsOf = ({ settings }) => settings.map(({ tag }) => tag)
 
-    test('has the shape of the contract: the pinned and running settings with their commits, the releases newest first and hasMore', async () => {
-      atSettings(12)
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: runsSettings(13),
-        deployedAt: null
+    test(
+      'has the shape of the contract: the pinned and running settings ' +
+        'with their commits, the releases newest first and hasMore',
+      async () => {
+        atSettings(12)
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: runsSettings(13),
+          deployedAt: null
+        }
+
+        const result = await list()
+
+        expect(result).toEqual({
+          environment: 'infradev',
+          pinned: { settings: settingsTag(12), settingsSha: sha(1012) },
+          runs: { settings: settingsTag(13), settingsSha: sha(1013) },
+          settings: expect.any(Array),
+          hasMore: true
+        })
+        expect(Object.keys(result.settings[0]).sort()).toEqual([
+          'current',
+          'order',
+          'publishedAt',
+          'runs',
+          'sha',
+          'tag'
+        ])
+        expect(result.settings[0]).toEqual({
+          ...SETTINGS_RELEASES[0],
+          current: false,
+          runs: false,
+          order: 'in-order'
+        })
       }
+    )
 
-      const result = await list()
+    test(
+      'marks a release earlier than the pin’s settings a rollback and the ' +
+        'pin’s own and newer ones in order, by version',
+      async () => {
+        atSettings(10)
 
-      expect(result).toEqual({
-        environment: 'infradev',
-        pinned: { settings: settingsTag(12), settingsSha: sha(1012) },
-        runs: { settings: settingsTag(13), settingsSha: sha(1013) },
-        settings: expect.any(Array),
-        hasMore: true
-      })
-      expect(Object.keys(result.settings[0]).sort()).toEqual([
-        'current',
-        'order',
-        'publishedAt',
-        'runs',
-        'sha',
-        'tag'
-      ])
-      expect(result.settings[0]).toEqual({
-        ...SETTINGS_RELEASES[0],
-        current: false,
-        runs: false,
-        order: 'in-order'
-      })
-    })
+        const { settings } = await list({ limit: 18 })
 
-    test('marks a release earlier than the pin’s settings a rollback and the pin’s own and newer ones in order, by version', async () => {
-      atSettings(10)
+        expect(
+          settings.map(({ tag, order }) => [tag, order]).slice(3, 6)
+        ).toEqual([
+          [settingsTag(11), 'in-order'],
+          [settingsTag(10), 'in-order'],
+          [settingsTag(9), 'rollback']
+        ])
+        expect(
+          settings.filter(({ order }) => order === 'rollback')
+        ).toHaveLength(9)
+      }
+    )
 
-      const { settings } = await list({ limit: 18 })
+    test(
+      'marks every release in order ' + 'when the pin holds no settings',
+      async () => {
+        const { settings } = await list()
 
-      expect(
-        settings.map(({ tag, order }) => [tag, order]).slice(3, 6)
-      ).toEqual([
-        [settingsTag(11), 'in-order'],
-        [settingsTag(10), 'in-order'],
-        [settingsTag(9), 'rollback']
-      ])
-      expect(settings.filter(({ order }) => order === 'rollback')).toHaveLength(
-        9
-      )
-    })
+        expect(settings.every(({ order }) => order === 'in-order')).toBe(true)
+      }
+    )
 
-    test('marks every release in order when the pin holds no settings', async () => {
-      const { settings } = await list()
+    test(
+      'lists the 6 newest by version by default, and says there are more, ' +
+        'reading the source once and asking nothing about main',
+      async () => {
+        const result = await list()
 
-      expect(settings.every(({ order }) => order === 'in-order')).toBe(true)
-    })
+        expect(tagsOf(result)).toEqual(
+          SETTINGS_RELEASES.slice(0, 6).map(({ tag }) => tag)
+        )
+        expect(result.hasMore).toBe(true)
+        expect(settingsSource.listReleases).toHaveBeenCalledTimes(1)
+        expect(settingsSource.isOnMain).not.toHaveBeenCalled()
+      }
+    )
 
-    test('lists the 6 newest by version by default, and says there are more, reading the source once and asking nothing about main', async () => {
-      const result = await list()
+    test(
+      'sorts by version, not by the order the source lists them in, so ' +
+        'v0.10.0 comes before v0.9.0',
+      async () => {
+        const published = ['v0.9.0', 'v0.10.0', 'v0.2.1', 'v0.2.0', 'v0.11.0']
 
-      expect(tagsOf(result)).toEqual(
-        SETTINGS_RELEASES.slice(0, 6).map(({ tag }) => tag)
-      )
-      expect(result.hasMore).toBe(true)
-      expect(settingsSource.listReleases).toHaveBeenCalledTimes(1)
-      expect(settingsSource.isOnMain).not.toHaveBeenCalled()
-    })
+        settingsSource.listReleases.mockResolvedValue(
+          published.map((tag, at) => ({
+            tag,
+            sha: sha(2000 + at),
+            publishedAt: new Date(Date.UTC(2026, 9, 1 + at)).toISOString()
+          }))
+        )
 
-    test('sorts by version, not by the order the source lists them in, so v0.10.0 comes before v0.9.0', async () => {
-      const published = ['v0.9.0', 'v0.10.0', 'v0.2.1', 'v0.2.0', 'v0.11.0']
+        expect(tagsOf(await list())).toEqual([
+          'v0.11.0',
+          'v0.10.0',
+          'v0.9.0',
+          'v0.2.1',
+          'v0.2.0'
+        ])
+      }
+    )
 
-      settingsSource.listReleases.mockResolvedValue(
-        published.map((tag, at) => ({
-          tag,
-          sha: sha(2000 + at),
-          publishedAt: new Date(Date.UTC(2026, 9, 1 + at)).toISOString()
-        }))
-      )
+    test(
+      'lists the 12 and then all 14 after Show more, hasMore false at the ' +
+        'end',
+      async () => {
+        expect((await list({ limit: 12 })).settings).toHaveLength(12)
+        expect((await list({ limit: 12 })).hasMore).toBe(true)
 
-      expect(tagsOf(await list())).toEqual([
-        'v0.11.0',
-        'v0.10.0',
-        'v0.9.0',
-        'v0.2.1',
-        'v0.2.0'
-      ])
-    })
+        const all = await list({ limit: 18 })
 
-    test('lists the 12 and then all 14 after Show more, hasMore false at the end', async () => {
-      expect((await list({ limit: 12 })).settings).toHaveLength(12)
-      expect((await list({ limit: 12 })).hasMore).toBe(true)
+        expect(all.settings).toHaveLength(14)
+        expect(all.hasMore).toBe(false)
+      }
+    )
 
-      const all = await list({ limit: 18 })
+    test(
+      'has no pinned or running settings for a schema 1 pin and a run ' +
+        'with none, and marks no release',
+      async () => {
+        const result = await list()
 
-      expect(all.settings).toHaveLength(14)
-      expect(all.hasMore).toBe(false)
-    })
-
-    test('has no pinned or running settings for a schema 1 pin and a run with none, and marks no release', async () => {
-      const result = await list()
-
-      expect(result.pinned).toEqual({ settings: null, settingsSha: null })
-      expect(result.runs).toBeNull()
-      expect(result.settings.some(({ current, runs }) => current || runs)).toBe(
-        false
-      )
-    })
+        expect(result.pinned).toEqual({ settings: null, settingsSha: null })
+        expect(result.runs).toBeNull()
+        expect(
+          result.settings.some(({ current, runs }) => current || runs)
+        ).toBe(false)
+      }
+    )
 
     test('has no pinned settings for an environment with no pin', async () => {
       pins.infradev = { document: null, sha: null }
@@ -1285,268 +1523,343 @@ describe('the platform service', () => {
       })
     })
 
-    test('marks the pinned release current and the one that runs as running, within the page', async () => {
-      atSettings(13)
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: runsSettings(11),
-        deployedAt: null
+    test(
+      'marks the pinned release current and the one that runs as running, ' +
+        'within the page',
+      async () => {
+        atSettings(13)
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: runsSettings(11),
+          deployedAt: null
+        }
+
+        const { settings } = await list()
+
+        expect(
+          settings.filter(({ current }) => current).map(({ tag }) => tag)
+        ).toEqual([settingsTag(13)])
+        expect(
+          settings.filter(({ runs }) => runs).map(({ tag }) => tag)
+        ).toEqual([settingsTag(11)])
       }
+    )
 
-      const { settings } = await list()
+    test(
+      'lists the pinned release when it is outside the page, in its place ' +
+        'by version, with the commit the source holds',
+      async () => {
+        atSettings(3)
 
-      expect(
-        settings.filter(({ current }) => current).map(({ tag }) => tag)
-      ).toEqual([settingsTag(13)])
-      expect(settings.filter(({ runs }) => runs).map(({ tag }) => tag)).toEqual(
-        [settingsTag(11)]
-      )
-    })
+        const { settings, hasMore } = await list()
 
-    test('lists the pinned release when it is outside the page, in its place by version, with the commit the source holds', async () => {
-      atSettings(3)
-
-      const { settings, hasMore } = await list()
-
-      expect(settings.map(({ tag }) => tag)).toEqual([
-        ...SETTINGS_RELEASES.slice(0, 6).map(({ tag }) => tag),
-        settingsTag(3)
-      ])
-      expect(settings.at(-1)).toEqual({
-        ...settingsRelease(3),
-        current: true,
-        runs: false,
-        order: 'in-order'
-      })
-      expect(hasMore).toBe(true)
-    })
-
-    test('lists the pinned release with the pin’s commit and no date when it is no longer published, never leaving it out', async () => {
-      pins.infradev = pin('v0.12.0', {
-        schemaVersion: 2,
-        settings: 'v0.99.0',
-        settingsSha: 'c'.repeat(40)
-      })
-
-      const { settings } = await list()
-
-      expect(settings[0]).toEqual({
-        tag: 'v0.99.0',
-        sha: 'c'.repeat(40),
-        publishedAt: null,
-        current: true,
-        runs: false,
-        order: 'in-order'
-      })
-    })
-
-    test('leaves a pinned settings value that is not a release tag out of the list, and reports it as pinned', async () => {
-      pins.infradev = pin('v0.12.0', {
-        schemaVersion: 2,
-        settings: 'e'.repeat(40),
-        settingsSha: 'e'.repeat(40)
-      })
-
-      const result = await list()
-
-      expect(result.pinned.settings).toBe('e'.repeat(40))
-      expect(result.settings).toHaveLength(6)
-      expect(result.settings.some(({ current }) => current)).toBe(false)
-    })
-
-    test('lists the release the environment runs when it is outside the page, once', async () => {
-      atSettings(14)
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: runsSettings(2),
-        deployedAt: null
+        expect(settings.map(({ tag }) => tag)).toEqual([
+          ...SETTINGS_RELEASES.slice(0, 6).map(({ tag }) => tag),
+          settingsTag(3)
+        ])
+        expect(settings.at(-1)).toEqual({
+          ...settingsRelease(3),
+          current: true,
+          runs: false,
+          order: 'in-order'
+        })
+        expect(hasMore).toBe(true)
       }
+    )
 
-      const { settings } = await list()
+    test(
+      'lists the pinned release with the pin’s commit and no date when it ' +
+        'is no longer published, never leaving it out',
+      async () => {
+        pins.infradev = pin('v0.12.0', {
+          schemaVersion: 2,
+          settings: 'v0.99.0',
+          settingsSha: 'c'.repeat(40)
+        })
 
-      expect(settings.at(-1)).toEqual({
-        ...settingsRelease(2),
-        current: false,
-        runs: true,
-        order: 'rollback'
-      })
-    })
+        const { settings } = await list()
 
-    test('does not list the release that runs when it is no longer published and is not the pin’s: the POST would refuse it with settings-not-found', async () => {
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: { tag: 'v0.98.0', sha: 'd'.repeat(40) },
-        deployedAt: null
-      }
-
-      const result = await list()
-
-      expect(tagsOf(result)).not.toContain('v0.98.0')
-      expect(result.settings.some(({ runs }) => runs)).toBe(false)
-      expect(result.runs).toEqual({
-        settings: 'v0.98.0',
-        settingsSha: 'd'.repeat(40)
-      })
-    })
-
-    test('lists the pin’s unpublished settings as current, with its commit and no date, even when the run reports other unpublished settings', async () => {
-      pins.infradev = pin('v0.12.0', {
-        schemaVersion: 2,
-        settings: 'v0.99.0',
-        settingsSha: 'c'.repeat(40)
-      })
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: { tag: 'v0.98.0', sha: 'd'.repeat(40) },
-        deployedAt: null
-      }
-
-      const { settings } = await list()
-
-      expect(
-        settings.filter(({ publishedAt }) => publishedAt === null)
-      ).toEqual([
-        {
+        expect(settings[0]).toEqual({
           tag: 'v0.99.0',
           sha: 'c'.repeat(40),
           publishedAt: null,
           current: true,
           runs: false,
           order: 'in-order'
-        }
-      ])
-    })
-
-    test('lists the pin’s unpublished settings once, marked as running too, when the run reports the same tag', async () => {
-      pins.infradev = pin('v0.12.0', {
-        schemaVersion: 2,
-        settings: 'v0.99.0',
-        settingsSha: 'c'.repeat(40)
-      })
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: { tag: 'v0.99.0', sha: 'c'.repeat(40) },
-        deployedAt: null
+        })
       }
+    )
 
-      const { settings } = await list()
+    test(
+      'leaves a pinned settings value that is not a release tag out of ' +
+        'the list, and reports it as pinned',
+      async () => {
+        pins.infradev = pin('v0.12.0', {
+          schemaVersion: 2,
+          settings: 'e'.repeat(40),
+          settingsSha: 'e'.repeat(40)
+        })
 
-      expect(settings.filter(({ tag }) => tag === 'v0.99.0')).toEqual([
-        {
-          tag: 'v0.99.0',
-          sha: 'c'.repeat(40),
-          publishedAt: null,
-          current: true,
+        const result = await list()
+
+        expect(result.pinned.settings).toBe('e'.repeat(40))
+        expect(result.settings).toHaveLength(6)
+        expect(result.settings.some(({ current }) => current)).toBe(false)
+      }
+    )
+
+    test(
+      'lists the release the environment runs when it is outside the ' +
+        'page, once',
+      async () => {
+        atSettings(14)
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: runsSettings(2),
+          deployedAt: null
+        }
+
+        const { settings } = await list()
+
+        expect(settings.at(-1)).toEqual({
+          ...settingsRelease(2),
+          current: false,
           runs: true,
-          order: 'in-order'
+          order: 'rollback'
+        })
+      }
+    )
+
+    test(
+      'does not list the release that runs when it is no longer published ' +
+        'and is not the pin’s: the POST would refuse it with ' +
+        'settings-not-found',
+      async () => {
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: { tag: 'v0.98.0', sha: 'd'.repeat(40) },
+          deployedAt: null
         }
-      ])
-    })
 
-    test('lists a release that is both pinned and running once, marked both', async () => {
-      atSettings(2)
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: runsSettings(2),
-        deployedAt: null
+        const result = await list()
+
+        expect(tagsOf(result)).not.toContain('v0.98.0')
+        expect(result.settings.some(({ runs }) => runs)).toBe(false)
+        expect(result.runs).toEqual({
+          settings: 'v0.98.0',
+          settingsSha: 'd'.repeat(40)
+        })
       }
+    )
 
-      const { settings } = await list()
+    test(
+      'lists the pin’s unpublished settings as current, with its commit ' +
+        'and no date, even when the run reports other unpublished settings',
+      async () => {
+        pins.infradev = pin('v0.12.0', {
+          schemaVersion: 2,
+          settings: 'v0.99.0',
+          settingsSha: 'c'.repeat(40)
+        })
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: { tag: 'v0.98.0', sha: 'd'.repeat(40) },
+          deployedAt: null
+        }
 
-      expect(settings.filter(({ tag }) => tag === settingsTag(2))).toEqual([
-        { ...settingsRelease(2), current: true, runs: true, order: 'in-order' }
-      ])
-    })
+        const { settings } = await list()
 
-    test('hasMore is false when the only release not in the page is the pinned one, which is listed anyway', async () => {
-      settingsSource.listReleases.mockResolvedValue(
-        SETTINGS_RELEASES.slice(0, 7)
-      )
-      atSettings(8)
-
-      const { settings, hasMore } = await list()
-
-      expect(settings).toHaveLength(7)
-      expect(hasMore).toBe(false)
-    })
-
-    test('lists an include that is published and outside the page, once, in its place', async () => {
-      const { settings } = await list({ include: settingsTag(4) })
-
-      expect(tagsOf({ settings })).toEqual([
-        ...SETTINGS_RELEASES.slice(0, 6).map(({ tag }) => tag),
-        settingsTag(4)
-      ])
-      expect(settings.at(-1)).toMatchObject({ current: false, runs: false })
-      expect(settingsSource.isOnMain).not.toHaveBeenCalled()
-    })
-
-    test('leaves out an include that is not published: the answer is the one with no include, and the same call with a published include lists it', async () => {
-      const plain = await list()
-      const unpublished = await list({ include: 'v0.99.0' })
-      const published = await list({ include: settingsTag(4) })
-
-      expect(unpublished).toEqual(plain)
-      expect(tagsOf(unpublished)).not.toContain('v0.99.0')
-      expect(unpublished.hasMore).toBe(true)
-      expect(tagsOf(published)).toEqual([...tagsOf(plain), settingsTag(4)])
-    })
-
-    test('hasMore is false when the only release past the page is the include, which is listed beside it', async () => {
-      settingsSource.listReleases.mockResolvedValue(
-        SETTINGS_RELEASES.slice(0, 7)
-      )
-
-      const { settings, hasMore } = await list({ include: settingsTag(8) })
-
-      expect(tagsOf({ settings })).toHaveLength(7)
-      expect(settings.at(-1).tag).toBe(settingsTag(8))
-      expect(hasMore).toBe(false)
-    })
-
-    test('hasMore is false when the only release past the page is the one that runs, which is listed beside it', async () => {
-      settingsSource.listReleases.mockResolvedValue(
-        SETTINGS_RELEASES.slice(0, 7)
-      )
-      running.infradev = {
-        release: 'v0.12.0',
-        settings: runsSettings(8),
-        deployedAt: null
+        expect(
+          settings.filter(({ publishedAt }) => publishedAt === null)
+        ).toEqual([
+          {
+            tag: 'v0.99.0',
+            sha: 'c'.repeat(40),
+            publishedAt: null,
+            current: true,
+            runs: false,
+            order: 'in-order'
+          }
+        ])
       }
+    )
 
-      const { settings, hasMore } = await list()
+    test(
+      'lists the pin’s unpublished settings once, marked as running too, ' +
+        'when the run reports the same tag',
+      async () => {
+        pins.infradev = pin('v0.12.0', {
+          schemaVersion: 2,
+          settings: 'v0.99.0',
+          settingsSha: 'c'.repeat(40)
+        })
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: { tag: 'v0.99.0', sha: 'c'.repeat(40) },
+          deployedAt: null
+        }
 
-      expect(settings).toHaveLength(7)
-      expect(settings.at(-1)).toMatchObject({ tag: settingsTag(8), runs: true })
-      expect(hasMore).toBe(false)
-    })
+        const { settings } = await list()
 
-    test('hasMore stays true when a release past the page is listed beside it and another follows', async () => {
-      settingsSource.listReleases.mockResolvedValue(
-        SETTINGS_RELEASES.slice(0, 8)
-      )
+        expect(settings.filter(({ tag }) => tag === 'v0.99.0')).toEqual([
+          {
+            tag: 'v0.99.0',
+            sha: 'c'.repeat(40),
+            publishedAt: null,
+            current: true,
+            runs: true,
+            order: 'in-order'
+          }
+        ])
+      }
+    )
 
-      const { settings, hasMore } = await list({ include: settingsTag(8) })
+    test(
+      'lists a release that is both ' +
+        'pinned and running once, marked ' +
+        'both',
+      async () => {
+        atSettings(2)
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: runsSettings(2),
+          deployedAt: null
+        }
 
-      expect(settings).toHaveLength(7)
-      expect(hasMore).toBe(true)
-    })
+        const { settings } = await list()
 
-    test('lists an include that is already in the page or is the pinned release once', async () => {
-      atSettings(3)
+        expect(settings.filter(({ tag }) => tag === settingsTag(2))).toEqual([
+          {
+            ...settingsRelease(2),
+            current: true,
+            runs: true,
+            order: 'in-order'
+          }
+        ])
+      }
+    )
 
-      const inPage = await list({ include: settingsTag(13) })
-      const pinned = await list({ include: settingsTag(3) })
+    test(
+      'hasMore is false when the only release not in the page is the ' +
+        'pinned one, which is listed anyway',
+      async () => {
+        settingsSource.listReleases.mockResolvedValue(
+          SETTINGS_RELEASES.slice(0, 7)
+        )
+        atSettings(8)
 
-      expect(
-        inPage.settings.filter(({ tag }) => tag === settingsTag(13))
-      ).toHaveLength(1)
-      expect(
-        pinned.settings.filter(({ tag }) => tag === settingsTag(3))
-      ).toHaveLength(1)
-      expect(inPage.settings).toHaveLength(7)
-      expect(pinned.settings).toHaveLength(7)
-    })
+        const { settings, hasMore } = await list()
+
+        expect(settings).toHaveLength(7)
+        expect(hasMore).toBe(false)
+      }
+    )
+
+    test(
+      'lists an include that is published and outside the page, once, in ' +
+        'its place',
+      async () => {
+        const { settings } = await list({ include: settingsTag(4) })
+
+        expect(tagsOf({ settings })).toEqual([
+          ...SETTINGS_RELEASES.slice(0, 6).map(({ tag }) => tag),
+          settingsTag(4)
+        ])
+        expect(settings.at(-1)).toMatchObject({ current: false, runs: false })
+        expect(settingsSource.isOnMain).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'leaves out an include that is not published: the answer is the one ' +
+        'with no include, and the same call with a published include lists ' +
+        'it',
+      async () => {
+        const plain = await list()
+        const unpublished = await list({ include: 'v0.99.0' })
+        const published = await list({ include: settingsTag(4) })
+
+        expect(unpublished).toEqual(plain)
+        expect(tagsOf(unpublished)).not.toContain('v0.99.0')
+        expect(unpublished.hasMore).toBe(true)
+        expect(tagsOf(published)).toEqual([...tagsOf(plain), settingsTag(4)])
+      }
+    )
+
+    test(
+      'hasMore is false when the only release past the page is the ' +
+        'include, which is listed beside it',
+      async () => {
+        settingsSource.listReleases.mockResolvedValue(
+          SETTINGS_RELEASES.slice(0, 7)
+        )
+
+        const { settings, hasMore } = await list({ include: settingsTag(8) })
+
+        expect(tagsOf({ settings })).toHaveLength(7)
+        expect(settings.at(-1).tag).toBe(settingsTag(8))
+        expect(hasMore).toBe(false)
+      }
+    )
+
+    test(
+      'hasMore is false when the only release past the page is the one ' +
+        'that runs, which is listed beside it',
+      async () => {
+        settingsSource.listReleases.mockResolvedValue(
+          SETTINGS_RELEASES.slice(0, 7)
+        )
+        running.infradev = {
+          release: 'v0.12.0',
+          settings: runsSettings(8),
+          deployedAt: null
+        }
+
+        const { settings, hasMore } = await list()
+
+        expect(settings).toHaveLength(7)
+        expect(settings.at(-1)).toMatchObject({
+          tag: settingsTag(8),
+          runs: true
+        })
+        expect(hasMore).toBe(false)
+      }
+    )
+
+    test(
+      'hasMore stays true when a release past the page is listed beside ' +
+        'it and another follows',
+      async () => {
+        settingsSource.listReleases.mockResolvedValue(
+          SETTINGS_RELEASES.slice(0, 8)
+        )
+
+        const { settings, hasMore } = await list({ include: settingsTag(8) })
+
+        expect(settings).toHaveLength(7)
+        expect(hasMore).toBe(true)
+      }
+    )
+
+    test(
+      'lists an include that is already in the page or is the pinned ' +
+        'release once',
+      async () => {
+        atSettings(3)
+
+        const inPage = await list({ include: settingsTag(13) })
+        const pinned = await list({ include: settingsTag(3) })
+
+        expect(
+          inPage.settings.filter(({ tag }) => tag === settingsTag(13))
+        ).toHaveLength(1)
+        expect(
+          pinned.settings.filter(({ tag }) => tag === settingsTag(3))
+        ).toHaveLength(1)
+        expect(inPage.settings).toHaveLength(7)
+        expect(pinned.settings).toHaveLength(7)
+      }
+    )
 
     test.each([0, 7, 5, -6, 1.5, 'x', null])(
       'is 400 invalid-request for a limit of %j, before anything is read',
@@ -1561,7 +1874,8 @@ describe('the platform service', () => {
     )
 
     test.each(['a'.repeat(40), 'main', 'v1', 'v1.0.0-rc.1', '1.0.0', '', null])(
-      'is 400 invalid-request for an include of %j, which is not a release tag, before anything is read',
+      'is 400 invalid-request for an include of %j, which is not a ' +
+        'release tag, before anything is read',
       async (include) => {
         await expect(list({ include })).rejects.toMatchObject({
           output: { statusCode: 400 },
@@ -1583,25 +1897,32 @@ describe('the platform service', () => {
       }
     )
 
-    test('is 502 upstream-unavailable, never a shorter list, when the settings releases cannot be read', async () => {
-      settingsSource.listReleases.mockRejectedValue(new Error('down'))
+    test(
+      'is 502 upstream-unavailable, never a shorter list, when the ' +
+        'settings releases cannot be read',
+      async () => {
+        settingsSource.listReleases.mockRejectedValue(new Error('down'))
 
-      await expect(list()).rejects.toMatchObject({
-        output: { statusCode: 502 },
-        data: { code: 'upstream-unavailable' }
-      })
-    })
+        await expect(list()).rejects.toMatchObject({
+          output: { statusCode: 502 },
+          data: { code: 'upstream-unavailable' }
+        })
+      }
+    )
 
-    test('lets a coded error from the settings source through unchanged', async () => {
-      const coded = Object.assign(new Error('x'), {
-        isBoom: true,
-        data: { code: 'upstream-unavailable' },
-        output: { statusCode: 502 }
-      })
+    test(
+      'lets a coded error from the ' + 'settings source through ' + 'unchanged',
+      async () => {
+        const coded = Object.assign(new Error('x'), {
+          isBoom: true,
+          data: { code: 'upstream-unavailable' },
+          output: { statusCode: 502 }
+        })
 
-      settingsSource.listReleases.mockRejectedValue(coded)
+        settingsSource.listReleases.mockRejectedValue(coded)
 
-      await expect(list()).rejects.toBe(coded)
-    })
+        await expect(list()).rejects.toBe(coded)
+      }
+    )
   })
 })

@@ -18,7 +18,9 @@ try {
 
     if (differing.length > 0) {
       console.error(
-        `The vendored contracts differ from ai-platform-infra at ${version}: ${differing.join(', ')}. Run npm run contracts:sync -- ${version}`
+        'The vendored contracts differ from ai-platform-infra at ' +
+          `${version}: ${differing.join(', ')}. Run npm run ` +
+          `contracts:sync -- ${version}`
       )
       process.exit(1)
     }

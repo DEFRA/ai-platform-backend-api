@@ -79,7 +79,14 @@ function findLockState (db, teamId) {
  * change made in the portal" (design F), so this is the accepted window: a
  * few milliseconds, and the change was allowed when it was asked for.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, role?: string, teamId: string, environment?: string, scope: 'team'|'environment'}} params - `role` is the right the actor holds, for the audit row; `environment` is needed for the environment scope
+ * @param {{
+ *   actor: object,
+ *   role?: string,
+ *   teamId: string,
+ *   environment?: string,
+ *   scope: 'team'|'environment'
+ * }} params - `role` is the right the actor holds, for the audit row;
+ *   `environment` is needed for the environment scope
  * @returns {Promise<void>}
  */
 async function requireTeamChangeAllowed (

@@ -146,52 +146,63 @@ describe('operations-runtime', () => {
     expect(runtime.external.record).toEqual(expect.any(Function))
   })
 
-  test('takes its settings from the configuration when none are given', async () => {
-    const configured = build({ settings: undefined })
+  test(
+    'takes its settings from the ' + 'configuration when none are ' + 'given',
+    async () => {
+      const configured = build({ settings: undefined })
 
-    const result = await configured.handler.handle(
-      exampleEvent('requested', { environment: 'infradev' })
-    )
+      const result = await configured.handler.handle(
+        exampleEvent('requested', { environment: 'infradev' })
+      )
 
-    expect(result).toEqual({
-      outcome: 'dropped',
-      reason: 'unknown-environment'
-    })
-  })
+      expect(result).toEqual({
+        outcome: 'dropped',
+        reason: 'unknown-environment'
+      })
+    }
+  )
 
   describe('a request through to an active operation', () => {
-    test('publishes a valid submit command, follows the events and ends active, granting the credential', async () => {
-      const { operation } = await runtime.operations.request(requestParams())
+    test(
+      'publishes a valid submit command, follows the events and ends ' +
+        'active, granting the credential',
+      async () => {
+        const { operation } = await runtime.operations.request(requestParams())
 
-      expect(publisher.published).toHaveLength(1)
-      expect(validateCommand(publisher.published[0]).valid).toBe(true)
-      expect(publisher.published[0]).toMatchObject({
-        type: 'submit',
-        operationId: operation._id,
-        environment: 'infradev',
-        team: 'alpha',
-        action: 'write'
-      })
-      expect((await findOperation(db, operation._id)).outboxPending).toBe(false)
+        expect(publisher.published).toHaveLength(1)
+        expect(validateCommand(publisher.published[0]).valid).toBe(true)
+        expect(publisher.published[0]).toMatchObject({
+          type: 'submit',
+          operationId: operation._id,
+          environment: 'infradev',
+          team: 'alpha',
+          action: 'write'
+        })
+        expect((await findOperation(db, operation._id)).outboxPending).toBe(
+          false
+        )
 
-      await runtime.handler.handle(event(operation, 'requested'))
-      await runtime.handler.handle(event(operation, 'committed'))
-      await runtime.handler.handle(event(operation, 'deploying'))
-      const result = await runtime.handler.handle(event(operation, 'deployed'))
+        await runtime.handler.handle(event(operation, 'requested'))
+        await runtime.handler.handle(event(operation, 'committed'))
+        await runtime.handler.handle(event(operation, 'deploying'))
+        const result = await runtime.handler.handle(
+          event(operation, 'deployed')
+        )
 
-      const ended = await findOperation(db, operation._id)
+        const ended = await findOperation(db, operation._id)
 
-      expect(result.outcome).toBe('advance')
-      expect(verifier.verify).toHaveBeenCalledWith({
-        environment: 'infradev',
-        resources: expect.any(Array)
-      })
-      expect(ended.state).toBe('active')
-      expect(ended.slot).toBeUndefined()
-      expect(grantCredentials).toHaveBeenCalledWith(
-        expect.objectContaining({ _id: operation._id })
-      )
-    })
+        expect(result.outcome).toBe('advance')
+        expect(verifier.verify).toHaveBeenCalledWith({
+          environment: 'infradev',
+          resources: expect.any(Array)
+        })
+        expect(ended.state).toBe('active')
+        expect(ended.slot).toBeUndefined()
+        expect(grantCredentials).toHaveBeenCalledWith(
+          expect.objectContaining({ _id: operation._id })
+        )
+      }
+    )
 
     test('promotes the waiting request once the first ends', async () => {
       const first = requestParams()
@@ -241,29 +252,34 @@ describe('operations-runtime', () => {
       )
     })
 
-    test('drops a refusal from a repository that is not a state repository', async () => {
-      const other = build({
-        settings: gitopsSettings({
-          ...settings,
-          repositories: {
-            tenants: 'ORG/other-tenants',
-            deployments: 'ORG/other-deployments'
-          }
+    test(
+      'drops a refusal from a ' +
+        'repository that is not a state ' +
+        'repository',
+      async () => {
+        const other = build({
+          settings: gitopsSettings({
+            ...settings,
+            repositories: {
+              tenants: 'ORG/other-tenants',
+              deployments: 'ORG/other-deployments'
+            }
+          })
         })
-      })
-      const { operation } = await other.operations.request(requestParams())
+        const { operation } = await other.operations.request(requestParams())
 
-      const result = await other.handler.handle(
-        event(operation, 'checks-failed')
-      )
+        const result = await other.handler.handle(
+          event(operation, 'checks-failed')
+        )
 
-      expect(result).toEqual({
-        outcome: 'dropped',
-        reason: 'unknown-repository'
-      })
-      expect(runReader.getRun).not.toHaveBeenCalled()
-      expect((await findOperation(db, operation._id)).state).toBe('requested')
-    })
+        expect(result).toEqual({
+          outcome: 'dropped',
+          reason: 'unknown-repository'
+        })
+        expect(runReader.getRun).not.toHaveBeenCalled()
+        expect((await findOperation(db, operation._id)).state).toBe('requested')
+      }
+    )
   })
 
   describe('pause', () => {
@@ -276,36 +292,39 @@ describe('operations-runtime', () => {
       })
     }
 
-    test('holds a request made while paused and resubmits it on resume', async () => {
-      runReader.getRun.mockResolvedValue(
-        run({ path: '.github/workflows/pause.yml', conclusion: 'success' })
-      )
+    test(
+      'holds a request made while ' + 'paused and resubmits it on ' + 'resume',
+      async () => {
+        runReader.getRun.mockResolvedValue(
+          run({ path: '.github/workflows/pause.yml', conclusion: 'success' })
+        )
 
-      await runtime.handler.handle(pause('paused'))
-      const { operation } = await runtime.operations.request(requestParams())
+        await runtime.handler.handle(pause('paused'))
+        const { operation } = await runtime.operations.request(requestParams())
 
-      expect(await runtime.controls.isPaused('infradev')).toBe(true)
-      expect(await findOperation(db, operation._id)).toMatchObject({
-        state: 'queued',
-        held: { code: 'paused' }
-      })
-      expect(publisher.published).toHaveLength(0)
-
-      runReader.getRun.mockResolvedValue(
-        run({
-          path: '.github/workflows/pause.yml',
-          conclusion: 'success',
-          runStartedAt: '2026-10-26T13:00:00Z'
+        expect(await runtime.controls.isPaused('infradev')).toBe(true)
+        expect(await findOperation(db, operation._id)).toMatchObject({
+          state: 'queued',
+          held: { code: 'paused' }
         })
-      )
-      await runtime.handler.handle(pause('resumed'))
+        expect(publisher.published).toHaveLength(0)
 
-      expect(await runtime.controls.isPaused('infradev')).toBe(false)
-      expect(await findOperation(db, operation._id)).toMatchObject({
-        state: 'requested'
-      })
-      expect(publisher.published.map(({ type }) => type)).toEqual(['submit'])
-    })
+        runReader.getRun.mockResolvedValue(
+          run({
+            path: '.github/workflows/pause.yml',
+            conclusion: 'success',
+            runStartedAt: '2026-10-26T13:00:00Z'
+          })
+        )
+        await runtime.handler.handle(pause('resumed'))
+
+        expect(await runtime.controls.isPaused('infradev')).toBe(false)
+        expect(await findOperation(db, operation._id)).toMatchObject({
+          state: 'requested'
+        })
+        expect(publisher.published.map(({ type }) => type)).toEqual(['submit'])
+      }
+    )
 
     test('ignores a pause by someone who is not an admin', async () => {
       runReader.getRun.mockResolvedValue(
@@ -321,23 +340,26 @@ describe('operations-runtime', () => {
   })
 
   describe('the sweeper and the relay', () => {
-    test('reconciles an operation past its deadline through the relay', async () => {
-      const { operation } = await runtime.operations.request(requestParams())
-      await db
-        .collection('operations')
-        .updateOne(
-          { _id: operation._id },
-          { $set: { deadlineAt: new Date(Date.now() - 1000).toISOString() } }
-        )
+    test(
+      'reconciles an operation past ' + 'its deadline through the relay',
+      async () => {
+        const { operation } = await runtime.operations.request(requestParams())
+        await db
+          .collection('operations')
+          .updateOne(
+            { _id: operation._id },
+            { $set: { deadlineAt: new Date(Date.now() - 1000).toISOString() } }
+          )
 
-      const totals = await runtime.sweeper.sweep()
+        const totals = await runtime.sweeper.sweep()
 
-      expect(totals).toEqual({ overdue: 1, verified: 0, alarms: 0 })
-      expect(publisher.published.map(({ type }) => type)).toEqual([
-        'submit',
-        'reconcile'
-      ])
-    })
+        expect(totals).toEqual({ overdue: 1, verified: 0, alarms: 0 })
+        expect(publisher.published.map(({ type }) => type)).toEqual([
+          'submit',
+          'reconcile'
+        ])
+      }
+    )
 
     test('verifies a deployed operation whose retry is due', async () => {
       const { operation } = await runtime.operations.request(requestParams())

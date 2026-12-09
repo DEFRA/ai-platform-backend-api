@@ -157,14 +157,18 @@ describe('team eligibility rule', () => {
     expect(teamSkuOf(undefined)).toBeUndefined()
   })
 
-  test('needs the environment to be one the catalogue lists, when one is named', () => {
-    expect(isTeamEligible(teamModel(), 'qa')).toBe(true)
-    expect(isTeamEligible(teamModel(), 'prod')).toBe(false)
-    expect(isTeamEligible(teamModel({ environments: undefined }), 'dev')).toBe(
-      false
-    )
-    expect(isTeamEligible(teamModel({ environments: [] }))).toBe(true)
-  })
+  test(
+    'needs the environment to be one the catalogue lists, when one is ' +
+      'named',
+    () => {
+      expect(isTeamEligible(teamModel(), 'qa')).toBe(true)
+      expect(isTeamEligible(teamModel(), 'prod')).toBe(false)
+      expect(
+        isTeamEligible(teamModel({ environments: undefined }), 'dev')
+      ).toBe(false)
+      expect(isTeamEligible(teamModel({ environments: [] }))).toBe(true)
+    }
+  )
 })
 
 describe('research eligibility rule', () => {
@@ -173,16 +177,21 @@ describe('research eligibility rule', () => {
     expect(isResearchEligible(researchModel())).toBe(true)
   })
 
-  test('still works with an allowed DataZoneStandard SKU in Sweden Central', () => {
-    const sku = {
-      name: 'DataZoneStandard',
-      tiers: ['research', 'team'],
-      regions: ['swedencentral']
-    }
+  test(
+    'still works with an allowed ' +
+      'DataZoneStandard SKU in Sweden ' +
+      'Central',
+    () => {
+      const sku = {
+        name: 'DataZoneStandard',
+        tiers: ['research', 'team'],
+        regions: ['swedencentral']
+      }
 
-    expect(researchSkuOf(researchModel({ skus: [sku] }))).toBe(sku)
-    expect(isResearchEligible(researchModel({ skus: [sku] }))).toBe(true)
-  })
+      expect(researchSkuOf(researchModel({ skus: [sku] }))).toBe(sku)
+      expect(isResearchEligible(researchModel({ skus: [sku] }))).toBe(true)
+    }
+  )
 
   test.each(['northeurope', 'westeurope', 'ukwest'])(
     'allows a research SKU in %s',
@@ -234,16 +243,20 @@ describe('research eligibility rule', () => {
     expect(researchSkuOf(undefined)).toBeUndefined()
   })
 
-  test('a Global SKU never makes a team model eligible, even beside a research SKU', () => {
-    const model = teamModel({
-      skus: [
-        { name: 'GlobalStandard', tiers: ['research', 'team'] },
-        UK_RESEARCH_SKU
-      ]
-    })
+  test(
+    'a Global SKU never makes a team model eligible, even beside a ' +
+      'research SKU',
+    () => {
+      const model = teamModel({
+        skus: [
+          { name: 'GlobalStandard', tiers: ['research', 'team'] },
+          UK_RESEARCH_SKU
+        ]
+      })
 
-    expect(isTeamEligible(model, 'dev')).toBe(false)
-  })
+      expect(isTeamEligible(model, 'dev')).toBe(false)
+    }
+  )
 })
 
 function stubSource (result) {
@@ -308,216 +321,249 @@ describe('syncing the catalogue', () => {
     expect(provider.catalogueSha).toBe('sha-1')
   })
 
-  test('normalises the github source shape (nested eligibility, regions array) to flat eligible/region', async () => {
-    const source = stubSource({
-      models: [
-        ...(await loadModels(db)),
-        {
-          slug: 'sync-test-github-shape',
-          ...OPENAI,
-          eligibility: { eligible: true, reason: null },
-          regions: ['uksouth'],
-          apiProfile: 'chat-completions'
-        }
-      ],
-      providers: await loadProviders(db),
-      catalogueSha: 'sha-github',
-      release: 'v1.0.4'
-    })
+  test(
+    'normalises the github source shape (nested eligibility, regions ' +
+      'array) to flat eligible/region',
+    async () => {
+      const source = stubSource({
+        models: [
+          ...(await loadModels(db)),
+          {
+            slug: 'sync-test-github-shape',
+            ...OPENAI,
+            eligibility: { eligible: true, reason: null },
+            regions: ['uksouth'],
+            apiProfile: 'chat-completions'
+          }
+        ],
+        providers: await loadProviders(db),
+        catalogueSha: 'sha-github',
+        release: 'v1.0.4'
+      })
 
-    await syncCatalogue(db, source, server.locker, server.logger)
+      await syncCatalogue(db, source, server.locker, server.logger)
 
-    const doc = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-github-shape' })
-    expect(doc.eligible).toBe(true)
-    expect(doc.eligibilityReason).toBeNull()
-    expect(doc.region).toBe('uksouth')
-    expect(doc.apiVersion).toBe('2024-05-01-preview')
-  })
+      const doc = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-github-shape' })
+      expect(doc.eligible).toBe(true)
+      expect(doc.eligibilityReason).toBeNull()
+      expect(doc.region).toBe('uksouth')
+      expect(doc.apiVersion).toBe('2024-05-01-preview')
+    }
+  )
 
-  test('defaults apiVersion per apiProfile when the source has none, pinning responses to its own api-version', async () => {
-    const source = stubSource({
-      models: [
-        ...(await loadModels(db)),
-        {
-          slug: 'sync-test-responses-profile',
-          ...OPENAI,
-          apiProfile: 'responses'
-        }
-      ],
-      providers: await loadProviders(db),
-      catalogueSha: 'sha-github-2',
-      release: 'v1.0.5'
-    })
+  test(
+    'defaults apiVersion per apiProfile when the source has none, pinning ' +
+      'responses to its own api-version',
+    async () => {
+      const source = stubSource({
+        models: [
+          ...(await loadModels(db)),
+          {
+            slug: 'sync-test-responses-profile',
+            ...OPENAI,
+            apiProfile: 'responses'
+          }
+        ],
+        providers: await loadProviders(db),
+        catalogueSha: 'sha-github-2',
+        release: 'v1.0.5'
+      })
 
-    await syncCatalogue(db, source, server.locker, server.logger)
+      await syncCatalogue(db, source, server.locker, server.logger)
 
-    const doc = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-responses-profile' })
-    expect(doc.apiVersion).toBe('2025-03-01-preview')
-  })
+      const doc = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-responses-profile' })
+      expect(doc.apiVersion).toBe('2025-03-01-preview')
+    }
+  )
 
-  test('overrides a source-supplied apiVersion for a responses-profile model, since the source has shipped a stale generic value for one', async () => {
-    const source = stubSource({
-      models: [
-        ...(await loadModels(db)),
-        {
-          slug: 'sync-test-responses-stale-version',
-          ...OPENAI,
-          apiProfile: 'responses',
-          apiVersion: '2024-05-01-preview'
-        }
-      ],
-      providers: await loadProviders(db),
-      catalogueSha: 'sha-github-3',
-      release: 'v1.0.6'
-    })
+  test(
+    'overrides a source-supplied apiVersion for a responses-profile ' +
+      'model, since the source has shipped a stale generic value for one',
+    async () => {
+      const source = stubSource({
+        models: [
+          ...(await loadModels(db)),
+          {
+            slug: 'sync-test-responses-stale-version',
+            ...OPENAI,
+            apiProfile: 'responses',
+            apiVersion: '2024-05-01-preview'
+          }
+        ],
+        providers: await loadProviders(db),
+        catalogueSha: 'sha-github-3',
+        release: 'v1.0.6'
+      })
 
-    await syncCatalogue(db, source, server.locker, server.logger)
+      await syncCatalogue(db, source, server.locker, server.logger)
 
-    const doc = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-responses-stale-version' })
-    expect(doc.apiVersion).toBe('2025-03-01-preview')
-  })
+      const doc = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-responses-stale-version' })
+      expect(doc.apiVersion).toBe('2025-03-01-preview')
+    }
+  )
 
-  test('retires a model no longer present in the catalogue, without deleting it', async () => {
-    await db.collection('models').insertOne({
-      slug: 'sync-test-retiring',
-      ...OPENAI,
-      eligible: true,
-      lifecycle: { status: 'available' }
-    })
+  test(
+    'retires a model no longer present in the catalogue, without deleting ' +
+      'it',
+    async () => {
+      await db.collection('models').insertOne({
+        slug: 'sync-test-retiring',
+        ...OPENAI,
+        eligible: true,
+        lifecycle: { status: 'available' }
+      })
 
-    const keepModels = (await loadModels(db)).filter(
-      (model) => model.slug !== 'sync-test-retiring'
-    )
+      const keepModels = (await loadModels(db)).filter(
+        (model) => model.slug !== 'sync-test-retiring'
+      )
 
-    const source = stubSource({
-      models: keepModels,
-      providers: await loadProviders(db),
-      catalogueSha: 'sha-2',
-      release: 'v1.0.1'
-    })
+      const source = stubSource({
+        models: keepModels,
+        providers: await loadProviders(db),
+        catalogueSha: 'sha-2',
+        release: 'v1.0.1'
+      })
 
-    const result = await syncCatalogue(db, source, server.locker, server.logger)
+      const result = await syncCatalogue(
+        db,
+        source,
+        server.locker,
+        server.logger
+      )
 
-    expect(result.retired).toBe(1)
+      expect(result.retired).toBe(1)
 
-    const retired = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-retiring' })
-    expect(retired).not.toBeNull()
-    expect(retired.eligible).toBe(false)
-    expect(retired.lifecycle.status).toBe('retired')
-  })
+      const retired = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-retiring' })
+      expect(retired).not.toBeNull()
+      expect(retired.eligible).toBe(false)
+      expect(retired.lifecycle.status).toBe('retired')
+    }
+  )
 
-  test('derives nested hosting and gateway from a bedrock-platform offering that still uses the azure-apim gateway', async () => {
-    const source = stubSource({
-      models: [
-        ...(await loadModels(db)),
-        {
-          slug: 'sync-test-bedrock',
-          provider: 'sync-anthropic',
-          offering: 'bedrock-anthropic',
-          eligible: true
-        }
-      ],
-      providers: [
-        ...(await loadProviders(db)),
-        {
-          id: 'sync-anthropic',
-          offerings: [
-            {
-              id: 'bedrock-anthropic',
-              hosting: { platform: 'bedrock', cloud: 'aws' },
-              gateway: 'azure-apim'
-            }
-          ]
-        }
-      ],
-      catalogueSha: 'sha-cloud',
-      release: 'v1.0.5'
-    })
+  test(
+    'derives nested hosting and gateway from a bedrock-platform offering ' +
+      'that still uses the azure-apim gateway',
+    async () => {
+      const source = stubSource({
+        models: [
+          ...(await loadModels(db)),
+          {
+            slug: 'sync-test-bedrock',
+            provider: 'sync-anthropic',
+            offering: 'bedrock-anthropic',
+            eligible: true
+          }
+        ],
+        providers: [
+          ...(await loadProviders(db)),
+          {
+            id: 'sync-anthropic',
+            offerings: [
+              {
+                id: 'bedrock-anthropic',
+                hosting: { platform: 'bedrock', cloud: 'aws' },
+                gateway: 'azure-apim'
+              }
+            ]
+          }
+        ],
+        catalogueSha: 'sha-cloud',
+        release: 'v1.0.5'
+      })
 
-    await syncCatalogue(db, source, server.locker, server.logger)
+      await syncCatalogue(db, source, server.locker, server.logger)
 
-    const doc = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-bedrock' })
-    expect(doc.hosting).toEqual({
-      platform: 'bedrock',
-      cloud: 'aws',
-      provider: null
-    })
-    expect(doc.gateway).toBe('azure-apim')
-  })
+      const doc = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-bedrock' })
+      expect(doc.hosting).toEqual({
+        platform: 'bedrock',
+        cloud: 'aws',
+        provider: null
+      })
+      expect(doc.gateway).toBe('azure-apim')
+    }
+  )
 
-  test('a direct offering yields hosting.provider and a null hosting.cloud', async () => {
-    const source = stubSource({
-      models: [
-        ...(await loadModels(db)),
-        {
-          slug: 'sync-test-direct',
-          provider: 'sync-meta',
-          offering: 'meta-direct',
-          eligible: true
-        }
-      ],
-      providers: [
-        ...(await loadProviders(db)),
-        {
-          id: 'sync-meta',
-          offerings: [
-            {
-              id: 'meta-direct',
-              hosting: { platform: 'direct', provider: 'meta' },
-              gateway: 'azure-apim'
-            }
-          ]
-        }
-      ],
-      catalogueSha: 'sha-direct',
-      release: 'v1.0.5'
-    })
+  test(
+    'a direct offering yields ' +
+      'hosting.provider and a null ' +
+      'hosting.cloud',
+    async () => {
+      const source = stubSource({
+        models: [
+          ...(await loadModels(db)),
+          {
+            slug: 'sync-test-direct',
+            provider: 'sync-meta',
+            offering: 'meta-direct',
+            eligible: true
+          }
+        ],
+        providers: [
+          ...(await loadProviders(db)),
+          {
+            id: 'sync-meta',
+            offerings: [
+              {
+                id: 'meta-direct',
+                hosting: { platform: 'direct', provider: 'meta' },
+                gateway: 'azure-apim'
+              }
+            ]
+          }
+        ],
+        catalogueSha: 'sha-direct',
+        release: 'v1.0.5'
+      })
 
-    await syncCatalogue(db, source, server.locker, server.logger)
+      await syncCatalogue(db, source, server.locker, server.logger)
 
-    const doc = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-direct' })
-    expect(doc.hosting).toEqual({
-      platform: 'direct',
-      cloud: null,
-      provider: 'meta'
-    })
-  })
+      const doc = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-direct' })
+      expect(doc.hosting).toEqual({
+        platform: 'direct',
+        cloud: null,
+        provider: 'meta'
+      })
+    }
+  )
 
-  test('drops the $schema editor key from a provider file before storing it', async () => {
-    const source = stubSource({
-      models: await loadModels(db),
-      providers: [
-        ...(await loadProviders(db)),
-        {
-          $schema: '../schema/provider.schema.json',
-          id: 'sync-schema-key',
-          offerings: []
-        }
-      ],
-      catalogueSha: 'sha-schema-key',
-      release: 'v0.2.0'
-    })
+  test(
+    'drops the $schema editor key from ' + 'a provider file before storing it',
+    async () => {
+      const source = stubSource({
+        models: await loadModels(db),
+        providers: [
+          ...(await loadProviders(db)),
+          {
+            $schema: '../schema/provider.schema.json',
+            id: 'sync-schema-key',
+            offerings: []
+          }
+        ],
+        catalogueSha: 'sha-schema-key',
+        release: 'v0.2.0'
+      })
 
-    await syncCatalogue(db, source, server.locker, server.logger)
+      await syncCatalogue(db, source, server.locker, server.logger)
 
-    const provider = await db
-      .collection('providers')
-      .findOne({ id: 'sync-schema-key' })
-    expect(provider).not.toBeNull()
-    expect(provider).not.toHaveProperty('$schema')
-  })
+      const provider = await db
+        .collection('providers')
+        .findOne({ id: 'sync-schema-key' })
+      expect(provider).not.toBeNull()
+      expect(provider).not.toHaveProperty('$schema')
+    }
+  )
 
   test.each([
     [
@@ -595,24 +641,33 @@ describe('syncing the catalogue', () => {
     }
   )
 
-  test('skips the sync (does not retire anything) when the source returns zero models', async () => {
-    const source = stubSource({
-      models: [],
-      providers: [],
-      catalogueSha: 'sha-3',
-      release: 'v1.0.2'
-    })
+  test(
+    'skips the sync (does not retire anything) when the source returns ' +
+      'zero models',
+    async () => {
+      const source = stubSource({
+        models: [],
+        providers: [],
+        catalogueSha: 'sha-3',
+        release: 'v1.0.2'
+      })
 
-    const result = await syncCatalogue(db, source, server.locker, server.logger)
+      const result = await syncCatalogue(
+        db,
+        source,
+        server.locker,
+        server.logger
+      )
 
-    expect(result).toEqual({ synced: 0, retired: 0, skipped: true })
+      expect(result).toEqual({ synced: 0, retired: 0, skipped: true })
 
-    const stillThere = await db
-      .collection('models')
-      .findOne({ slug: 'sync-test-a' })
-    expect(stillThere).not.toBeNull()
-    expect(stillThere.eligible).toBe(true)
-  })
+      const stillThere = await db
+        .collection('models')
+        .findOne({ slug: 'sync-test-a' })
+      expect(stillThere).not.toBeNull()
+      expect(stillThere.eligible).toBe(true)
+    }
+  )
 
   test('skips when the catalogue-sync lock is already held', async () => {
     const lock = await server.locker.lock('catalogue-sync')

@@ -16,10 +16,7 @@ import {
   OPERATION_TYPES,
   heldDeadline
 } from './operation-state-machine.js'
-import {
-  writeOperation,
-  writeWithRetry
-} from './operation-writer.js'
+import { writeOperation, writeWithRetry } from './operation-writer.js'
 import { publish } from './operations-support.js'
 
 const REVERT_CANCELLED_MESSAGE =
@@ -160,7 +157,8 @@ async function cancelledChild (ctx, child) {
  * resubmitted or published over the parent's change (plan 5, "Revert").
  * @param {object} ctx
  * @param {object} child - a `team-file.revert` operation
- * @returns {Promise<object|null>} The cancelled child, or null when the parent still holds the failure.
+ * @returns {Promise<object|null>} The cancelled child, or null when the parent
+ *   still holds the failure.
  */
 async function cancelStaleRevert (ctx, child) {
   const parent = await findOperation(ctx.db, child.parentId)
@@ -307,8 +305,4 @@ async function startRevert (ctx, parent) {
   return createRevert(ctx, parent, uuidv7())
 }
 
-export {
-  cancelStaleRevert,
-  settleRecoveredRevert,
-  startRevert
-}
+export { cancelStaleRevert, settleRecoveredRevert, startRevert }

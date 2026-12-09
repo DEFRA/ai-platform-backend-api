@@ -7,10 +7,7 @@ import {
   resubmit,
   retry
 } from './operations-retry.js'
-import {
-  settleRecoveredRevert,
-  startRevert
-} from './operations-revert.js'
+import { settleRecoveredRevert, startRevert } from './operations-revert.js'
 import {
   endRefused,
   finish,
@@ -36,10 +33,18 @@ function bindTo (ctx, operationFn) {
  * @param {import('mongodb').Db} deps.db
  * @param {object} deps.settings
  * @param {{publishOperation: (id: string) => Promise<number>}} deps.relay
- * @param {(operation: object) => Promise<{document: object, expectedRevision?: number, expectedBase?: string|null}>} deps.buildDocument - the whole document for an operation's items, from main now; throws a coded error for a request that cannot be built
+ * @param {(
+ *   operation: object
+ * ) => Promise<
+ *   {document: object, expectedRevision?: number, expectedBase?: string|null}
+ * >} deps.buildDocument - the whole document for an operation's items, from
+ *   main now; throws a coded error for a request that cannot be built
  * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader
- * @param {import('../adapters/release-source.js').ReleaseSource} [deps.releaseSource] - read by `requestPin` for the release floor (D14)
- * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null} [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; wired by the mock orchestrator only
+ * @param {import('../adapters/release-source.js').ReleaseSource}
+ *   [deps.releaseSource] - read by `requestPin` for the release floor (D14)
+ * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null}
+ *   [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; wired
+ *   by the mock orchestrator only
  * @param {{isPaused: (environment: string) => Promise<boolean>}} deps.controls
  * @param {import('pino').Logger} [deps.logger]
  */
@@ -63,7 +68,4 @@ function createOperationsService (deps) {
   }
 }
 
-export {
-  SYSTEM_PRINCIPAL,
-  createOperationsService
-}
+export { SYSTEM_PRINCIPAL, createOperationsService }

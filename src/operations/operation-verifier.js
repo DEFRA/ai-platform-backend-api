@@ -21,10 +21,17 @@ import { writeOperation } from './operation-writer.js'
  * `operation-verify-failed`. A verified operation becomes `active` (or
  * `removed`), ends, and its models are granted to the team's credential.
  * @param {object} deps
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
- * @param {import('../adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps.ctx
+ * @param {import(
+ *   '../adapters/tenant-resource-verifier.js'
+ * ).TenantResourceVerifier} deps.verifier
  * @param {{finish: (operation: object) => Promise<void>}} deps.operations
- * @param {(operation: object) => Promise<void>} deps.grantCredentials - gives a team its credential once a model is active; never throws
+ * @param {(operation: object) => Promise<void>} deps.grantCredentials - gives a
+ *   team its credential once a model is active; never throws
  */
 function createOperationVerifier (deps) {
   return {
@@ -34,7 +41,8 @@ function createOperationVerifier (deps) {
      * call from the handler and the sweeper together: only one write of a
      * version wins.
      * @param {string} operationId
-     * @returns {Promise<object|null>} The operation as written, or null when it was neither `deployed` nor `verified` any longer, or lost the write.
+     * @returns {Promise<object|null>} The operation as written, or null when it
+     *   was neither `deployed` nor `verified` any longer, or lost the write.
      */
     verify: (operationId) => verifyOperation(deps, operationId)
   }
@@ -154,7 +162,8 @@ async function report ({ ctx }, operation, reason, attempts, final) {
       maxAttempts: max
     },
     final
-      ? 'Team deployment verification failed for good and needs a platform engineer'
+      ? 'Team deployment verification failed for good and needs a ' +
+          'platform engineer'
       : 'Team deployment verification failed, will verify again'
   )
 }
@@ -240,6 +249,4 @@ async function verifyOperation (deps, operationId) {
     : failed(deps, operation, reason ?? 'unknown')
 }
 
-export {
-  createOperationVerifier
-}
+export { createOperationVerifier }

@@ -67,12 +67,15 @@ describe('environment-controls', () => {
   })
 
   describe('get', () => {
-    test('says an environment never paused is not paused, with no run', async () => {
-      expect(await controls.get('infradev')).toEqual({
-        _id: 'infradev',
-        paused: false
-      })
-    })
+    test(
+      'says an environment never ' + 'paused is not paused, with no ' + 'run',
+      async () => {
+        expect(await controls.get('infradev')).toEqual({
+          _id: 'infradev',
+          paused: false
+        })
+      }
+    )
 
     test('returns the stored control', async () => {
       startedAt(100, T1)
@@ -119,47 +122,59 @@ describe('environment-controls', () => {
   })
 
   describe('apply', () => {
-    test('applies a corroborated paused event and records who and which run', async () => {
-      startedAt(100, T1)
+    test(
+      'applies a corroborated paused ' +
+        'event and records who and which ' +
+        'run',
+      async () => {
+        startedAt(100, T1)
 
-      const result = await controls.apply(pauseEvent('paused', 100))
+        const result = await controls.apply(pauseEvent('paused', 100))
 
-      expect(result).toEqual({ outcome: 'applied', paused: true })
-      expect(await stored()).toEqual({
-        _id: 'infradev',
-        paused: true,
-        runId: 100,
-        runStartedAt: T1,
-        requestedBy: `entra:${OID}`
-      })
-      expect(corroborator.corroboratePause).toHaveBeenCalledTimes(1)
-    })
+        expect(result).toEqual({ outcome: 'applied', paused: true })
+        expect(await stored()).toEqual({
+          _id: 'infradev',
+          paused: true,
+          runId: 100,
+          runStartedAt: T1,
+          requestedBy: `entra:${OID}`
+        })
+        expect(corroborator.corroboratePause).toHaveBeenCalledTimes(1)
+      }
+    )
 
-    test('applies a corroborated resumed event over a paused one that started earlier', async () => {
-      startedAt(100, T1)
-      startedAt(101, T2)
+    test(
+      'applies a corroborated resumed event over a paused one that ' +
+        'started earlier',
+      async () => {
+        startedAt(100, T1)
+        startedAt(101, T2)
 
-      await controls.apply(pauseEvent('paused', 100))
-      const result = await controls.apply(pauseEvent('resumed', 101))
+        await controls.apply(pauseEvent('paused', 100))
+        const result = await controls.apply(pauseEvent('resumed', 101))
 
-      expect(result).toEqual({ outcome: 'applied', paused: false })
-      expect(await stored()).toMatchObject({
-        paused: false,
-        runId: 101,
-        runStartedAt: T2
-      })
-    })
+        expect(result).toEqual({ outcome: 'applied', paused: false })
+        expect(await stored()).toMatchObject({
+          paused: false,
+          runId: 101,
+          runStartedAt: T2
+        })
+      }
+    )
 
-    test('orders by start time even when the later run has the lower ID', async () => {
-      startedAt(900, T1)
-      startedAt(100, T2)
+    test(
+      'orders by start time even when ' + 'the later run has the lower ID',
+      async () => {
+        startedAt(900, T1)
+        startedAt(100, T2)
 
-      await controls.apply(pauseEvent('paused', 900))
-      const result = await controls.apply(pauseEvent('resumed', 100))
+        await controls.apply(pauseEvent('paused', 900))
+        const result = await controls.apply(pauseEvent('resumed', 100))
 
-      expect(result.outcome).toBe('applied')
-      expect(await stored()).toMatchObject({ paused: false, runId: 100 })
-    })
+        expect(result.outcome).toBe('applied')
+        expect(await stored()).toMatchObject({ paused: false, runId: 100 })
+      }
+    )
 
     test('lets the run ID break a tie in start time', async () => {
       startedAt(100, T1)
@@ -194,20 +209,23 @@ describe('environment-controls', () => {
       expect(await stored()).toEqual(before)
     })
 
-    test('treats an event of an older run as stale and changes nothing', async () => {
-      startedAt(100, T1)
-      startedAt(101, T3)
+    test(
+      'treats an event of an older ' + 'run as stale and changes ' + 'nothing',
+      async () => {
+        startedAt(100, T1)
+        startedAt(101, T3)
 
-      await controls.apply(pauseEvent('paused', 101))
-      const result = await controls.apply(pauseEvent('resumed', 100))
+        await controls.apply(pauseEvent('paused', 101))
+        const result = await controls.apply(pauseEvent('resumed', 100))
 
-      expect(result).toEqual({ outcome: 'stale' })
-      expect(await stored()).toMatchObject({
-        paused: true,
-        runId: 101,
-        runStartedAt: T3
-      })
-    })
+        expect(result).toEqual({ outcome: 'stale' })
+        expect(await stored()).toMatchObject({
+          paused: true,
+          runId: 101,
+          runStartedAt: T3
+        })
+      }
+    )
 
     test.each([
       ['paused then resumed', ['paused', 100, T1], ['resumed', 101, T2], false],
@@ -235,19 +253,24 @@ describe('environment-controls', () => {
       }
     )
 
-    test('does not let an out-of-order older event change the newer control', async () => {
-      startedAt(100, T1)
-      startedAt(101, T2)
+    test(
+      'does not let an out-of-order ' +
+        'older event change the newer ' +
+        'control',
+      async () => {
+        startedAt(100, T1)
+        startedAt(101, T2)
 
-      expect(await controls.apply(pauseEvent('resumed', 101))).toEqual({
-        outcome: 'applied',
-        paused: false
-      })
-      expect(await controls.apply(pauseEvent('paused', 100))).toEqual({
-        outcome: 'stale'
-      })
-      expect(await controls.isPaused('infradev')).toBe(false)
-    })
+        expect(await controls.apply(pauseEvent('resumed', 101))).toEqual({
+          outcome: 'applied',
+          paused: false
+        })
+        expect(await controls.apply(pauseEvent('paused', 100))).toEqual({
+          outcome: 'stale'
+        })
+        expect(await controls.isPaused('infradev')).toBe(false)
+      }
+    )
 
     test('keeps each environment apart', async () => {
       startedAt(100, T1)
@@ -319,61 +342,68 @@ describe('environment-controls', () => {
         })
       })
 
-      test('applies a newer event whose upsert lost the race to an older first write', async () => {
-        startedAt(100, T1)
-        startedAt(101, T2)
+      test(
+        'applies a newer event whose upsert lost the race to an older ' +
+          'first write',
+        async () => {
+          startedAt(100, T1)
+          startedAt(101, T2)
 
-        const real = db.collection('environmentControls')
-        let raced = false
-        const racing = {
-          findOne: (...args) => real.findOne(...args),
-          async updateOne (filter, update, options) {
-            if (!raced) {
-              raced = true
-              await real.insertOne({
-                _id: 'infradev',
-                paused: true,
-                runId: 100,
-                runStartedAt: T1,
-                requestedBy: 'entra:x'
-              })
+          const real = db.collection('environmentControls')
+          let raced = false
+          const racing = {
+            findOne: (...args) => real.findOne(...args),
+            async updateOne (filter, update, options) {
+              if (!raced) {
+                raced = true
+                await real.insertOne({
+                  _id: 'infradev',
+                  paused: true,
+                  runId: 100,
+                  runStartedAt: T1,
+                  requestedBy: 'entra:x'
+                })
 
-              const error = new Error('E11000 duplicate key')
+                const error = new Error('E11000 duplicate key')
 
-              error.code = 11000
+                error.code = 11000
 
-              throw error
+                throw error
+              }
+
+              return real.updateOne(filter, update, options)
             }
-
-            return real.updateOne(filter, update, options)
           }
-        }
 
-        const result = await newControls({ db: dbWith(racing) }).apply(
-          pauseEvent('resumed', 101)
-        )
-
-        expect(result).toEqual({ outcome: 'applied', paused: false })
-        expect(await stored()).toMatchObject({ paused: false, runId: 101 })
-      })
-
-      test('maps a duplicate key that has nothing to update to stale', async () => {
-        const duplicate = Object.assign(new Error('E11000'), { code: 11000 })
-        const racing = {
-          findOne: vi.fn(),
-          updateOne: vi
-            .fn()
-            .mockRejectedValueOnce(duplicate)
-            .mockResolvedValueOnce({ modifiedCount: 0, upsertedCount: 0 })
-        }
-        startedAt(100, T1)
-
-        expect(
-          await newControls({ db: dbWith(racing) }).apply(
-            pauseEvent('paused', 100)
+          const result = await newControls({ db: dbWith(racing) }).apply(
+            pauseEvent('resumed', 101)
           )
-        ).toEqual({ outcome: 'stale' })
-      })
+
+          expect(result).toEqual({ outcome: 'applied', paused: false })
+          expect(await stored()).toMatchObject({ paused: false, runId: 101 })
+        }
+      )
+
+      test(
+        'maps a duplicate key that ' + 'has nothing to update to ' + 'stale',
+        async () => {
+          const duplicate = Object.assign(new Error('E11000'), { code: 11000 })
+          const racing = {
+            findOne: vi.fn(),
+            updateOne: vi
+              .fn()
+              .mockRejectedValueOnce(duplicate)
+              .mockResolvedValueOnce({ modifiedCount: 0, upsertedCount: 0 })
+          }
+          startedAt(100, T1)
+
+          expect(
+            await newControls({ db: dbWith(racing) }).apply(
+              pauseEvent('paused', 100)
+            )
+          ).toEqual({ outcome: 'stale' })
+        }
+      )
     })
 
     test('treats a write that changed nothing as stale', async () => {

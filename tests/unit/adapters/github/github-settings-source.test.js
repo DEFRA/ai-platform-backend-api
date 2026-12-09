@@ -112,116 +112,142 @@ describe('listing releases from the GitHub settings source', () => {
     nock.cleanAll()
   })
 
-  test('asks for one token scoped to the environments repository with contents read only, when first used, for the list and the compare alike', async () => {
-    const createClient = vi.fn(
-      () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
-    )
-    const source = createGithubSettingsSource({ repo: REPO, createClient })
+  test(
+    'asks for one token scoped to the environments repository with ' +
+      'contents read only, when first used, for the list and the compare ' +
+      'alike',
+    async () => {
+      const createClient = vi.fn(
+        () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
+      )
+      const source = createGithubSettingsSource({ repo: REPO, createClient })
 
-    expect(createClient).not.toHaveBeenCalled()
+      expect(createClient).not.toHaveBeenCalled()
 
-    mockLists()
-    await source.listReleases()
-    nock(GITHUB_API)
-      .get(`/repos/${REPO}/compare/${sha(3)}...main`)
-      .query({ per_page: '1' })
-      .reply(200, comparison('ahead'))
-    await source.isOnMain(sha(3))
-
-    expect(createClient.mock.calls).toEqual([
-      [
-        {
-          repositoryNames: ['ai-platform-environments'],
-          permissions: { contents: 'read' }
-        }
-      ]
-    ])
-  })
-
-  test('reads the repository the platform config names for the environments when none is given', async () => {
-    mockLists()
-
-    await expect(
-      createGithubSettingsSource({
-        createClient: () =>
-          new Octokit({ auth: 'fake-token', request: { retries: 0 } })
-      }).listReleases()
-    ).resolves.toHaveLength(3)
-  })
-
-  test('returns each published settings release with the commit its tag points at, newest published first', async () => {
-    mockLists({ releases: [PUBLISHED[2], PUBLISHED[0], PUBLISHED[1]] })
-
-    await expect(createSource().listReleases()).resolves.toEqual([
-      { tag: 'v0.3.0', sha: sha(3), publishedAt: '2026-11-03T10:00:00.000Z' },
-      { tag: 'v0.2.0', sha: sha(2), publishedAt: '2026-11-02T10:00:00.000Z' },
-      { tag: 'v0.1.0', sha: sha(1), publishedAt: '2026-11-01T10:00:00.000Z' }
-    ])
-  })
-
-  test('leaves out drafts, pre-releases, tags that are not vX.Y.Z, unpublished releases and releases whose tag is missing', async () => {
-    mockLists({
-      releases: [
-        release('v0.9.0', '2026-11-09T10:00:00Z', { draft: true }),
-        release('v0.8.0', '2026-11-08T10:00:00Z', { prerelease: true }),
-        release('v0.7.0-rc.1', '2026-11-07T10:00:00Z'),
-        release('v0.6.0', null),
-        release('v0.5.0', '2026-11-05T10:00:00Z'),
-        ...PUBLISHED
-      ],
-      tags: [
-        tag('v0.9.0', 9),
-        tag('v0.8.0', 8),
-        tag('v0.7.0-rc.1', 7),
-        tag('v0.6.0', 6),
-        ...TAGS
-      ]
-    })
-
-    expect((await createSource().listReleases()).map((r) => r.tag)).toEqual([
-      'v0.3.0',
-      'v0.2.0',
-      'v0.1.0'
-    ])
-  })
-
-  test('is not a release source of infra: it reads the pin schema of no release', () => {
-    expect(Object.keys(createSource()).sort()).toEqual([
-      'isOnMain',
-      'listReleases'
-    ])
-  })
-
-  test('revalidates with the last ETag and reuses the cached lists on a 304', async () => {
-    const source = createSource({ reader: createConditionalReader() })
-
-    mockLists({
-      headers: {
-        releases: { etag: '"releases-1"' },
-        tags: { etag: '"tags-1"' }
-      }
-    })
-
-    const first = await source.listReleases()
-    const revalidated = []
-
-    for (const [path, etag] of [
-      [RELEASES_PATH, '"releases-1"'],
-      [TAGS_PATH, '"tags-1"']
-    ]) {
+      mockLists()
+      await source.listReleases()
       nock(GITHUB_API)
-        .get(path)
-        .query({ per_page: '100', page: '1' })
-        .matchHeader('if-none-match', (value) => {
-          revalidated.push(value)
-          return value === etag
-        })
-        .reply(304)
-    }
+        .get(`/repos/${REPO}/compare/${sha(3)}...main`)
+        .query({ per_page: '1' })
+        .reply(200, comparison('ahead'))
+      await source.isOnMain(sha(3))
 
-    await expect(source.listReleases()).resolves.toEqual(first)
-    expect(revalidated.sort()).toEqual(['"releases-1"', '"tags-1"'])
-  })
+      expect(createClient.mock.calls).toEqual([
+        [
+          {
+            repositoryNames: ['ai-platform-environments'],
+            permissions: { contents: 'read' }
+          }
+        ]
+      ])
+    }
+  )
+
+  test(
+    'reads the repository the platform config names for the environments ' +
+      'when none is given',
+    async () => {
+      mockLists()
+
+      await expect(
+        createGithubSettingsSource({
+          createClient: () =>
+            new Octokit({ auth: 'fake-token', request: { retries: 0 } })
+        }).listReleases()
+      ).resolves.toHaveLength(3)
+    }
+  )
+
+  test(
+    'returns each published settings release with the commit its tag ' +
+      'points at, newest published first',
+    async () => {
+      mockLists({ releases: [PUBLISHED[2], PUBLISHED[0], PUBLISHED[1]] })
+
+      await expect(createSource().listReleases()).resolves.toEqual([
+        { tag: 'v0.3.0', sha: sha(3), publishedAt: '2026-11-03T10:00:00.000Z' },
+        { tag: 'v0.2.0', sha: sha(2), publishedAt: '2026-11-02T10:00:00.000Z' },
+        { tag: 'v0.1.0', sha: sha(1), publishedAt: '2026-11-01T10:00:00.000Z' }
+      ])
+    }
+  )
+
+  test(
+    'leaves out drafts, pre-releases, tags that are not vX.Y.Z, ' +
+      'unpublished releases and releases whose tag is missing',
+    async () => {
+      mockLists({
+        releases: [
+          release('v0.9.0', '2026-11-09T10:00:00Z', { draft: true }),
+          release('v0.8.0', '2026-11-08T10:00:00Z', { prerelease: true }),
+          release('v0.7.0-rc.1', '2026-11-07T10:00:00Z'),
+          release('v0.6.0', null),
+          release('v0.5.0', '2026-11-05T10:00:00Z'),
+          ...PUBLISHED
+        ],
+        tags: [
+          tag('v0.9.0', 9),
+          tag('v0.8.0', 8),
+          tag('v0.7.0-rc.1', 7),
+          tag('v0.6.0', 6),
+          ...TAGS
+        ]
+      })
+
+      expect((await createSource().listReleases()).map((r) => r.tag)).toEqual([
+        'v0.3.0',
+        'v0.2.0',
+        'v0.1.0'
+      ])
+    }
+  )
+
+  test(
+    'is not a release source of infra: it reads the pin schema of no ' +
+      'release',
+    () => {
+      expect(Object.keys(createSource()).sort()).toEqual([
+        'isOnMain',
+        'listReleases'
+      ])
+    }
+  )
+
+  test(
+    'revalidates with the last ETag ' +
+      'and reuses the cached lists on a ' +
+      '304',
+    async () => {
+      const source = createSource({ reader: createConditionalReader() })
+
+      mockLists({
+        headers: {
+          releases: { etag: '"releases-1"' },
+          tags: { etag: '"tags-1"' }
+        }
+      })
+
+      const first = await source.listReleases()
+      const revalidated = []
+
+      for (const [path, etag] of [
+        [RELEASES_PATH, '"releases-1"'],
+        [TAGS_PATH, '"tags-1"']
+      ]) {
+        nock(GITHUB_API)
+          .get(path)
+          .query({ per_page: '100', page: '1' })
+          .matchHeader('if-none-match', (value) => {
+            revalidated.push(value)
+            return value === etag
+          })
+          .reply(304)
+      }
+
+      await expect(source.listReleases()).resolves.toEqual(first)
+      expect(revalidated.sort()).toEqual(['"releases-1"', '"tags-1"'])
+    }
+  )
 
   test.each([
     ['a 5xx on the releases list', (it) => it.reply(503, {})],
@@ -239,11 +265,15 @@ describe('listing releases from the GitHub settings source', () => {
     }
   )
 
-  test('is refused as 502 upstream-unavailable when GitHub never answers within the timeout', async () => {
-    await expect(
-      createSourceOfSilentGithub(10).listReleases()
-    ).rejects.toMatchObject(upstreamUnavailable)
-  })
+  test(
+    'is refused as 502 upstream-unavailable when GitHub never answers ' +
+      'within the timeout',
+    async () => {
+      await expect(
+        createSourceOfSilentGithub(10).listReleases()
+      ).rejects.toMatchObject(upstreamUnavailable)
+    }
+  )
 })
 
 describe('checking a commit is on main in the GitHub settings source', () => {
@@ -282,29 +312,33 @@ describe('checking a commit is on main in the GitHub settings source', () => {
     }
   )
 
-  test('revalidates with the last ETag and reuses the cached compare on a 304', async () => {
-    const source = createSource({ reader: createConditionalReader() })
+  test(
+    'revalidates with the last ETag and ' +
+      'reuses the cached compare on a 304',
+    async () => {
+      const source = createSource({ reader: createConditionalReader() })
 
-    nock(GITHUB_API)
-      .get(COMPARE)
-      .query({ per_page: '1' })
-      .reply(200, comparison('ahead'), { etag: '"compare-5"' })
-    await source.isOnMain(sha(5))
+      nock(GITHUB_API)
+        .get(COMPARE)
+        .query({ per_page: '1' })
+        .reply(200, comparison('ahead'), { etag: '"compare-5"' })
+      await source.isOnMain(sha(5))
 
-    const revalidated = []
+      const revalidated = []
 
-    nock(GITHUB_API)
-      .get(COMPARE)
-      .query({ per_page: '1' })
-      .matchHeader('if-none-match', (value) => {
-        revalidated.push(value)
-        return true
-      })
-      .reply(304)
+      nock(GITHUB_API)
+        .get(COMPARE)
+        .query({ per_page: '1' })
+        .matchHeader('if-none-match', (value) => {
+          revalidated.push(value)
+          return true
+        })
+        .reply(304)
 
-    await expect(source.isOnMain(sha(5))).resolves.toBe(true)
-    expect(revalidated).toEqual(['"compare-5"'])
-  })
+      await expect(source.isOnMain(sha(5))).resolves.toBe(true)
+      expect(revalidated).toEqual(['"compare-5"'])
+    }
+  )
 
   test.each([
     ['a 5xx', (it) => it.reply(503, {})],
@@ -321,11 +355,15 @@ describe('checking a commit is on main in the GitHub settings source', () => {
     }
   )
 
-  test('is refused as 502 upstream-unavailable when GitHub never answers within the timeout', async () => {
-    await expect(
-      createSourceOfSilentGithub(10).isOnMain(sha(5))
-    ).rejects.toMatchObject(upstreamUnavailable)
-  })
+  test(
+    'is refused as 502 upstream-unavailable when GitHub never answers ' +
+      'within the timeout',
+    async () => {
+      await expect(
+        createSourceOfSilentGithub(10).isOnMain(sha(5))
+      ).rejects.toMatchObject(upstreamUnavailable)
+    }
+  )
 
   test.each(['main', 'v1.0.0', 'A'.repeat(40), '../x', undefined])(
     'refuses %s as a commit before any request is made',

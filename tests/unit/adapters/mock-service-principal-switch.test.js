@@ -9,29 +9,34 @@ import { describeServicePrincipalSwitchContract } from '../../fixtures/service-p
 describeServicePrincipalSwitchContract('mock', createMockServicePrincipalSwitch)
 
 describe('the mock service principal switch', () => {
-  test('records the last state it was set to, per environment and object', async () => {
-    const objectId = randomUUID()
-    const switchBoard = createMockServicePrincipalSwitch()
+  test(
+    'records the last state it was ' +
+      'set to, per environment and ' +
+      'object',
+    async () => {
+      const objectId = randomUUID()
+      const switchBoard = createMockServicePrincipalSwitch()
 
-    expect(switchBoard.enabledState('infradev', objectId)).toBeUndefined()
+      expect(switchBoard.enabledState('infradev', objectId)).toBeUndefined()
 
-    await switchBoard.setAccountEnabled({
-      environment: 'infradev',
-      objectId,
-      enabled: false
-    })
+      await switchBoard.setAccountEnabled({
+        environment: 'infradev',
+        objectId,
+        enabled: false
+      })
 
-    expect(switchBoard.enabledState('infradev', objectId)).toBe(false)
-    expect(switchBoard.enabledState('sandbox', objectId)).toBeUndefined()
+      expect(switchBoard.enabledState('infradev', objectId)).toBe(false)
+      expect(switchBoard.enabledState('sandbox', objectId)).toBeUndefined()
 
-    await switchBoard.setAccountEnabled({
-      environment: 'infradev',
-      objectId,
-      enabled: true
-    })
+      await switchBoard.setAccountEnabled({
+        environment: 'infradev',
+        objectId,
+        enabled: true
+      })
 
-    expect(switchBoard.enabledState('infradev', objectId)).toBe(true)
-  })
+      expect(switchBoard.enabledState('infradev', objectId)).toBe(true)
+    }
+  )
 
   test('keeps a refused request from changing anything', async () => {
     const objectId = randomUUID()

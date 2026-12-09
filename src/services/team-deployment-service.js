@@ -67,7 +67,8 @@ function requireDeploymentAllowed (db, { actor, role, teamId, environment }) {
  * One deployment entry as the API returns it, its step labels naming the
  * model by its display name (the catalogue read is cached).
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string}} doc - the team's document for the environment
+ * @param {{teamId: string, environment: string}} doc - the team's document for
+ *   the environment
  * @param {object} entry - one of its `deployments[]`
  * @returns {Promise<object>}
  */
@@ -101,8 +102,27 @@ async function viewOf (db, doc, entry) {
  * change is submitted as the requester's `entra:{oid}`, from the token.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, modelSlugs: string[], environment: string, actor: {userId: string, oid: string}, idempotencyKey: string, purpose?: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug; `purpose` only matters to the mock orchestrator
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{
+ *   teamId: string,
+ *   modelSlugs: string[],
+ *   environment: string,
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   purpose?: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug; `purpose` only matters to the
+ *   mock orchestrator
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
  * @returns {Promise<object[]>} One view per model, in the order asked.
  */
 async function requestDeployments (
@@ -394,7 +414,8 @@ async function requireMember (db, teamRef, actor) {
  * for a team or deployment that does not exist; a team the actor is not a
  * member of is a refused 404, audited, so existence isn't disclosed.
  * @param {import('mongodb').Db} db
- * @param {{id: string, teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
+ * @param {{id: string, teamId: string, actor: {userId: string}}} params -
+ *   `teamId` is the team's id or slug
  */
 async function getDeployment (db, { id, teamId: teamRef, actor }) {
   const member = await requireMember(db, teamRef, actor)
@@ -418,7 +439,8 @@ async function getDeployment (db, { id, teamId: teamRef, actor }) {
  * reachable even after the requester navigates away or signs back in later.
  * Throws 404 for a non-member so existence isn't disclosed.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
+ * @param {{teamId: string, actor: {userId: string}}} params - `teamId` is the
+ *   team's id or slug
  */
 async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
   const member = await requireMember(db, teamRef, actor)
@@ -446,8 +468,18 @@ async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
  * for any. Both publish a command and return at once: the deployment's
  * states show the progress.
  * @param {import('mongodb').Db} db
- * @param {{id: string, actor: {isPlatformAdmin?: boolean, userId: string}, kind: 'retry'|'reconcile'}} params
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
+ * @param {{
+ *   id: string,
+ *   actor: {isPlatformAdmin?: boolean, userId: string},
+ *   kind: 'retry'|'reconcile'
+ * }} params
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >
+ * }} deps
  */
 async function redispatchApply (db, { id, actor, kind }, { operations }) {
   await requirePlatformAdmin(db, actor, {

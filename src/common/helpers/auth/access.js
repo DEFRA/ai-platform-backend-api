@@ -65,7 +65,17 @@ async function getActiveTeamIds (db, actor) {
  * right, a 404 that hides a resource included, goes through here.
  * @param {import('mongodb').Db} db
  * @param {object} actor
- * @param {{resource: string, resourceId: string, code: string, role?: string|null, teamId?: string, environment?: string, error: Error}} refusal - `teamId` is the id of the team the refusal is about, for a refusal of a team's right; `environment` names the environment when the refusal is about one
+ * @param {{
+ *   resource: string,
+ *   resourceId: string,
+ *   code: string,
+ *   role?: string|null,
+ *   teamId?: string,
+ *   environment?: string,
+ *   error: Error
+ * }} refusal - `teamId` is the id of the team the refusal is about, for a
+ *   refusal of a team's right; `environment` names the environment when the
+ *   refusal is about one
  */
 async function refuse (
   db,
@@ -95,7 +105,8 @@ async function refuse (
  * @param {import('mongodb').Db} db
  * @param {{userId: string}} actor
  * @param {string} teamId
- * @param {{role?: 'member'|'admin', action?: string}} [options] - `action` completes "Only a team admin can ..."
+ * @param {{role?: 'member'|'admin', action?: string}} [options] - `action`
+ *   completes "Only a team admin can ..."
  * @returns {Promise<'admin'|'user'>} the role the actor holds
  */
 async function requireTeamRole (
@@ -183,7 +194,11 @@ async function requirePlatformAdmin (
  * route is still `403` and `access.denied`, never a `400` that tells them
  * about its shape. Spread into a route's `options.ext`. The service still
  * checks, for a caller that is not a route.
- * @param {(request: import('@hapi/hapi').Request) => {resource?: string, resourceId?: string}} [targetOf] - what the refusal is audited about, from the request as it was sent: it must not return text the caller invented without checking it
+ * @param {(
+ *   request: import('@hapi/hapi').Request
+ * ) => {resource?: string, resourceId?: string}} [targetOf] - what the refusal
+ *   is audited about, from the request as it was sent: it must not return text
+ *   the caller invented without checking it
  * @returns {{onPostAuth: {method: import('@hapi/hapi').Lifecycle.Method}}}
  */
 function platformAdminFirst (targetOf = () => ({})) {
@@ -208,7 +223,8 @@ function platformAdminFirst (targetOf = () => ({})) {
  * `403 self-add-refused`, audited, and nothing is written.
  * @param {import('mongodb').Db} db
  * @param {{oid?: string}} actor
- * @param {{teamId: string, oid: string}} target - the team and the Entra object ID being added
+ * @param {{teamId: string, oid: string}} target - the team and the Entra object
+ *   ID being added
  */
 async function requireNotSelfAdd (db, actor, { teamId, oid }) {
   if (actor.oid?.toLowerCase() !== oid.toLowerCase()) {

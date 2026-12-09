@@ -8,8 +8,13 @@ import { createFixtureConnectionDetails } from './team-connection-details-fixtur
  * until Entra is switched on (HVE item #87), so otherwise there are none and
  * a page shows nothing rather than invent them.
  * @param {{team: {slug: string}, environment: string}} params
- * @param {{issuers?: {isMockedFor: (tier: string) => boolean}, fixture?: import('./team-connection-details.js').TeamConnectionDetails}} [deps]
- * @returns {Promise<import('./team-connection-details.js').ConnectionDetails|null>}
+ * @param {{
+ *   issuers?: {isMockedFor: (tier: string) => boolean},
+ *   fixture?: import('./team-connection-details.js').TeamConnectionDetails
+ * }} [deps]
+ * @returns {Promise<
+ *   import('./team-connection-details.js').ConnectionDetails|null
+ * >}
  */
 async function connectionDetailsOf (
   params,
@@ -21,6 +26,4 @@ async function connectionDetailsOf (
   return issuers.isMockedFor('team') ? fixture.detailsFor(params) : null
 }
 
-export {
-  connectionDetailsOf
-}
+export { connectionDetailsOf }

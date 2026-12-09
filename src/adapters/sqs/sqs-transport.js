@@ -12,7 +12,10 @@ import { createSqsClient } from './sqs-client.js'
  * owns into the events handler, and a failure is corroborated against GitHub
  * with the run reader. Nothing is read from configuration until the transport
  * is created.
- * @param {{handle: (event: unknown) => Promise<unknown>, logger?: import('pino').Logger}} deps
+ * @param {{
+ *   handle: (event: unknown) => Promise<unknown>,
+ *   logger?: import('pino').Logger
+ * }} deps
  * @param {object} [overrides] - the parts to replace, for a test
  */
 function createSqsTransport (
@@ -70,6 +73,4 @@ function createSqsTransport (
   }
 }
 
-export {
-  createSqsTransport
-}
+export { createSqsTransport }

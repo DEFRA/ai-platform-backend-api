@@ -13,7 +13,8 @@ const armEnv = {
   AIP_ENVIRONMENTS: JSON.stringify({ infradev })
 }
 
-// Federated auth has no client secret - the AWS STS token proves identity instead.
+// Federated auth has no client secret - the AWS STS token proves identity
+// instead.
 const armEnvFederated = Object.fromEntries(
   Object.entries(armEnv).filter(([key]) => key !== 'AZURE_ARM_CLIENT_SECRET')
 )
@@ -111,18 +112,22 @@ describe('directory config', () => {
     vi.unstubAllEnvs()
   })
 
-  test('defaults to the mock directory with the Defra domains, Graph base URL and a 5 second timeout', async () => {
-    const { config } = await loadConfig({})
+  test(
+    'defaults to the mock directory with the Defra domains, Graph base ' +
+      'URL and a 5 second timeout',
+    async () => {
+      const { config } = await loadConfig({})
 
-    expect(config.get('directory')).toEqual({
-      mode: 'mock',
-      allowedDomains: ['defra.gov.uk', 'defra.onmicrosoft.com'],
-      graphBaseUrl: 'https://graph.microsoft.com',
-      timeoutMs: 5000,
-      searchMaxPages: 5,
-      searchTimeoutMs: 10000
-    })
-  })
+      expect(config.get('directory')).toEqual({
+        mode: 'mock',
+        allowedDomains: ['defra.gov.uk', 'defra.onmicrosoft.com'],
+        graphBaseUrl: 'https://graph.microsoft.com',
+        timeoutMs: 5000,
+        searchMaxPages: 5,
+        searchTimeoutMs: 10000
+      })
+    }
+  )
 
   test('reads the allowed domains as a comma-separated list', async () => {
     const { config } = await loadConfig({
@@ -141,19 +146,22 @@ describe('directory config', () => {
     )
   })
 
-  test('reads the mode, base URL and timeout from the environment', async () => {
-    const { config } = await loadConfig({
-      DIRECTORY_MODE: 'graph',
-      DIRECTORY_GRAPH_BASE_URL: 'https://graph.microsoft.us',
-      DIRECTORY_TIMEOUT_MS: '2500'
-    })
+  test(
+    'reads the mode, base URL and ' + 'timeout from the environment',
+    async () => {
+      const { config } = await loadConfig({
+        DIRECTORY_MODE: 'graph',
+        DIRECTORY_GRAPH_BASE_URL: 'https://graph.microsoft.us',
+        DIRECTORY_TIMEOUT_MS: '2500'
+      })
 
-    expect(config.get('directory')).toMatchObject({
-      mode: 'graph',
-      graphBaseUrl: 'https://graph.microsoft.us',
-      timeoutMs: 2500
-    })
-  })
+      expect(config.get('directory')).toMatchObject({
+        mode: 'graph',
+        graphBaseUrl: 'https://graph.microsoft.us',
+        timeoutMs: 2500
+      })
+    }
+  )
 
   test('reads the search bounds from the environment', async () => {
     const { config } = await loadConfig({
@@ -185,15 +193,20 @@ describe('research environment config', () => {
     vi.unstubAllEnvs()
   })
 
-  test('caches the research deployments for a minute by default, configurable', async () => {
-    const { config } = await loadConfig({})
-    const { config: tuned } = await loadConfig({
-      RESEARCH_DEPLOYMENTS_CACHE_MS: '5000'
-    })
+  test(
+    'caches the research deployments ' +
+      'for a minute by default, ' +
+      'configurable',
+    async () => {
+      const { config } = await loadConfig({})
+      const { config: tuned } = await loadConfig({
+        RESEARCH_DEPLOYMENTS_CACHE_MS: '5000'
+      })
 
-    expect(config.get('research.deploymentsCacheMs')).toBe(60000)
-    expect(tuned.get('research.deploymentsCacheMs')).toBe(5000)
-  })
+      expect(config.get('research.deploymentsCacheMs')).toBe(60000)
+      expect(tuned.get('research.deploymentsCacheMs')).toBe(5000)
+    }
+  )
 
   test('defaults to infradev', async () => {
     const { config } = await loadConfig({})
@@ -201,56 +214,73 @@ describe('research environment config', () => {
     expect(config.get('research.environment')).toBe('infradev')
   })
 
-  test('refuses a research environment that is not an environment name', async () => {
-    await expect(
-      loadConfig({ RESEARCH_ENVIRONMENT: 'Infra Dev' })
-    ).rejects.toThrow('RESEARCH_ENVIRONMENT must be a lowercase environment')
-  })
+  test(
+    'refuses a research environment ' + 'that is not an environment name',
+    async () => {
+      await expect(
+        loadConfig({ RESEARCH_ENVIRONMENT: 'Infra Dev' })
+      ).rejects.toThrow('RESEARCH_ENVIRONMENT must be a lowercase environment')
+    }
+  )
 
-  test('live mode refuses a research environment missing from AIP_ENVIRONMENTS', async () => {
-    await expect(
-      loadConfig({
+  test(
+    'live mode refuses a research environment missing from ' +
+      'AIP_ENVIRONMENTS',
+    async () => {
+      await expect(
+        loadConfig({
+          PROVISIONING_MODE: 'live',
+          RESEARCH_ENVIRONMENT: 'sandbox',
+          ...armEnv
+        })
+      ).rejects.toThrow(
+        'RESEARCH_ENVIRONMENT "sandbox" must be in AIP_ENVIRONMENTS'
+      )
+    }
+  )
+
+  test(
+    'live mode refuses to boot ' + 'with no AIP_ENVIRONMENTS at ' + 'all',
+    async () => {
+      await expect(
+        loadConfig({
+          PROVISIONING_MODE: 'live',
+          ...armEnv,
+          AIP_ENVIRONMENTS: '{}'
+        })
+      ).rejects.toThrow('RESEARCH_ENVIRONMENT "infradev" must be in')
+    }
+  )
+
+  test(
+    'live mode accepts a research ' + 'environment that is configured',
+    async () => {
+      const { config } = await loadConfig({
         PROVISIONING_MODE: 'live',
-        RESEARCH_ENVIRONMENT: 'sandbox',
         ...armEnv
       })
-    ).rejects.toThrow(
-      'RESEARCH_ENVIRONMENT "sandbox" must be in AIP_ENVIRONMENTS'
-    )
-  })
 
-  test('live mode refuses to boot with no AIP_ENVIRONMENTS at all', async () => {
-    await expect(
-      loadConfig({
-        PROVISIONING_MODE: 'live',
-        ...armEnv,
-        AIP_ENVIRONMENTS: '{}'
-      })
-    ).rejects.toThrow('RESEARCH_ENVIRONMENT "infradev" must be in')
-  })
+      expect(config.get('research.environment')).toBe('infradev')
+    }
+  )
 
-  test('live mode accepts a research environment that is configured', async () => {
-    const { config } = await loadConfig({
-      PROVISIONING_MODE: 'live',
-      ...armEnv
-    })
-
-    expect(config.get('research.environment')).toBe('infradev')
-  })
-
-  test('does not check the environment in mock mode or when research is mocked', async () => {
-    await expect(
-      loadConfig({ PROVISIONING_MODE: 'mock', AIP_ENVIRONMENTS: '{}' })
-    ).resolves.toBeDefined()
-    await expect(
-      loadConfig({
-        PROVISIONING_MODE: 'live',
-        MOCK_TIERS: 'research',
-        ...armEnv,
-        AIP_ENVIRONMENTS: '{}'
-      })
-    ).resolves.toBeDefined()
-  })
+  test(
+    'does not check the environment in mock mode or when research is ' +
+      'mocked',
+    async () => {
+      await expect(
+        loadConfig({ PROVISIONING_MODE: 'mock', AIP_ENVIRONMENTS: '{}' })
+      ).resolves.toBeDefined()
+      await expect(
+        loadConfig({
+          PROVISIONING_MODE: 'live',
+          MOCK_TIERS: 'research',
+          ...armEnv,
+          AIP_ENVIRONMENTS: '{}'
+        })
+      ).resolves.toBeDefined()
+    }
+  )
 })
 
 describe('ARM authentication method config', () => {
@@ -258,11 +288,14 @@ describe('ARM authentication method config', () => {
     vi.unstubAllEnvs()
   })
 
-  test('client-secret (the default) requires armAuth.clientSecret', async () => {
-    await expect(
-      loadConfig({ PROVISIONING_MODE: 'live', ...armEnvFederated })
-    ).rejects.toThrow(/Gateway azure-apim requires .*armAuth\.clientSecret/)
-  })
+  test(
+    'client-secret (the default) ' + 'requires armAuth.clientSecret',
+    async () => {
+      await expect(
+        loadConfig({ PROVISIONING_MODE: 'live', ...armEnvFederated })
+      ).rejects.toThrow(/Gateway azure-apim requires .*armAuth\.clientSecret/)
+    }
+  )
 
   test('federated does not require armAuth.clientSecret', async () => {
     const { config } = await loadConfig({
@@ -293,52 +326,60 @@ describe('tenant orchestrator and GitOps config', () => {
     vi.unstubAllEnvs()
   })
 
-  test('defaults to the mock orchestrator, the DEFRA state repositories and the GitOps timings', async () => {
-    const { config } = await loadConfig({})
+  test(
+    'defaults to the mock orchestrator, the DEFRA state repositories and ' +
+      'the GitOps timings',
+    async () => {
+      const { config } = await loadConfig({})
 
-    expect(config.get('tenantOrchestrator')).toBe('mock')
-    expect(config.get('gitops')).toEqual({
-      tenantsRepo: 'DEFRA/ai-platform-tenants',
-      deploymentsRepo: 'DEFRA/ai-platform-deployments',
-      verifyMaxAttempts: 5,
-      commandsTopicArn: null,
-      eventsQueueUrl: null,
-      awsSqsEndpoint: null,
-      awsSnsEndpoint: null,
-      awsRegion: 'eu-west-2',
-      handlerTimeoutMs: 30000,
-      sqsWaitTimeSeconds: 20,
-      outboxSweepMs: 2000,
-      sweepIntervalMs: 15000,
-      reconcileGraceMs: 600000,
-      deadlineRequestedMs: 600000,
-      deadlineCommittedMs: 1800000,
-      deadlineDeployingMs: 2700000,
-      deadlineDeployedMs: 900000,
-      resubmitMax: 3,
-      revertGraceMs: 300000,
-      deadlineHeldMs: 1800000,
-      heldAlarmMs: 3600000
-    })
-    expect(config.get('aipEnvironments')).toEqual({})
-  })
+      expect(config.get('tenantOrchestrator')).toBe('mock')
+      expect(config.get('gitops')).toEqual({
+        tenantsRepo: 'DEFRA/ai-platform-tenants',
+        deploymentsRepo: 'DEFRA/ai-platform-deployments',
+        verifyMaxAttempts: 5,
+        commandsTopicArn: null,
+        eventsQueueUrl: null,
+        awsSqsEndpoint: null,
+        awsSnsEndpoint: null,
+        awsRegion: 'eu-west-2',
+        handlerTimeoutMs: 30000,
+        sqsWaitTimeSeconds: 20,
+        outboxSweepMs: 2000,
+        sweepIntervalMs: 15000,
+        reconcileGraceMs: 600000,
+        deadlineRequestedMs: 600000,
+        deadlineCommittedMs: 1800000,
+        deadlineDeployingMs: 2700000,
+        deadlineDeployedMs: 900000,
+        resubmitMax: 3,
+        revertGraceMs: 300000,
+        deadlineHeldMs: 1800000,
+        heldAlarmMs: 3600000
+      })
+      expect(config.get('aipEnvironments')).toEqual({})
+    }
+  )
 
-  test('reads the platform repositories from DEFRA/ai-platform-infra and DEFRA/ai-platform-environments, and takes them from the environment', async () => {
-    const defaults = (await loadConfig({})).config
+  test(
+    'reads the platform repositories from DEFRA/ai-platform-infra and ' +
+      'DEFRA/ai-platform-environments, and takes them from the environment',
+    async () => {
+      const defaults = (await loadConfig({})).config
 
-    expect(defaults.get('platform')).toEqual({
-      releasesRepo: 'DEFRA/ai-platform-infra',
-      environmentsRepo: 'DEFRA/ai-platform-environments'
-    })
+      expect(defaults.get('platform')).toEqual({
+        releasesRepo: 'DEFRA/ai-platform-infra',
+        environmentsRepo: 'DEFRA/ai-platform-environments'
+      })
 
-    const { config } = await loadConfig({
-      PLATFORM_RELEASES_REPO: 'ORG/infra',
-      PLATFORM_ENVIRONMENTS_REPO: 'ORG/environments'
-    })
+      const { config } = await loadConfig({
+        PLATFORM_RELEASES_REPO: 'ORG/infra',
+        PLATFORM_ENVIRONMENTS_REPO: 'ORG/environments'
+      })
 
-    expect(config.get('platform.releasesRepo')).toBe('ORG/infra')
-    expect(config.get('platform.environmentsRepo')).toBe('ORG/environments')
-  })
+      expect(config.get('platform.releasesRepo')).toBe('ORG/infra')
+      expect(config.get('platform.environmentsRepo')).toBe('ORG/environments')
+    }
+  )
 
   const SQS_ENV = {
     TENANT_ORCHESTRATOR: 'sqs',
@@ -350,14 +391,18 @@ describe('tenant orchestrator and GitOps config', () => {
     GITHUB_APP_PRIVATE_KEY: 'cGxhY2Vob2xkZXI='
   }
 
-  test('accepts the sqs orchestrator with the commands topic, the events queue and GitHub App credentials', async () => {
-    const { config } = await loadConfig(SQS_ENV)
+  test(
+    'accepts the sqs orchestrator with the commands topic, the events ' +
+      'queue and GitHub App credentials',
+    async () => {
+      const { config } = await loadConfig(SQS_ENV)
 
-    expect(config.get('tenantOrchestrator')).toBe('sqs')
-    expect(config.get('gitops.commandsTopicArn')).toBe(
-      'arn:aws:sns:eu-west-2:000000000000:commands.fifo'
-    )
-  })
+      expect(config.get('tenantOrchestrator')).toBe('sqs')
+      expect(config.get('gitops.commandsTopicArn')).toBe(
+        'arn:aws:sns:eu-west-2:000000000000:commands.fifo'
+      )
+    }
+  )
 
   test('the sqs orchestrator requires GitHub App credentials', async () => {
     await expect(
@@ -429,16 +474,19 @@ describe('portal authentication config', () => {
     PORTAL_AUTH_CLIENT_ID: frontend
   }
 
-  test('reads the tenant, the API audience and the frontend client ID', async () => {
-    const { config } = await loadConfig(portalEnv)
+  test(
+    'reads the tenant, the API ' + 'audience and the frontend ' + 'client ID',
+    async () => {
+      const { config } = await loadConfig(portalEnv)
 
-    expect(config.get('portalAuth')).toEqual({
-      tenantId: tenant,
-      audience: api,
-      clientId: frontend,
-      mockIssuerUrl: null
-    })
-  })
+      expect(config.get('portalAuth')).toEqual({
+        tenantId: tenant,
+        audience: api,
+        clientId: frontend,
+        mockIssuerUrl: null
+      })
+    }
+  )
 
   test.each([
     ['PORTAL_AUTH_TENANT_ID'],

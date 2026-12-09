@@ -46,9 +46,13 @@ function capacityMaxOf (model, environment) {
  * a minute from 1 to the larger of the models' default requests added up and
  * 6 a minute per 1,000 of that token ceiling. A model the catalogue no longer
  * holds counts for nothing.
- * @param {Array<object|null>} models - the catalogue entries of the team's models
+ * @param {Array<object|null>} models - the catalogue entries of the team's
+ *   models
  * @param {string} environment
- * @returns {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}}|null}
+ * @returns {{
+ *   tokensPerMinute: {min: number, max: number},
+ *   requestsPerMinute: {min: number, max: number}
+ * }|null}
  */
 function limitBoundsOf (models, environment) {
   const known = models.filter(Boolean)
@@ -81,7 +85,10 @@ function limitBoundsOf (models, environment) {
 /**
  * The bounds for the models a team file holds, from the synced catalogue.
  * @param {import('mongodb').Db} db
- * @param {{environment: string, document: {deployments?: Array<{slug: string}>}}} file
+ * @param {{
+ *   environment: string,
+ *   document: {deployments?: Array<{slug: string}>}
+ * }} file
  * @returns {Promise<ReturnType<typeof limitBoundsOf>>}
  */
 async function limitBoundsFor (db, { environment, document }) {

@@ -6,7 +6,10 @@ import { validateCommand } from '../../../src/contracts/message-validators.js'
 import { createEnvironmentControls } from '../../../src/operations/environment-controls.js'
 import { createEventsHandler } from '../../../src/operations/events-handler.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
-import { buildCommand, buildOperation } from '../../../src/operations/operation-factory.js'
+import {
+  buildCommand,
+  buildOperation
+} from '../../../src/operations/operation-factory.js'
 import {
   createOperationIndexes,
   findOperation,
@@ -16,11 +19,7 @@ import { createOperationVerifier } from '../../../src/operations/operation-verif
 import { buildPinDocument } from '../../../src/operations/operations-pins.js'
 import { createOperationsService } from '../../../src/operations/operations-service.js'
 import { createCredentialGranter } from '../../../src/services/team-credential-grant.js'
-import {
-  exampleEvent,
-  OID,
-  SHA
-} from '../../fixtures/gitops-messages.js'
+import { exampleEvent, OID, SHA } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'operations-pins-test'
 const DEPLOYMENTS = 'DEFRA/ai-platform-deployments'
@@ -172,180 +171,216 @@ describe('operations-pins', () => {
       requestedAt: '2026-11-27T12:00:00.000Z'
     }
 
-    test('writes schema 2 over a schema 2 pin: the chosen settings with their commit, and the replaced pin’s settings tag as previousSettings', () => {
-      expect(
-        buildPinDocument(operation, {
-          release: RELEASE,
+    test(
+      'writes schema 2 over a schema 2 pin: the chosen settings with ' +
+        'their commit, and the replaced pin’s settings tag as ' +
+        'previousSettings',
+      () => {
+        expect(
+          buildPinDocument(operation, {
+            release: RELEASE,
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA,
+            pin: PIN_2
+          })
+        ).toEqual({
+          ...PIN_DOCUMENT,
           settings: NEW_SETTINGS,
           settingsSha: NEW_SETTINGS_SHA,
-          pin: PIN_2
+          previousSettings: OLD_SETTINGS
         })
-      ).toEqual({
-        ...PIN_DOCUMENT,
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: OLD_SETTINGS
-      })
-    })
+      }
+    )
 
-    test('writes schema 2 over a schema 1 pin with a null previousSettings, a schema 1 pin having none', () => {
-      expect(
-        buildPinDocument(operation, {
-          release: RELEASE,
+    test(
+      'writes schema 2 over a schema 1 pin with a null previousSettings, ' +
+        'a schema 1 pin having none',
+      () => {
+        expect(
+          buildPinDocument(operation, {
+            release: RELEASE,
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA,
+            pin: PIN_1
+          })
+        ).toEqual({
+          ...PIN_DOCUMENT,
           settings: NEW_SETTINGS,
           settingsSha: NEW_SETTINGS_SHA,
-          pin: PIN_1
+          previousSettings: null
         })
-      ).toEqual({
-        ...PIN_DOCUMENT,
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: null
-      })
-    })
+      }
+    )
 
-    test('writes the first pin of an environment at schema 2 with no previous release or settings', () => {
-      expect(
-        buildPinDocument(operation, {
-          release: RELEASE,
+    test(
+      'writes the first pin of an environment at schema 2 with no ' +
+        'previous release or settings',
+      () => {
+        expect(
+          buildPinDocument(operation, {
+            release: RELEASE,
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA,
+            pin: null
+          })
+        ).toEqual({
+          ...PIN_DOCUMENT,
+          previousRelease: null,
           settings: NEW_SETTINGS,
           settingsSha: NEW_SETTINGS_SHA,
-          pin: null
+          previousSettings: null
         })
-      ).toEqual({
-        ...PIN_DOCUMENT,
-        previousRelease: null,
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: null
-      })
-    })
+      }
+    )
 
-    test('writes a null previousSettings over a schema 2 pin whose settings are null', () => {
-      expect(
-        buildPinDocument(operation, {
-          release: RELEASE,
+    test(
+      'writes a null previousSettings over a schema 2 pin whose settings ' +
+        'are null',
+      () => {
+        expect(
+          buildPinDocument(operation, {
+            release: RELEASE,
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA,
+            pin: { ...PIN_2, settings: null }
+          })
+        ).toMatchObject({ settings: NEW_SETTINGS, previousSettings: null })
+      }
+    )
+
+    test(
+      'keeps the settings of a settings-only change on the release the ' +
+        'pin names',
+      () => {
+        expect(
+          buildPinDocument(operation, {
+            release: { tag: 'v0.14.0', sha: TAG_SHA },
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA,
+            pin: PIN_2
+          })
+        ).toMatchObject({
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
           settings: NEW_SETTINGS,
-          settingsSha: NEW_SETTINGS_SHA,
-          pin: { ...PIN_2, settings: null }
+          previousSettings: OLD_SETTINGS
         })
-      ).toMatchObject({ settings: NEW_SETTINGS, previousSettings: null })
-    })
+      }
+    )
 
-    test('keeps the settings of a settings-only change on the release the pin names', () => {
-      expect(
-        buildPinDocument(operation, {
-          release: { tag: 'v0.14.0', sha: TAG_SHA },
-          settings: NEW_SETTINGS,
-          settingsSha: NEW_SETTINGS_SHA,
-          pin: PIN_2
-        })
-      ).toMatchObject({
-        release: 'v0.14.0',
-        previousRelease: 'v0.14.0',
-        settings: NEW_SETTINGS,
-        previousSettings: OLD_SETTINGS
-      })
-    })
-
-    test('carries the pin’s own commit when the settings are the pin’s own (the ledger keeps the SHA of an unchanged settings)', () => {
-      expect(
-        buildPinDocument(operation, {
-          release: RELEASE,
+    test(
+      'carries the pin’s own commit when the settings are the pin’s own ' +
+        '(the ledger keeps the SHA of an unchanged settings)',
+      () => {
+        expect(
+          buildPinDocument(operation, {
+            release: RELEASE,
+            settings: OLD_SETTINGS,
+            settingsSha: SETTINGS_SHA,
+            pin: PIN_2
+          })
+        ).toMatchObject({
           settings: OLD_SETTINGS,
           settingsSha: SETTINGS_SHA,
-          pin: PIN_2
+          previousSettings: OLD_SETTINGS
         })
-      ).toMatchObject({
-        settings: OLD_SETTINGS,
-        settingsSha: SETTINGS_SHA,
-        previousSettings: OLD_SETTINGS
-      })
-    })
+      }
+    )
   })
 
   describe('a request', () => {
-    test('records a pin.write operation in the active slot of the platform team', async () => {
-      const before = Date.now()
-      const { operation, replay } = await service.requestPin(params())
-      const written = await stored(operation._id)
+    test(
+      'records a pin.write operation in the active slot of the platform ' +
+        'team',
+      async () => {
+        const before = Date.now()
+        const { operation, replay } = await service.requestPin(params())
+        const written = await stored(operation._id)
 
-      expect(replay).toBe(false)
-      expect(written).toMatchObject({
-        type: 'pin.write',
-        state: 'requested',
-        teamId: 'platform',
-        environment: 'infradev',
-        target: { repository: DEPLOYMENTS, team: 'platform', path: PIN_PATH },
-        items: [],
-        slot: 'active',
-        action: 'write',
-        expectedBase: BLOB_SHA,
-        requestedBy: `entra:${OID}`,
-        requestedByUserId: 'user-1',
-        traceparent: TRACEPARENT,
-        cdpRequestId: CDP_REQUEST,
-        pin: {
+        expect(replay).toBe(false)
+        expect(written).toMatchObject({
+          type: 'pin.write',
+          state: 'requested',
+          teamId: 'platform',
+          environment: 'infradev',
+          target: { repository: DEPLOYMENTS, team: 'platform', path: PIN_PATH },
+          items: [],
+          slot: 'active',
+          action: 'write',
+          expectedBase: BLOB_SHA,
+          requestedBy: `entra:${OID}`,
+          requestedByUserId: 'user-1',
+          traceparent: TRACEPARENT,
+          cdpRequestId: CDP_REQUEST,
+          pin: {
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA,
+            previousSettings: null,
+            order: 'in-order',
+            reason: null
+          },
+          outboxPending: true
+        })
+        expect(written).not.toHaveProperty('held')
+        expect(Date.parse(written.deadlineAt)).toBeGreaterThanOrEqual(
+          before + REQUESTED_MS
+        )
+        expect(Date.parse(written.deadlineAt)).toBeLessThanOrEqual(
+          Date.now() + REQUESTED_MS
+        )
+        expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
+        expect(buildDocument).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'carries the pin as canonical ' + 'JSON with every schema field',
+      async () => {
+        const written = await requestAndRead({ reason: 'Planned upgrade' })
+        const document = JSON.parse(written.document)
+
+        expect(written.document).toBe(canonicalJson(document))
+        expect(document).toEqual({
+          schemaVersion: 2,
+          environment: 'infradev',
           release: 'v0.15.0',
+          sha: TAG_SHA,
           previousRelease: 'v0.14.0',
+          requestedBy: `entra:${OID}`,
+          operationId: written._id,
+          requestedAt: written.createdAt,
           settings: NEW_SETTINGS,
           settingsSha: NEW_SETTINGS_SHA,
-          previousSettings: null,
-          order: 'in-order',
-          reason: null
-        },
-        outboxPending: true
-      })
-      expect(written).not.toHaveProperty('held')
-      expect(Date.parse(written.deadlineAt)).toBeGreaterThanOrEqual(
-        before + REQUESTED_MS
-      )
-      expect(Date.parse(written.deadlineAt)).toBeLessThanOrEqual(
-        Date.now() + REQUESTED_MS
-      )
-      expect(relay.publishOperation).toHaveBeenCalledWith(operation._id)
-      expect(buildDocument).not.toHaveBeenCalled()
-    })
+          previousSettings: null
+        })
+        expect(written.pin.reason).toBe('Planned upgrade')
+      }
+    )
 
-    test('carries the pin as canonical JSON with every schema field', async () => {
-      const written = await requestAndRead({ reason: 'Planned upgrade' })
-      const document = JSON.parse(written.document)
+    test(
+      'submits a command that passes the contract, with the blob SHA as ' +
+        'the expected base',
+      async () => {
+        const written = await requestAndRead()
+        const command = buildCommand(written, written.outbox[0])
 
-      expect(written.document).toBe(canonicalJson(document))
-      expect(document).toEqual({
-        schemaVersion: 2,
-        environment: 'infradev',
-        release: 'v0.15.0',
-        sha: TAG_SHA,
-        previousRelease: 'v0.14.0',
-        requestedBy: `entra:${OID}`,
-        operationId: written._id,
-        requestedAt: written.createdAt,
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: null
-      })
-      expect(written.pin.reason).toBe('Planned upgrade')
-    })
-
-    test('submits a command that passes the contract, with the blob SHA as the expected base', async () => {
-      const written = await requestAndRead()
-      const command = buildCommand(written, written.outbox[0])
-
-      expect(written.outbox).toHaveLength(1)
-      expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
-      expect(command).toMatchObject({
-        type: 'submit',
-        team: 'platform',
-        repository: DEPLOYMENTS,
-        path: PIN_PATH,
-        action: 'write',
-        expectedBase: BLOB_SHA,
-        requestedBy: `entra:${OID}`
-      })
-      expect(command.document).toBe(written.document)
-      expect(command).not.toHaveProperty('expectedRevision')
-    })
+        expect(written.outbox).toHaveLength(1)
+        expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
+        expect(command).toMatchObject({
+          type: 'submit',
+          team: 'platform',
+          repository: DEPLOYMENTS,
+          path: PIN_PATH,
+          action: 'write',
+          expectedBase: BLOB_SHA,
+          requestedBy: `entra:${OID}`
+        })
+        expect(command.document).toBe(written.document)
+        expect(command).not.toHaveProperty('expectedRevision')
+      }
+    )
 
     describe('a mock marker in the reason', () => {
       function serviceWith (mockOutcomeOf) {
@@ -385,80 +420,102 @@ describe('operations-pins', () => {
         expect(await stored(operation._id)).not.toHaveProperty('mockOutcome')
       })
 
-      test('records no outcome when no mock is wired, as with sqs', async () => {
-        const { operation } = await serviceWith().requestPin(
-          params({ reason: '[mock:checks-failed]' })
+      test(
+        'records no outcome when no ' + 'mock is wired, as with sqs',
+        async () => {
+          const { operation } = await serviceWith().requestPin(
+            params({ reason: '[mock:checks-failed]' })
+          )
+
+          expect(await stored(operation._id)).not.toHaveProperty('mockOutcome')
+        }
+      )
+    })
+
+    test(
+      'writes schema 2 over a schema 1 pin, with the chosen settings and ' +
+        'commit and a null previousSettings (schema 1 has none)',
+      async () => {
+        const written = await requestAndRead({ pin: PIN_1 })
+
+        expect(JSON.parse(written.document)).toMatchObject({
+          schemaVersion: 2,
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          previousSettings: null
+        })
+        expect(written.pin).toMatchObject({
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          previousSettings: null
+        })
+      }
+    )
+
+    test(
+      'writes schema 2 over a schema 2 pin, with the replaced pin’s ' +
+        'settings as previousSettings',
+      async () => {
+        const written = await requestAndRead({ pin: PIN_2 })
+
+        expect(JSON.parse(written.document)).toMatchObject({
+          schemaVersion: 2,
+          previousRelease: 'v0.14.0',
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          previousSettings: OLD_SETTINGS
+        })
+        expect(written.pin).toMatchObject({
+          settings: NEW_SETTINGS,
+          settingsSha: NEW_SETTINGS_SHA,
+          previousSettings: OLD_SETTINGS
+        })
+        expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith(
+          'v0.15.0',
+          2
         )
+      }
+    )
 
-        expect(await stored(operation._id)).not.toHaveProperty('mockOutcome')
-      })
-    })
+    test(
+      'carries the pin’s commit into the document and the operation when ' +
+        'the settings chosen are the pin’s own',
+      async () => {
+        const written = await requestAndRead({
+          pin: PIN_2,
+          settings: OLD_SETTINGS,
+          settingsSha: SETTINGS_SHA
+        })
 
-    test('writes schema 2 over a schema 1 pin, with the chosen settings and commit and a null previousSettings (schema 1 has none)', async () => {
-      const written = await requestAndRead({ pin: PIN_1 })
+        expect(JSON.parse(written.document)).toMatchObject({
+          settings: OLD_SETTINGS,
+          settingsSha: SETTINGS_SHA,
+          previousSettings: OLD_SETTINGS
+        })
+        expect(written.pin).toMatchObject({
+          settings: OLD_SETTINGS,
+          settingsSha: SETTINGS_SHA
+        })
+      }
+    )
 
-      expect(JSON.parse(written.document)).toMatchObject({
-        schemaVersion: 2,
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: null
-      })
-      expect(written.pin).toMatchObject({
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: null
-      })
-    })
+    test(
+      'writes the first pin of an environment at schema 2, with a null ' +
+        'base, previous release and previous settings',
+      async () => {
+        const written = await requestAndRead({ pin: null })
 
-    test('writes schema 2 over a schema 2 pin, with the replaced pin’s settings as previousSettings', async () => {
-      const written = await requestAndRead({ pin: PIN_2 })
-
-      expect(JSON.parse(written.document)).toMatchObject({
-        schemaVersion: 2,
-        previousRelease: 'v0.14.0',
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: OLD_SETTINGS
-      })
-      expect(written.pin).toMatchObject({
-        settings: NEW_SETTINGS,
-        settingsSha: NEW_SETTINGS_SHA,
-        previousSettings: OLD_SETTINGS
-      })
-      expect(releaseSource.acceptsPinSchema).toHaveBeenCalledWith('v0.15.0', 2)
-    })
-
-    test('carries the pin’s commit into the document and the operation when the settings chosen are the pin’s own', async () => {
-      const written = await requestAndRead({
-        pin: PIN_2,
-        settings: OLD_SETTINGS,
-        settingsSha: SETTINGS_SHA
-      })
-
-      expect(JSON.parse(written.document)).toMatchObject({
-        settings: OLD_SETTINGS,
-        settingsSha: SETTINGS_SHA,
-        previousSettings: OLD_SETTINGS
-      })
-      expect(written.pin).toMatchObject({
-        settings: OLD_SETTINGS,
-        settingsSha: SETTINGS_SHA
-      })
-    })
-
-    test('writes the first pin of an environment at schema 2, with a null base, previous release and previous settings', async () => {
-      const written = await requestAndRead({ pin: null })
-
-      expect(written.expectedBase).toBeNull()
-      expect(written.pin.previousRelease).toBeNull()
-      expect(written.pin.previousSettings).toBeNull()
-      expect(JSON.parse(written.document)).toMatchObject({
-        schemaVersion: 2,
-        previousRelease: null,
-        settings: NEW_SETTINGS,
-        previousSettings: null
-      })
-    })
+        expect(written.expectedBase).toBeNull()
+        expect(written.pin.previousRelease).toBeNull()
+        expect(written.pin.previousSettings).toBeNull()
+        expect(JSON.parse(written.document)).toMatchObject({
+          schemaVersion: 2,
+          previousRelease: null,
+          settings: NEW_SETTINGS,
+          previousSettings: null
+        })
+      }
+    )
   })
 
   describe('the release floor, whatever the schema of the pin (D6)', () => {
@@ -467,7 +524,8 @@ describe('operations-pins', () => {
       ['a schema 1 pin', PIN_1],
       ['no pin', null]
     ])(
-      'refuses a release before the floor for %s, writing and publishing nothing',
+      'refuses a release before the floor for %s, writing and ' +
+        'publishing nothing',
       async (_name, pin) => {
         releaseSource.acceptsPinSchema.mockResolvedValue(false)
 
@@ -502,41 +560,49 @@ describe('operations-pins', () => {
   })
 
   describe('the refusals after a replay is looked for', () => {
-    test('refuses a deployment that changes neither the release nor the settings with 409 pin-unchanged, writing nothing', async () => {
-      await expect(
-        service.requestPin(
+    test(
+      'refuses a deployment that changes neither the release nor the ' +
+        'settings with 409 pin-unchanged, writing nothing',
+      async () => {
+        await expect(
+          service.requestPin(
+            params({
+              release: { tag: 'v0.14.0', sha: TAG_SHA },
+              settings: OLD_SETTINGS,
+              settingsSha: SETTINGS_SHA,
+              pin: PIN_2
+            })
+          )
+        ).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 409 },
+          data: { code: 'pin-unchanged' }
+        })
+        expect(await countOperations()).toBe(0)
+        expect(relay.publishOperation).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'no longer answers release-already-pinned: the same release with ' +
+        'other settings is a deployment',
+      async () => {
+        const { operation } = await service.requestPin(
           params({
             release: { tag: 'v0.14.0', sha: TAG_SHA },
-            settings: OLD_SETTINGS,
-            settingsSha: SETTINGS_SHA,
+            settings: NEW_SETTINGS,
             pin: PIN_2
           })
         )
-      ).rejects.toMatchObject({
-        isBoom: true,
-        output: { statusCode: 409 },
-        data: { code: 'pin-unchanged' }
-      })
-      expect(await countOperations()).toBe(0)
-      expect(relay.publishOperation).not.toHaveBeenCalled()
-    })
 
-    test('no longer answers release-already-pinned: the same release with other settings is a deployment', async () => {
-      const { operation } = await service.requestPin(
-        params({
-          release: { tag: 'v0.14.0', sha: TAG_SHA },
+        expect(operation.pin).toMatchObject({
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
           settings: NEW_SETTINGS,
-          pin: PIN_2
+          previousSettings: OLD_SETTINGS
         })
-      )
-
-      expect(operation.pin).toMatchObject({
-        release: 'v0.14.0',
-        previousRelease: 'v0.14.0',
-        settings: NEW_SETTINGS,
-        previousSettings: OLD_SETTINGS
-      })
-    })
+      }
+    )
 
     test('takes another release with the same settings', async () => {
       const { operation } = await service.requestPin(
@@ -555,48 +621,61 @@ describe('operations-pins', () => {
       })
     })
 
-    test('takes the pin’s release over a schema 1 pin, which holds no settings to be unchanged', async () => {
-      const { operation } = await service.requestPin(
-        params({ release: { tag: 'v0.14.0', sha: TAG_SHA }, pin: PIN_1 })
-      )
+    test(
+      'takes the pin’s release over a schema 1 pin, which holds no ' +
+        'settings to be unchanged',
+      async () => {
+        const { operation } = await service.requestPin(
+          params({ release: { tag: 'v0.14.0', sha: TAG_SHA }, pin: PIN_1 })
+        )
 
-      expect(operation.pin).toMatchObject({
-        release: 'v0.14.0',
-        settings: NEW_SETTINGS,
-        previousSettings: null
-      })
-    })
-
-    test('answers a retry of a deployment that has since gone through with its operation, not pin-unchanged', async () => {
-      const request = params()
-      const first = await service.requestPin(request)
-
-      // The pin on main now names the release and settings the first request chose.
-      const second = await service.requestPin({
-        ...request,
-        pin: {
-          ...PIN_2,
-          release: RELEASE.tag,
+        expect(operation.pin).toMatchObject({
+          release: 'v0.14.0',
           settings: NEW_SETTINGS,
-          settingsSha: NEW_SETTINGS_SHA
-        }
-      })
+          previousSettings: null
+        })
+      }
+    )
 
-      expect(second.replay).toBe(true)
-      expect(second.operation._id).toBe(first.operation._id)
-      expect(await countOperations()).toBe(1)
-    })
+    test(
+      'answers a retry of a deployment that has since gone through with ' +
+        'its operation, not pin-unchanged',
+      async () => {
+        const request = params()
+        const first = await service.requestPin(request)
 
-    test('refuses a deployment that needs a reason and has none with 400 reason-required, writing nothing', async () => {
-      await expect(
-        service.requestPin(params({ reasonRequired: true }))
-      ).rejects.toMatchObject({
-        isBoom: true,
-        output: { statusCode: 400 },
-        data: { code: 'reason-required' }
-      })
-      expect(await countOperations()).toBe(0)
-    })
+        // The pin on main now names the release and settings the first request
+        // chose.
+        const second = await service.requestPin({
+          ...request,
+          pin: {
+            ...PIN_2,
+            release: RELEASE.tag,
+            settings: NEW_SETTINGS,
+            settingsSha: NEW_SETTINGS_SHA
+          }
+        })
+
+        expect(second.replay).toBe(true)
+        expect(second.operation._id).toBe(first.operation._id)
+        expect(await countOperations()).toBe(1)
+      }
+    )
+
+    test(
+      'refuses a deployment that needs a reason and has none with 400 ' +
+        'reason-required, writing nothing',
+      async () => {
+        await expect(
+          service.requestPin(params({ reasonRequired: true }))
+        ).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 400 },
+          data: { code: 'reason-required' }
+        })
+        expect(await countOperations()).toBe(0)
+      }
+    )
 
     test('takes a deployment that needs a reason when it has one', async () => {
       const { operation } = await service.requestPin(
@@ -618,28 +697,35 @@ describe('operations-pins', () => {
       })
     })
 
-    test('answers a retry that has no reason with the operation it made, when the first request needed none', async () => {
-      const request = params()
-      const first = await service.requestPin(request)
-      const second = await service.requestPin({
-        ...request,
-        reasonRequired: true
-      })
+    test(
+      'answers a retry that has no reason with the operation it made, ' +
+        'when the first request needed none',
+      async () => {
+        const request = params()
+        const first = await service.requestPin(request)
+        const second = await service.requestPin({
+          ...request,
+          reasonRequired: true
+        })
 
-      expect(second.operation._id).toBe(first.operation._id)
-    })
+        expect(second.operation._id).toBe(first.operation._id)
+      }
+    )
   })
 
   describe('one at a time', () => {
-    test('refuses a second pin while one is open, writing nothing', async () => {
-      await service.requestPin(params())
+    test(
+      'refuses a second pin while ' + 'one is open, writing nothing',
+      async () => {
+        await service.requestPin(params())
 
-      await expect(service.requestPin(params())).rejects.toMatchObject({
-        output: { statusCode: 409 },
-        data: { code: 'platform-deploy-in-progress' }
-      })
-      expect(await countOperations()).toBe(1)
-    })
+        await expect(service.requestPin(params())).rejects.toMatchObject({
+          output: { statusCode: 409 },
+          data: { code: 'platform-deploy-in-progress' }
+        })
+        expect(await countOperations()).toBe(1)
+      }
+    )
 
     test('leaves another environment open', async () => {
       await service.requestPin(params())
@@ -696,18 +782,23 @@ describe('operations-pins', () => {
       })
     }
 
-    test('gives up with a 409 when the slot keeps being taken as it is tried', async () => {
-      const taken = Object.assign(new Error('E11000 duplicate key'), {
-        code: 11000
-      })
+    test(
+      'gives up with a 409 when the ' +
+        'slot keeps being taken as it is ' +
+        'tried',
+      async () => {
+        const taken = Object.assign(new Error('E11000 duplicate key'), {
+          code: 11000
+        })
 
-      await expect(
-        serviceOver(failingInserts(taken)).requestPin(params())
-      ).rejects.toMatchObject({
-        output: { statusCode: 409 },
-        data: { code: 'platform-deploy-in-progress' }
-      })
-    })
+        await expect(
+          serviceOver(failingInserts(taken)).requestPin(params())
+        ).rejects.toMatchObject({
+          output: { statusCode: 409 },
+          data: { code: 'platform-deploy-in-progress' }
+        })
+      }
+    )
 
     test('rethrows a failure that is not a taken slot or key', async () => {
       await expect(
@@ -732,57 +823,73 @@ describe('operations-pins', () => {
   })
 
   describe('a replayed Idempotency-Key', () => {
-    test('is found by findPinReplay from the key and the request alone (no release read): the operation, or null for a key not used', async () => {
-      const request = params({ reason: 'Planned upgrade' })
-      const first = await service.requestPin(request)
-      const asked = {
-        environment: request.environment,
-        release: { tag: request.release.tag },
-        settings: request.settings,
-        reason: request.reason,
-        idempotencyKey: request.idempotencyKey
+    test(
+      'is found by findPinReplay from the key and the request alone (no ' +
+        'release read): the operation, or null for a key not used',
+      async () => {
+        const request = params({ reason: 'Planned upgrade' })
+        const first = await service.requestPin(request)
+        const asked = {
+          environment: request.environment,
+          release: { tag: request.release.tag },
+          settings: request.settings,
+          reason: request.reason,
+          idempotencyKey: request.idempotencyKey
+        }
+
+        await expect(service.findPinReplay(asked)).resolves.toMatchObject({
+          replay: true,
+          operation: { _id: first.operation._id }
+        })
+        await expect(
+          service.findPinReplay({
+            ...asked,
+            idempotencyKey: crypto.randomUUID()
+          })
+        ).resolves.toBeNull()
+        await expect(
+          service.findPinReplay({ ...asked, reason: 'Another reason' })
+        ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
+        await expect(
+          service.findPinReplay({ ...asked, settings: OLD_SETTINGS })
+        ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
+        expect(await countOperations()).toBe(1)
       }
+    )
 
-      await expect(service.findPinReplay(asked)).resolves.toMatchObject({
-        replay: true,
-        operation: { _id: first.operation._id }
-      })
-      await expect(
-        service.findPinReplay({ ...asked, idempotencyKey: crypto.randomUUID() })
-      ).resolves.toBeNull()
-      await expect(
-        service.findPinReplay({ ...asked, reason: 'Another reason' })
-      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
-      await expect(
-        service.findPinReplay({ ...asked, settings: OLD_SETTINGS })
-      ).rejects.toMatchObject({ data: { code: 'idempotency-key-reused' } })
-      expect(await countOperations()).toBe(1)
-    })
+    test(
+      'returns the same operation for the same release and reason, ' +
+        'writing nothing more',
+      async () => {
+        const request = params({ reason: 'Planned upgrade' })
+        const first = await service.requestPin(request)
+        const second = await service.requestPin(request)
 
-    test('returns the same operation for the same release and reason, writing nothing more', async () => {
-      const request = params({ reason: 'Planned upgrade' })
-      const first = await service.requestPin(request)
-      const second = await service.requestPin(request)
+        expect(second.replay).toBe(true)
+        expect(second.operation._id).toBe(first.operation._id)
+        expect(await countOperations()).toBe(1)
+        expect(relay.publishOperation).toHaveBeenCalledTimes(1)
+      }
+    )
 
-      expect(second.replay).toBe(true)
-      expect(second.operation._id).toBe(first.operation._id)
-      expect(await countOperations()).toBe(1)
-      expect(relay.publishOperation).toHaveBeenCalledTimes(1)
-    })
+    test(
+      'answers a replay after the pin ' +
+        'has ended, though the slot is ' +
+        'free',
+      async () => {
+        const request = params()
+        const first = await service.requestPin(request)
 
-    test('answers a replay after the pin has ended, though the slot is free', async () => {
-      const request = params()
-      const first = await service.requestPin(request)
+        await db
+          .collection('operations')
+          .updateOne({ _id: first.operation._id }, { $unset: { slot: '' } })
 
-      await db
-        .collection('operations')
-        .updateOne({ _id: first.operation._id }, { $unset: { slot: '' } })
+        const second = await service.requestPin(request)
 
-      const second = await service.requestPin(request)
-
-      expect(second).toMatchObject({ replay: true })
-      expect(second.operation._id).toBe(first.operation._id)
-    })
+        expect(second).toMatchObject({ replay: true })
+        expect(second.operation._id).toBe(first.operation._id)
+      }
+    )
 
     test.each([
       ['another release', { release: { tag: 'v0.16.0', sha: TAG_SHA } }],
@@ -803,62 +910,70 @@ describe('operations-pins', () => {
       expect(await countOperations()).toBe(1)
     })
 
-    test('answers a repeat that raced the first request with its operation, though the slot is now held', async () => {
-      const request = params()
-      const first = await service.requestPin(request)
+    test(
+      'answers a repeat that raced the first request with its operation, ' +
+        'though the slot is now held',
+      async () => {
+        const request = params()
+        const first = await service.requestPin(request)
 
-      // The repeat's first look at the key finds nothing (the first request's
-      // insert had not landed), then the slot is held by that request.
-      let stale = true
-      const staleReads = {
-        collection (name) {
-          const collection = db.collection(name)
+        // The repeat's first look at the key finds nothing (the first request's
+        // insert had not landed), then the slot is held by that request.
+        let stale = true
+        const staleReads = {
+          collection (name) {
+            const collection = db.collection(name)
 
-          if (name === 'operations') {
-            const findOne = collection.findOne.bind(collection)
+            if (name === 'operations') {
+              const findOne = collection.findOne.bind(collection)
 
-            collection.findOne = async (filter) => {
-              if (stale && filter.idempotencyKeys) {
-                stale = false
+              collection.findOne = async (filter) => {
+                if (stale && filter.idempotencyKeys) {
+                  stale = false
 
-                return null
+                  return null
+                }
+
+                return findOne(filter)
               }
-
-              return findOne(filter)
             }
+
+            return collection
           }
-
-          return collection
         }
+
+        const second = await createOperationsService({
+          db: staleReads,
+          settings,
+          relay,
+          buildDocument,
+          reader: mockTeamFileReader,
+          releaseSource,
+          controls: { isPaused: async () => paused },
+          logger
+        }).requestPin(request)
+
+        expect(second).toMatchObject({ replay: true })
+        expect(second.operation._id).toBe(first.operation._id)
+        expect(await countOperations()).toBe(1)
       }
+    )
 
-      const second = await createOperationsService({
-        db: staleReads,
-        settings,
-        relay,
-        buildDocument,
-        reader: mockTeamFileReader,
-        releaseSource,
-        controls: { isPaused: async () => paused },
-        logger
-      }).requestPin(request)
+    test(
+      'two identical requests at once give one operation, and both answer ' +
+        'with it',
+      async () => {
+        const request = params()
 
-      expect(second).toMatchObject({ replay: true })
-      expect(second.operation._id).toBe(first.operation._id)
-      expect(await countOperations()).toBe(1)
-    })
+        const [first, second] = await Promise.all([
+          service.requestPin(request),
+          service.requestPin(request)
+        ])
 
-    test('two identical requests at once give one operation, and both answer with it', async () => {
-      const request = params()
-
-      const [first, second] = await Promise.all([
-        service.requestPin(request),
-        service.requestPin(request)
-      ])
-
-      expect(second.operation._id).toBe(first.operation._id)
-      expect(await countOperations()).toBe(1)
-    })
+        expect(second.operation._id).toBe(first.operation._id)
+        expect(await countOperations()).toBe(1)
+      }
+    )
   })
 
   describe('a paused environment', () => {
@@ -896,23 +1011,27 @@ describe('operations-pins', () => {
       })
     })
 
-    test('submits the held pin as built when the environment resumes, without rebuilding it', async () => {
-      const held = await requestAndRead()
+    test(
+      'submits the held pin as built when the environment resumes, ' +
+        'without rebuilding it',
+      async () => {
+        const held = await requestAndRead()
 
-      paused = false
-      const resumed = await service.resubmit(held._id)
+        paused = false
+        const resumed = await service.resubmit(held._id)
 
-      expect(resumed).toMatchObject({
-        state: 'requested',
-        document: held.document,
-        expectedBase: BLOB_SHA,
-        outboxPending: true
-      })
-      expect(resumed).not.toHaveProperty('held')
-      expect(resumed.outbox.map(({ type }) => type)).toEqual(['submit'])
-      expect(buildDocument).not.toHaveBeenCalled()
-      expect(relay.publishOperation).toHaveBeenCalledWith(held._id)
-    })
+        expect(resumed).toMatchObject({
+          state: 'requested',
+          document: held.document,
+          expectedBase: BLOB_SHA,
+          outboxPending: true
+        })
+        expect(resumed).not.toHaveProperty('held')
+        expect(resumed.outbox.map(({ type }) => type)).toEqual(['submit'])
+        expect(buildDocument).not.toHaveBeenCalled()
+        expect(relay.publishOperation).toHaveBeenCalledWith(held._id)
+      }
+    )
   })
 
   describe('the pin rules', () => {
@@ -1005,31 +1124,35 @@ describe('operations-pins', () => {
     })
 
     describe('a stale revision', () => {
-      test('ends the pin: the portal does not rebuild or resubmit it, and the pin that moved stands', async () => {
-        await seedPin('requested')
+      test(
+        'ends the pin: the portal does not rebuild or resubmit it, and ' +
+          'the pin that moved stands',
+        async () => {
+          await seedPin('requested')
 
-        const result = await handler.handle(
-          pinEvent('checks-failed', { failureReason: STALE })
-        )
+          const result = await handler.handle(
+            pinEvent('checks-failed', { failureReason: STALE })
+          )
 
-        const ended = await stored(OP_ID)
+          const ended = await stored(OP_ID)
 
-        expect(result.outcome).toBe('advance')
-        expect(ended).toMatchObject({
-          state: 'checks-failed',
-          error: {
-            code: 'operation-checks-failed',
-            retryable: false,
-            refusal: 'stale-revision'
-          },
-          document: '{"release":"v0.15.0"}\n'
-        })
-        expect(ended).not.toHaveProperty('held')
-        expect(ended).not.toHaveProperty('slot')
-        expect(ended.outbox).toEqual([])
-        expect(buildDocument).not.toHaveBeenCalled()
-        expect(relay.publishOperation).not.toHaveBeenCalled()
-      })
+          expect(result.outcome).toBe('advance')
+          expect(ended).toMatchObject({
+            state: 'checks-failed',
+            error: {
+              code: 'operation-checks-failed',
+              retryable: false,
+              refusal: 'stale-revision'
+            },
+            document: '{"release":"v0.15.0"}\n'
+          })
+          expect(ended).not.toHaveProperty('held')
+          expect(ended).not.toHaveProperty('slot')
+          expect(ended.outbox).toEqual([])
+          expect(buildDocument).not.toHaveBeenCalled()
+          expect(relay.publishOperation).not.toHaveBeenCalled()
+        }
+      )
 
       test('is still held and rebuilt for a team file', async () => {
         await seedTeamFile('requested')
@@ -1053,52 +1176,58 @@ describe('operations-pins', () => {
     })
 
     describe('a commit conflict', () => {
-      test('holds the pin, and resubmits the same document and base', async () => {
-        await seedPin('requested')
+      test(
+        'holds the pin, and ' + 'resubmits the same document ' + 'and base',
+        async () => {
+          await seedPin('requested')
 
-        const result = await handler.handle(
-          pinEvent('checks-failed', { failureReason: CONFLICT })
-        )
+          const result = await handler.handle(
+            pinEvent('checks-failed', { failureReason: CONFLICT })
+          )
 
-        const held = await stored(OP_ID)
+          const held = await stored(OP_ID)
 
-        expect(result.outcome).toBe('hold')
-        expect(held).toMatchObject({
-          state: 'queued',
-          held: { code: 'commit-conflict' }
-        })
-
-        const resubmitted = await service.resubmit(OP_ID, { counted: true })
-
-        expect(resubmitted).toMatchObject({
-          state: 'requested',
-          document: '{"release":"v0.15.0"}\n',
-          expectedBase: BLOB_SHA,
-          resubmitCount: 1
-        })
-        expect(resubmitted.outbox.map(({ type }) => type)).toEqual(['submit'])
-        expect(buildDocument).not.toHaveBeenCalled()
-      })
-
-      test('ends as stale when the pin moved before the resubmission', async () => {
-        await seedPin('requested')
-        await handler.handle(
-          pinEvent('checks-failed', { failureReason: CONFLICT })
-        )
-        await service.resubmit(OP_ID, { counted: true })
-
-        await handler.handle(
-          pinEvent('checks-failed', {
-            runAttempt: 2,
-            failureReason: STALE
+          expect(result.outcome).toBe('hold')
+          expect(held).toMatchObject({
+            state: 'queued',
+            held: { code: 'commit-conflict' }
           })
-        )
 
-        expect(await stored(OP_ID)).toMatchObject({
-          state: 'checks-failed',
-          error: { code: 'operation-checks-failed' }
-        })
-      })
+          const resubmitted = await service.resubmit(OP_ID, { counted: true })
+
+          expect(resubmitted).toMatchObject({
+            state: 'requested',
+            document: '{"release":"v0.15.0"}\n',
+            expectedBase: BLOB_SHA,
+            resubmitCount: 1
+          })
+          expect(resubmitted.outbox.map(({ type }) => type)).toEqual(['submit'])
+          expect(buildDocument).not.toHaveBeenCalled()
+        }
+      )
+
+      test(
+        'ends as stale when the pin ' + 'moved before the ' + 'resubmission',
+        async () => {
+          await seedPin('requested')
+          await handler.handle(
+            pinEvent('checks-failed', { failureReason: CONFLICT })
+          )
+          await service.resubmit(OP_ID, { counted: true })
+
+          await handler.handle(
+            pinEvent('checks-failed', {
+              runAttempt: 2,
+              failureReason: STALE
+            })
+          )
+
+          expect(await stored(OP_ID)).toMatchObject({
+            state: 'checks-failed',
+            error: { code: 'operation-checks-failed' }
+          })
+        }
+      )
     })
 
     describe('a failed apply', () => {
@@ -1108,32 +1237,35 @@ describe('operations-pins', () => {
         })
       }
 
-      test('ends at deploy-failed with no follow-up, retry or revert', async () => {
-        await seedDeploying()
+      test(
+        'ends at deploy-failed with ' + 'no follow-up, retry or ' + 'revert',
+        async () => {
+          await seedDeploying()
 
-        const result = await handler.handle(pinEvent('deploy-failed'))
+          const result = await handler.handle(pinEvent('deploy-failed'))
 
-        const ended = await stored(OP_ID)
+          const ended = await stored(OP_ID)
 
-        expect(result.outcome).toBe('advance')
-        expect(ended).toMatchObject({
-          state: 'deploy-failed',
-          attempt: 1,
-          error: { code: 'operation-deploy-failed' }
-        })
-        expect(ended).not.toHaveProperty('followUp')
-        expect(ended).not.toHaveProperty('deferred')
-        expect(ended).not.toHaveProperty('deferredAttempt')
-        expect(ended).not.toHaveProperty('revertId')
-        expect(ended).not.toHaveProperty('slot')
-        expect(ended.outbox).toEqual([])
-        expect(await countOperations({ type: 'team-file.revert' })).toBe(0)
-        expect(await countOperations()).toBe(1)
-        expect(logger.error).toHaveBeenCalledWith(
-          expect.objectContaining({ operationId: OP_ID, alert: true }),
-          'An apply failure that is not retried needs a platform engineer'
-        )
-      })
+          expect(result.outcome).toBe('advance')
+          expect(ended).toMatchObject({
+            state: 'deploy-failed',
+            attempt: 1,
+            error: { code: 'operation-deploy-failed' }
+          })
+          expect(ended).not.toHaveProperty('followUp')
+          expect(ended).not.toHaveProperty('deferred')
+          expect(ended).not.toHaveProperty('deferredAttempt')
+          expect(ended).not.toHaveProperty('revertId')
+          expect(ended).not.toHaveProperty('slot')
+          expect(ended.outbox).toEqual([])
+          expect(await countOperations({ type: 'team-file.revert' })).toBe(0)
+          expect(await countOperations()).toBe(1)
+          expect(logger.error).toHaveBeenCalledWith(
+            expect.objectContaining({ operationId: OP_ID, alert: true }),
+            'An apply failure that is not retried needs a platform engineer'
+          )
+        }
+      )
 
       test('leaves a team file to its retry and revert', async () => {
         await seedTeamFile('deploying', {
@@ -1157,21 +1289,27 @@ describe('operations-pins', () => {
     })
 
     describe('a deployed apply', () => {
-      test('goes to active with nothing read back, grants nothing and frees the slot', async () => {
-        await seedPin('deploying', {
-          gitops: { commitSha: SHA, applyRunId: 25000000010 }
-        })
+      test(
+        'goes to active with nothing read back, grants nothing and frees ' +
+          'the slot',
+        async () => {
+          await seedPin('deploying', {
+            gitops: { commitSha: SHA, applyRunId: 25000000010 }
+          })
 
-        await handler.handle(pinEvent('deployed'))
+          await handler.handle(pinEvent('deployed'))
 
-        const ended = await stored(OP_ID)
+          const ended = await stored(OP_ID)
 
-        expect(ended.state).toBe('active')
-        expect(ended).not.toHaveProperty('slot')
-        expect(tenantVerifier.verify).not.toHaveBeenCalled()
-        expect(ensureCredential).not.toHaveBeenCalled()
-        expect(await db.collection('teamDeployments').countDocuments()).toBe(0)
-      })
+          expect(ended.state).toBe('active')
+          expect(ended).not.toHaveProperty('slot')
+          expect(tenantVerifier.verify).not.toHaveBeenCalled()
+          expect(ensureCredential).not.toHaveBeenCalled()
+          expect(await db.collection('teamDeployments').countDocuments()).toBe(
+            0
+          )
+        }
+      )
     })
   })
 })

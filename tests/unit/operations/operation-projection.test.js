@@ -74,7 +74,8 @@ describe('entryStatusOf', () => {
   })
 
   test.each(['checks-failed', 'deploy-failed'])(
-    'shows a removal that ended as %s as active, because the model is still deployed',
+    'shows a removal that ended as %s as active, because the model is ' +
+      'still deployed',
     (state) => {
       expect(entryStatusOf({ state }, REMOVE)).toBe('active')
     }
@@ -144,11 +145,16 @@ describe('entryFailureReasonOf', () => {
     expect(reason).not.toContain('alerted')
   })
 
-  test('ignores a failed revert once the operation is no longer deploy-failed', () => {
-    expect(
-      entryFailureReasonOf({ state: 'timed-out', revertFailed: true }, ADD)
-    ).toBeNull()
-  })
+  test(
+    'ignores a failed revert once the ' +
+      'operation is no longer ' +
+      'deploy-failed',
+    () => {
+      expect(
+        entryFailureReasonOf({ state: 'timed-out', revertFailed: true }, ADD)
+      ).toBeNull()
+    }
+  )
 
   test('has no text for an unknown code or no error', () => {
     expect(
@@ -173,7 +179,8 @@ describe('entryFailureReasonOf', () => {
           REMOVE
         )
       ).toBe(
-        'The model could not be removed, so it is still deployed. Contact AI Platform Support, quoting reference AIP-12345'
+        'The model could not be removed, so it is still deployed. ' +
+          'Contact AI Platform Support, quoting reference AIP-12345'
       )
     }
   )
@@ -200,24 +207,28 @@ describe('verificationFailureText', () => {
 })
 
 describe('resourceListOf', () => {
-  test('lists a Foundry project, a model deployment and an API by name and kind', () => {
-    expect(
-      resourceListOf(
-        [
-          PROJECT,
-          { type: 'azapi_resource.model_deployment', name: 'gpt-4o' },
-          { type: 'azurerm_api_management_api.team', name: 'alpha-api' },
-          { type: 'azapi_resource.api', name: 'plain-api' }
-        ],
-        true
-      )
-    ).toEqual([
-      { name: 'aip-alpha', kind: 'Foundry project', verified: true },
-      { name: 'gpt-4o', kind: 'Model deployment', verified: true },
-      { name: 'alpha-api', kind: 'API in API Management', verified: true },
-      { name: 'plain-api', kind: 'API in API Management', verified: true }
-    ])
-  })
+  test(
+    'lists a Foundry project, a model deployment and an API by name and ' +
+      'kind',
+    () => {
+      expect(
+        resourceListOf(
+          [
+            PROJECT,
+            { type: 'azapi_resource.model_deployment', name: 'gpt-4o' },
+            { type: 'azurerm_api_management_api.team', name: 'alpha-api' },
+            { type: 'azapi_resource.api', name: 'plain-api' }
+          ],
+          true
+        )
+      ).toEqual([
+        { name: 'aip-alpha', kind: 'Foundry project', verified: true },
+        { name: 'gpt-4o', kind: 'Model deployment', verified: true },
+        { name: 'alpha-api', kind: 'API in API Management', verified: true },
+        { name: 'plain-api', kind: 'API in API Management', verified: true }
+      ])
+    }
+  )
 
   test('never carries an ID', () => {
     expect(JSON.stringify(resourceListOf([PROJECT], false))).not.toContain(
@@ -237,13 +248,18 @@ describe('resourceListOf', () => {
 })
 
 describe('appRegistrationOf', () => {
-  test('returns the object IDs of the application and its service principal', () => {
-    expect(appRegistrationOf([PROJECT, APPLICATION, PRINCIPAL])).toEqual({
-      clientId: null,
-      objectId: 'application-object-id',
-      servicePrincipalObjectId: 'principal-object-id'
-    })
-  })
+  test(
+    'returns the object IDs of the ' +
+      'application and its service ' +
+      'principal',
+    () => {
+      expect(appRegistrationOf([PROJECT, APPLICATION, PRINCIPAL])).toEqual({
+        clientId: null,
+        objectId: 'application-object-id',
+        servicePrincipalObjectId: 'principal-object-id'
+      })
+    }
+  )
 
   test('has no service principal ID when the apply created none', () => {
     expect(appRegistrationOf([APPLICATION])).toEqual({
@@ -253,10 +269,15 @@ describe('appRegistrationOf', () => {
     })
   })
 
-  test('is null when Entra skipped the registration or there are no resources', () => {
-    expect(appRegistrationOf([PROJECT, PRINCIPAL])).toBeNull()
-    expect(appRegistrationOf(undefined)).toBeNull()
-  })
+  test(
+    'is null when Entra skipped the ' +
+      'registration or there are no ' +
+      'resources',
+    () => {
+      expect(appRegistrationOf([PROJECT, PRINCIPAL])).toBeNull()
+      expect(appRegistrationOf(undefined)).toBeNull()
+    }
+  )
 })
 
 describe('entryFieldsOf', () => {
@@ -333,27 +354,32 @@ describe('entryFieldsOf', () => {
     )
   })
 
-  test('keeps the time an entry first reached a status and adds the new one', () => {
-    const fields = entryFieldsOf(
-      operationAt('deploying'),
-      ADD,
-      { statusTimes: { requested: EARLIER, deploying: EARLIER } },
-      AT
-    )
-
-    expect(fields.statusTimes).toEqual({
-      requested: EARLIER,
-      deploying: EARLIER
-    })
-    expect(
-      entryFieldsOf(
-        operationAt('deployed'),
+  test(
+    'keeps the time an entry first ' +
+      'reached a status and adds the new ' +
+      'one',
+    () => {
+      const fields = entryFieldsOf(
+        operationAt('deploying'),
         ADD,
-        { statusTimes: { requested: EARLIER } },
+        { statusTimes: { requested: EARLIER, deploying: EARLIER } },
         AT
-      ).statusTimes
-    ).toEqual({ requested: EARLIER, deployed: AT })
-  })
+      )
+
+      expect(fields.statusTimes).toEqual({
+        requested: EARLIER,
+        deploying: EARLIER
+      })
+      expect(
+        entryFieldsOf(
+          operationAt('deployed'),
+          ADD,
+          { statusTimes: { requested: EARLIER } },
+          AT
+        ).statusTimes
+      ).toEqual({ requested: EARLIER, deployed: AT })
+    }
+  )
 
   test.each([
     ['deployed', false],
@@ -370,15 +396,21 @@ describe('entryFieldsOf', () => {
     ).toEqual([{ name: 'aip-alpha', kind: 'Foundry project', verified: ok }])
   })
 
-  test('says whether the Entra registration was created, skipped or not yet known', () => {
-    const registration = (gitops) =>
-      entryFieldsOf(operationAt('deployed', { gitops }), ADD, {}, AT)
-        .appRegistration
+  test(
+    'says whether the Entra registration was created, skipped or not yet ' +
+      'known',
+    () => {
+      const registration = (gitops) =>
+        entryFieldsOf(operationAt('deployed', { gitops }), ADD, {}, AT)
+          .appRegistration
 
-    expect(registration({ resources: [PROJECT, APPLICATION] })).toBe('created')
-    expect(registration({ resources: [PROJECT] })).toBe('skipped')
-    expect(registration({})).toBeNull()
-  })
+      expect(registration({ resources: [PROJECT, APPLICATION] })).toBe(
+        'created'
+      )
+      expect(registration({ resources: [PROJECT] })).toBe('skipped')
+      expect(registration({})).toBeNull()
+    }
+  )
 
   test('reports a verification failure only while deployed', () => {
     const verify = { reason: 'resource-unavailable', attempts: 2 }
@@ -401,43 +433,61 @@ describe('entryFieldsOf', () => {
     ).toBeNull()
   })
 
-  test('stamps activatedAt when an addition turns active and keeps one already set', () => {
-    expect(entryFieldsOf(operationAt('active'), ADD, {}, AT).activatedAt).toBe(
-      AT
-    )
-    expect(
-      entryFieldsOf(operationAt('active'), ADD, { activatedAt: EARLIER }, AT)
-        .activatedAt
-    ).toBe(EARLIER)
-    expect(
-      entryFieldsOf(operationAt('verified'), ADD, {}, AT)
-    ).not.toHaveProperty('activatedAt')
-  })
+  test(
+    'stamps activatedAt when an addition turns active and keeps one ' +
+      'already set',
+    () => {
+      expect(
+        entryFieldsOf(operationAt('active'), ADD, {}, AT).activatedAt
+      ).toBe(AT)
+      expect(
+        entryFieldsOf(operationAt('active'), ADD, { activatedAt: EARLIER }, AT)
+          .activatedAt
+      ).toBe(EARLIER)
+      expect(
+        entryFieldsOf(operationAt('verified'), ADD, {}, AT)
+      ).not.toHaveProperty('activatedAt')
+    }
+  )
 
-  test('does not stamp activatedAt on a failed removal, which shows active', () => {
-    const fields = entryFieldsOf(
-      operationAt('deploy-failed', { items: [REMOVE] }),
-      REMOVE,
-      {},
-      AT
-    )
+  test(
+    'does not stamp activatedAt on a ' +
+      'failed removal, which shows ' +
+      'active',
+    () => {
+      const fields = entryFieldsOf(
+        operationAt('deploy-failed', { items: [REMOVE] }),
+        REMOVE,
+        {},
+        AT
+      )
 
-    expect(fields.status).toBe('active')
-    expect(fields).not.toHaveProperty('activatedAt')
-  })
+      expect(fields.status).toBe('active')
+      expect(fields).not.toHaveProperty('activatedAt')
+    }
+  )
 
-  test('stamps removedAt when a removal is removed and keeps one already set', () => {
-    expect(
-      entryFieldsOf(operationAt('removed'), REMOVE, {}, AT).removedAt
-    ).toBe(AT)
-    expect(
-      entryFieldsOf(operationAt('removed'), REMOVE, { removedAt: EARLIER }, AT)
-        .removedAt
-    ).toBe(EARLIER)
-    expect(
-      entryFieldsOf(operationAt('deployed'), REMOVE, {}, AT)
-    ).not.toHaveProperty('removedAt')
-  })
+  test(
+    'stamps removedAt when a removal ' +
+      'is removed and keeps one already ' +
+      'set',
+    () => {
+      expect(
+        entryFieldsOf(operationAt('removed'), REMOVE, {}, AT).removedAt
+      ).toBe(AT)
+      expect(
+        entryFieldsOf(
+          operationAt('removed'),
+          REMOVE,
+          { removedAt: EARLIER },
+          AT
+        ).removedAt
+      ).toBe(EARLIER)
+      expect(
+        entryFieldsOf(operationAt('deployed'), REMOVE, {}, AT)
+      ).not.toHaveProperty('removedAt')
+    }
+  )
 })
 
 describe('projectOperation', () => {
@@ -484,33 +534,37 @@ describe('projectOperation', () => {
     await db.collection('teamDeployments').deleteMany({})
   })
 
-  test('projects the state, the operation sub-document and the status time onto the entry', async () => {
-    await seed([entry('entry-1', 'gpt-4o')])
+  test(
+    'projects the state, the operation sub-document and the status time ' +
+      'onto the entry',
+    async () => {
+      await seed([entry('entry-1', 'gpt-4o')])
 
-    await projectOperation(
-      db,
-      operationAt('committed', {
-        gitops: { submitRunUrl: 'https://github.test/submit/1' }
+      await projectOperation(
+        db,
+        operationAt('committed', {
+          gitops: { submitRunUrl: 'https://github.test/submit/1' }
+        })
+      )
+
+      const [projected] = (await read()).deployments
+
+      expect(projected).toMatchObject({
+        id: 'entry-1',
+        status: 'committed',
+        projectedVersion: 5,
+        failureReason: null,
+        operation: {
+          id: 'op-1',
+          state: 'committed',
+          runUrl: 'https://github.test/submit/1'
+        },
+        links: { submitRun: 'https://github.test/submit/1' }
       })
-    )
-
-    const [projected] = (await read()).deployments
-
-    expect(projected).toMatchObject({
-      id: 'entry-1',
-      status: 'committed',
-      projectedVersion: 5,
-      failureReason: null,
-      operation: {
-        id: 'op-1',
-        state: 'committed',
-        runUrl: 'https://github.test/submit/1'
-      },
-      links: { submitRun: 'https://github.test/submit/1' }
-    })
-    expect(projected.statusTimes).toMatchObject({ requested: EARLIER })
-    expect(projected.statusTimes.committed).toEqual(expect.any(String))
-  })
+      expect(projected.statusTimes).toMatchObject({ requested: EARLIER })
+      expect(projected.statusTimes.committed).toEqual(expect.any(String))
+    }
+  )
 
   test('projects both items of an operation in one write', async () => {
     await seed([entry('entry-1', 'gpt-4o'), entry('entry-2', 'phi-4')])
@@ -567,30 +621,39 @@ describe('projectOperation', () => {
     expect(untouched).toEqual(entry('entry-9', 'other-model'))
   })
 
-  test('grants an active model to the gateway once, however often it is projected', async () => {
-    await seed([entry('entry-1', 'gpt-4o')])
+  test(
+    'grants an active model to the gateway once, however often it is ' +
+      'projected',
+    async () => {
+      await seed([entry('entry-1', 'gpt-4o')])
 
-    await projectOperation(db, operationAt('active', { stateVersion: 5 }))
-    await projectOperation(db, operationAt('active', { stateVersion: 6 }))
+      await projectOperation(db, operationAt('active', { stateVersion: 5 }))
+      await projectOperation(db, operationAt('active', { stateVersion: 6 }))
 
-    const doc = await read()
+      const doc = await read()
 
-    expect(doc.gateway.allowedDeployments).toEqual(['other-model', 'gpt-4o'])
-    expect(doc.deployments[0].projectedVersion).toBe(6)
-    expect(doc.deployments[0].activatedAt).toEqual(expect.any(String))
-  })
+      expect(doc.gateway.allowedDeployments).toEqual(['other-model', 'gpt-4o'])
+      expect(doc.deployments[0].projectedVersion).toBe(6)
+      expect(doc.deployments[0].activatedAt).toEqual(expect.any(String))
+    }
+  )
 
-  test('keeps the first activation time when a later projection repeats it', async () => {
-    await seed([entry('entry-1', 'gpt-4o')])
+  test(
+    'keeps the first activation time ' +
+      'when a later projection repeats ' +
+      'it',
+    async () => {
+      await seed([entry('entry-1', 'gpt-4o')])
 
-    await projectOperation(db, operationAt('active', { stateVersion: 5 }))
+      await projectOperation(db, operationAt('active', { stateVersion: 5 }))
 
-    const first = (await read()).deployments[0].activatedAt
+      const first = (await read()).deployments[0].activatedAt
 
-    await projectOperation(db, operationAt('active', { stateVersion: 6 }))
+      await projectOperation(db, operationAt('active', { stateVersion: 6 }))
 
-    expect((await read()).deployments[0].activatedAt).toBe(first)
-  })
+      expect((await read()).deployments[0].activatedAt).toBe(first)
+    }
+  )
 
   test('does not grant a model that is not yet active', async () => {
     await seed([entry('entry-1', 'gpt-4o')])
@@ -600,48 +663,56 @@ describe('projectOperation', () => {
     expect((await read()).gateway.allowedDeployments).toEqual(['other-model'])
   })
 
-  test('withdraws a removed model from the gateway and stamps removedAt', async () => {
-    await seed(
-      [entry('entry-1', 'gpt-4o', { status: 'active' })],
-      ['other-model', 'gpt-4o']
-    )
+  test(
+    'withdraws a removed model from ' + 'the gateway and stamps removedAt',
+    async () => {
+      await seed(
+        [entry('entry-1', 'gpt-4o', { status: 'active' })],
+        ['other-model', 'gpt-4o']
+      )
 
-    await projectOperation(
-      db,
-      operationAt('removed', { items: [REMOVE], stateVersion: 6 })
-    )
+      await projectOperation(
+        db,
+        operationAt('removed', { items: [REMOVE], stateVersion: 6 })
+      )
 
-    const doc = await read()
+      const doc = await read()
 
-    expect(doc.deployments[0].status).toBe('removed')
-    expect(doc.deployments[0].removedAt).toEqual(expect.any(String))
-    expect(doc.gateway.allowedDeployments).toEqual(['other-model'])
-  })
+      expect(doc.deployments[0].status).toBe('removed')
+      expect(doc.deployments[0].removedAt).toEqual(expect.any(String))
+      expect(doc.gateway.allowedDeployments).toEqual(['other-model'])
+    }
+  )
 
-  test('keeps a model granted while its removal is in flight or has failed', async () => {
-    await seed(
-      [entry('entry-1', 'gpt-4o', { status: 'active' })],
-      ['other-model', 'gpt-4o']
-    )
+  test(
+    'keeps a model granted while its ' +
+      'removal is in flight or has ' +
+      'failed',
+    async () => {
+      await seed(
+        [entry('entry-1', 'gpt-4o', { status: 'active' })],
+        ['other-model', 'gpt-4o']
+      )
 
-    await projectOperation(
-      db,
-      operationAt('deploying', { items: [REMOVE], stateVersion: 6 })
-    )
+      await projectOperation(
+        db,
+        operationAt('deploying', { items: [REMOVE], stateVersion: 6 })
+      )
 
-    expect((await read()).deployments[0].status).toBe('removing')
+      expect((await read()).deployments[0].status).toBe('removing')
 
-    await projectOperation(
-      db,
-      operationAt('deploy-failed', { items: [REMOVE], stateVersion: 7 })
-    )
+      await projectOperation(
+        db,
+        operationAt('deploy-failed', { items: [REMOVE], stateVersion: 7 })
+      )
 
-    const doc = await read()
+      const doc = await read()
 
-    expect(doc.deployments[0].status).toBe('active')
-    expect(doc.deployments[0].failureReason).toContain('still deployed')
-    expect(doc.gateway.allowedDeployments).toEqual(['other-model', 'gpt-4o'])
-  })
+      expect(doc.deployments[0].status).toBe('active')
+      expect(doc.deployments[0].failureReason).toContain('still deployed')
+      expect(doc.gateway.allowedDeployments).toEqual(['other-model', 'gpt-4o'])
+    }
+  )
 
   describe('the version guard', () => {
     test('never overwrites a newer projection with an older one', async () => {
@@ -673,26 +744,32 @@ describe('projectOperation', () => {
       expect((await read()).deployments[0].operation.commitSha).toBeNull()
     })
 
-    test('projects another operation of the same entry whatever its version, since versions order one operation only', async () => {
-      await seed([entry('entry-1', 'gpt-4o')])
+    test(
+      'projects another operation of the same entry whatever its version, ' +
+        'since versions order one operation only',
+      async () => {
+        await seed([entry('entry-1', 'gpt-4o')])
 
-      await projectOperation(db, operationAt('active', { stateVersion: 9 }))
-      await projectOperation(
-        db,
-        operationAt('requested', {
-          _id: 'op-2',
-          stateVersion: 0,
-          items: [{ entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'remove' }]
+        await projectOperation(db, operationAt('active', { stateVersion: 9 }))
+        await projectOperation(
+          db,
+          operationAt('requested', {
+            _id: 'op-2',
+            stateVersion: 0,
+            items: [
+              { entryId: 'entry-1', modelSlug: 'gpt-4o', change: 'remove' }
+            ]
+          })
+        )
+
+        expect((await read()).deployments[0]).toMatchObject({
+          status: 'removing',
+          projectedVersion: 0,
+          operationId: 'op-2',
+          operation: { id: 'op-2', state: 'requested' }
         })
-      )
-
-      expect((await read()).deployments[0]).toMatchObject({
-        status: 'removing',
-        projectedVersion: 0,
-        operationId: 'op-2',
-        operation: { id: 'op-2', state: 'requested' }
-      })
-    })
+      }
+    )
 
     test('guards each entry on its own version', async () => {
       await seed([
@@ -743,38 +820,47 @@ describe('projectOperation', () => {
       expect(await read()).toEqual(before)
     })
 
-    test('does nothing for an item whose entry is not in the document', async () => {
-      await seed([entry('entry-1', 'gpt-4o')])
-      const before = await read()
+    test(
+      'does nothing for an item ' + 'whose entry is not in the ' + 'document',
+      async () => {
+        await seed([entry('entry-1', 'gpt-4o')])
+        const before = await read()
 
-      await projectOperation(
-        db,
-        operationAt('active', {
-          items: [{ entryId: 'missing', modelSlug: 'phi-4', change: 'add' }]
-        })
-      )
+        await projectOperation(
+          db,
+          operationAt('active', {
+            items: [{ entryId: 'missing', modelSlug: 'phi-4', change: 'add' }]
+          })
+        )
 
-      expect(await read()).toEqual(before)
-    })
+        expect(await read()).toEqual(before)
+      }
+    )
 
-    test('projects the entries it knows and skips the ones it does not', async () => {
-      await seed([entry('entry-1', 'gpt-4o')])
+    test(
+      'projects the entries it knows ' + 'and skips the ones it does not',
+      async () => {
+        await seed([entry('entry-1', 'gpt-4o')])
 
-      await projectOperation(
-        db,
-        operationAt('active', {
-          items: [
-            { entryId: 'missing', modelSlug: 'phi-4', change: 'add' },
-            ADD
-          ]
-        })
-      )
+        await projectOperation(
+          db,
+          operationAt('active', {
+            items: [
+              { entryId: 'missing', modelSlug: 'phi-4', change: 'add' },
+              ADD
+            ]
+          })
+        )
 
-      const doc = await read()
+        const doc = await read()
 
-      expect(doc.deployments[0].status).toBe('active')
-      expect(doc.gateway.allowedDeployments).toEqual(['other-model', 'gpt-4o'])
-    })
+        expect(doc.deployments[0].status).toBe('active')
+        expect(doc.gateway.allowedDeployments).toEqual([
+          'other-model',
+          'gpt-4o'
+        ])
+      }
+    )
 
     test('does nothing for the same team in another environment', async () => {
       await seed([entry('entry-1', 'gpt-4o')])

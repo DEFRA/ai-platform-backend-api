@@ -6,7 +6,8 @@ import { credentialsCollection } from './credential-common.js'
 import { grantedModelSlugs } from './team-deployment-gateway.js'
 
 /**
- * Marks a credential `expired` if its `expiresAt` has passed, auditing the transition.
+ * Marks a credential `expired` if its `expiresAt` has passed, auditing the
+ * transition.
  * @param {import('mongodb').Db} db
  * @param {object} credential
  */
@@ -36,7 +37,8 @@ async function applyLazyExpiry (db, credential) {
 }
 
 /**
- * Adds the derived `renewalsRemaining` allowance field the frontend account page displays.
+ * Adds the derived `renewalsRemaining` allowance field the frontend account
+ * page displays.
  * @param {object} credential
  */
 function withRenewalsRemaining (credential) {

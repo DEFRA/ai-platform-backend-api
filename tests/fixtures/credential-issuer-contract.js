@@ -12,7 +12,9 @@ const KEY_HINT_LENGTH = 4
  * always the last four characters of the secret, `revoke` is idempotent,
  * and every method echoes back the `externalId` it was given.
  * @param {string} gatewayName
- * @param {() => import('../../src/adapters/credential-issuer.js').CredentialIssuer} createIssuer
+ * @param
+ *   {() => import('../../src/adapters/credential-issuer.js').CredentialIssuer}
+ *   createIssuer
  * @param {{issueParams?: object}} [options]
  */
 export function describeCredentialIssuerContract (
@@ -31,37 +33,49 @@ export function describeCredentialIssuerContract (
   const { environment } = issueParams
 
   describe(`CredentialIssuer contract: ${gatewayName}`, () => {
-    test('issue returns an externalId, a secret, a matching keyHint and an expiresAt', async () => {
-      const issued = await createIssuer().issue(issueParams)
+    test(
+      'issue returns an externalId, a secret, a matching keyHint and an ' +
+        'expiresAt',
+      async () => {
+        const issued = await createIssuer().issue(issueParams)
 
-      expect(issued.externalId).toEqual(expect.any(String))
-      expect(issued.secret).toEqual(expect.any(String))
-      expect(issued.keyHint).toBe(issued.secret.slice(-KEY_HINT_LENGTH))
-      expect(issued.expiresAt).toEqual(expect.any(String))
-    })
+        expect(issued.externalId).toEqual(expect.any(String))
+        expect(issued.secret).toEqual(expect.any(String))
+        expect(issued.keyHint).toBe(issued.secret.slice(-KEY_HINT_LENGTH))
+        expect(issued.expiresAt).toEqual(expect.any(String))
+      }
+    )
 
-    test('issue accepts an optional displayName and returns the same shape, the externalId being the link to the provider identity', async () => {
-      const issued = await createIssuer().issue({
-        ...issueParams,
-        displayName: 'local-dev'
-      })
+    test(
+      'issue accepts an optional displayName and returns the same shape, ' +
+        'the externalId being the link to the provider identity',
+      async () => {
+        const issued = await createIssuer().issue({
+          ...issueParams,
+          displayName: 'local-dev'
+        })
 
-      expect(issued.externalId).toEqual(expect.any(String))
-      expect(issued.keyHint).toBe(issued.secret.slice(-KEY_HINT_LENGTH))
-      expect(issued).not.toHaveProperty('displayName')
-    })
+        expect(issued.externalId).toEqual(expect.any(String))
+        expect(issued.keyHint).toBe(issued.secret.slice(-KEY_HINT_LENGTH))
+        expect(issued).not.toHaveProperty('displayName')
+      }
+    )
 
-    test('rotate returns a new secret for the same externalId, with a matching keyHint', async () => {
-      const issuer = createIssuer()
-      const issued = await issuer.issue(issueParams)
-      const rotated = await issuer.rotate({
-        externalId: issued.externalId,
-        environment
-      })
+    test(
+      'rotate returns a new secret for the same externalId, with a ' +
+        'matching keyHint',
+      async () => {
+        const issuer = createIssuer()
+        const issued = await issuer.issue(issueParams)
+        const rotated = await issuer.rotate({
+          externalId: issued.externalId,
+          environment
+        })
 
-      expect(rotated.externalId).toBe(issued.externalId)
-      expect(rotated.keyHint).toBe(rotated.secret.slice(-KEY_HINT_LENGTH))
-    })
+        expect(rotated.externalId).toBe(issued.externalId)
+        expect(rotated.keyHint).toBe(rotated.secret.slice(-KEY_HINT_LENGTH))
+      }
+    )
 
     test('renew and suspend echo the externalId they were given', async () => {
       const issuer = createIssuer()

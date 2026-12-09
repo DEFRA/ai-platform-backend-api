@@ -79,7 +79,4 @@ function failureLogFields (operation, previousState) {
   }
 }
 
-export {
-  supportReferenceOf,
-  failureLogFields
-}
+export { supportReferenceOf, failureLogFields }

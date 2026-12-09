@@ -108,7 +108,8 @@ async function issueSubscription (armClient, base, { userId, modelSlug }) {
     }
   })
 
-  // The key is never returned by PUT or GET - listSecrets is the only way to read it.
+  // The key is never returned by PUT or GET - listSecrets is the only way to
+  // read it.
   const secrets = await armClient.request(
     'POST',
     subscriptionPath(base, sid, '/listSecrets')
@@ -147,7 +148,10 @@ async function renewSubscription (armClient, base, externalId, expiresAt) {
  * the credential lives in; the subscription, resource group and API
  * Management instance are resolved from it per call, so one backend can
  * serve credentials issued into more than one environment.
- * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   resolveEnvironment?: typeof resolveAipEnvironment
+ * }} [deps]
  * @returns {import('../credential-issuer.js').CredentialIssuer}
  */
 function createApimCredentialIssuer ({
@@ -237,8 +241,4 @@ function createApimCredentialIssuer ({
   }
 }
 
-export {
-  API_VERSION,
-  serviceBasePath,
-  createApimCredentialIssuer
-}
+export { API_VERSION, serviceBasePath, createApimCredentialIssuer }

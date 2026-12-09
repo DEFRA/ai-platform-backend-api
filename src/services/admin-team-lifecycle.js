@@ -112,14 +112,20 @@ async function updateAndAudit (db, found, { changes, event }) {
  * removed is `409 team-pending-removal`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, id: string, reason: string, idempotencyKey: string}} params - `id` is the team's id or slug; `actor` is the token's credentials; `reason` is kept in the audit event only
- * @returns {Promise<{team: {id: string, status: string, disabledEnvironments: string[]}}>}
+ * @param {{actor: object, id: string, reason: string, idempotencyKey: string}}
+ *   params - `id` is the team's id or slug; `actor` is the token's credentials;
+ *   `reason` is kept in the audit event only
+ * @returns {Promise<
+ *   {
+ *     team: {
+ *       id: string,
+ *       status: string,
+ *       disabledEnvironments: string[]
+ *     }
+ *   }
+ * >}
  */
-async function disableTeam (
-  db,
-  locker,
-  { actor, id, reason, idempotencyKey }
-) {
+async function disableTeam (db, locker, { actor, id, reason, idempotencyKey }) {
   const found = await requireTeamForPlatformAdmin(db, actor, id)
   const teamId = found._id.toString()
   const eventId = eventIdOf(DISABLE_ACTION, { teamId, idempotencyKey })
@@ -155,8 +161,17 @@ async function disableTeam (
  * event.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, id: string}} params - `id` is the team's id or slug; `actor` is the token's credentials
- * @returns {Promise<{team: {id: string, status: string, disabledEnvironments: string[]}}>}
+ * @param {{actor: object, id: string}} params - `id` is the team's id or slug;
+ *   `actor` is the token's credentials
+ * @returns {Promise<
+ *   {
+ *     team: {
+ *       id: string,
+ *       status: string,
+ *       disabledEnvironments: string[]
+ *     }
+ *   }
+ * >}
  */
 async function enableTeam (db, locker, { actor, id }) {
   const found = await requireTeamForPlatformAdmin(db, actor, id)
@@ -180,7 +195,4 @@ async function enableTeam (db, locker, { actor, id }) {
   })
 }
 
-export {
-  disableTeam,
-  enableTeam
-}
+export { disableTeam, enableTeam }

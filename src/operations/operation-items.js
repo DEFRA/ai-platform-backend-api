@@ -45,7 +45,12 @@ function isFederationItem (item) {
  * The limits a list of items asks for: the last limits item's, as a later
  * request replaces an earlier one that is still waiting. Undefined when no
  * item changes the limits.
- * @param {Array<{kind?: string, limits?: {tokensPerMinute: number, requestsPerMinute: number}}>} items
+ * @param {Array<
+ *   {
+ *     kind?: string,
+ *     limits?: {tokensPerMinute: number, requestsPerMinute: number}
+ *   }
+ * >} items
  * @returns {{tokensPerMinute: number, requestsPerMinute: number}|undefined}
  */
 function requestedLimitsOf (items) {

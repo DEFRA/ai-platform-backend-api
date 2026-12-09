@@ -10,10 +10,38 @@
  * adapters ignore it. `environment` is the credential's own environment, which
  * the real vault adapter resolves to that environment's tenants vault.
  * @typedef {object} CredentialVault
- * @property {(params: {credentialId: string, issuerKey?: string, environment?: string|null, secret: string, tags?: Record<string, string>, expiresOn?: Date}) => Promise<void>} put
- * @property {(params: {credentialId: string, issuerKey?: string, environment?: string|null}) => Promise<string|null>} get
- * @property {(params: {credentialId: string, issuerKey?: string, environment?: string|null}) => Promise<void>} remove
- * @property {(params: {credentialId: string, issuerKey?: string, environment?: string|null, expiresOn: Date}) => Promise<void>} updateExpiry
+ * @property {(
+ *   params: {
+ *     credentialId: string,
+ *     issuerKey?: string,
+ *     environment?: string|null,
+ *     secret: string,
+ *     tags?: Record<string, string>,
+ *     expiresOn?: Date
+ *   }
+ * ) => Promise<void>} put
+ * @property {(
+ *   params: {
+ *     credentialId: string,
+ *     issuerKey?: string,
+ *     environment?: string|null
+ *   }
+ * ) => Promise<string|null>} get
+ * @property {(
+ *   params: {
+ *     credentialId: string,
+ *     issuerKey?: string,
+ *     environment?: string|null
+ *   }
+ * ) => Promise<void>} remove
+ * @property {(
+ *   params: {
+ *     credentialId: string,
+ *     issuerKey?: string,
+ *     environment?: string|null,
+ *     expiresOn: Date
+ *   }
+ * ) => Promise<void>} updateExpiry
  */
 
 export {}

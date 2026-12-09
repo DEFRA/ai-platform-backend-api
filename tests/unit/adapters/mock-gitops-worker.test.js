@@ -87,58 +87,65 @@ describe('mock-gitops-worker', () => {
   })
 
   describe('a submit command', () => {
-    test('sends requested, committed, deploying and deployed, each a valid event', async () => {
-      const mock = worker()
+    test(
+      'sends requested, committed, deploying and deployed, each a valid ' +
+        'event',
+      async () => {
+        const mock = worker()
 
-      await mock.accept(command())
-      await mock.idle()
+        await mock.accept(command())
+        await mock.idle()
 
-      expect(statuses()).toEqual([
-        'requested',
-        'committed',
-        'deploying',
-        'deployed'
-      ])
+        expect(statuses()).toEqual([
+          'requested',
+          'committed',
+          'deploying',
+          'deployed'
+        ])
 
-      for (const event of events) {
-        expect(validateEvent(event)).toEqual({ valid: true, errors: [] })
+        for (const event of events) {
+          expect(validateEvent(event)).toEqual({ valid: true, errors: [] })
+        }
       }
-    })
+    )
 
-    test('carries the command identity, the commit and the apply facts', async () => {
-      const mock = worker()
+    test(
+      'carries the command identity, ' + 'the commit and the apply facts',
+      async () => {
+        const mock = worker()
 
-      await mock.accept(command({ traceparent: null, cdpRequestId: null }))
-      await mock.idle()
+        await mock.accept(command({ traceparent: null, cdpRequestId: null }))
+        await mock.idle()
 
-      const [requested, committed, deploying, deployed] = events
+        const [requested, committed, deploying, deployed] = events
 
-      expect(requested).toMatchObject({
-        operationId,
-        environment: 'infradev',
-        team: 'alpha',
-        path: 'environments/infradev/alpha.json',
-        action: 'write',
-        source: 'submit',
-        traceparent: null,
-        cdpRequestId: null
-      })
-      expect(committed.commitSha).toMatch(/^[0-9a-f]{40}$/)
-      expect(deploying).toMatchObject({
-        source: 'apply',
-        commitSha: committed.commitSha,
-        committedAt: committed.committedAt
-      })
-      expect(deployed).toMatchObject({
-        appliedSha: committed.commitSha,
-        resources: []
-      })
-      expect(deploying.runId).toBeGreaterThan(committed.runId)
-      expect(requested.runId).toBe(committed.runId)
-      expect(deployed.eventId).toBe(
-        `${operationId}:deployed:${deployed.runId}:1`
-      )
-    })
+        expect(requested).toMatchObject({
+          operationId,
+          environment: 'infradev',
+          team: 'alpha',
+          path: 'environments/infradev/alpha.json',
+          action: 'write',
+          source: 'submit',
+          traceparent: null,
+          cdpRequestId: null
+        })
+        expect(committed.commitSha).toMatch(/^[0-9a-f]{40}$/)
+        expect(deploying).toMatchObject({
+          source: 'apply',
+          commitSha: committed.commitSha,
+          committedAt: committed.committedAt
+        })
+        expect(deployed).toMatchObject({
+          appliedSha: committed.commitSha,
+          resources: []
+        })
+        expect(deploying.runId).toBeGreaterThan(committed.runId)
+        expect(requested.runId).toBe(committed.runId)
+        expect(deployed.eventId).toBe(
+          `${operationId}:deployed:${deployed.runId}:1`
+        )
+      }
+    )
 
     test('gives every command runs later than the last', async () => {
       const mock = worker({ now: () => 5 })
@@ -182,59 +189,71 @@ describe('mock-gitops-worker', () => {
       ).toBeNull()
     })
 
-    test('takes the action from the command, or the operation when the command has none', async () => {
-      const mock = worker({ operation: { action: 'remove' } })
+    test(
+      'takes the action from the command, or the operation when the ' +
+        'command has none',
+      async () => {
+        const mock = worker({ operation: { action: 'remove' } })
 
-      await mock.accept(command({ action: 'revert' }))
-      await mock.idle()
+        await mock.accept(command({ action: 'revert' }))
+        await mock.idle()
 
-      expect(events[0].action).toBe('revert')
+        expect(events[0].action).toBe('revert')
 
-      events.length = 0
-      await mock.accept(command({ type: 'apply', action: undefined }))
-      await mock.idle()
+        events.length = 0
+        await mock.accept(command({ type: 'apply', action: undefined }))
+        await mock.idle()
 
-      expect(events[0].action).toBe('remove')
-    })
+        expect(events[0].action).toBe('remove')
+      }
+    )
   })
 
   describe('forced outcomes', () => {
-    test('a requester in the checks-failed range ends at checks-failed, with no commit', async () => {
-      const mock = worker()
+    test(
+      'a requester in the checks-failed range ends at checks-failed, with ' +
+        'no commit',
+      async () => {
+        const mock = worker()
 
-      await mock.accept(command({ requestedBy: FORCED_CHECKS }))
-      await mock.idle()
+        await mock.accept(command({ requestedBy: FORCED_CHECKS }))
+        await mock.idle()
 
-      expect(statuses()).toEqual(['requested', 'checks-failed'])
-      expect(events[1]).toMatchObject({
-        source: 'submit',
-        failureReason: { retryable: false }
-      })
-      expect(validateEvent(events[1]).valid).toBe(true)
-      expect(
-        (await runReader.getRun({ runId: events[1].runId })).conclusion
-      ).toBe('failure')
-    })
+        expect(statuses()).toEqual(['requested', 'checks-failed'])
+        expect(events[1]).toMatchObject({
+          source: 'submit',
+          failureReason: { retryable: false }
+        })
+        expect(validateEvent(events[1]).valid).toBe(true)
+        expect(
+          (await runReader.getRun({ runId: events[1].runId })).conclusion
+        ).toBe('failure')
+      }
+    )
 
-    test('a requester in the deploy-failed range ends at an unattributable deploy-failed', async () => {
-      const mock = worker()
+    test(
+      'a requester in the deploy-failed range ends at an unattributable ' +
+        'deploy-failed',
+      async () => {
+        const mock = worker()
 
-      await mock.accept(command({ requestedBy: FORCED_DEPLOY }))
-      await mock.idle()
+        await mock.accept(command({ requestedBy: FORCED_DEPLOY }))
+        await mock.idle()
 
-      expect(statuses()).toEqual([
-        'requested',
-        'committed',
-        'deploying',
-        'deploy-failed'
-      ])
-      expect(events.at(-1)).toMatchObject({
-        attributable: false,
-        failingTeams: ['alpha'],
-        failureReason: { retryable: false }
-      })
-      expect(validateEvent(events.at(-1)).valid).toBe(true)
-    })
+        expect(statuses()).toEqual([
+          'requested',
+          'committed',
+          'deploying',
+          'deploy-failed'
+        ])
+        expect(events.at(-1)).toMatchObject({
+          attributable: false,
+          failingTeams: ['alpha'],
+          failureReason: { retryable: false }
+        })
+        expect(validateEvent(events.at(-1)).valid).toBe(true)
+      }
+    )
 
     test.each([
       ['checks-failed', ['requested', 'checks-failed']],
@@ -254,37 +273,46 @@ describe('mock-gitops-worker', () => {
       }
     )
 
-    test('an apply of the second attempt goes through, so an admin retry can succeed', async () => {
-      const mock = worker({ operation: { mockOutcome: 'deploy-failed' } })
+    test(
+      'an apply of the second attempt goes through, so an admin retry can ' +
+        'succeed',
+      async () => {
+        const mock = worker({ operation: { mockOutcome: 'deploy-failed' } })
 
-      await mock.accept(command({ type: 'apply', attempt: 2 }))
-      await mock.idle()
+        await mock.accept(command({ type: 'apply', attempt: 2 }))
+        await mock.idle()
 
-      expect(statuses()).toEqual(['deploying', 'deployed'])
-    })
+        expect(statuses()).toEqual(['deploying', 'deployed'])
+      }
+    )
   })
 
   describe('apply and reconcile commands', () => {
-    test('an apply sends deploying and deployed from the operation commit', async () => {
-      const mock = worker({
-        operation: {
-          gitops: {
-            commitSha: 'a'.repeat(40),
-            committedAt: '2026-10-26T12:00:24Z'
+    test(
+      'an apply sends deploying and ' +
+        'deployed from the operation ' +
+        'commit',
+      async () => {
+        const mock = worker({
+          operation: {
+            gitops: {
+              commitSha: 'a'.repeat(40),
+              committedAt: '2026-10-26T12:00:24Z'
+            }
           }
-        }
-      })
+        })
 
-      await mock.accept(command({ type: 'apply' }))
-      await mock.idle()
+        await mock.accept(command({ type: 'apply' }))
+        await mock.idle()
 
-      expect(statuses()).toEqual(['deploying', 'deployed'])
-      expect(events[0]).toMatchObject({
-        commitSha: 'a'.repeat(40),
-        committedAt: '2026-10-26T12:00:24Z'
-      })
-      expect(validateEvent(events[1]).valid).toBe(true)
-    })
+        expect(statuses()).toEqual(['deploying', 'deployed'])
+        expect(events[0]).toMatchObject({
+          commitSha: 'a'.repeat(40),
+          committedAt: '2026-10-26T12:00:24Z'
+        })
+        expect(validateEvent(events[1]).valid).toBe(true)
+      }
+    )
 
     test('a reconcile from requested sends the whole sequence', async () => {
       const mock = worker()
@@ -326,24 +354,28 @@ describe('mock-gitops-worker', () => {
   })
 
   describe('failures and stopping', () => {
-    test('logs an event the handler cannot take and sends no more of that command', async () => {
-      const logger = { warn: vi.fn() }
-      const mock = createMockGitopsWorker({
-        db: dbHolding(null),
-        handle: vi.fn().mockRejectedValue(new Error('handler down')),
-        runReader,
-        stageDurationMs: 0,
-        logger
-      })
+    test(
+      'logs an event the handler cannot take and sends no more of that ' +
+        'command',
+      async () => {
+        const logger = { warn: vi.fn() }
+        const mock = createMockGitopsWorker({
+          db: dbHolding(null),
+          handle: vi.fn().mockRejectedValue(new Error('handler down')),
+          runReader,
+          stageDurationMs: 0,
+          logger
+        })
 
-      await mock.accept(command())
-      await mock.idle()
+        await mock.accept(command())
+        await mock.idle()
 
-      expect(logger.warn).toHaveBeenCalledWith(
-        { operationId, message: 'handler down' },
-        'The mock worker could not send an event'
-      )
-    })
+        expect(logger.warn).toHaveBeenCalledWith(
+          { operationId, message: 'handler down' },
+          'The mock worker could not send an event'
+        )
+      }
+    )
 
     test('stop cancels the events still to come', async () => {
       const mock = createMockGitopsWorker({
@@ -362,97 +394,115 @@ describe('mock-gitops-worker', () => {
   })
 
   describe('the transport', () => {
-    test('feeds a published command to the handler and stops cleanly', async () => {
-      const transport = createMockTransport(
-        { db: dbHolding(null), handle },
-        { stageDurationMs: 0 }
-      )
+    test(
+      'feeds a published command to ' + 'the handler and stops cleanly',
+      async () => {
+        const transport = createMockTransport(
+          { db: dbHolding(null), handle },
+          { stageDurationMs: 0 }
+        )
 
-      transport.start()
-      await transport.publisher.publish(command())
-      await transport.worker.idle()
-      await transport.stop()
-
-      expect(statuses()).toEqual([
-        'requested',
-        'committed',
-        'deploying',
-        'deployed'
-      ])
-      expect(transport.runReader.getRun).toEqual(expect.any(Function))
-    })
-
-    test('takes the stage duration from the configuration by default', async () => {
-      const transport = createMockTransport({ db: dbHolding(null), handle })
-
-      expect(transport.publisher.publish).toEqual(expect.any(Function))
-      await transport.stop()
-    })
-
-    test('has the shared mock team file reader serve what its operations committed, from its database', async () => {
-      const client = await MongoClient.connect(process.env.MONGO_URI)
-      const db = client.db('mock-gitops-worker-test')
-      const transport = createMockTransport({ db, handle })
-
-      try {
-        await db.collection('operations').insertOne({
-          _id: uuidv7(),
-          type: 'team-file.write',
-          state: 'active',
-          target: { path: 'environments/infradev/alpha.json' },
-          document: JSON.stringify({ revision: 3 }),
-          gitops: {
-            commitSha: 'c'.repeat(40),
-            committedAt: '2026-11-12T10:00:00.000Z'
-          },
-          createdAt: '2026-11-12T09:59:00.000Z'
-        })
-
-        await expect(
-          mockTeamFileReader.getCurrentDocument({
-            path: 'environments/infradev/alpha.json'
-          })
-        ).resolves.toEqual({
-          document: { revision: 3 },
-          sha: 'c'.repeat(40)
-        })
-      } finally {
+        transport.start()
+        await transport.publisher.publish(command())
+        await transport.worker.idle()
         await transport.stop()
-        attachMockTeamFileDatabase(null)
-        await db.dropDatabase()
-        await client.close()
+
+        expect(statuses()).toEqual([
+          'requested',
+          'committed',
+          'deploying',
+          'deployed'
+        ])
+        expect(transport.runReader.getRun).toEqual(expect.any(Function))
       }
-    })
+    )
+
+    test(
+      'takes the stage duration ' + 'from the configuration by ' + 'default',
+      async () => {
+        const transport = createMockTransport({ db: dbHolding(null), handle })
+
+        expect(transport.publisher.publish).toEqual(expect.any(Function))
+        await transport.stop()
+      }
+    )
+
+    test(
+      'has the shared mock team file reader serve what its operations ' +
+        'committed, from its database',
+      async () => {
+        const client = await MongoClient.connect(process.env.MONGO_URI)
+        const db = client.db('mock-gitops-worker-test')
+        const transport = createMockTransport({ db, handle })
+
+        try {
+          await db.collection('operations').insertOne({
+            _id: uuidv7(),
+            type: 'team-file.write',
+            state: 'active',
+            target: { path: 'environments/infradev/alpha.json' },
+            document: JSON.stringify({ revision: 3 }),
+            gitops: {
+              commitSha: 'c'.repeat(40),
+              committedAt: '2026-11-12T10:00:00.000Z'
+            },
+            createdAt: '2026-11-12T09:59:00.000Z'
+          })
+
+          await expect(
+            mockTeamFileReader.getCurrentDocument({
+              path: 'environments/infradev/alpha.json'
+            })
+          ).resolves.toEqual({
+            document: { revision: 3 },
+            sha: 'c'.repeat(40)
+          })
+        } finally {
+          await transport.stop()
+          attachMockTeamFileDatabase(null)
+          await db.dropDatabase()
+          await client.close()
+        }
+      }
+    )
   })
 
-  test('the run reader knows the main branch, no actor permissions and no run it did not record', async () => {
-    expect(await runReader.isOnMain()).toBe(true)
-    expect(await runReader.getActorPermission()).toBeNull()
-    expect(await runReader.getRun({ runId: 1 })).toBeNull()
-    expect(await runReader.getRunReport({ runId: 1 })).toBeNull()
-  })
+  test(
+    'the run reader knows the main branch, no actor permissions and no ' +
+      'run it did not record',
+    async () => {
+      expect(await runReader.isOnMain()).toBe(true)
+      expect(await runReader.getActorPermission()).toBeNull()
+      expect(await runReader.getRun({ runId: 1 })).toBeNull()
+      expect(await runReader.getRunReport({ runId: 1 })).toBeNull()
+    }
+  )
 
-  test('the run reader reports the fixture apply of an environment until the mock makes one, and none for another', async () => {
-    const read = (environment) =>
-      runReader.getLatestPlatformApply({
-        repository: 'DEFRA/ai-platform-deployments',
-        workflow: 'apply.yml',
-        environment
+  test(
+    'the run reader reports the fixture apply of an environment until the ' +
+      'mock makes one, and none for another',
+    async () => {
+      const read = (environment) =>
+        runReader.getLatestPlatformApply({
+          repository: 'DEFRA/ai-platform-deployments',
+          workflow: 'apply.yml',
+          environment
+        })
+
+      expect(await read('infradev')).toEqual({
+        release: 'v0.14.0',
+        settings: FIXTURE_PIN_SETTINGS.infradev,
+        settingsSha: FIXTURE_SETTINGS_RELEASES.find(
+          ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
+        ).sha,
+        deployedAt: '2026-11-02T10:00:00.000Z'
       })
-
-    expect(await read('infradev')).toEqual({
-      release: 'v0.14.0',
-      settings: FIXTURE_PIN_SETTINGS.infradev,
-      settingsSha: FIXTURE_SETTINGS_RELEASES.find(
-        ({ tag }) => tag === FIXTURE_PIN_SETTINGS.infradev
-      ).sha,
-      deployedAt: '2026-11-02T10:00:00.000Z'
-    })
-    expect(await read('qa')).toMatchObject({
-      release: 'v0.13.0',
-      settings: null,
-      settingsSha: null
-    })
-    expect(await read('sandbox')).toBeNull()
-  })
+      expect(await read('qa')).toMatchObject({
+        release: 'v0.13.0',
+        settings: null,
+        settingsSha: null
+      })
+      expect(await read('sandbox')).toBeNull()
+    }
+  )
 })

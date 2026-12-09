@@ -17,9 +17,7 @@ const CONTRACT_FILES = ['command.schema.json', 'event.schema.json']
 /**
  * Where the vendored files and their `VERSION` live.
  */
-const CONTRACT_DIR = fileURLToPath(
-  new URL('./aip-gitops/', import.meta.url)
-)
+const CONTRACT_DIR = fileURLToPath(new URL('./aip-gitops/', import.meta.url))
 
 const VERSION_FILE = 'VERSION'
 
@@ -66,11 +64,7 @@ async function downloadContracts (ref, fetchFn) {
  * @param {{ref: string, dir?: string, fetchFn?: typeof fetch}} params
  * @returns {Promise<string[]>} The files written.
  */
-async function syncContracts ({
-  ref,
-  dir = CONTRACT_DIR,
-  fetchFn = fetch
-}) {
+async function syncContracts ({ ref, dir = CONTRACT_DIR, fetchFn = fetch }) {
   if (!ref) {
     throw new Error('Usage: npm run contracts:sync -- {ref}')
   }
@@ -92,12 +86,10 @@ async function syncContracts ({
  * Compares the vendored files with the ones at the ref in `VERSION`, byte for
  * byte.
  * @param {{dir?: string, fetchFn?: typeof fetch}} [params]
- * @returns {Promise<{ref: string, differing: string[]}>} The files that differ; none when in sync.
+ * @returns {Promise<{ref: string, differing: string[]}>} The files that differ;
+ *   none when in sync.
  */
-async function checkContracts ({
-  dir = CONTRACT_DIR,
-  fetchFn = fetch
-} = {}) {
+async function checkContracts ({ dir = CONTRACT_DIR, fetchFn = fetch } = {}) {
   const ref = await readVersion(dir)
   const downloaded = await downloadContracts(ref, fetchFn)
   const vendored = await Promise.all(

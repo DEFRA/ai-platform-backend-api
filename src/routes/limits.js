@@ -29,7 +29,8 @@ const limits = [
     options: {
       app: { access: ACCESS.user },
       description:
-        'The business-rule limits the portal shows and enforces (any signed-in person).',
+        'The business-rule limits the portal shows and enforces (any ' +
+        'signed-in person).',
       response: { schema: limitsResponse }
     },
     handler: (_request, h) => h.response(getLimits())
@@ -40,7 +41,9 @@ const limits = [
     options: {
       app: { access: ACCESS.catalogue },
       description:
-        'How many days a personal research key lasts, for the pages shown before sign-in (the frontend app-only token, or any signed-in person).',
+        'How many days a personal research key lasts, for the pages ' +
+        'shown before sign-in (the frontend app-only token, or any ' +
+        'signed-in person).',
       response: {
         schema: Joi.object({
           credentialDays: Joi.number().integer().required()
@@ -52,6 +55,4 @@ const limits = [
   }
 ]
 
-export {
-  limits
-}
+export { limits }

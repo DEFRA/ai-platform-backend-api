@@ -45,53 +45,61 @@ describe('the GitHub environment registry', () => {
     nock.cleanAll()
   })
 
-  test('asks for a token scoped to the environments repository with contents read only, when first used', async () => {
-    const createClient = vi.fn(
-      () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
-    )
-    const registry = createGithubEnvironmentRegistry({
-      repo: REPO,
-      createClient
-    })
-
-    expect(createClient).not.toHaveBeenCalled()
-
-    nock(GITHUB_API)
-      .get(REGISTRY_PATH)
-      .query({ ref: 'main' })
-      .reply(200, registryFile({ environments: [] }))
-    await registry.getEnvironments()
-
-    expect(createClient.mock.calls).toEqual([
-      [
-        {
-          repositoryNames: ['ai-platform-environments'],
-          permissions: { contents: 'read' }
-        }
-      ]
-    ])
-  })
-
-  test('reads registry.json on main: each environment with its promotesFrom, or null when it has none', async () => {
-    nock(GITHUB_API)
-      .get(REGISTRY_PATH)
-      .query({ ref: 'main' })
-      .reply(
-        200,
-        registryFile({
-          schemaVersion: 1,
-          environments: [
-            { name: 'infradev', autoPin: true },
-            { name: 'sandbox', promotesFrom: 'infradev' }
-          ]
-        })
+  test(
+    'asks for a token scoped to the environments repository with contents ' +
+      'read only, when first used',
+    async () => {
+      const createClient = vi.fn(
+        () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
       )
+      const registry = createGithubEnvironmentRegistry({
+        repo: REPO,
+        createClient
+      })
 
-    await expect(createRegistry().getEnvironments()).resolves.toEqual([
-      { name: 'infradev', promotesFrom: null },
-      { name: 'sandbox', promotesFrom: 'infradev' }
-    ])
-  })
+      expect(createClient).not.toHaveBeenCalled()
+
+      nock(GITHUB_API)
+        .get(REGISTRY_PATH)
+        .query({ ref: 'main' })
+        .reply(200, registryFile({ environments: [] }))
+      await registry.getEnvironments()
+
+      expect(createClient.mock.calls).toEqual([
+        [
+          {
+            repositoryNames: ['ai-platform-environments'],
+            permissions: { contents: 'read' }
+          }
+        ]
+      ])
+    }
+  )
+
+  test(
+    'reads registry.json on main: each environment with its promotesFrom, ' +
+      'or null when it has none',
+    async () => {
+      nock(GITHUB_API)
+        .get(REGISTRY_PATH)
+        .query({ ref: 'main' })
+        .reply(
+          200,
+          registryFile({
+            schemaVersion: 1,
+            environments: [
+              { name: 'infradev', autoPin: true },
+              { name: 'sandbox', promotesFrom: 'infradev' }
+            ]
+          })
+        )
+
+      await expect(createRegistry().getEnvironments()).resolves.toEqual([
+        { name: 'infradev', promotesFrom: null },
+        { name: 'sandbox', promotesFrom: 'infradev' }
+      ])
+    }
+  )
 
   test.each([
     ['a 404', (it) => it.reply(404, {})],
@@ -160,20 +168,24 @@ describe('the GitHub environment registry', () => {
   // GitHub never answers, so the call settles only when the registry's own
   // timeout aborts it: no timer to race, and no HTTP mock cutting a response
   // short (undici asserts on that and fails the run with an unhandled error).
-  test('is refused as 502 upstream-unavailable when GitHub never answers within the timeout', async () => {
-    const registry = createRegistry({
-      timeoutMs: 10,
-      createClient: () =>
-        new Octokit({
-          auth: 'fake-token',
-          request: { retries: 0, fetch: silentFetch }
-        })
-    })
+  test(
+    'is refused as 502 upstream-unavailable when GitHub never answers ' +
+      'within the timeout',
+    async () => {
+      const registry = createRegistry({
+        timeoutMs: 10,
+        createClient: () =>
+          new Octokit({
+            auth: 'fake-token',
+            request: { retries: 0, fetch: silentFetch }
+          })
+      })
 
-    await expect(registry.getEnvironments()).rejects.toMatchObject({
-      isBoom: true,
-      output: { statusCode: 502 },
-      data: { code: 'upstream-unavailable' }
-    })
-  })
+      await expect(registry.getEnvironments()).rejects.toMatchObject({
+        isBoom: true,
+        output: { statusCode: 502 },
+        data: { code: 'upstream-unavailable' }
+      })
+    }
+  )
 })

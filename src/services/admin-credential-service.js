@@ -41,7 +41,8 @@ import { revokeCredentialRecord } from './credential-lifecycle.js'
 // a person who ticks several makes one call for each, so each is idempotent and
 // a failure names the one environment. Disable and Enable also change the
 // team's access window and service principal through `credentialsAccessChanged`
-// (R-D3): Disable sets the flag, then the effects; Enable does the effects, then
+// (R-D3): Disable sets the flag, then the effects; Enable does the effects,
+// then
 // clears the flag. A failed effect keeps or sets the block, audits a `failure`
 // and answers 502, and a retry repeats the idempotent effects.
 
@@ -51,9 +52,12 @@ const REVOKE_ONE_ACTION = 'admin.credential.revoke'
 
 /**
  * @typedef {object} CredentialActionDeps
- * @property {(db: import('mongodb').Db, change: object) => Promise<void>} [accessChanged] - called once after each change
+ * @property {(db: import('mongodb').Db, change: object) => Promise<void>}
+ *   [accessChanged] - called once after each change
  * @property {import('pino').Logger} [logger]
- * @property {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @property {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @property {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 
@@ -209,9 +213,18 @@ async function changeAndAudit (db, target, { id, staged, change }, deps) {
  * `409 idempotency-key-reused`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string, reason: string, idempotencyKey: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
+ * @param {{
+ *   actor: object,
+ *   teamId: string,
+ *   environment: string,
+ *   reason: string,
+ *   idempotencyKey: string
+ * }} params - `actor` is the token's credentials; `reason` is kept in the audit
+ *   event only
  * @param {CredentialActionDeps} [deps]
- * @returns {Promise<{environment: string, credential: {status: string, blockedAt?: string}}>}
+ * @returns {Promise<
+ *   {environment: string, credential: {status: string, blockedAt?: string}}
+ * >}
  */
 async function disableCredentials (
   db,
@@ -273,9 +286,12 @@ async function disableCredentials (
  * that is not disabled is left as it is, with no event.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string}} params - `actor` is the token's credentials
+ * @param {{actor: object, teamId: string, environment: string}} params -
+ *   `actor` is the token's credentials
  * @param {CredentialActionDeps} [deps]
- * @returns {Promise<{environment: string, credential: {status: string, blockedAt?: string}}>}
+ * @returns {Promise<
+ *   {environment: string, credential: {status: string, blockedAt?: string}}
+ * >}
  */
 async function enableCredentials (
   db,
@@ -461,9 +477,19 @@ async function findTeamSecretId (db, { teamId, environment, credentialId }) {
  * `failure` and answers `502 upstream-unavailable`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string, credentialId: string, reason: string, idempotencyKey: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
+ * @param {{
+ *   actor: object,
+ *   teamId: string,
+ *   environment: string,
+ *   credentialId: string,
+ *   reason: string,
+ *   idempotencyKey: string
+ * }} params - `actor` is the token's credentials; `reason` is kept in the audit
+ *   event only
  * @param {CredentialActionDeps} [deps]
- * @returns {Promise<{environment: string, credentialId: string, revoked: boolean}>}
+ * @returns {Promise<
+ *   {environment: string, credentialId: string, revoked: boolean}
+ * >}
  */
 async function revokeCredential (
   db,
@@ -540,8 +566,4 @@ async function revokeCredential (
   })
 }
 
-export {
-  disableCredentials,
-  enableCredentials,
-  revokeCredential
-}
+export { disableCredentials, enableCredentials, revokeCredential }

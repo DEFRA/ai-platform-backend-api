@@ -16,7 +16,12 @@ const teamStatusChanges = [
     options: {
       app: { access: ACCESS.teamMember },
       description:
-        "When a Platform Admin disabled or enabled the team, newest first: `{items: [{change: 'disabled'|'enabled', environments, at}]}`, `limit` 1 to 50 (default 10), `environment` keeps the changes that name it. Never the reason or who did it. Any member; a non-member gets 404, audited; a bad query is 400 `invalid-query`.",
+        'When a Platform Admin disabled or enabled the team, newest ' +
+        "first: `{items: [{change: 'disabled'|'enabled', environments, " +
+        'at}]}`, `limit` 1 to 50 (default 10), `environment` keeps the ' +
+        'changes that name it. Never the reason or who did it. Any ' +
+        'member; a non-member gets 404, audited; a bad query is 400 ' +
+        '`invalid-query`.',
       validate: {
         params: Joi.object({ teamId: Joi.string().required() }).unknown(false),
         query: Joi.object({
@@ -45,6 +50,4 @@ const teamStatusChanges = [
   }
 ]
 
-export {
-  teamStatusChanges
-}
+export { teamStatusChanges }

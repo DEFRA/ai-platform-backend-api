@@ -10,7 +10,10 @@ import {
   removeMemberAsPlatformAdmin,
   searchPeopleAsPlatformAdmin
 } from '../services/admin-team-members.js'
-import { listAdminTeams, findAdminTeam } from '../services/admin-team-service.js'
+import {
+  listAdminTeams,
+  findAdminTeam
+} from '../services/admin-team-service.js'
 import { TEAM_STATUS } from '../services/team-status.js'
 import { reasonField, reasonFailAction } from './admin-reason.js'
 import {
@@ -173,7 +176,17 @@ const adminTeams = [
   },
   lifecycleRoute('disable', {
     description:
-      'Disables a team (Platform Admin): its members can view it but not change its details or members (409 `team-disabled`). It is team-only: no environment changes, so its models, credentials and deployments keep working and can still be changed. Takes an Idempotency-Key and a `reason` of 1 to 500 characters, kept in the audit log only. 200 `{team: {id, status, disabledEnvironments}}`; a team already disabled, or a repeat of the key, changes and records nothing; the same key with another reason is 409 `idempotency-key-reused`; a team waiting to be removed is 409 `team-pending-removal`; 400 `reason-required`, `reason-too-long`, `invalid-request`; 404 `team-not-found`.',
+      'Disables a team (Platform Admin): its members can view it but ' +
+      'not change its details or members (409 `team-disabled`). It is ' +
+      'team-only: no environment changes, so its models, credentials ' +
+      'and deployments keep working and can still be changed. Takes an ' +
+      'Idempotency-Key and a `reason` of 1 to 500 characters, kept in ' +
+      'the audit log only. 200 `{team: {id, status, ' +
+      'disabledEnvironments}}`; a team already disabled, or a repeat of ' +
+      'the key, changes and records nothing; the same key with another ' +
+      'reason is 409 `idempotency-key-reused`; a team waiting to be ' +
+      'removed is 409 `team-pending-removal`; 400 `reason-required`, ' +
+      '`reason-too-long`, `invalid-request`; 404 `team-not-found`.',
     validate: {
       headers: idempotentHeaders,
       payload: disablePayload,
@@ -188,12 +201,14 @@ const adminTeams = [
   }),
   lifecycleRoute('enable', {
     description:
-      "Enables a team (Platform Admin), with no reason and no body: lifts the team lock. Never changes an environment or the block of the team's credentials. 200 `{team: {id, status, disabledEnvironments}}`; a team that is not disabled changes and records nothing; 400 `invalid-request`; 404 `team-not-found`.",
+      'Enables a team (Platform Admin), with no reason and no body: ' +
+      'lifts the team lock. Never changes an environment or the block ' +
+      "of the team's credentials. 200 `{team: {id, status, " +
+      'disabledEnvironments}}`; a team that is not disabled changes and ' +
+      'records nothing; 400 `invalid-request`; 404 `team-not-found`.',
     validate: { payload: enablePayload, failAction: invalidRequest },
     perform: (request, params) => enableTeam(request.db, request.locker, params)
   })
 ]
 
-export {
-  adminTeams
-}
+export { adminTeams }

@@ -52,22 +52,26 @@ describe('sqs-transport', () => {
     )
   })
 
-  test('reads the events queue into the handler with the SQS client, within the handler timeout', () => {
-    create()
+  test(
+    'reads the events queue into the handler with the SQS client, within ' +
+      'the handler timeout',
+    () => {
+      create()
 
-    expect(parts.createClient).toHaveBeenCalledTimes(1)
-    expect(parts.createClient).toHaveBeenCalledWith({
-      endpoint: SETTINGS.sqsEndpoint,
-      region: SETTINGS.region
-    })
-    expect(parts.createConsumer).toHaveBeenCalledWith({
-      queueUrl: SETTINGS.eventsQueueUrl,
-      sqs: { client: true },
-      handler: { handle },
-      settings: { handlerTimeoutMs: 30000, waitTimeSeconds: 20 },
-      logger
-    })
-  })
+      expect(parts.createClient).toHaveBeenCalledTimes(1)
+      expect(parts.createClient).toHaveBeenCalledWith({
+        endpoint: SETTINGS.sqsEndpoint,
+        region: SETTINGS.region
+      })
+      expect(parts.createConsumer).toHaveBeenCalledWith({
+        queueUrl: SETTINGS.eventsQueueUrl,
+        sqs: { client: true },
+        handler: { handle },
+        settings: { handlerTimeoutMs: 30000, waitTimeSeconds: 20 },
+        logger
+      })
+    }
+  )
 
   test('corroborates with the GitHub run reader', () => {
     const transport = create()
@@ -77,63 +81,73 @@ describe('sqs-transport', () => {
     )
   })
 
-  test('starts and stops the consumer, aborting the request in flight', async () => {
-    const transport = create()
-    const created = parts.createConsumer.mock.results[0].value
+  test(
+    'starts and stops the consumer, ' + 'aborting the request in flight',
+    async () => {
+      const transport = create()
+      const created = parts.createConsumer.mock.results[0].value
 
-    transport.start()
+      transport.start()
 
-    expect(created.start).toHaveBeenCalledTimes(1)
+      expect(created.start).toHaveBeenCalledTimes(1)
 
-    await transport.stop()
+      await transport.stop()
 
-    expect(created.stop).toHaveBeenCalledWith({ abort: true })
-  })
-
-  test('stop waits for the consumer to drain the handler it is running', async () => {
-    const transport = create()
-    const created = parts.createConsumer.mock.results[0].value
-    let finish
-    let stopped = false
-
-    created.stop.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve
-      })
-    )
-
-    const stopping = transport.stop().then(() => {
-      stopped = true
-    })
-
-    await new Promise((resolve) => setTimeout(resolve, 20))
-
-    expect(stopped).toBe(false)
-
-    finish()
-    await stopping
-
-    expect(stopped).toBe(true)
-  })
-
-  test('builds a real client, publisher and consumer from the configuration by default', () => {
-    const before = [
-      config.get('gitops.commandsTopicArn'),
-      config.get('gitops.eventsQueueUrl')
-    ]
-
-    config.set('gitops.commandsTopicArn', SETTINGS.commandsTopicArn)
-    config.set('gitops.eventsQueueUrl', SETTINGS.eventsQueueUrl)
-
-    try {
-      const transport = createSqsTransport({ handle, logger })
-
-      expect(transport.publisher.publish).toEqual(expect.any(Function))
-      expect(transport.runReader.getRun).toEqual(expect.any(Function))
-      expect(transport.start).toEqual(expect.any(Function))
-    } finally {
-      config.set('gitops.commandsTopicArn', before[0])
-      config.set('gitops.eventsQueueUrl', before[1])
+      expect(created.stop).toHaveBeenCalledWith({ abort: true })
     }
-  })
+  )
+
+  test(
+    'stop waits for the consumer to ' + 'drain the handler it is running',
+    async () => {
+      const transport = create()
+      const created = parts.createConsumer.mock.results[0].value
+      let finish
+      let stopped = false
+
+      created.stop.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve
+        })
+      )
+
+      const stopping = transport.stop().then(() => {
+        stopped = true
+      })
+
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      expect(stopped).toBe(false)
+
+      finish()
+      await stopping
+
+      expect(stopped).toBe(true)
+    }
+  )
+
+  test(
+    'builds a real client, publisher and consumer from the configuration ' +
+      'by default',
+    () => {
+      const before = [
+        config.get('gitops.commandsTopicArn'),
+        config.get('gitops.eventsQueueUrl')
+      ]
+
+      config.set('gitops.commandsTopicArn', SETTINGS.commandsTopicArn)
+      config.set('gitops.eventsQueueUrl', SETTINGS.eventsQueueUrl)
+
+      try {
+        const transport = createSqsTransport({ handle, logger })
+
+        expect(transport.publisher.publish).toEqual(expect.any(Function))
+        expect(transport.runReader.getRun).toEqual(expect.any(Function))
+        expect(transport.start).toEqual(expect.any(Function))
+      } finally {
+        config.set('gitops.commandsTopicArn', before[0])
+        config.set('gitops.eventsQueueUrl', before[1])
+      }
+    }
+  )
 })

@@ -318,8 +318,19 @@ function currentOf ({
  * totals, a forecast at the rate so far, a share by environment and by model,
  * the tokens of each day, and what needs attention. Cost and carbon follow the
  * rule above; there is no budget until it exists (HVE #103).
- * @param {Record<string, import('../adapters/usage-reader.js').UsageRow[]>} rowsByEnvironment
- * @param {{now: Date, months: number, teamSlug: string, prices?: typeof MODEL_PRICES, carbon?: {enabled: boolean, factors?: typeof MODEL_CARBON}, unavailable: string[], refusals: Array<{environment: string, days: Array<{day: string, refused: number}>}>}} options
+ * @param {Record<string, import('../adapters/usage-reader.js').UsageRow[]>}
+ *   rowsByEnvironment
+ * @param {{
+ *   now: Date,
+ *   months: number,
+ *   teamSlug: string,
+ *   prices?: typeof MODEL_PRICES,
+ *   carbon?: {enabled: boolean, factors?: typeof MODEL_CARBON},
+ *   unavailable: string[],
+ *   refusals: Array<
+ *     {environment: string, days: Array<{day: string, refused: number}>}
+ *   >
+ * }} options
  */
 function overviewOf (
   rowsByEnvironment,
@@ -375,7 +386,4 @@ function overviewOf (
   }
 }
 
-export {
-  monthsWindow,
-  overviewOf
-}
+export { monthsWindow, overviewOf }

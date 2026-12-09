@@ -186,7 +186,12 @@ async function corroborateCommitOf ({ runReader, stateRepositories }, event) {
 
 /**
  * Creates the corroborator over a `RunReader` (the GitHub adapter).
- * @param {{runReader: ReturnType<import('../adapters/github/github-run-reader.js').createGithubRunReader>, repositories: {tenants: string, deployments: string}}} deps
+ * @param {{
+ *   runReader: ReturnType<
+ *     import('../adapters/github/github-run-reader.js').createGithubRunReader
+ *   >,
+ *   repositories: {tenants: string, deployments: string}
+ * }} deps
  */
 function createCorroborator ({ runReader, repositories }) {
   const context = {
@@ -202,7 +207,9 @@ function createCorroborator ({ runReader, repositories }) {
      * `deploy-failed`, the run report.
      * @param {object} event
      * @param {object} operation
-     * @returns {Promise<{ok: boolean, reason?: string, transient?: boolean, run?: object}>}
+     * @returns {Promise<
+     *   {ok: boolean, reason?: string, transient?: boolean, run?: object}
+     * >}
      */
     corroborateFailure: (event, operation) =>
       corroborateFailureOf(context, event, operation),
@@ -231,6 +238,4 @@ function createCorroborator ({ runReader, repositories }) {
   }
 }
 
-export {
-  createCorroborator
-}
+export { createCorroborator }

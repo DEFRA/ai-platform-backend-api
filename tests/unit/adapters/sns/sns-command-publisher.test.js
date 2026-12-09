@@ -14,13 +14,13 @@ afterAll(() => {
   vi.unstubAllGlobals()
 })
 
-const { createSnsClient } = await import('../../../../src/adapters/sns/sns-client.js')
+const { createSnsClient } =
+  await import('../../../../src/adapters/sns/sns-client.js')
 const { createSnsCommandPublisher } =
   await import('../../../../src/adapters/sns/sns-command-publisher.js')
 const { describeCommandPublisherContract } =
   await import('../../../fixtures/command-publisher-contract.js')
-const { exampleCommand } =
-  await import('../../../fixtures/gitops-messages.js')
+const { exampleCommand } = await import('../../../fixtures/gitops-messages.js')
 
 const ENDPOINT = 'http://sns.test:4566'
 const TOPIC_ARN = 'arn:aws:sns:eu-west-2:000000000000:commands.fifo'
@@ -77,45 +77,54 @@ describeCommandPublisherContract('sns (nocked endpoint)', createPublisher, {
 })
 
 describe('the SNS command publisher', () => {
-  test('publishes the command to the topic with its group and deduplication ids', async () => {
-    const captured = []
-    const command = exampleCommand()
+  test(
+    'publishes the command to the topic with its group and deduplication ' +
+      'ids',
+    async () => {
+      const captured = []
+      const command = exampleCommand()
 
-    replyAccepted(captured)
+      replyAccepted(captured)
 
-    await createPublisher().publish(command)
+      await createPublisher().publish(command)
 
-    expect(captured).toEqual([
-      {
-        Action: 'Publish',
-        Version: '2010-03-31',
-        TopicArn: TOPIC_ARN,
-        Message: JSON.stringify(command),
-        MessageGroupId: 'infradev/alpha',
-        MessageDeduplicationId: command.commandId
-      }
-    ])
-  })
-
-  test('uses the environment alone as the group of a command with no team', async () => {
-    const captured = []
-    const apply = exampleCommand({
-      type: 'apply',
-      operationId: null,
-      team: null,
-      path: null
-    })
-
-    for (const field of ['action', 'document', 'expectedRevision']) {
-      delete apply[field]
+      expect(captured).toEqual([
+        {
+          Action: 'Publish',
+          Version: '2010-03-31',
+          TopicArn: TOPIC_ARN,
+          Message: JSON.stringify(command),
+          MessageGroupId: 'infradev/alpha',
+          MessageDeduplicationId: command.commandId
+        }
+      ])
     }
+  )
 
-    replyAccepted(captured)
+  test(
+    'uses the environment alone as ' +
+      'the group of a command with no ' +
+      'team',
+    async () => {
+      const captured = []
+      const apply = exampleCommand({
+        type: 'apply',
+        operationId: null,
+        team: null,
+        path: null
+      })
 
-    await createPublisher().publish(apply)
+      for (const field of ['action', 'document', 'expectedRevision']) {
+        delete apply[field]
+      }
 
-    expect(captured[0].MessageGroupId).toBe('infradev')
-  })
+      replyAccepted(captured)
+
+      await createPublisher().publish(apply)
+
+      expect(captured[0].MessageGroupId).toBe('infradev')
+    }
+  )
 
   test('propagates the SDK error when SNS rejects the message', async () => {
     replyFailed()
@@ -125,19 +134,23 @@ describe('the SNS command publisher', () => {
     )
   })
 
-  test('sends nothing and does not name the document when the command is invalid', async () => {
-    const scope = replyAccepted()
-    const command = exampleCommand({ unexpected: true })
+  test(
+    'sends nothing and does not name the document when the command is ' +
+      'invalid',
+    async () => {
+      const scope = replyAccepted()
+      const command = exampleCommand({ unexpected: true })
 
-    const error = await createPublisher()
-      .publish(command)
-      .catch((caught) => caught)
+      const error = await createPublisher()
+        .publish(command)
+        .catch((caught) => caught)
 
-    expect(error.code).toBe('invalid-command')
-    expect(error.message).toContain('must NOT have additional properties')
-    expect(error.message).not.toContain(command.document)
-    expect(scope.isDone()).toBe(false)
-  })
+      expect(error.code).toBe('invalid-command')
+      expect(error.message).toContain('must NOT have additional properties')
+      expect(error.message).not.toContain(command.document)
+      expect(scope.isDone()).toBe(false)
+    }
+  )
 })
 
 describe('the SNS client', () => {
@@ -145,39 +158,50 @@ describe('the SNS client', () => {
     vi.unstubAllEnvs()
   })
 
-  test('targets the given endpoint and region, with the standard test credentials for a local topic', async () => {
-    vi.stubEnv('AWS_ACCESS_KEY_ID', undefined)
-    vi.stubEnv('AWS_SECRET_ACCESS_KEY', undefined)
+  test(
+    'targets the given endpoint and region, with the standard test ' +
+      'credentials for a local topic',
+    async () => {
+      vi.stubEnv('AWS_ACCESS_KEY_ID', undefined)
+      vi.stubEnv('AWS_SECRET_ACCESS_KEY', undefined)
 
-    const client = createSnsClient({ endpoint: ENDPOINT, region: 'eu-west-1' })
-
-    expect(await client.config.region()).toBe('eu-west-1')
-    expect((await client.config.endpoint()).hostname).toBe('sns.test')
-    expect(await client.config.credentials()).toMatchObject({
-      accessKeyId: 'test',
-      secretAccessKey: 'test'
-    })
-  })
-
-  test('uses the AWS endpoint and the default credential provider chain when no endpoint is given', async () => {
-    vi.stubEnv('AWS_ACCESS_KEY_ID', 'chain-key')
-    vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'chain-secret')
-    vi.stubEnv('AWS_REGION', 'eu-west-2')
-
-    const headers = []
-
-    nock('https://sns.eu-west-2.amazonaws.com')
-      .post('/')
-      .reply(async (request) => {
-        headers.push((await readRequest(request)).headers)
-        return [200, accepted()]
+      const client = createSnsClient({
+        endpoint: ENDPOINT,
+        region: 'eu-west-1'
       })
 
-    await createSnsCommandPublisher({
-      client: createSnsClient(),
-      topicArn: TOPIC_ARN
-    }).publish(exampleCommand())
+      expect(await client.config.region()).toBe('eu-west-1')
+      expect((await client.config.endpoint()).hostname).toBe('sns.test')
+      expect(await client.config.credentials()).toMatchObject({
+        accessKeyId: 'test',
+        secretAccessKey: 'test'
+      })
+    }
+  )
 
-    expect(headers[0].authorization).toContain('Credential=chain-key/')
-  })
+  test(
+    'uses the AWS endpoint and the default credential provider chain when ' +
+      'no endpoint is given',
+    async () => {
+      vi.stubEnv('AWS_ACCESS_KEY_ID', 'chain-key')
+      vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'chain-secret')
+      vi.stubEnv('AWS_REGION', 'eu-west-2')
+
+      const headers = []
+
+      nock('https://sns.eu-west-2.amazonaws.com')
+        .post('/')
+        .reply(async (request) => {
+          headers.push((await readRequest(request)).headers)
+          return [200, accepted()]
+        })
+
+      await createSnsCommandPublisher({
+        client: createSnsClient(),
+        topicArn: TOPIC_ARN
+      }).publish(exampleCommand())
+
+      expect(headers[0].authorization).toContain('Credential=chain-key/')
+    }
+  )
 })

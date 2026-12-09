@@ -117,7 +117,9 @@ const teamDeployments = [
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        'Removes a model deployment (team admin): the team file is submitted without it and the next apply destroys it. 202 while the removal is in progress, 200 once removed.',
+        'Removes a model deployment (team admin): the team file is ' +
+        'submitted without it and the next apply destroys it. 202 while ' +
+        'the removal is in progress, 200 once removed.',
       validate: { params: idsParam }
     },
     handler: async (request, h) => {
@@ -148,6 +150,4 @@ const teamDeployments = [
   }
 ]
 
-export {
-  teamDeployments
-}
+export { teamDeployments }

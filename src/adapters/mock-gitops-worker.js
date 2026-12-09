@@ -93,7 +93,14 @@ function mockSha (operationId) {
 /**
  * A run reader over the runs the mock worker made up, so the corroborator
  * can check a mock failure like a real one.
- * @returns {{record: (run: object) => void, getRun: Function, getRunReport: Function, isOnMain: Function, getActorPermission: Function, getLatestPlatformApply: Function}}
+ * @returns {{
+ *   record: (run: object) => void,
+ *   getRun: Function,
+ *   getRunReport: Function,
+ *   isOnMain: Function,
+ *   getActorPermission: Function,
+ *   getLatestPlatformApply: Function
+ * }}
  */
 function createMockRunReader () {
   const runs = new Map()
@@ -387,7 +394,11 @@ function createMockGitopsWorker ({
  * The mock transport (the mock orchestrator): commands go to an in-memory
  * queue whose consumer is the mock worker, which feeds the events handler;
  * there is nothing to start.
- * @param {{db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}} deps
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   handle: (event: object) => Promise<unknown>,
+ *   logger?: import('pino').Logger
+ * }} deps
  * @param {{stageDurationMs?: number}} [options]
  */
 function createMockTransport (

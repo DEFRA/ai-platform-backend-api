@@ -6,7 +6,10 @@ import { mockTenantResourceVerifier } from './mock-tenant-resource-verifier.js'
  * Picks the `TenantResourceVerifier` for a provisioning mode, the same switch
  * the credential issuer and vault use: `mock` never calls Azure, `live`
  * reads ARM.
- * @param {Record<'mock'|'live', import('./tenant-resource-verifier.js').TenantResourceVerifier>} verifiersByMode
+ * @param {Record<
+ *   'mock'|'live',
+ *   import('./tenant-resource-verifier.js').TenantResourceVerifier
+ * >} verifiersByMode
  * @param {'mock'|'live'} mode
  * @returns {import('./tenant-resource-verifier.js').TenantResourceVerifier}
  */
@@ -35,7 +38,4 @@ const tenantResourceVerifier = selectTenantResourceVerifier(
   config.get('provisioning.mode')
 )
 
-export {
-  selectTenantResourceVerifier,
-  tenantResourceVerifier
-}
+export { selectTenantResourceVerifier, tenantResourceVerifier }

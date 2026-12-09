@@ -9,7 +9,11 @@ const LOCAL_CREDENTIAL = 'test'
  * local emulator) they use static local credentials; without one they rely on
  * the default AWS provider chain.
  * @param {{endpoint?: string, region?: string}} [options]
- * @returns {{region: string, endpoint?: string, credentials?: {accessKeyId: string, secretAccessKey: string}}}
+ * @returns {{
+ *   region: string,
+ *   endpoint?: string,
+ *   credentials?: {accessKeyId: string, secretAccessKey: string}
+ * }}
  */
 function awsClientOptions ({ endpoint, region } = {}) {
   return {
@@ -27,6 +31,4 @@ function awsClientOptions ({ endpoint, region } = {}) {
   }
 }
 
-export {
-  awsClientOptions
-}
+export { awsClientOptions }

@@ -31,7 +31,8 @@ function logRequestWith (redact) {
 // The request log of a real hapi server with the real logger options, as
 // the service writes it: what the log holds of a request's query string.
 async function requestLogFor (url) {
-  const { loggerOptions } = await import('../../../src/plugins/logger-options.js')
+  const { loggerOptions } =
+    await import('../../../src/plugins/logger-options.js')
   const lines = []
   const stream = new Writable({
     write (chunk, _encoding, done) {
@@ -59,7 +60,8 @@ describe('the logger options', () => {
   })
 
   test('never logs the Authorization header, outside production', async () => {
-    const { loggerOptions } = await import('../../../src/plugins/logger-options.js')
+    const { loggerOptions } =
+      await import('../../../src/plugins/logger-options.js')
 
     expect(logRequestWith(loggerOptions.redact)).not.toContain(TOKEN)
   })
@@ -67,7 +69,8 @@ describe('the logger options', () => {
   test('never logs the Authorization header, in production', async () => {
     vi.resetModules()
     vi.stubEnv('NODE_ENV', 'production')
-    const { loggerOptions } = await import('../../../src/plugins/logger-options.js')
+    const { loggerOptions } =
+      await import('../../../src/plugins/logger-options.js')
 
     expect(loggerOptions.redact.paths).toContain('req.headers.authorization')
     expect(logRequestWith(loggerOptions.redact)).not.toContain(TOKEN)
@@ -84,7 +87,8 @@ describe('the logger options', () => {
     })
 
     test(
-      'logs the other parts of the query but never the person filter of the audit log',
+      'logs the other parts of the query but never the person filter of ' +
+        'the audit log',
       async () => {
         const log = await requestLogFor(
           '/v1/admin/audit?person=zzperson&action=user.signIn'

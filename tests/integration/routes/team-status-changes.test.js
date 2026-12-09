@@ -59,38 +59,42 @@ describe('team status changes route', () => {
     })
   }
 
-  test('lists the disables and enables of the team, newest first, as change, environments and time', async () => {
-    const team = await teamWithMember('sc-list-1')
+  test(
+    'lists the disables and enables of the team, newest first, as change, ' +
+      'environments and time',
+    async () => {
+      const team = await teamWithMember('sc-list-1')
 
-    await seedRow(team, {
-      minute: 1,
-      action: 'admin.team.disable',
-      environments: ['sandbox']
-    })
-    await seedRow(team, {
-      minute: 5,
-      action: 'admin.team.enable',
-      environments: []
-    })
+      await seedRow(team, {
+        minute: 1,
+        action: 'admin.team.disable',
+        environments: ['sandbox']
+      })
+      await seedRow(team, {
+        minute: 5,
+        action: 'admin.team.enable',
+        environments: []
+      })
 
-    const { statusCode, result } = await read(team, team.member)
+      const { statusCode, result } = await read(team, team.member)
 
-    expect(statusCode).toBe(200)
-    expect(result).toEqual({
-      items: [
-        {
-          change: 'enabled',
-          environments: [],
-          at: '2026-11-16T10:05:00.000Z'
-        },
-        {
-          change: 'disabled',
-          environments: ['sandbox'],
-          at: '2026-11-16T10:01:00.000Z'
-        }
-      ]
-    })
-  })
+      expect(statusCode).toBe(200)
+      expect(result).toEqual({
+        items: [
+          {
+            change: 'enabled',
+            environments: [],
+            at: '2026-11-16T10:05:00.000Z'
+          },
+          {
+            change: 'disabled',
+            environments: ['sandbox'],
+            at: '2026-11-16T10:01:00.000Z'
+          }
+        ]
+      })
+    }
+  )
 
   test('is empty for a team that was never disabled', async () => {
     const team = await teamWithMember('sc-empty-1')
@@ -125,34 +129,38 @@ describe('team status changes route', () => {
     expect(text).not.toContain('@')
   })
 
-  test('shows only the changes that were made, other actions and other teams’ rows left out', async () => {
-    const team = await teamWithMember('sc-only-1')
-    const other = await teamWithMember('sc-only-2')
+  test(
+    'shows only the changes that were made, other actions and other ' +
+      'teams’ rows left out',
+    async () => {
+      const team = await teamWithMember('sc-only-1')
+      const other = await teamWithMember('sc-only-2')
 
-    await seedRow(team, {
-      minute: 1,
-      action: 'admin.team.disable',
-      environments: []
-    })
-    await seedRow(team, {
-      minute: 2,
-      action: 'admin.team.disable',
-      environments: [],
-      outcome: 'failure'
-    })
-    await seedRow(team, { minute: 3, action: 'admin.credentials.disable' })
-    await seedRow(other, {
-      minute: 4,
-      action: 'admin.team.enable',
-      environments: []
-    })
+      await seedRow(team, {
+        minute: 1,
+        action: 'admin.team.disable',
+        environments: []
+      })
+      await seedRow(team, {
+        minute: 2,
+        action: 'admin.team.disable',
+        environments: [],
+        outcome: 'failure'
+      })
+      await seedRow(team, { minute: 3, action: 'admin.credentials.disable' })
+      await seedRow(other, {
+        minute: 4,
+        action: 'admin.team.enable',
+        environments: []
+      })
 
-    const { result } = await read(team, team.member)
+      const { result } = await read(team, team.member)
 
-    expect(result.items).toEqual([
-      { change: 'disabled', environments: [], at: '2026-11-16T10:01:00.000Z' }
-    ])
-  })
+      expect(result.items).toEqual([
+        { change: 'disabled', environments: [], at: '2026-11-16T10:01:00.000Z' }
+      ])
+    }
+  )
 
   test('keeps the changes that name the environment asked for', async () => {
     const team = await teamWithMember('sc-env-1')
@@ -190,29 +198,32 @@ describe('team status changes route', () => {
     expect(result.items[0].environments).toEqual([])
   })
 
-  test('returns the 10 newest by default and as many as asked up to 50', async () => {
-    const team = await teamWithMember('sc-limit-1')
+  test(
+    'returns the 10 newest by ' + 'default and as many as asked ' + 'up to 50',
+    async () => {
+      const team = await teamWithMember('sc-limit-1')
 
-    for (let minute = 0; minute < 12; minute++) {
-      await seedRow(team, {
-        minute,
-        action: 'admin.team.enable',
-        environments: []
-      })
+      for (let minute = 0; minute < 12; minute++) {
+        await seedRow(team, {
+          minute,
+          action: 'admin.team.enable',
+          environments: []
+        })
+      }
+
+      const byDefault = await read(team, team.member)
+      const two = await read(team, team.member, '?limit=2')
+      const most = await read(team, team.member, '?limit=50')
+
+      expect(byDefault.result.items).toHaveLength(10)
+      expect(byDefault.result.items[0].at).toBe('2026-11-16T10:11:00.000Z')
+      expect(two.result.items.map(({ at }) => at)).toEqual([
+        '2026-11-16T10:11:00.000Z',
+        '2026-11-16T10:10:00.000Z'
+      ])
+      expect(most.result.items).toHaveLength(12)
     }
-
-    const byDefault = await read(team, team.member)
-    const two = await read(team, team.member, '?limit=2')
-    const most = await read(team, team.member, '?limit=50')
-
-    expect(byDefault.result.items).toHaveLength(10)
-    expect(byDefault.result.items[0].at).toBe('2026-11-16T10:11:00.000Z')
-    expect(two.result.items.map(({ at }) => at)).toEqual([
-      '2026-11-16T10:11:00.000Z',
-      '2026-11-16T10:10:00.000Z'
-    ])
-    expect(most.result.items).toHaveLength(12)
-  })
+  )
 
   test.each([
     ['a limit of zero', '?limit=0'],
@@ -230,28 +241,32 @@ describe('team status changes route', () => {
     expect(result.code).toBe('invalid-query')
   })
 
-  test('is 404, audited, for a person who is not a member, even a Platform Admin', async () => {
-    const team = await teamWithMember('sc-deny-1')
+  test(
+    'is 404, audited, for a person who is not a member, even a Platform ' +
+      'Admin',
+    async () => {
+      const team = await teamWithMember('sc-deny-1')
 
-    await fixtures.signIn('sc-deny-1-outsider')
+      await fixtures.signIn('sc-deny-1-outsider')
 
-    const outsider = await read(team, 'sc-deny-1-outsider')
-    const admin = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${team.slug}/status-changes`,
-      headers: asPlatformAdmin()
-    })
-
-    expect(outsider.statusCode).toBe(404)
-    expect(admin.statusCode).toBe(404)
-    expect(
-      await server.db.collection('auditEvents').countDocuments({
-        action: 'access.denied',
-        code: 'not-a-member',
-        resourceId: team.teamId
+      const outsider = await read(team, 'sc-deny-1-outsider')
+      const admin = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${team.slug}/status-changes`,
+        headers: asPlatformAdmin()
       })
-    ).toBe(2)
-  })
+
+      expect(outsider.statusCode).toBe(404)
+      expect(admin.statusCode).toBe(404)
+      expect(
+        await server.db.collection('auditEvents').countDocuments({
+          action: 'access.denied',
+          code: 'not-a-member',
+          resourceId: team.teamId
+        })
+      ).toBe(2)
+    }
+  )
 
   test('is 404 for a team nobody holds, and 401 with no token', async () => {
     const missing = await server.inject({

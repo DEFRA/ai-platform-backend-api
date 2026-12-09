@@ -194,11 +194,16 @@ describe('createEventBuilder', () => {
     return statuses.map((status) => build(status))
   }
 
-  it('builds events valid against aip.gitops.event/1 for a team file submit', () => {
-    for (const event of buildAll(exampleCommand())) {
-      expect(validateEvent(event)).toEqual({ valid: true, errors: [] })
+  it(
+    'builds events valid against ' +
+      'aip.gitops.event/1 for a team file ' +
+      'submit',
+    () => {
+      for (const event of buildAll(exampleCommand())) {
+        expect(validateEvent(event)).toEqual({ valid: true, errors: [] })
+      }
     }
-  })
+  )
 
   it('builds valid events for a platform pin submit, from the command', () => {
     const command = pinCommand()
@@ -231,17 +236,22 @@ describe('createEventBuilder', () => {
     }
   })
 
-  it('carries one fake commit from committed onwards, applied at deployed', () => {
-    const [requested, committed, deploying, deployed] = buildAll(pinCommand())
+  it(
+    'carries one fake commit from ' +
+      'committed onwards, applied at ' +
+      'deployed',
+    () => {
+      const [requested, committed, deploying, deployed] = buildAll(pinCommand())
 
-    expect(requested.commitSha).toBeUndefined()
-    expect(committed.commitSha).toMatch(/^[0-9a-f]{40}$/)
-    expect(deploying.commitSha).toBe(committed.commitSha)
-    expect(deployed.commitSha).toBe(committed.commitSha)
-    expect(deployed.appliedSha).toBe(committed.commitSha)
-    expect(deployed.resources).toEqual([])
-    expect(deploying.committedAt).toBe(committed.committedAt)
-  })
+      expect(requested.commitSha).toBeUndefined()
+      expect(committed.commitSha).toMatch(/^[0-9a-f]{40}$/)
+      expect(deploying.commitSha).toBe(committed.commitSha)
+      expect(deployed.commitSha).toBe(committed.commitSha)
+      expect(deployed.appliedSha).toBe(committed.commitSha)
+      expect(deployed.resources).toEqual([])
+      expect(deploying.committedAt).toBe(committed.committedAt)
+    }
+  )
 
   it('uses one submit run and one apply run, with unique event IDs', () => {
     const events = buildAll(pinCommand())
@@ -360,15 +370,18 @@ describe('playCommand', () => {
     ])
   })
 
-  it('stops at a publish failure, leaving the later events unsent', async () => {
-    const { calls, play } = setup(pinCommand(), { failOn: 'deploying' })
+  it(
+    'stops at a publish failure, ' + 'leaving the later events ' + 'unsent',
+    async () => {
+      const { calls, play } = setup(pinCommand(), { failOn: 'deploying' })
 
-    await expect(play()).rejects.toThrow('SNS is down')
-    expect(calls.map(({ status }) => status)).toEqual([
-      'requested',
-      'committed'
-    ])
-  })
+      await expect(play()).rejects.toThrow('SNS is down')
+      expect(calls.map(({ status }) => status)).toEqual([
+        'requested',
+        'committed'
+      ])
+    }
+  )
 
   it('refuses to send an event that fails the schema', async () => {
     const { calls, play } = setup(
@@ -417,18 +430,22 @@ describe('takeMessage', () => {
     }
   }
 
-  it('deletes a valid command from the queue and starts its events', async () => {
-    const command = pinCommand()
-    const { logs, acknowledge, start, take } = setup(JSON.stringify(command))
+  it(
+    'deletes a valid command from ' + 'the queue and starts its ' + 'events',
+    async () => {
+      const command = pinCommand()
+      const { logs, acknowledge, start, take } = setup(JSON.stringify(command))
 
-    await take()
+      await take()
 
-    expect(acknowledge).toHaveBeenCalledOnce()
-    expect(start).toHaveBeenCalledWith(command)
-    expect(logs).toEqual([
-      'Received submit for operation a0b1c2d3-pin-operation (infradev/platform)'
-    ])
-  })
+      expect(acknowledge).toHaveBeenCalledOnce()
+      expect(start).toHaveBeenCalledWith(command)
+      expect(logs).toEqual([
+        'Received submit for operation a0b1c2d3-pin-operation ' +
+          '(infradev/platform)'
+      ])
+    }
+  )
 
   it('never logs the document', async () => {
     const { logs, take } = setup(

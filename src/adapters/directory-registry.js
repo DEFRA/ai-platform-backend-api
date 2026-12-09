@@ -48,7 +48,8 @@ const directoryRegistry = {
 }
 
 /**
- * Reads the current directory (seeded by default, database-aware after plugin init).
+ * Reads the current directory (seeded by default, database-aware after plugin
+ * init).
  * @returns {import('./directory.js').Directory}
  */
 function getDirectory () {

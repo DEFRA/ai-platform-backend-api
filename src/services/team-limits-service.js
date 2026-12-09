@@ -14,10 +14,7 @@ import { resolveTeamTarget } from './team-desired-state.js'
 import { requireAvailableEnvironment } from './team-environments-service.js'
 import { limitBoundsFor, withinBounds } from './team-limit-bounds.js'
 import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
-import {
-  MAX_OPERATIONS_LIMIT,
-  viewsOf
-} from './team-operations-service.js'
+import { MAX_OPERATIONS_LIMIT, viewsOf } from './team-operations-service.js'
 import { readTeamFiles, requireTeamId } from './team-service.js'
 import { principalOf } from './user-service.js'
 
@@ -27,7 +24,8 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 function notSetUp () {
   return boomWithCode(
     Boom.conflict,
-    'This environment is not set up for the team yet, so there are no limits to change',
+    'This environment is not set up for the team yet, so there are no ' +
+      'limits to change',
     'environment-not-set-up'
   )
 }
@@ -113,7 +111,8 @@ async function requireAllowed (db, params, registry) {
   if (!withinBounds(bounds, limits)) {
     throw boomWithCode(
       Boom.badRequest,
-      'The limits are outside the bounds the catalogue allows for this environment',
+      'The limits are outside the bounds the catalogue allows for this ' +
+        'environment',
       'limits-out-of-bounds',
       { limitBounds: bounds }
     )
@@ -142,7 +141,9 @@ function audit (db, { actor, role, teamId, environment, limits }, extra) {
     resourceId: teamId,
     teamId,
     environment,
-    reason: `${environment}: ${limits.tokensPerMinute} tokens, ${limits.requestsPerMinute} requests a minute`,
+    reason:
+      `${environment}: ${limits.tokensPerMinute} tokens, ` +
+      `${limits.requestsPerMinute} requests a minute`,
     ...extra
   })
 }
@@ -210,8 +211,25 @@ async function decideAndRequest (db, context, deps) {
  * a non-member `404`, both audited, as is every refusal and the change.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, limits: {tokensPerMinute: number, requestsPerMinute: number}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   limits: {tokensPerMinute: number, requestsPerMinute: number},
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
 async function changeTeamLimits (
@@ -279,7 +297,4 @@ async function changeTeamLimits (
   }
 }
 
-export {
-  limitsFingerprintOf,
-  changeTeamLimits
-}
+export { limitsFingerprintOf, changeTeamLimits }

@@ -52,85 +52,104 @@ describe('credential-block', () => {
   })
 
   describe('blockCredentials', () => {
-    test('sets the block with when and by whom, and says it changed', async () => {
-      const doc = await deploymentDocument()
+    test(
+      'sets the block with when and ' + 'by whom, and says it changed',
+      async () => {
+        const doc = await deploymentDocument()
 
-      const result = await block.blockCredentials(db, { ...doc, actor })
+        const result = await block.blockCredentials(db, { ...doc, actor })
 
-      expect(result).toEqual({ changed: true })
-      expect(await stored(doc)).toMatchObject({
-        adminBlocked: true,
-        adminBlockedBy: actor.userId,
-        adminBlockedAt: expect.any(String)
-      })
-    })
+        expect(result).toEqual({ changed: true })
+        expect(await stored(doc)).toMatchObject({
+          adminBlocked: true,
+          adminBlockedBy: actor.userId,
+          adminBlockedAt: expect.any(String)
+        })
+      }
+    )
 
-    test('keeps the deployments and every other field of the document', async () => {
-      const doc = await deploymentDocument({
-        deployments: [{ id: 'entry-1', modelSlug: 'gpt-4o' }],
-        gateway: { allowedDeployments: ['gpt-4o'] }
-      })
+    test(
+      'keeps the deployments and ' + 'every other field of the ' + 'document',
+      async () => {
+        const doc = await deploymentDocument({
+          deployments: [{ id: 'entry-1', modelSlug: 'gpt-4o' }],
+          gateway: { allowedDeployments: ['gpt-4o'] }
+        })
 
-      await block.blockCredentials(db, { ...doc, actor })
+        await block.blockCredentials(db, { ...doc, actor })
 
-      expect(await stored(doc)).toMatchObject({
-        deployments: doc.deployments,
-        gateway: doc.gateway
-      })
-    })
+        expect(await stored(doc)).toMatchObject({
+          deployments: doc.deployments,
+          gateway: doc.gateway
+        })
+      }
+    )
 
-    test('set twice is one write: the first time and by whom are kept', async () => {
-      const doc = await deploymentDocument()
+    test(
+      'set twice is one write: the ' + 'first time and by whom are ' + 'kept',
+      async () => {
+        const doc = await deploymentDocument()
 
-      await block.blockCredentials(db, { ...doc, actor })
+        await block.blockCredentials(db, { ...doc, actor })
 
-      const first = await stored(doc)
-      const again = await block.blockCredentials(db, {
-        ...doc,
-        actor: { userId: 'platform-admin-2' }
-      })
+        const first = await stored(doc)
+        const again = await block.blockCredentials(db, {
+          ...doc,
+          actor: { userId: 'platform-admin-2' }
+        })
 
-      expect(again).toEqual({ changed: false })
-      expect(await stored(doc)).toEqual(first)
-    })
+        expect(again).toEqual({ changed: false })
+        expect(await stored(doc)).toEqual(first)
+      }
+    )
 
-    test('changes nothing for a team and environment with no document', async () => {
-      const result = await block.blockCredentials(db, {
-        teamId: `no-document-${randomUUID()}`,
-        environment: 'sandbox',
-        actor
-      })
+    test(
+      'changes nothing for a team ' + 'and environment with no ' + 'document',
+      async () => {
+        const result = await block.blockCredentials(db, {
+          teamId: `no-document-${randomUUID()}`,
+          environment: 'sandbox',
+          actor
+        })
 
-      expect(result).toEqual({ changed: false })
-    })
+        expect(result).toEqual({ changed: false })
+      }
+    )
 
-    test('blocks one environment and leaves the team’s other environment alone', async () => {
-      const doc = await deploymentDocument()
-      const other = await deploymentDocument({
-        teamId: doc.teamId,
-        environment: 'development'
-      })
+    test(
+      'blocks one environment and leaves the team’s other environment ' +
+        'alone',
+      async () => {
+        const doc = await deploymentDocument()
+        const other = await deploymentDocument({
+          teamId: doc.teamId,
+          environment: 'development'
+        })
 
-      await block.blockCredentials(db, { ...doc, actor })
+        await block.blockCredentials(db, { ...doc, actor })
 
-      expect(block.isCredentialsBlocked(await stored(other))).toBe(false)
-    })
+        expect(block.isCredentialsBlocked(await stored(other))).toBe(false)
+      }
+    )
   })
 
   describe('unblockCredentials', () => {
-    test('clears the block and every field of it, and says it changed', async () => {
-      const doc = await deploymentDocument()
+    test(
+      'clears the block and every ' + 'field of it, and says it ' + 'changed',
+      async () => {
+        const doc = await deploymentDocument()
 
-      await block.blockCredentials(db, { ...doc, actor })
+        await block.blockCredentials(db, { ...doc, actor })
 
-      const result = await block.unblockCredentials(db, doc)
-      const after = await stored(doc)
+        const result = await block.unblockCredentials(db, doc)
+        const after = await stored(doc)
 
-      expect(result).toEqual({ changed: true })
-      expect(after).not.toHaveProperty('adminBlocked')
-      expect(after).not.toHaveProperty('adminBlockedAt')
-      expect(after).not.toHaveProperty('adminBlockedBy')
-    })
+        expect(result).toEqual({ changed: true })
+        expect(after).not.toHaveProperty('adminBlocked')
+        expect(after).not.toHaveProperty('adminBlockedAt')
+        expect(after).not.toHaveProperty('adminBlockedBy')
+      }
+    )
 
     test('when there is no block is a no-op that writes nothing', async () => {
       const doc = await deploymentDocument()
@@ -159,19 +178,26 @@ describe('credential-block', () => {
     const disabledOf = async (id) =>
       (await db.collection('teams').findOne({ _id: id })).disabledEnvironments
 
-    test('blocking lists the environment on the team once, and unblocking removes only that one', async () => {
-      const id = await teamWith({ disabledEnvironments: ['infradev'] })
-      const doc = await deploymentDocument({ teamId: id.toString() })
+    test(
+      'blocking lists the environment on the team once, and unblocking ' +
+        'removes only that one',
+      async () => {
+        const id = await teamWith({ disabledEnvironments: ['infradev'] })
+        const doc = await deploymentDocument({ teamId: id.toString() })
 
-      await block.blockCredentials(db, { ...doc, actor })
-      await block.blockCredentials(db, { ...doc, actor })
+        await block.blockCredentials(db, { ...doc, actor })
+        await block.blockCredentials(db, { ...doc, actor })
 
-      expect((await disabledOf(id)).toSorted()).toEqual(['infradev', 'sandbox'])
+        expect((await disabledOf(id)).toSorted()).toEqual([
+          'infradev',
+          'sandbox'
+        ])
 
-      await block.unblockCredentials(db, doc)
+        await block.unblockCredentials(db, doc)
 
-      expect(await disabledOf(id)).toEqual(['infradev'])
-    })
+        expect(await disabledOf(id)).toEqual(['infradev'])
+      }
+    )
 
     test('repairs the list on a repeat that changed nothing', async () => {
       const id = await teamWith()
@@ -206,14 +232,17 @@ describe('credential-block', () => {
       expect(await block.isEnvironmentBlocked(db, doc)).toBe(true)
     })
 
-    test('reads a team and environment with no document as not blocked', async () => {
-      expect(
-        await block.isEnvironmentBlocked(db, {
-          teamId: `none-${randomUUID()}`,
-          environment: 'sandbox'
-        })
-      ).toBe(false)
-    })
+    test(
+      'reads a team and environment ' + 'with no document as not ' + 'blocked',
+      async () => {
+        expect(
+          await block.isEnvironmentBlocked(db, {
+            teamId: `none-${randomUUID()}`,
+            environment: 'sandbox'
+          })
+        ).toBe(false)
+      }
+    )
   })
 
   describe('credentialsBlockLockName', () => {
@@ -225,26 +254,30 @@ describe('credential-block', () => {
   })
 
   describe('withCredentialsBlockLock', () => {
-    test('holds the lock while the work runs and frees it after, even when the work throws', async () => {
-      const doc = await deploymentDocument()
-      const lockName = block.credentialsBlockLockName(
-        doc.teamId,
-        doc.environment
-      )
+    test(
+      'holds the lock while the work runs and frees it after, even when ' +
+        'the work throws',
+      async () => {
+        const doc = await deploymentDocument()
+        const lockName = block.credentialsBlockLockName(
+          doc.teamId,
+          doc.environment
+        )
 
-      await expect(
-        block.withCredentialsBlockLock(server.locker, doc, async () => {
-          expect(await server.locker.lock(lockName)).toBeNull()
-          throw new Error('work failed')
-        })
-      ).rejects.toThrow('work failed')
+        await expect(
+          block.withCredentialsBlockLock(server.locker, doc, async () => {
+            expect(await server.locker.lock(lockName)).toBeNull()
+            throw new Error('work failed')
+          })
+        ).rejects.toThrow('work failed')
 
-      const free = await server.locker.lock(lockName)
+        const free = await server.locker.lock(lockName)
 
-      expect(free).not.toBeNull()
+        expect(free).not.toBeNull()
 
-      await free.free()
-    })
+        await free.free()
+      }
+    )
 
     test('returns what the work returns', async () => {
       const doc = await deploymentDocument()
@@ -313,8 +346,13 @@ describe('credential-block', () => {
       }
     )
 
-    test('gives no held state outside a block, where the status says it', () => {
-      expect(block.credentialStatusOf({}, [active])).not.toHaveProperty('held')
-    })
+    test(
+      'gives no held state outside a ' + 'block, where the status says it',
+      () => {
+        expect(block.credentialStatusOf({}, [active])).not.toHaveProperty(
+          'held'
+        )
+      }
+    )
   })
 })

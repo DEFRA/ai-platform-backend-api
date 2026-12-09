@@ -1,4 +1,8 @@
-import { acquireLock, requireLock, acquireLockWithRetry } from '../../../../src/common/helpers/mongo-lock.js'
+import {
+  acquireLock,
+  requireLock,
+  acquireLockWithRetry
+} from '../../../../src/common/helpers/mongo-lock.js'
 
 describe('locking a resource', () => {
   let locker
@@ -27,19 +31,22 @@ describe('locking a resource', () => {
       expect(locker.lock).toHaveBeenCalledWith(resource)
     })
 
-    test('logs an error and returns null when the lock cannot be acquired', async () => {
-      const resource = 'testResource'
+    test(
+      'logs an error and returns null ' + 'when the lock cannot be acquired',
+      async () => {
+        const resource = 'testResource'
 
-      locker.lock.mockResolvedValue(null) // Mocking lock method to resolve to null
+        locker.lock.mockResolvedValue(null) // Mocking lock method to resolve to null
 
-      const result = await acquireLock(locker, resource, logger)
+        const result = await acquireLock(locker, resource, logger)
 
-      expect(result).toBeNull()
-      expect(logger.error).toHaveBeenCalledWith(
-        `Failed to acquire lock for ${resource}`
-      )
-      expect(locker.lock).toHaveBeenCalledWith(resource)
-    })
+        expect(result).toBeNull()
+        expect(logger.error).toHaveBeenCalledWith(
+          `Failed to acquire lock for ${resource}`
+        )
+        expect(locker.lock).toHaveBeenCalledWith(resource)
+      }
+    )
   })
 
   describe('requiring a lock', () => {

@@ -38,14 +38,20 @@ describe('the mock credential vault', () => {
     ).resolves.toBeUndefined()
   })
 
-  test('put overwrites a previous secret for the same credentialId', async () => {
-    await mockCredentialVault.put({ credentialId: 'cred-4', secret: 'first' })
-    await mockCredentialVault.put({ credentialId: 'cred-4', secret: 'second' })
+  test(
+    'put overwrites a previous ' + 'secret for the same ' + 'credentialId',
+    async () => {
+      await mockCredentialVault.put({ credentialId: 'cred-4', secret: 'first' })
+      await mockCredentialVault.put({
+        credentialId: 'cred-4',
+        secret: 'second'
+      })
 
-    await expect(
-      mockCredentialVault.get({ credentialId: 'cred-4' })
-    ).resolves.toBe('second')
-  })
+      await expect(
+        mockCredentialVault.get({ credentialId: 'cred-4' })
+      ).resolves.toBe('second')
+    }
+  )
 
   test('updateExpiry leaves the secret value untouched', async () => {
     await mockCredentialVault.put({ credentialId: 'cred-5', secret: 'abc' })

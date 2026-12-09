@@ -61,12 +61,13 @@ function modelSlugOf (deployment, teamSlug) {
  * cost, and so the total cost is `null` whenever any model is unpriced, never
  * a sum that leaves usage out.
  * @param {import('../adapters/usage-reader.js').UsageRow[]} rows
- * @param {{period: {from: string, to: string}, teamSlug: string, prices?: typeof MODEL_PRICES}} options
+ * @param {{
+ *   period: {from: string, to: string},
+ *   teamSlug: string,
+ *   prices?: typeof MODEL_PRICES
+ * }} options
  */
-function summariseUsage (
-  rows,
-  { period, teamSlug, prices = MODEL_PRICES }
-) {
+function summariseUsage (rows, { period, teamSlug, prices = MODEL_PRICES }) {
   const byDay = new Map(daysOf(period).map((day) => [day, zero()]))
   const byModel = new Map()
 
@@ -120,8 +121,4 @@ function summariseUsage (
   }
 }
 
-export {
-  usagePeriod,
-  modelSlugOf,
-  summariseUsage
-}
+export { usagePeriod, modelSlugOf, summariseUsage }

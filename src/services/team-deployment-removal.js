@@ -37,9 +37,23 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
  * (`409 team-file-busy`), so no two operations race on one file.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, id: string, actor: {userId: string, oid: string}, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
- * @returns {Promise<object|null>} The deployment view, or null for an unknown team or entry; a team the actor is not a member of is a refused 404, audited.
+ * @param {{
+ *   teamId: string,
+ *   id: string,
+ *   actor: {userId: string, oid: string},
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >
+ * }} deps
+ * @returns {Promise<object|null>} The deployment view, or null for an unknown
+ *   team or entry; a team the actor is not a member of is a refused 404,
+ *   audited.
  */
 async function removeDeployment (
   db,
@@ -119,7 +133,8 @@ function fileBusy () {
   )
 }
 
-// The locked part of `removeDeployment`. `context` is who asks and how to trace it.
+// The locked part of `removeDeployment`. `context` is who asks and how to trace
+// it.
 async function removeEntry (db, doc, entry, context, operations) {
   if (entry.status === REMOVING || entry.status === REMOVED) {
     return toDeploymentView(doc, entry)
@@ -211,6 +226,4 @@ async function submitRemoval (db, doc, entry, context, operations) {
   return toDeploymentView(current, findEntry(current, entry.id))
 }
 
-export {
-  removeDeployment
-}
+export { removeDeployment }

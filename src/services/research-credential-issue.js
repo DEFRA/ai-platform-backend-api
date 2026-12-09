@@ -103,7 +103,8 @@ async function assertNoLiveCredential (db, { userId, modelSlug, environment }) {
   if (existing?.status === 'expired') {
     throw boomWithCode(
       Boom.conflict,
-      'Your credential for this model has expired. Renew it instead of requesting a new one.',
+      'Your credential for this model has expired. Renew it instead of ' +
+        'requesting a new one.',
       'credential-expired-use-renew'
     )
   }
@@ -237,8 +238,16 @@ async function issueCredentialForParams (
  * when the deployed models cannot be read.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: {userId: string}, modelSlug: string, purpose?: string, idempotencyKey: string, environment?: string}} params - `actor` is the token's credentials
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {{
+ *   actor: {userId: string},
+ *   modelSlug: string,
+ *   purpose?: string,
+ *   idempotencyKey: string,
+ *   environment?: string
+ * }} params - `actor` is the token's credentials
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 async function issueCredential (
@@ -274,6 +283,4 @@ async function issueCredential (
   }
 }
 
-export {
-  issueCredential
-}
+export { issueCredential }

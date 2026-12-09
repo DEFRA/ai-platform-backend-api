@@ -73,18 +73,23 @@ function entryOf (type, overrides = {}) {
 }
 
 describe('newOutboxEntry', () => {
-  test('creates an unclaimed, unpublished entry with a UUIDv7 command ID', () => {
-    const entry = newOutboxEntry('submit', { attempt: 2 }, { now: NOW })
+  test(
+    'creates an unclaimed, ' +
+      'unpublished entry with a UUIDv7 ' +
+      'command ID',
+    () => {
+      const entry = newOutboxEntry('submit', { attempt: 2 }, { now: NOW })
 
-    expect(entry).toEqual({
-      commandId: expect.stringMatching(UUID_V7),
-      type: 'submit',
-      attempt: 2,
-      createdAt: NOW,
-      claimedUntil: null,
-      publishedAt: null
-    })
-  })
+      expect(entry).toEqual({
+        commandId: expect.stringMatching(UUID_V7),
+        type: 'submit',
+        attempt: 2,
+        createdAt: NOW,
+        claimedUntil: null,
+        publishedAt: null
+      })
+    }
+  )
 
   test('gives every entry its own command ID', () => {
     const first = newOutboxEntry('apply', { attempt: 1 })
@@ -117,14 +122,19 @@ describe('newOutboxEntry', () => {
 })
 
 describe('canonicalDocument', () => {
-  test('returns the canonical bytes: sorted keys, two-space indent, one trailing newline', () => {
-    const text = canonicalDocument({ b: 1, a: { d: 2, c: [3] } })
+  test(
+    'returns the canonical bytes: sorted keys, two-space indent, one ' +
+      'trailing newline',
+    () => {
+      const text = canonicalDocument({ b: 1, a: { d: 2, c: [3] } })
 
-    expect(text).toBe(
-      '{\n  "a": {\n    "c": [\n      3\n    ],\n    "d": 2\n  },\n  "b": 1\n}\n'
-    )
-    expect(text).toBe(canonicalJson({ a: { c: [3], d: 2 }, b: 1 }))
-  })
+      expect(text).toBe(
+        '{\n  "a": {\n    "c": [\n      3\n    ],\n    "d": 2\n  },\n  ' +
+          '"b": 1\n}\n'
+      )
+      expect(text).toBe(canonicalJson({ a: { c: [3], d: 2 }, b: 1 }))
+    }
+  )
 
   // `{\n  "a": "` and `"\n}\n` around the value are 14 bytes.
   test('accepts a document of exactly 60 KB', () => {
@@ -153,100 +163,113 @@ describe('canonicalDocument', () => {
 })
 
 describe('buildOperation', () => {
-  test('builds an active operation at version 0 with its history, an empty outbox and no optional fields', () => {
-    const operation = buildOperation({
-      type: 'team-file.write',
-      state: 'requested',
-      teamId: 'team-1',
-      environment: 'infradev',
-      target: TEAM_TARGET,
-      items: ITEMS,
-      slot: 'active',
-      idempotencyKeys: ['key-1'],
-      requestedBy: `entra:${OID}`,
-      requestedByUserId: 'user-1',
-      now: NOW
-    })
+  test(
+    'builds an active operation at version 0 with its history, an empty ' +
+      'outbox and no optional fields',
+    () => {
+      const operation = buildOperation({
+        type: 'team-file.write',
+        state: 'requested',
+        teamId: 'team-1',
+        environment: 'infradev',
+        target: TEAM_TARGET,
+        items: ITEMS,
+        slot: 'active',
+        idempotencyKeys: ['key-1'],
+        requestedBy: `entra:${OID}`,
+        requestedByUserId: 'user-1',
+        now: NOW
+      })
 
-    expect(operation).toEqual({
-      _id: expect.stringMatching(UUID_V7),
-      type: 'team-file.write',
-      teamId: 'team-1',
-      environment: 'infradev',
-      target: TEAM_TARGET,
-      items: ITEMS,
-      action: 'write',
-      requestedBy: `entra:${OID}`,
-      requestedByUserId: 'user-1',
-      traceparent: null,
-      cdpRequestId: null,
-      state: 'requested',
-      stateVersion: 0,
-      attempt: 1,
-      reconcileCount: 0,
-      verify: { attempts: 0, nextAt: null },
-      gitops: {},
-      history: [
-        {
-          state: 'requested',
-          at: NOW,
-          receivedAt: NOW,
-          source: 'backend',
-          eventId: null
-        }
-      ],
-      outbox: [],
-      outboxPending: false,
-      createdAt: NOW,
-      updatedAt: NOW,
-      slot: 'active',
-      idempotencyKeys: ['key-1']
-    })
-    expect(operation).not.toHaveProperty('held')
-    expect(operation).not.toHaveProperty('parentId')
-  })
+      expect(operation).toEqual({
+        _id: expect.stringMatching(UUID_V7),
+        type: 'team-file.write',
+        teamId: 'team-1',
+        environment: 'infradev',
+        target: TEAM_TARGET,
+        items: ITEMS,
+        action: 'write',
+        requestedBy: `entra:${OID}`,
+        requestedByUserId: 'user-1',
+        traceparent: null,
+        cdpRequestId: null,
+        state: 'requested',
+        stateVersion: 0,
+        attempt: 1,
+        reconcileCount: 0,
+        verify: { attempts: 0, nextAt: null },
+        gitops: {},
+        history: [
+          {
+            state: 'requested',
+            at: NOW,
+            receivedAt: NOW,
+            source: 'backend',
+            eventId: null
+          }
+        ],
+        outbox: [],
+        outboxPending: false,
+        createdAt: NOW,
+        updatedAt: NOW,
+        slot: 'active',
+        idempotencyKeys: ['key-1']
+      })
+      expect(operation).not.toHaveProperty('held')
+      expect(operation).not.toHaveProperty('parentId')
+    }
+  )
 
-  test('builds a waiting operation as queued in the waiting slot, holding items only', () => {
-    const operation = buildOperation({
-      type: 'team-file.write',
-      state: 'queued',
-      teamId: 'team-1',
-      environment: 'infradev',
-      target: TEAM_TARGET,
-      items: ITEMS,
-      slot: 'waiting',
-      requestedBy: `entra:${OID}`,
-      now: NOW
-    })
+  test(
+    'builds a waiting operation as queued in the waiting slot, holding ' +
+      'items only',
+    () => {
+      const operation = buildOperation({
+        type: 'team-file.write',
+        state: 'queued',
+        teamId: 'team-1',
+        environment: 'infradev',
+        target: TEAM_TARGET,
+        items: ITEMS,
+        slot: 'waiting',
+        requestedBy: `entra:${OID}`,
+        now: NOW
+      })
 
-    expect(operation).toMatchObject({ state: 'queued', slot: 'waiting' })
-    expect(operation.history[0].state).toBe('queued')
-    expect(operation).not.toHaveProperty('document')
-    expect(operation).not.toHaveProperty('idempotencyKeys')
-  })
+      expect(operation).toMatchObject({ state: 'queued', slot: 'waiting' })
+      expect(operation.history[0].state).toBe('queued')
+      expect(operation).not.toHaveProperty('document')
+      expect(operation).not.toHaveProperty('idempotencyKeys')
+    }
+  )
 
-  test('records a parent on a revert and the held reason of a held operation', () => {
-    const operation = buildOperation({
-      type: 'team-file.revert',
-      state: 'queued',
-      teamId: 'team-1',
-      environment: 'infradev',
-      target: TEAM_TARGET,
-      items: ITEMS,
-      parentId: 'parent-op-1',
-      held: { reason: 'paused' },
-      action: 'revert',
-      requestedBy: 'app:ai-platform-backend',
-      now: NOW
-    })
+  test(
+    'records a parent on a revert and ' +
+      'the held reason of a held ' +
+      'operation',
+    () => {
+      const operation = buildOperation({
+        type: 'team-file.revert',
+        state: 'queued',
+        teamId: 'team-1',
+        environment: 'infradev',
+        target: TEAM_TARGET,
+        items: ITEMS,
+        parentId: 'parent-op-1',
+        held: { reason: 'paused' },
+        action: 'revert',
+        requestedBy: 'app:ai-platform-backend',
+        now: NOW
+      })
 
-    expect(operation).toMatchObject({
-      parentId: 'parent-op-1',
-      held: { reason: 'paused' },
-      action: 'revert'
-    })
-    expect(operation).not.toHaveProperty('slot')
-  })
+      expect(operation).toMatchObject({
+        parentId: 'parent-op-1',
+        held: { reason: 'paused' },
+        action: 'revert'
+      })
+      expect(operation).not.toHaveProperty('slot')
+    }
+  )
 
   test('carries the trace identifiers of the request', () => {
     const operation = buildOperation({
@@ -265,22 +288,27 @@ describe('buildOperation', () => {
     expect(operation.cdpRequestId).toBe('request-1')
   })
 
-  test('records the outcome a mock request forces, and nothing otherwise', () => {
-    const params = {
-      type: 'team-file.write',
-      state: 'requested',
-      teamId: 'team-1',
-      environment: 'infradev',
-      target: TEAM_TARGET,
-      items: ITEMS,
-      requestedBy: `entra:${OID}`
-    }
+  test(
+    'records the outcome a mock ' +
+      'request forces, and nothing ' +
+      'otherwise',
+    () => {
+      const params = {
+        type: 'team-file.write',
+        state: 'requested',
+        teamId: 'team-1',
+        environment: 'infradev',
+        target: TEAM_TARGET,
+        items: ITEMS,
+        requestedBy: `entra:${OID}`
+      }
 
-    expect(
-      buildOperation({ ...params, mockOutcome: 'deploy-failed' }).mockOutcome
-    ).toBe('deploy-failed')
-    expect(buildOperation(params)).not.toHaveProperty('mockOutcome')
-  })
+      expect(
+        buildOperation({ ...params, mockOutcome: 'deploy-failed' }).mockOutcome
+      ).toBe('deploy-failed')
+      expect(buildOperation(params)).not.toHaveProperty('mockOutcome')
+    }
+  )
 
   test('records what a pin deployment asked for, and nothing otherwise', () => {
     const params = {
@@ -303,34 +331,41 @@ describe('buildOperation', () => {
     expect(buildOperation(params)).not.toHaveProperty('pin')
   })
 
-  test('gives each operation its own ID and stamps the current time by default', () => {
-    const params = {
-      type: 'team-file.write',
-      state: 'requested',
-      teamId: 'team-1',
-      environment: 'infradev',
-      target: TEAM_TARGET,
-      items: ITEMS,
-      requestedBy: `entra:${OID}`
-    }
-    const first = buildOperation(params)
-    const second = buildOperation(params)
+  test(
+    'gives each operation its own ID and stamps the current time by ' +
+      'default',
+    () => {
+      const params = {
+        type: 'team-file.write',
+        state: 'requested',
+        teamId: 'team-1',
+        environment: 'infradev',
+        target: TEAM_TARGET,
+        items: ITEMS,
+        requestedBy: `entra:${OID}`
+      }
+      const first = buildOperation(params)
+      const second = buildOperation(params)
 
-    expect(first._id).not.toBe(second._id)
-    expect(first.createdAt).toBe(first.history[0].at)
-    expect(Number.isNaN(Date.parse(first.createdAt))).toBe(false)
-  })
+      expect(first._id).not.toBe(second._id)
+      expect(first.createdAt).toBe(first.history[0].at)
+      expect(Number.isNaN(Date.parse(first.createdAt))).toBe(false)
+    }
+  )
 })
 
 describe('submissionFields', () => {
-  test('returns the canonical document and the revision it was built on', () => {
-    expect(
-      submissionFields({ document: { b: 1, a: 2 }, expectedRevision: 3 })
-    ).toEqual({
-      document: '{\n  "a": 2,\n  "b": 1\n}\n',
-      expectedRevision: 3
-    })
-  })
+  test(
+    'returns the canonical document ' + 'and the revision it was built on',
+    () => {
+      expect(
+        submissionFields({ document: { b: 1, a: 2 }, expectedRevision: 3 })
+      ).toEqual({
+        document: '{\n  "a": 2,\n  "b": 1\n}\n',
+        expectedRevision: 3
+      })
+    }
+  )
 
   test('keeps a revision of 0 for a new file', () => {
     expect(
@@ -360,39 +395,47 @@ describe('submissionFields', () => {
 
 describe('buildCommand', () => {
   describe('a submit for a team file', () => {
-    test('passes the command contract, carrying the action, document and expected revision', () => {
-      const operation = teamOperation()
-      const entry = entryOf('submit')
-      const command = buildCommand(operation, entry)
+    test(
+      'passes the command contract, carrying the action, document and ' +
+        'expected revision',
+      () => {
+        const operation = teamOperation()
+        const entry = entryOf('submit')
+        const command = buildCommand(operation, entry)
 
-      expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
-      expect(command).toEqual({
-        schema: 'aip.gitops.command/1',
-        type: 'submit',
-        commandId: entry.commandId,
-        operationId: operation._id,
-        environment: 'infradev',
-        team: 'alpha',
-        repository: 'DEFRA/ai-platform-tenants',
-        path: 'environments/infradev/alpha.json',
-        action: 'write',
-        document: operation.document,
-        expectedRevision: 3,
-        attempt: 1,
-        requestedBy: `entra:${OID}`,
-        traceparent: null,
-        cdpRequestId: null,
-        createdAt: NOW
-      })
-    })
+        expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
+        expect(command).toEqual({
+          schema: 'aip.gitops.command/1',
+          type: 'submit',
+          commandId: entry.commandId,
+          operationId: operation._id,
+          environment: 'infradev',
+          team: 'alpha',
+          repository: 'DEFRA/ai-platform-tenants',
+          path: 'environments/infradev/alpha.json',
+          action: 'write',
+          document: operation.document,
+          expectedRevision: 3,
+          attempt: 1,
+          requestedBy: `entra:${OID}`,
+          traceparent: null,
+          cdpRequestId: null,
+          createdAt: NOW
+        })
+      }
+    )
 
-    test('uses 0 as the expected revision of a file the operation has not read', () => {
-      const operation = teamOperation({ expectedRevision: undefined })
-      const command = buildCommand(operation, entryOf('submit'))
+    test(
+      'uses 0 as the expected revision of a file the operation has not ' +
+        'read',
+      () => {
+        const operation = teamOperation({ expectedRevision: undefined })
+        const command = buildCommand(operation, entryOf('submit'))
 
-      expect(command.expectedRevision).toBe(0)
-      expect(validateCommand(command).valid).toBe(true)
-    })
+        expect(command.expectedRevision).toBe(0)
+        expect(validateCommand(command).valid).toBe(true)
+      }
+    )
 
     test('carries no base, state or pin field', () => {
       const command = buildCommand(teamOperation(), entryOf('submit'))
@@ -414,17 +457,22 @@ describe('buildCommand', () => {
       expect(validateCommand(command).valid).toBe(true)
     })
 
-    test('defaults the trace identifiers to null when the operation has none', () => {
-      const operation = teamOperation()
+    test(
+      'defaults the trace identifiers ' +
+        'to null when the operation has ' +
+        'none',
+      () => {
+        const operation = teamOperation()
 
-      delete operation.traceparent
-      delete operation.cdpRequestId
+        delete operation.traceparent
+        delete operation.cdpRequestId
 
-      const command = buildCommand(operation, entryOf('submit'))
+        const command = buildCommand(operation, entryOf('submit'))
 
-      expect(command.traceparent).toBeNull()
-      expect(command.cdpRequestId).toBeNull()
-    })
+        expect(command.traceparent).toBeNull()
+        expect(command.cdpRequestId).toBeNull()
+      }
+    )
 
     test('carries the attempt of the entry, not the operation', () => {
       const command = buildCommand(
@@ -455,20 +503,24 @@ describe('buildCommand', () => {
   })
 
   describe('a submit for a pin', () => {
-    test('passes the command contract, carrying the expected base and no revision', () => {
-      const operation = pinOperation()
-      const command = buildCommand(operation, entryOf('submit'))
+    test(
+      'passes the command contract, carrying the expected base and no ' +
+        'revision',
+      () => {
+        const operation = pinOperation()
+        const command = buildCommand(operation, entryOf('submit'))
 
-      expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
-      expect(command).toMatchObject({
-        team: 'platform',
-        repository: 'DEFRA/ai-platform-deployments',
-        path: 'environments/infradev/platform.json',
-        expectedBase: SHA,
-        requestedBy: 'app:ai-platform-backend'
-      })
-      expect(command).not.toHaveProperty('expectedRevision')
-    })
+        expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
+        expect(command).toMatchObject({
+          team: 'platform',
+          repository: 'DEFRA/ai-platform-deployments',
+          path: 'environments/infradev/platform.json',
+          expectedBase: SHA,
+          requestedBy: 'app:ai-platform-backend'
+        })
+        expect(command).not.toHaveProperty('expectedRevision')
+      }
+    )
 
     test('carries a null base for the first pin of an environment', () => {
       const command = buildCommand(
@@ -515,20 +567,24 @@ describe('buildCommand', () => {
   })
 
   describe('a reconcile from requested', () => {
-    test('carries the action, document and base so the worker can dispatch again', () => {
-      const operation = teamOperation()
-      const entry = entryOf('reconcile', { state: 'requested' })
-      const command = buildCommand(operation, entry)
+    test(
+      'carries the action, document and base so the worker can dispatch ' +
+        'again',
+      () => {
+        const operation = teamOperation()
+        const entry = entryOf('reconcile', { state: 'requested' })
+        const command = buildCommand(operation, entry)
 
-      expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
-      expect(command).toMatchObject({
-        type: 'reconcile',
-        state: 'requested',
-        action: 'write',
-        document: operation.document,
-        expectedRevision: 3
-      })
-    })
+        expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
+        expect(command).toMatchObject({
+          type: 'reconcile',
+          state: 'requested',
+          action: 'write',
+          document: operation.document,
+          expectedRevision: 3
+        })
+      }
+    )
 
     test('carries the expected base of a pin', () => {
       const command = buildCommand(
@@ -559,28 +615,39 @@ describe('buildCommand', () => {
         })
       }
 
-      test('is the creation time of the latest submit entry, not the first, after a resubmission', () => {
-        const command = buildCommand(
-          submittedTwice(),
-          entryOf('reconcile', { state: 'requested', createdAt: RECONCILE_AT })
-        )
+      test(
+        'is the creation time of the latest submit entry, not the first, ' +
+          'after a resubmission',
+        () => {
+          const command = buildCommand(
+            submittedTwice(),
+            entryOf('reconcile', {
+              state: 'requested',
+              createdAt: RECONCILE_AT
+            })
+          )
 
-        expect(command.submittedAt).toBe(RESUBMITTED)
-        expect(command.createdAt).toBe(RECONCILE_AT)
-        expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
-      })
+          expect(command.submittedAt).toBe(RESUBMITTED)
+          expect(command.createdAt).toBe(RECONCILE_AT)
+          expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
+        }
+      )
 
-      test('is the time of the only submit entry when there was no resubmission', () => {
-        const operation = teamOperation({
-          outbox: [entryOf('submit', { createdAt: FIRST })]
-        })
-        const command = buildCommand(
-          operation,
-          entryOf('reconcile', { state: 'requested' })
-        )
+      test(
+        'is the time of the only submit entry when there was no ' +
+          'resubmission',
+        () => {
+          const operation = teamOperation({
+            outbox: [entryOf('submit', { createdAt: FIRST })]
+          })
+          const command = buildCommand(
+            operation,
+            entryOf('reconcile', { state: 'requested' })
+          )
 
-        expect(command.submittedAt).toBe(FIRST)
-      })
+          expect(command.submittedAt).toBe(FIRST)
+        }
+      )
 
       test('is left out when the operation has no submit entry', () => {
         const command = buildCommand(
@@ -634,16 +701,21 @@ describe('buildCommand', () => {
   })
 
   describe('an apply', () => {
-    test('passes the command contract with no submission fields or state', () => {
-      const command = buildCommand(teamOperation(), entryOf('apply'))
+    test(
+      'passes the command contract ' +
+        'with no submission fields or ' +
+        'state',
+      () => {
+        const command = buildCommand(teamOperation(), entryOf('apply'))
 
-      expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
-      expect(command.type).toBe('apply')
-      expect(command).not.toHaveProperty('action')
-      expect(command).not.toHaveProperty('document')
-      expect(command).not.toHaveProperty('expectedRevision')
-      expect(command).not.toHaveProperty('state')
-    })
+        expect(validateCommand(command)).toEqual({ valid: true, errors: [] })
+        expect(command.type).toBe('apply')
+        expect(command).not.toHaveProperty('action')
+        expect(command).not.toHaveProperty('document')
+        expect(command).not.toHaveProperty('expectedRevision')
+        expect(command).not.toHaveProperty('state')
+      }
+    )
 
     test('carries the attempt of the entry', () => {
       const command = buildCommand(

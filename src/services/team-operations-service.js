@@ -77,7 +77,13 @@ async function viewsOf (db, operations) {
  * member. A non-member is refused as `404 not-a-member`, audited, so the
  * team's existence is not disclosed; a team nobody has is `404` too.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, actor: {userId: string}, environment?: string, status?: 'open'|'recent', limit?: number}} params - `teamId` is the team's id or slug
+ * @param {{
+ *   teamId: string,
+ *   actor: {userId: string},
+ *   environment?: string,
+ *   status?: 'open'|'recent',
+ *   limit?: number
+ * }} params - `teamId` is the team's id or slug
  * @returns {Promise<{items: object[]}>}
  */
 async function listTeamOperations (
@@ -108,13 +114,11 @@ async function listTeamOperations (
  * One of a team's changes, for any member; `404` for another team's
  * operation id, a team nobody has, or a non-member (audited).
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, operationId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
+ * @param {{teamId: string, operationId: string, actor: {userId: string}}}
+ *   params - `teamId` is the team's id or slug
  * @returns {Promise<object>}
  */
-async function getTeamOperation (
-  db,
-  { teamId: teamRef, operationId, actor }
-) {
+async function getTeamOperation (db, { teamId: teamRef, operationId, actor }) {
   const teamId = await requireTeamId(db, teamRef)
 
   await requireTeamRole(db, actor, teamId)

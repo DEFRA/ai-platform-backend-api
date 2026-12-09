@@ -117,7 +117,8 @@ async function latestReportOf (access, { runs, latest, ...target }) {
 }
 
 // The latest successful platform apply the runs hold a report of, page after
-// page until the first page that is not full, the page after `PAGES_AFTER_MATCH`
+// page until the first page that is not full, the page after
+// `PAGES_AFTER_MATCH`
 // past the first report found, or `MAX_RUN_PAGES`.
 async function latestPlatformApply (
   access,
@@ -298,8 +299,18 @@ function createGithubRunReader ({
      * after its last update, give or take clock skew); a rerun of a run
      * further back is not seen. It stops when the runs are exhausted or
      * `MAX_RUN_PAGES` pages have been read (then what was found, or null).
-     * @param {{repository: string, workflow: string, environment: string}} params
-     * @returns {Promise<{release: string, settings: string|null, settingsSha: string|null, appliedSha: string, deployedAt: string, runUrl: string}|null>}
+     * @param {{repository: string, workflow: string, environment: string}}
+     *   params
+     * @returns {Promise<
+     *   {
+     *     release: string,
+     *     settings: string|null,
+     *     settingsSha: string|null,
+     *     appliedSha: string,
+     *     deployedAt: string,
+     *     runUrl: string
+     *   }|null
+     * >}
      */
     async getLatestPlatformApply (params) {
       return latestPlatformApply(access, params)
@@ -342,7 +353,4 @@ function createGithubRunReader ({
   }
 }
 
-export {
-  RUN_READ_PERMISSIONS,
-  createGithubRunReader
-}
+export { RUN_READ_PERMISSIONS, createGithubRunReader }

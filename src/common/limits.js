@@ -31,7 +31,8 @@ const MODELS_PER_REQUEST_MAX = config.get('limits.modelsPerRequest')
  * their single source. Each value comes from the `limits` and `research`
  * configuration, the same values the routes enforce.
  * @returns {{
- *   team: { nameMax: number, descriptionMax: number, serviceCodePattern: string },
+ *   team:
+ * { nameMax: number, descriptionMax: number, serviceCodePattern: string },
  *   reasonMax: number,
  *   purposeMax: number,
  *   search: { min: number, max: number },

@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { buildOperation } from '../../../src/operations/operation-factory.js'
-import {
-  appAuth,
-  authFor,
-  withTestUsers
-} from '../../fixtures/portal-token.js'
+import { appAuth, authFor, withTestUsers } from '../../fixtures/portal-token.js'
 import { createTeamFixtures } from '../../fixtures/team-fixtures.js'
 
 const ADMIN = 'admin-operations-admin'
@@ -76,27 +72,34 @@ describe('admin operations: retry and reconcile', () => {
   const storedOf = (id) =>
     server.db.collection('operations').findOne({ _id: id })
 
-  test('retry publishes a fresh apply for a limits-only change that failed, and audits the state change with team and environment', async () => {
-    const { team, operation } = await seeded('admin-ops-1', {
-      items: [LIMITS],
-      state: 'deploy-failed'
-    })
-
-    const { statusCode, result } = await call('retry', operation._id)
-
-    expect(statusCode).toBe(202)
-    expect(result.operation).toEqual({ id: operation._id, state: 'deploying' })
-    expect(await auditOf('admin.operation.retry', operation._id)).toEqual([
-      expect.objectContaining({
-        role: 'platform-admin',
-        teamId: team.teamId,
-        environment: ENVIRONMENT,
-        outcome: 'success',
-        reason: 'deploy-failed -> deploying'
+  test(
+    'retry publishes a fresh apply for a limits-only change that failed, ' +
+      'and audits the state change with team and environment',
+    async () => {
+      const { team, operation } = await seeded('admin-ops-1', {
+        items: [LIMITS],
+        state: 'deploy-failed'
       })
-    ])
-    expect((await storedOf(operation._id)).attempt).toBe(2)
-  })
+
+      const { statusCode, result } = await call('retry', operation._id)
+
+      expect(statusCode).toBe(202)
+      expect(result.operation).toEqual({
+        id: operation._id,
+        state: 'deploying'
+      })
+      expect(await auditOf('admin.operation.retry', operation._id)).toEqual([
+        expect.objectContaining({
+          role: 'platform-admin',
+          teamId: team.teamId,
+          environment: ENVIRONMENT,
+          outcome: 'success',
+          reason: 'deploy-failed -> deploying'
+        })
+      ])
+      expect((await storedOf(operation._id)).attempt).toBe(2)
+    }
+  )
 
   test('retry resumes a federation-only change that timed out', async () => {
     const { operation } = await seeded('admin-ops-2', {
@@ -111,44 +114,54 @@ describe('admin operations: retry and reconcile', () => {
     expect(result.operation).toEqual({ id: operation._id, state: 'deploying' })
   })
 
-  test('retry refuses an operation that is not retryable with 409 operation-not-retryable, changing and publishing nothing', async () => {
-    const { operation } = await seeded('admin-ops-3', {
-      items: [LIMITS],
-      state: 'active'
-    })
-
-    const { statusCode, result } = await call('retry', operation._id)
-
-    expect(statusCode).toBe(409)
-    expect(result.code).toBe('operation-not-retryable')
-    expect(await storedOf(operation._id)).toMatchObject({
-      state: 'active',
-      outbox: []
-    })
-    expect(await auditOf('admin.operation.retry', operation._id)).toEqual([])
-  })
-
-  test('reconcile publishes a reconcile for an operation in any state and audits it', async () => {
-    const { team, operation } = await seeded('admin-ops-4', {
-      items: [FEDERATION],
-      state: 'deploying'
-    })
-
-    const { statusCode, result } = await call('reconcile', operation._id)
-
-    expect(statusCode).toBe(202)
-    expect(result.operation.id).toBe(operation._id)
-    expect(
-      (await storedOf(operation._id)).outbox.map(({ type }) => type)
-    ).toContain('reconcile')
-    expect(await auditOf('admin.operation.reconcile', operation._id)).toEqual([
-      expect.objectContaining({
-        teamId: team.teamId,
-        environment: ENVIRONMENT,
-        outcome: 'success'
+  test(
+    'retry refuses an operation that is not retryable with 409 ' +
+      'operation-not-retryable, changing and publishing nothing',
+    async () => {
+      const { operation } = await seeded('admin-ops-3', {
+        items: [LIMITS],
+        state: 'active'
       })
-    ])
-  })
+
+      const { statusCode, result } = await call('retry', operation._id)
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('operation-not-retryable')
+      expect(await storedOf(operation._id)).toMatchObject({
+        state: 'active',
+        outbox: []
+      })
+      expect(await auditOf('admin.operation.retry', operation._id)).toEqual([])
+    }
+  )
+
+  test(
+    'reconcile publishes a reconcile for an operation in any state and ' +
+      'audits it',
+    async () => {
+      const { team, operation } = await seeded('admin-ops-4', {
+        items: [FEDERATION],
+        state: 'deploying'
+      })
+
+      const { statusCode, result } = await call('reconcile', operation._id)
+
+      expect(statusCode).toBe(202)
+      expect(result.operation.id).toBe(operation._id)
+      expect(
+        (await storedOf(operation._id)).outbox.map(({ type }) => type)
+      ).toContain('reconcile')
+      expect(await auditOf('admin.operation.reconcile', operation._id)).toEqual(
+        [
+          expect.objectContaining({
+            teamId: team.teamId,
+            environment: ENVIRONMENT,
+            outcome: 'success'
+          })
+        ]
+      )
+    }
+  )
 
   test.each(['retry', 'reconcile'])(
     '%s answers 404 operation-not-found for an operation that does not exist',
@@ -161,7 +174,8 @@ describe('admin operations: retry and reconcile', () => {
   )
 
   test.each(['retry', 'reconcile'])(
-    '%s refuses a person who is not a Platform Admin with 403 and the app-only token with 401, changing nothing',
+    '%s refuses a person who is not a Platform Admin with 403 and the ' +
+      'app-only token with 401, changing nothing',
     async (kind) => {
       const { team, operation } = await seeded(`admin-ops-5-${kind}`, {
         items: [LIMITS],
@@ -182,7 +196,8 @@ describe('admin operations: retry and reconcile', () => {
   )
 
   test.each(['retry', 'reconcile'])(
-    '%s answers 502 upstream-unavailable and audits a failure when the command cannot be dispatched',
+    '%s answers 502 upstream-unavailable and audits a failure when the ' +
+      'command cannot be dispatched',
     async (kind) => {
       const { team, operation } = await seeded(`admin-ops-6-${kind}`, {
         items: [LIMITS],
@@ -254,157 +269,192 @@ describe('admin operations: retry and reconcile', () => {
     // test names its own, as the slot index allows one pin per environment.
     const environmentOf = (label) => `pin-${label}`
 
-    test('retry of a failed apply publishes a fresh apply, attempt + 1, and audits without a team', async () => {
-      const operation = await seedPin(environmentOf('failed'))
+    test(
+      'retry of a failed apply publishes a fresh apply, attempt + 1, and ' +
+        'audits without a team',
+      async () => {
+        const operation = await seedPin(environmentOf('failed'))
 
-      const { statusCode, result } = await call('retry', operation._id)
-      const stored = await storedOf(operation._id)
+        const { statusCode, result } = await call('retry', operation._id)
+        const stored = await storedOf(operation._id)
 
-      expect(statusCode).toBe(202)
-      expect(result.operation).toEqual({
-        id: operation._id,
-        state: 'deploying'
-      })
-      expect(stored).toMatchObject({
-        state: 'deploying',
-        attempt: 2,
-        slot: 'active',
-        document: operation.document
-      })
-      expect(stored.outbox.map(({ type }) => type)).toEqual(['apply'])
+        expect(statusCode).toBe(202)
+        expect(result.operation).toEqual({
+          id: operation._id,
+          state: 'deploying'
+        })
+        expect(stored).toMatchObject({
+          state: 'deploying',
+          attempt: 2,
+          slot: 'active',
+          document: operation.document
+        })
+        expect(stored.outbox.map(({ type }) => type)).toEqual(['apply'])
 
-      const [audit] = await auditOf('admin.operation.retry', operation._id)
+        const [audit] = await auditOf('admin.operation.retry', operation._id)
 
-      expect(audit).toMatchObject({
-        role: 'platform-admin',
-        environment: environmentOf('failed'),
-        outcome: 'success',
-        reason: 'deploy-failed -> deploying'
-      })
-      expect(audit).not.toHaveProperty('teamId')
-    })
+        expect(audit).toMatchObject({
+          role: 'platform-admin',
+          environment: environmentOf('failed'),
+          outcome: 'success',
+          reason: 'deploy-failed -> deploying'
+        })
+        expect(audit).not.toHaveProperty('teamId')
+      }
+    )
 
-    test('retry of a pin that timed out before it was committed submits the pin as built', async () => {
-      const operation = await seedPin(environmentOf('timed-out'), {
-        state: 'timed-out',
-        leftState: 'requested',
-        slot: 'active'
-      })
+    test(
+      'retry of a pin that timed out before it was committed submits the ' +
+        'pin as built',
+      async () => {
+        const operation = await seedPin(environmentOf('timed-out'), {
+          state: 'timed-out',
+          leftState: 'requested',
+          slot: 'active'
+        })
 
-      const { statusCode, result } = await call('retry', operation._id)
-      const stored = await storedOf(operation._id)
+        const { statusCode, result } = await call('retry', operation._id)
+        const stored = await storedOf(operation._id)
 
-      expect(statusCode).toBe(202)
-      expect(result.operation).toEqual({
-        id: operation._id,
-        state: 'requested'
-      })
-      expect(stored).toMatchObject({
-        document: operation.document,
-        expectedBase: BASE
-      })
-      expect(stored.outbox.map(({ type }) => type)).toEqual(['submit'])
-    })
+        expect(statusCode).toBe(202)
+        expect(result.operation).toEqual({
+          id: operation._id,
+          state: 'requested'
+        })
+        expect(stored).toMatchObject({
+          document: operation.document,
+          expectedBase: BASE
+        })
+        expect(stored.outbox.map(({ type }) => type)).toEqual(['submit'])
+      }
+    )
 
-    test('retry of a pin refused by its checks is 409 operation-not-retryable, changing nothing', async () => {
-      const operation = await seedPin(environmentOf('refused'), {
-        state: 'checks-failed',
-        error: { code: 'stale-revision' }
-      })
+    test(
+      'retry of a pin refused by its checks is 409 ' +
+        'operation-not-retryable, changing nothing',
+      async () => {
+        const operation = await seedPin(environmentOf('refused'), {
+          state: 'checks-failed',
+          error: { code: 'stale-revision' }
+        })
 
-      const { statusCode, result } = await call('retry', operation._id)
+        const { statusCode, result } = await call('retry', operation._id)
 
-      expect(statusCode).toBe(409)
-      expect(result.code).toBe('operation-not-retryable')
-      expect(await storedOf(operation._id)).toMatchObject({
-        state: 'checks-failed',
-        outbox: []
-      })
-      expect(await auditOf('admin.operation.retry', operation._id)).toEqual([])
-    })
+        expect(statusCode).toBe(409)
+        expect(result.code).toBe('operation-not-retryable')
+        expect(await storedOf(operation._id)).toMatchObject({
+          state: 'checks-failed',
+          outbox: []
+        })
+        expect(await auditOf('admin.operation.retry', operation._id)).toEqual(
+          []
+        )
+      }
+    )
 
-    test('retry while another pin holds the environment is 409 platform-deploy-in-progress, changing nothing', async () => {
-      const environment = environmentOf('busy')
-      const failed = await seedPin(environment)
+    test(
+      'retry while another pin holds the environment is 409 ' +
+        'platform-deploy-in-progress, changing nothing',
+      async () => {
+        const environment = environmentOf('busy')
+        const failed = await seedPin(environment)
 
-      // Accepted but not committed yet, so the failed pin is still the one on main.
-      await seedPin(environment, { state: 'requested', slot: 'active' })
+        // Accepted but not committed yet, so the failed pin is still the one on
+        // main.
+        await seedPin(environment, { state: 'requested', slot: 'active' })
 
-      const { statusCode, result } = await call('retry', failed._id)
+        const { statusCode, result } = await call('retry', failed._id)
 
-      expect(statusCode).toBe(409)
-      expect(result.code).toBe('platform-deploy-in-progress')
-      expect(await storedOf(failed._id)).toMatchObject({
-        state: 'deploy-failed',
-        attempt: 1,
-        outbox: []
-      })
-      expect(await storedOf(failed._id)).not.toHaveProperty('slot')
-    })
+        expect(statusCode).toBe(409)
+        expect(result.code).toBe('platform-deploy-in-progress')
+        expect(await storedOf(failed._id)).toMatchObject({
+          state: 'deploy-failed',
+          attempt: 1,
+          outbox: []
+        })
+        expect(await storedOf(failed._id)).not.toHaveProperty('slot')
+      }
+    )
 
-    test('retry of a failed pin that a later pin has overtaken is 409 deployment-not-retryable, changing nothing', async () => {
-      const environment = environmentOf('overtaken')
-      const failed = await seedPin(environment)
+    test(
+      'retry of a failed pin that a later pin has overtaken is 409 ' +
+        'deployment-not-retryable, changing nothing',
+      async () => {
+        const environment = environmentOf('overtaken')
+        const failed = await seedPin(environment)
 
-      // Created later by a clock tick, as the mock reader ranks commits by
-      // creation time and, within one millisecond, by a random ID.
-      await seedPin(environment, {
-        state: 'deploying',
-        slot: 'active',
-        createdAt: new Date(Date.parse(failed.createdAt) + 1000).toISOString()
-      })
+        // Created later by a clock tick, as the mock reader ranks commits by
+        // creation time and, within one millisecond, by a random ID.
+        await seedPin(environment, {
+          state: 'deploying',
+          slot: 'active',
+          createdAt: new Date(Date.parse(failed.createdAt) + 1000).toISOString()
+        })
 
-      const { statusCode, result } = await call('retry', failed._id)
+        const { statusCode, result } = await call('retry', failed._id)
 
-      expect(statusCode).toBe(409)
-      expect(result.code).toBe('deployment-not-retryable')
-      expect(await storedOf(failed._id)).toMatchObject({
-        state: 'deploy-failed',
-        attempt: 1,
-        outbox: []
-      })
-    })
+        expect(statusCode).toBe(409)
+        expect(result.code).toBe('deployment-not-retryable')
+        expect(await storedOf(failed._id)).toMatchObject({
+          state: 'deploy-failed',
+          attempt: 1,
+          outbox: []
+        })
+      }
+    )
 
-    test('reconcile publishes a reconcile for a pin and audits without a team', async () => {
-      const operation = await seedPin(environmentOf('reconcile'), {
-        state: 'deploying',
-        slot: 'active'
-      })
+    test(
+      'reconcile publishes a reconcile ' +
+        'for a pin and audits without a ' +
+        'team',
+      async () => {
+        const operation = await seedPin(environmentOf('reconcile'), {
+          state: 'deploying',
+          slot: 'active'
+        })
 
-      const { statusCode, result } = await call('reconcile', operation._id)
-      const [audit] = await auditOf('admin.operation.reconcile', operation._id)
+        const { statusCode, result } = await call('reconcile', operation._id)
+        const [audit] = await auditOf(
+          'admin.operation.reconcile',
+          operation._id
+        )
 
-      expect(statusCode).toBe(202)
-      expect(result.operation.id).toBe(operation._id)
-      expect(
-        (await storedOf(operation._id)).outbox.map(({ type }) => type)
-      ).toEqual(['reconcile'])
-      expect(audit).toMatchObject({
-        environment: environmentOf('reconcile'),
-        outcome: 'success'
-      })
-      expect(audit).not.toHaveProperty('teamId')
-    })
+        expect(statusCode).toBe(202)
+        expect(result.operation.id).toBe(operation._id)
+        expect(
+          (await storedOf(operation._id)).outbox.map(({ type }) => type)
+        ).toEqual(['reconcile'])
+        expect(audit).toMatchObject({
+          environment: environmentOf('reconcile'),
+          outcome: 'success'
+        })
+        expect(audit).not.toHaveProperty('teamId')
+      }
+    )
 
-    test('a team file retry while another change holds the team file is still 409 team-file-busy', async () => {
-      const failed = await seeded('admin-ops-busy-team', {
-        items: [LIMITS],
-        state: 'deploy-failed'
-      })
+    test(
+      'a team file retry while another change holds the team file is ' +
+        'still 409 team-file-busy',
+      async () => {
+        const failed = await seeded('admin-ops-busy-team', {
+          items: [LIMITS],
+          state: 'deploy-failed'
+        })
 
-      await fixtures.seedOperation(failed.team, {
-        minute: 2,
-        environment: ENVIRONMENT,
-        items: [FEDERATION],
-        state: 'deploying',
-        slot: 'active'
-      })
+        await fixtures.seedOperation(failed.team, {
+          minute: 2,
+          environment: ENVIRONMENT,
+          items: [FEDERATION],
+          state: 'deploying',
+          slot: 'active'
+        })
 
-      const { statusCode, result } = await call('retry', failed.operation._id)
+        const { statusCode, result } = await call('retry', failed.operation._id)
 
-      expect(statusCode).toBe(409)
-      expect(result.code).toBe('team-file-busy')
-    })
+        expect(statusCode).toBe(409)
+        expect(result.code).toBe('team-file-busy')
+      }
+    )
   })
 
   describe('the deployment read', () => {
@@ -492,31 +542,38 @@ describe('admin operations: retry and reconcile', () => {
       }
     )
 
-    test('leaves the limits change out once it is settled, when a newer one settled it, and when the change also holds a model', async () => {
-      const settled = await seeded('admin-ops-10', {
-        items: [LIMITS],
-        state: 'active'
-      })
-      const superseded = await seeded('admin-ops-11', {
-        items: [LIMITS],
-        state: 'deploy-failed'
-      })
-      const mixed = await seeded('admin-ops-12', {
-        items: [LIMITS, { entryId: 'e1', modelSlug: 'gpt-4o', change: 'add' }],
-        state: 'deploy-failed'
-      })
+    test(
+      'leaves the limits change out once it is settled, when a newer one ' +
+        'settled it, and when the change also holds a model',
+      async () => {
+        const settled = await seeded('admin-ops-10', {
+          items: [LIMITS],
+          state: 'active'
+        })
+        const superseded = await seeded('admin-ops-11', {
+          items: [LIMITS],
+          state: 'deploy-failed'
+        })
+        const mixed = await seeded('admin-ops-12', {
+          items: [
+            LIMITS,
+            { entryId: 'e1', modelSlug: 'gpt-4o', change: 'add' }
+          ],
+          state: 'deploy-failed'
+        })
 
-      await fixtures.seedOperation(superseded.team, {
-        minute: 5,
-        environment: ENVIRONMENT,
-        items: [LIMITS],
-        state: 'active'
-      })
+        await fixtures.seedOperation(superseded.team, {
+          minute: 5,
+          environment: ENVIRONMENT,
+          items: [LIMITS],
+          state: 'active'
+        })
 
-      for (const { team } of [settled, superseded, mixed]) {
-        await withFederations(team, [])
-        expect(await readOf(team)).not.toHaveProperty('limitsOperation')
+        for (const { team } of [settled, superseded, mixed]) {
+          await withFederations(team, [])
+          expect(await readOf(team)).not.toHaveProperty('limitsOperation')
+        }
       }
-    })
+    )
   })
 })

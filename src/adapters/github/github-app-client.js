@@ -42,7 +42,9 @@ function assertScope (repositoryNames, permissions) {
       GITHUB_READ_PERMISSIONS[name] !== level
     ) {
       throw new Error(
-        `The backend may only request read permissions on ${Object.keys(GITHUB_READ_PERMISSIONS).join(', ')}; refused ${name}: ${level}`
+        'The backend may only request read permissions on ' +
+          `${Object.keys(GITHUB_READ_PERMISSIONS).join(', ')}; refused ` +
+          `${name}: ${level}`
       )
     }
   }
@@ -88,7 +90,8 @@ function refuseWrites (octokit) {
   octokit.hook.before('request', (options) => {
     if (!READ_METHODS.has(options.method)) {
       const error = new Error(
-        `The backend's GitHub client is read-only; refused ${options.method} ${options.url}`
+        "The backend's GitHub client is read-only; refused " +
+          `${options.method} ${options.url}`
       )
       error.code = 'github-write-refused'
       throw error
@@ -107,7 +110,8 @@ function refuseWrites (octokit) {
  * only) or no auth. Tokens are minted lazily on first request and cached
  * until shortly before they expire. Any request other than a GET or HEAD is
  * refused.
- * @param {{repositoryNames: string[], permissions: Record<string, 'read'>}} scope
+ * @param {{repositoryNames: string[], permissions: Record<string, 'read'>}}
+ *   scope
  * @returns {Octokit}
  */
 function createGithubAppClient ({ repositoryNames, permissions } = {}) {

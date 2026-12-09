@@ -11,7 +11,8 @@ const MAX_DOCUMENT_BYTES = 60 * 1024
  * FIFO deduplication ID and is kept when the entry is republished (plan 5).
  * @param {'submit'|'apply'|'reconcile'} type
  * @param {{attempt: number}} operation
- * @param {{state?: string, now?: string}} [options] - `state` is the operation's state, for a reconcile
+ * @param {{state?: string, now?: string}} [options] - `state` is the
+ *   operation's state, for a reconcile
  */
 function newOutboxEntry (
   type,
@@ -144,7 +145,11 @@ function buildOperation ({
  * Adds a built submission to an operation: the whole document as canonical
  * JSON, the base it was built on, and a submit command to publish.
  * @param {object} operation
- * @param {{document: object, expectedRevision?: number, expectedBase?: string|null}} submission
+ * @param {{
+ *   document: object,
+ *   expectedRevision?: number,
+ *   expectedBase?: string|null
+ * }} submission
  * @returns {object} The fields to set.
  */
 function submissionFields (submission) {
@@ -200,7 +205,13 @@ function submittedAtOf (operation, entry) {
  * more than the contract names. A reconcile from `requested` also carries
  * `submittedAt`, the creation time of the operation's latest submit entry.
  * @param {object} operation
- * @param {{commandId: string, type: string, attempt: number, state?: string, createdAt: string}} entry
+ * @param {{
+ *   commandId: string,
+ *   type: string,
+ *   attempt: number,
+ *   state?: string,
+ *   createdAt: string
+ * }} entry
  * @returns {object}
  */
 function buildCommand (operation, entry) {

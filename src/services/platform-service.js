@@ -231,8 +231,27 @@ async function getEnvironment (deps, name) {
  * (D7); `hasMore` says whether more are offered beyond them. Releases before
  * the floor are left out, whatever the schema of the pin (D6, D14).
  * @param {object} deps
- * @param {{environment: string, limit?: number}} params - `limit` a positive multiple of 6
- * @returns {Promise<{environment: string, runs: object|null, pinned: {release: string, schemaVersion: number}|null, promotesFrom: string|null, releases: Array<{tag: string, sha: string, publishedAt: string, order: string, outOfOrder: boolean, current: boolean}>, hasMore: boolean}>}
+ * @param {{environment: string, limit?: number}} params - `limit` a positive
+ *   multiple of 6
+ * @returns {Promise<
+ *   {
+ *     environment: string,
+ *     runs: object|null,
+ *     pinned: {release: string, schemaVersion: number}|null,
+ *     promotesFrom: string|null,
+ *     releases: Array<
+ *       {
+ *         tag: string,
+ *         sha: string,
+ *         publishedAt: string,
+ *         order: string,
+ *         outOfOrder: boolean,
+ *         current: boolean
+ *       }
+ *     >,
+ *     hasMore: boolean
+ *   }
+ * >}
  */
 async function listReleases (
   deps,
@@ -358,9 +377,28 @@ async function offeredSettings ({ settingsSource }, environment, params) {
  * carries its `order` against the pin's settings (`rollback` when earlier). No
  * release notes and no author.
  * @param {object} deps
- * @param {{environment: string, limit?: number, include?: string}} params - `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
- * @returns {Promise<{environment: string, pinned: {settings: string|null, settingsSha: string|null}, runs: {settings: string, settingsSha: string|null}|null, settings: Array<{tag: string, sha: string, publishedAt: string|null, current: boolean, runs: boolean, order: string}>, hasMore: boolean}>}
- * @throws {Error} 400 `invalid-request`, 404 `environment-not-found`, 502 `upstream-unavailable`
+ * @param {{environment: string, limit?: number, include?: string}} params -
+ *   `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
+ * @returns {Promise<
+ *   {
+ *     environment: string,
+ *     pinned: {settings: string|null, settingsSha: string|null},
+ *     runs: {settings: string, settingsSha: string|null}|null,
+ *     settings: Array<
+ *       {
+ *         tag: string,
+ *         sha: string,
+ *         publishedAt: string|null,
+ *         current: boolean,
+ *         runs: boolean,
+ *         order: string
+ *       }
+ *     >,
+ *     hasMore: boolean
+ *   }
+ * >}
+ * @throws {Error} 400 `invalid-request`, 404 `environment-not-found`, 502
+ *   `upstream-unavailable`
  */
 async function listSettings (
   deps,
@@ -425,15 +463,30 @@ async function resolveSettings ({ settingsSource }, environment, tag) {
  * `outOfOrder` (D7). The release may be any published one, however far down
  * the list. A settings-only change, the release the pin already names, is in
  * order and never out of order, and asks for a reason only when its settings
- * are earlier than the pin's (`settingsOrder` `rollback`, design F). Settings that are the
+ * are earlier than the pin's (`settingsOrder` `rollback`, design F). Settings
+ * that are the
  * pin's own keep the pin's commit, read from nowhere. `onPinRead`, when given,
  * is called with the pin as soon as the environment is read, before anything
  * can refuse, so a caller can record what the pin held with a refusal.
  * @param {object} deps
- * @param {{environment: string, release: string, settings: string}} params - `settings` a `vX.Y.Z` release tag
+ * @param {{environment: string, release: string, settings: string}} params -
+ *   `settings` a `vX.Y.Z` release tag
  * @param {{onPinRead?: (pin: object|null) => void}} [hooks]
- * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, outOfOrder: boolean, settingsOrder: string, promotesFrom: string|null}>}
- * @throws {Error} 404 `environment-not-found`, `release-not-found`, `settings-not-found`, 502 `upstream-unavailable`
+ * @returns {Promise<
+ *   {
+ *     environment: string,
+ *     pin: object|null,
+ *     release: {tag: string, sha: string},
+ *     settings: string,
+ *     settingsSha: string,
+ *     order: string,
+ *     outOfOrder: boolean,
+ *     settingsOrder: string,
+ *     promotesFrom: string|null
+ *   }
+ * >}
+ * @throws {Error} 404 `environment-not-found`, `release-not-found`,
+ *   `settings-not-found`, 502 `upstream-unavailable`
  */
 async function resolveDeployment (
   deps,
@@ -477,7 +530,27 @@ async function resolveDeployment (
  * Every configured environment with its pin on `main`, what it runs, the
  * environment it promotes from and what that one runs.
  * @param {object} deps
- * @returns {Promise<Array<{name: string, pinned: {release: string, schemaVersion: number, settings?: string|null, settingsSha?: string|null, sha: string}|null, runs: {release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null, promotesFrom: string|null, sourceRunning: string|null}>>}
+ * @returns {Promise<
+ *   Array<
+ *     {
+ *       name: string,
+ *       pinned: {
+ *         release: string,
+ *         schemaVersion: number,
+ *         settings?: string|null,
+ *         settingsSha?: string|null,
+ *         sha: string
+ *       }|null,
+ *       runs: {
+ *         release: string,
+ *         settings: {tag: string, sha: string|null}|null,
+ *         deployedAt: string|null
+ *       }|null,
+ *       promotesFrom: string|null,
+ *       sourceRunning: string|null
+ *     }
+ *   >
+ * >}
  */
 function listEnvironments (deps) {
   return upstream(deps.logger, async () => {
@@ -500,12 +573,19 @@ function listEnvironments (deps) {
  * shorter or guessed answer.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
- * @param {import('../adapters/release-source.js').ReleaseSource} deps.releaseSource
- * @param {import('../adapters/release-source.js').SettingsSource} deps.settingsSource
- * @param {import('../adapters/environment-registry.js').EnvironmentRegistry} deps.environmentRegistry
- * @param {object} deps.runReader - the GitHub run reader (`getLatestPlatformApply`)
- * @param {{repositories: {deployments: string}, environments: string[]}} deps.settings - the GitOps settings: the deployments repository and the configured environments (D8)
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader}
+ *   deps.teamFileReader
+ * @param {import('../adapters/release-source.js').ReleaseSource}
+ *   deps.releaseSource
+ * @param {import('../adapters/release-source.js').SettingsSource}
+ *   deps.settingsSource
+ * @param {import('../adapters/environment-registry.js').EnvironmentRegistry}
+ *   deps.environmentRegistry
+ * @param {object} deps.runReader - the GitHub run reader
+ *   (`getLatestPlatformApply`)
+ * @param {{repositories: {deployments: string}, environments: string[]}}
+ *   deps.settings - the GitOps settings: the deployments repository and the
+ *   configured environments (D8)
  * @param {typeof readRunning} [deps.findRunning]
  * @param {{warn: Function}} [deps.logger]
  */
@@ -576,8 +656,4 @@ function createPlatformService ({
   }
 }
 
-export {
-  RELEASE_PAGE_SIZE,
-  SETTINGS_PAGE_SIZE,
-  createPlatformService
-}
+export { RELEASE_PAGE_SIZE, SETTINGS_PAGE_SIZE, createPlatformService }

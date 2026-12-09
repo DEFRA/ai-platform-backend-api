@@ -2,7 +2,9 @@
  * Reads the request nock 15 hands a reply function: its path and query, method,
  * lower-cased headers, and body (parsed when it is JSON or a form).
  * @param {Request} request
- * @returns {Promise<{uri: string, method: string, headers: Record<string, string>, body: any}>}
+ * @returns {Promise<
+ *   {uri: string, method: string, headers: Record<string, string>, body: any}
+ * >}
  */
 export async function readRequest (request) {
   const url = new URL(request.url)

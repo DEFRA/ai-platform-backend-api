@@ -172,7 +172,19 @@ const adminTeamDeployments = [
     options: {
       app: { access: ACCESS.platformAdmin },
       description:
-        "Revokes one of a team's client secrets in an environment (Platform Admin): the gateway subscription is deleted, the secret is removed from the vault and the record is revoked; the team's other secrets and the environment's block are left as they are. Takes an Idempotency-Key and a `reason` of 1 to 500 characters, kept in the audit log only. 200 `{environment, credentialId, revoked}`; a secret already revoked, or a repeat of the key, changes and records nothing (`revoked: false`); the same key with another reason is 409 `idempotency-key-reused`; 400 `reason-required`, `reason-too-long`; 404 `credential-not-found`, `deployment-not-found`; 502 `upstream-unavailable`, and the secret stays active.",
+        "Revokes one of a team's client secrets in an environment " +
+        '(Platform Admin): the gateway subscription is deleted, the ' +
+        'secret is removed from the vault and the record is revoked; ' +
+        "the team's other secrets and the environment's block are left " +
+        'as they are. Takes an Idempotency-Key and a `reason` of 1 to ' +
+        '500 characters, kept in the audit log only. 200 `{environment, ' +
+        'credentialId, revoked}`; a secret already revoked, or a repeat ' +
+        'of the key, changes and records nothing (`revoked: false`); ' +
+        'the same key with another reason is 409 ' +
+        '`idempotency-key-reused`; 400 `reason-required`, ' +
+        '`reason-too-long`; 404 `credential-not-found`, ' +
+        '`deployment-not-found`; 502 `upstream-unavailable`, and the ' +
+        'secret stays active.',
       validate: {
         headers: idempotentHeaders,
         params: secretParams,
@@ -201,7 +213,17 @@ const adminTeamDeployments = [
     options: {
       app: { access: ACCESS.platformAdmin },
       description:
-        "Removes one of a team's federated applications in an environment (Platform Admin), whatever the team's status: the environment's team file is submitted without it. Takes an Idempotency-Key and a `reason` of 1 to 500 characters, kept in the audit log only. 202 `{federation, operationId}` while it is being removed; 200 for an application already removed, or a repeat of the key and reason; the same key with another reason is 409 `idempotency-key-reused`; 400 `reason-required`, `reason-too-long`; 404 `deployment-not-found`, `federation-not-found`; 409 `federation-in-progress` while it is being set up.",
+        "Removes one of a team's federated applications in an " +
+        "environment (Platform Admin), whatever the team's status: the " +
+        "environment's team file is submitted without it. Takes an " +
+        'Idempotency-Key and a `reason` of 1 to 500 characters, kept in ' +
+        'the audit log only. 202 `{federation, operationId}` while it ' +
+        'is being removed; 200 for an application already removed, or a ' +
+        'repeat of the key and reason; the same key with another reason ' +
+        'is 409 `idempotency-key-reused`; 400 `reason-required`, ' +
+        '`reason-too-long`; 404 `deployment-not-found`, ' +
+        '`federation-not-found`; 409 `federation-in-progress` while it ' +
+        'is being set up.',
       validate: {
         headers: idempotentHeaders,
         params: federationParams,
@@ -234,6 +256,4 @@ const adminTeamDeployments = [
   redispatchRoute('reconcile')
 ]
 
-export {
-  adminTeamDeployments
-}
+export { adminTeamDeployments }

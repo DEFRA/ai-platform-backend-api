@@ -29,7 +29,8 @@ describe('team deployments routes', () => {
     // Dynamic import needed due to config being updated by vitest-mongodb
     const { createServer } = await import('../../../src/server.js')
 
-    ;({ invalidateModelsCache } = await import('../../../src/services/models-service.js'))
+    ;({ invalidateModelsCache } =
+      await import('../../../src/services/models-service.js'))
     server = await createServer()
     await server.initialize()
     withTestUsers(server)
@@ -125,75 +126,91 @@ describe('team deployments routes', () => {
     }
   }
 
-  test('POST /v1/teams/{teamId}/deployments requests a deployment for an active team member', async () => {
-    const teamId = await createTeam('deploy-user-1')
+  test(
+    'POST /v1/teams/{teamId}/deployments requests a deployment for an ' +
+      'active team member',
+    async () => {
+      const teamId = await createTeam('deploy-user-1')
 
-    const { result, statusCode, headers } = await requestModel(
-      teamId,
-      'deploy-user-1'
-    )
+      const { result, statusCode, headers } = await requestModel(
+        teamId,
+        'deploy-user-1'
+      )
 
-    expect(statusCode).toBe(201)
-    expect(headers.location).toBe(`/v1/teams/${teamId}/deployments`)
-    expect(result.deployment.status).toBe('requested')
-    expect(result.deployment.operationId).toBeTruthy()
-    // The mock orchestrator has no GitHub runs to link to yet.
-    expect(result.deployment.links).toEqual({})
+      expect(statusCode).toBe(201)
+      expect(headers.location).toBe(`/v1/teams/${teamId}/deployments`)
+      expect(result.deployment.status).toBe('requested')
+      expect(result.deployment.operationId).toBeTruthy()
+      // The mock orchestrator has no GitHub runs to link to yet.
+      expect(result.deployment.links).toEqual({})
 
-    const stored = await server.db
-      .collection('teamDeployments')
-      .findOne({ teamId: teamId.toString() })
+      const stored = await server.db
+        .collection('teamDeployments')
+        .findOne({ teamId: teamId.toString() })
 
-    expect(stored.deployments[0]).toMatchObject({
-      operationId: result.deployment.operationId,
-      operation: { id: result.deployment.operationId, state: 'requested' }
-    })
-    expect(stored.deployments[0]).not.toHaveProperty('gitops')
-    expect(stored.deployments[0]).not.toHaveProperty('orchestrator')
-  })
+      expect(stored.deployments[0]).toMatchObject({
+        operationId: result.deployment.operationId,
+        operation: { id: result.deployment.operationId, state: 'requested' }
+      })
+      expect(stored.deployments[0]).not.toHaveProperty('gitops')
+      expect(stored.deployments[0]).not.toHaveProperty('orchestrator')
+    }
+  )
 
-  test('POST /v1/teams/{teamId}/deployments refuses an environment this instance does not deploy to', async () => {
-    const teamId = await createTeam('deploy-user-2')
+  test(
+    'POST /v1/teams/{teamId}/deployments refuses an environment this ' +
+      'instance does not deploy to',
+    async () => {
+      const teamId = await createTeam('deploy-user-2')
 
-    // 'infradev' is a schema-valid registry name; only the environments in
-    // TEAM_ENVIRONMENTS (sandbox, in these tests) are allowed from here.
-    const { result, statusCode } = await requestModel(
-      teamId,
-      'deploy-user-2',
-      'gpt-4o',
-      { environment: 'infradev' }
-    )
+      // 'infradev' is a schema-valid registry name; only the environments in
+      // TEAM_ENVIRONMENTS (sandbox, in these tests) are allowed from here.
+      const { result, statusCode } = await requestModel(
+        teamId,
+        'deploy-user-2',
+        'gpt-4o',
+        { environment: 'infradev' }
+      )
 
-    expect(statusCode).toBe(403)
-    expect(result.code).toBe('environment-not-available')
-  })
+      expect(statusCode).toBe(403)
+      expect(result.code).toBe('environment-not-available')
+    }
+  )
 
-  test('POST /v1/teams/{teamId}/deployments rejects an environment that is not a registry name', async () => {
-    const teamId = await createTeam('deploy-user-2b')
+  test(
+    'POST /v1/teams/{teamId}/deployments rejects an environment that is ' +
+      'not a registry name',
+    async () => {
+      const teamId = await createTeam('deploy-user-2b')
 
-    const { statusCode } = await requestModel(
-      teamId,
-      'deploy-user-2b',
-      'gpt-4o',
-      { environment: 'Infra Dev' }
-    )
+      const { statusCode } = await requestModel(
+        teamId,
+        'deploy-user-2b',
+        'gpt-4o',
+        { environment: 'Infra Dev' }
+      )
 
-    expect(statusCode).toBe(400)
-  })
+      expect(statusCode).toBe(400)
+    }
+  )
 
-  test('POST /v1/teams/{teamId}/deployments rejects a model without the team tier', async () => {
-    const teamId = await createTeam('deploy-user-3')
+  test(
+    'POST /v1/teams/{teamId}/deployments rejects a model without the team ' +
+      'tier',
+    async () => {
+      const teamId = await createTeam('deploy-user-3')
 
-    const { result, statusCode } = await requestModel(
-      teamId,
-      'deploy-user-3',
-      'gpt-5-nano'
-    )
+      const { result, statusCode } = await requestModel(
+        teamId,
+        'deploy-user-3',
+        'gpt-5-nano'
+      )
 
-    expect(statusCode).toBe(400)
-    expect(result.code).toBe('model-not-eligible')
-    expect(result.modelSlugs).toEqual(['gpt-5-nano'])
-  })
+      expect(statusCode).toBe(400)
+      expect(result.code).toBe('model-not-eligible')
+      expect(result.modelSlugs).toEqual(['gpt-5-nano'])
+    }
+  )
 
   describe('team eligibility', () => {
     async function memberOf (teamId, label, role) {
@@ -250,7 +267,8 @@ describe('team deployments routes', () => {
       ['a team admin', 'admin'],
       ['a team member', 'user']
     ])(
-      'refuses a model whose only team SKU is GlobalStandard for %s, writing nothing',
+      'refuses a model whose only team SKU is GlobalStandard for %s, ' +
+        'writing nothing',
       async (_who, role) => {
         const owner = `eligibility-global-owner-${role}`
         const teamId = await createTeam(owner)
@@ -317,27 +335,31 @@ describe('team deployments routes', () => {
       expect(result.deployment.modelSlug).toBe('gpt-4o')
     })
 
-    test('refuses a model whose catalogue environments lack the target before writing anything', async () => {
-      const teamId = await createTeam('eligibility-other-env')
-      const gpt4o = await server.db
-        .collection('models')
-        .findOne({ slug: 'gpt-4o' }, { projection: { _id: 0 } })
+    test(
+      'refuses a model whose catalogue environments lack the target ' +
+        'before writing anything',
+      async () => {
+        const teamId = await createTeam('eligibility-other-env')
+        const gpt4o = await server.db
+          .collection('models')
+          .findOne({ slug: 'gpt-4o' }, { projection: { _id: 0 } })
 
-      await server.db
-        .collection('models')
-        .insertOne({ ...gpt4o, slug: 'gpt-4o-qa-only', environments: ['qa'] })
+        await server.db
+          .collection('models')
+          .insertOne({ ...gpt4o, slug: 'gpt-4o-qa-only', environments: ['qa'] })
 
-      const { result, statusCode } = await requestModel(
-        teamId,
-        'eligibility-other-env',
-        'gpt-4o-qa-only'
-      )
+        const { result, statusCode } = await requestModel(
+          teamId,
+          'eligibility-other-env',
+          'gpt-4o-qa-only'
+        )
 
-      expect(statusCode).toBe(400)
-      expect(result.code).toBe('model-not-eligible')
-      expect(result.modelSlugs).toEqual(['gpt-4o-qa-only'])
-      expect(await storedDeployments(teamId)).toBeNull()
-    })
+        expect(statusCode).toBe(400)
+        expect(result.code).toBe('model-not-eligible')
+        expect(result.modelSlugs).toEqual(['gpt-4o-qa-only'])
+        expect(await storedDeployments(teamId)).toBeNull()
+      }
+    )
 
     test('refuses a non-member before looking at the model', async () => {
       const teamId = await createTeam('eligibility-owner-outsider')
@@ -353,210 +375,250 @@ describe('team deployments routes', () => {
     })
   })
 
-  test('POST /v1/teams/{teamId}/deployments returns 404 for a non-member', async () => {
-    const teamId = await createTeam('deploy-user-4')
+  test(
+    'POST ' +
+      '/v1/teams/{teamId}/deployments ' +
+      'returns 404 for a non-member',
+    async () => {
+      const teamId = await createTeam('deploy-user-4')
 
-    const { statusCode } = await requestModel(teamId, 'someone-else')
+      const { statusCode } = await requestModel(teamId, 'someone-else')
 
-    expect(statusCode).toBe(404)
-  })
+      expect(statusCode).toBe(404)
+    }
+  )
 
-  test('POST /v1/teams/{teamId}/deployments rejects a duplicate request with a link to the existing one', async () => {
-    const teamId = await createTeam('deploy-user-5')
+  test(
+    'POST /v1/teams/{teamId}/deployments rejects a duplicate request with ' +
+      'a link to the existing one',
+    async () => {
+      const teamId = await createTeam('deploy-user-5')
 
-    const first = await requestModel(teamId, 'deploy-user-5')
+      const first = await requestModel(teamId, 'deploy-user-5')
 
-    const { result, statusCode } = await requestModel(teamId, 'deploy-user-5')
+      const { result, statusCode } = await requestModel(teamId, 'deploy-user-5')
 
-    expect(statusCode).toBe(409)
-    expect(result.code).toBe('deployment-exists')
-    expect(result.existingId).toBe(first.result.deployment._id.toString())
-    expect(result.existing).toEqual([
-      { id: first.result.deployment._id.toString(), modelSlug: 'gpt-4o' }
-    ])
-  })
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('deployment-exists')
+      expect(result.existingId).toBe(first.result.deployment._id.toString())
+      expect(result.existing).toEqual([
+        { id: first.result.deployment._id.toString(), modelSlug: 'gpt-4o' }
+      ])
+    }
+  )
 
-  test('POST /v1/teams/{teamId}/deployments extends the same team+environment document with a second model', async () => {
-    const teamId = await createTeam('deploy-user-16')
+  test(
+    'POST /v1/teams/{teamId}/deployments extends the same ' +
+      'team+environment document with a second model',
+    async () => {
+      const teamId = await createTeam('deploy-user-16')
 
-    const first = await requestModel(teamId, 'deploy-user-16')
+      const first = await requestModel(teamId, 'deploy-user-16')
 
-    const second = await requestModel(teamId, 'deploy-user-16', 'gpt-5-mini')
+      const second = await requestModel(teamId, 'deploy-user-16', 'gpt-5-mini')
 
-    expect(second.statusCode).toBe(201)
-    expect(second.result.deployment._id).not.toBe(
-      first.result.deployment._id.toString()
-    )
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments`,
-      headers: userHeaders('deploy-user-16')
-    })
-
-    expect(result.items.map((item) => item.modelSlug).sort()).toEqual([
-      'gpt-4o',
-      'gpt-5-mini'
-    ])
-    expect(new Set(result.items.map((item) => item.teamId)).size).toBe(1)
-  })
-
-  test('POST /v1/teams/{teamId}/deployments replays the original deployment for a repeated idempotency key', async () => {
-    const teamId = await createTeam('deploy-user-13')
-    const headers = postHeaders('deploy-user-13')
-    const request = () =>
-      server.inject({
-        method: 'POST',
-        url: `/v1/teams/${teamId}/deployments`,
-        headers,
-        payload: { modelSlugs: ['gpt-4o'], environment: 'sandbox' }
-      })
-
-    const first = await request()
-    const { result, statusCode } = await request()
-
-    expect(statusCode).toBe(201)
-    expect(result.deployments[0]._id.toString()).toBe(
-      first.result.deployments[0]._id.toString()
-    )
-  })
-
-  test('POST /v1/teams/{teamId}/deployments requires an idempotency key', async () => {
-    const teamId = await createTeam('deploy-user-14')
-
-    const { statusCode } = await server.inject({
-      method: 'POST',
-      url: `/v1/teams/${teamId}/deployments`,
-      headers: userHeaders('deploy-user-14'),
-      payload: { modelSlugs: ['gpt-4o'], environment: 'sandbox' }
-    })
-
-    expect(statusCode).toBe(400)
-  })
-
-  describe('requesting several models at once', () => {
-    const BOTH = ['gpt-4o', 'gpt-5-mini']
-
-    test('makes one deployment per model in the order asked, all in one operation', async () => {
-      const teamId = await createTeam('multi-user-1')
-
-      const { result, statusCode } = await requestModels(
-        teamId,
-        'multi-user-1',
-        BOTH
+      expect(second.statusCode).toBe(201)
+      expect(second.result.deployment._id).not.toBe(
+        first.result.deployment._id.toString()
       )
 
-      expect(statusCode).toBe(201)
-      expect(
-        result.deployments.map(({ modelSlug, status }) => [modelSlug, status])
-      ).toEqual([
-        ['gpt-4o', 'requested'],
-        ['gpt-5-mini', 'requested']
-      ])
-      expect(
-        new Set(result.deployments.map((entry) => entry.operationId)).size
-      ).toBe(1)
-      expect(
-        await server.db
-          .collection('operations')
-          .countDocuments({ teamId: teamId.toString() })
-      ).toBe(1)
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments`,
+        headers: userHeaders('deploy-user-16')
+      })
 
-    test('replays every deployment of a repeated idempotency key, without making more', async () => {
-      const teamId = await createTeam('multi-user-2')
-      const headers = postHeaders('multi-user-2')
+      expect(result.items.map((item) => item.modelSlug).sort()).toEqual([
+        'gpt-4o',
+        'gpt-5-mini'
+      ])
+      expect(new Set(result.items.map((item) => item.teamId)).size).toBe(1)
+    }
+  )
+
+  test(
+    'POST /v1/teams/{teamId}/deployments replays the original deployment ' +
+      'for a repeated idempotency key',
+    async () => {
+      const teamId = await createTeam('deploy-user-13')
+      const headers = postHeaders('deploy-user-13')
       const request = () =>
         server.inject({
           method: 'POST',
           url: `/v1/teams/${teamId}/deployments`,
           headers,
-          payload: { modelSlugs: BOTH, environment: 'sandbox' }
+          payload: { modelSlugs: ['gpt-4o'], environment: 'sandbox' }
         })
 
       const first = await request()
-      const replay = await request()
+      const { result, statusCode } = await request()
 
-      expect(replay.statusCode).toBe(201)
-      expect(replay.result.deployments.map((entry) => entry._id)).toEqual(
-        first.result.deployments.map((entry) => entry._id)
+      expect(statusCode).toBe(201)
+      expect(result.deployments[0]._id.toString()).toBe(
+        first.result.deployments[0]._id.toString()
       )
+    }
+  )
 
-      const stored = await server.db
-        .collection('teamDeployments')
-        .findOne({ teamId: teamId.toString() })
+  test(
+    'POST ' + '/v1/teams/{teamId}/deployments ' + 'requires an idempotency key',
+    async () => {
+      const teamId = await createTeam('deploy-user-14')
 
-      expect(stored.deployments).toHaveLength(2)
-    })
-
-    test('refuses a repeated idempotency key used for other models, creating nothing more', async () => {
-      const teamId = await createTeam('multi-user-3')
-      const headers = postHeaders('multi-user-3')
-      const request = (modelSlugs) =>
-        server.inject({
-          method: 'POST',
-          url: `/v1/teams/${teamId}/deployments`,
-          headers,
-          payload: { modelSlugs, environment: 'sandbox' }
-        })
-
-      await request(['gpt-4o'])
-
-      const other = await request(BOTH)
-
-      expect(other.statusCode).toBe(409)
-      expect(other.result.code).toBe('idempotency-key-reused')
-
-      const stored = await server.db
-        .collection('teamDeployments')
-        .findOne({ teamId: teamId.toString() })
-
-      expect(stored.deployments.map((entry) => entry.modelSlug)).toEqual([
-        'gpt-4o'
-      ])
-    })
-
-    test('refuses the whole request, creating nothing, when one model is not eligible', async () => {
-      const teamId = await createTeam('multi-user-4')
-
-      const { result, statusCode } = await requestModels(
-        teamId,
-        'multi-user-4',
-        ['gpt-4o', 'gpt-5-nano']
-      )
+      const { statusCode } = await server.inject({
+        method: 'POST',
+        url: `/v1/teams/${teamId}/deployments`,
+        headers: userHeaders('deploy-user-14'),
+        payload: { modelSlugs: ['gpt-4o'], environment: 'sandbox' }
+      })
 
       expect(statusCode).toBe(400)
-      expect(result.code).toBe('model-not-eligible')
-      expect(result.modelSlugs).toEqual(['gpt-5-nano'])
-      expect(
-        await server.db
+    }
+  )
+
+  describe('requesting several models at once', () => {
+    const BOTH = ['gpt-4o', 'gpt-5-mini']
+
+    test(
+      'makes one deployment per model in the order asked, all in one ' +
+        'operation',
+      async () => {
+        const teamId = await createTeam('multi-user-1')
+
+        const { result, statusCode } = await requestModels(
+          teamId,
+          'multi-user-1',
+          BOTH
+        )
+
+        expect(statusCode).toBe(201)
+        expect(
+          result.deployments.map(({ modelSlug, status }) => [modelSlug, status])
+        ).toEqual([
+          ['gpt-4o', 'requested'],
+          ['gpt-5-mini', 'requested']
+        ])
+        expect(
+          new Set(result.deployments.map((entry) => entry.operationId)).size
+        ).toBe(1)
+        expect(
+          await server.db
+            .collection('operations')
+            .countDocuments({ teamId: teamId.toString() })
+        ).toBe(1)
+      }
+    )
+
+    test(
+      'replays every deployment of a repeated idempotency key, without ' +
+        'making more',
+      async () => {
+        const teamId = await createTeam('multi-user-2')
+        const headers = postHeaders('multi-user-2')
+        const request = () =>
+          server.inject({
+            method: 'POST',
+            url: `/v1/teams/${teamId}/deployments`,
+            headers,
+            payload: { modelSlugs: BOTH, environment: 'sandbox' }
+          })
+
+        const first = await request()
+        const replay = await request()
+
+        expect(replay.statusCode).toBe(201)
+        expect(replay.result.deployments.map((entry) => entry._id)).toEqual(
+          first.result.deployments.map((entry) => entry._id)
+        )
+
+        const stored = await server.db
           .collection('teamDeployments')
           .findOne({ teamId: teamId.toString() })
-      ).toBeNull()
-    })
 
-    test('refuses the whole request, creating nothing, when the team already has one of the models', async () => {
-      const teamId = await createTeam('multi-user-5')
-      const existing = await requestModel(teamId, 'multi-user-5', 'gpt-4o')
+        expect(stored.deployments).toHaveLength(2)
+      }
+    )
 
-      const { result, statusCode } = await requestModels(
-        teamId,
-        'multi-user-5',
-        BOTH
-      )
+    test(
+      'refuses a repeated idempotency key used for other models, creating ' +
+        'nothing more',
+      async () => {
+        const teamId = await createTeam('multi-user-3')
+        const headers = postHeaders('multi-user-3')
+        const request = (modelSlugs) =>
+          server.inject({
+            method: 'POST',
+            url: `/v1/teams/${teamId}/deployments`,
+            headers,
+            payload: { modelSlugs, environment: 'sandbox' }
+          })
 
-      expect(statusCode).toBe(409)
-      expect(result.code).toBe('deployment-exists')
-      expect(result.existing).toEqual([
-        { id: existing.result.deployment._id, modelSlug: 'gpt-4o' }
-      ])
+        await request(['gpt-4o'])
 
-      const stored = await server.db
-        .collection('teamDeployments')
-        .findOne({ teamId: teamId.toString() })
+        const other = await request(BOTH)
 
-      expect(stored.deployments).toHaveLength(1)
-    })
+        expect(other.statusCode).toBe(409)
+        expect(other.result.code).toBe('idempotency-key-reused')
+
+        const stored = await server.db
+          .collection('teamDeployments')
+          .findOne({ teamId: teamId.toString() })
+
+        expect(stored.deployments.map((entry) => entry.modelSlug)).toEqual([
+          'gpt-4o'
+        ])
+      }
+    )
+
+    test(
+      'refuses the whole request, creating nothing, when one model is not ' +
+        'eligible',
+      async () => {
+        const teamId = await createTeam('multi-user-4')
+
+        const { result, statusCode } = await requestModels(
+          teamId,
+          'multi-user-4',
+          ['gpt-4o', 'gpt-5-nano']
+        )
+
+        expect(statusCode).toBe(400)
+        expect(result.code).toBe('model-not-eligible')
+        expect(result.modelSlugs).toEqual(['gpt-5-nano'])
+        expect(
+          await server.db
+            .collection('teamDeployments')
+            .findOne({ teamId: teamId.toString() })
+        ).toBeNull()
+      }
+    )
+
+    test(
+      'refuses the whole request, creating nothing, when the team already ' +
+        'has one of the models',
+      async () => {
+        const teamId = await createTeam('multi-user-5')
+        const existing = await requestModel(teamId, 'multi-user-5', 'gpt-4o')
+
+        const { result, statusCode } = await requestModels(
+          teamId,
+          'multi-user-5',
+          BOTH
+        )
+
+        expect(statusCode).toBe(409)
+        expect(result.code).toBe('deployment-exists')
+        expect(result.existing).toEqual([
+          { id: existing.result.deployment._id, modelSlug: 'gpt-4o' }
+        ])
+
+        const stored = await server.db
+          .collection('teamDeployments')
+          .findOne({ teamId: teamId.toString() })
+
+        expect(stored.deployments).toHaveLength(1)
+      }
+    )
 
     test('lets a team ask again for a model it has removed', async () => {
       const teamId = await createTeam('multi-user-6')
@@ -608,206 +670,246 @@ describe('team deployments routes', () => {
     })
   })
 
-  test('GET /v1/teams/{teamId}/deployments/{id} progresses through the GitOps states to active', async () => {
-    const teamId = await createTeam('deploy-user-6')
+  test(
+    'GET /v1/teams/{teamId}/deployments/{id} progresses through the ' +
+      'GitOps states to active',
+    async () => {
+      const teamId = await createTeam('deploy-user-6')
 
-    const created = await requestModel(teamId, 'deploy-user-6')
+      const created = await requestModel(teamId, 'deploy-user-6')
 
-    const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
-    const headers = userHeaders('deploy-user-6')
+      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const headers = userHeaders('deploy-user-6')
 
-    const first = await server.inject({ method: 'GET', url, headers })
+      const first = await server.inject({ method: 'GET', url, headers })
 
-    expect(first.result.deployment.status).toBe('requested')
+      expect(first.result.deployment.status).toBe('requested')
 
-    await wait()
+      await wait()
 
-    const second = await server.inject({ method: 'GET', url, headers })
+      const second = await server.inject({ method: 'GET', url, headers })
 
-    expect(second.result.deployment.status).toBe('active')
-    expect(second.result.deployment.activatedAt).toBeTruthy()
-  })
+      expect(second.result.deployment.status).toBe('active')
+      expect(second.result.deployment.activatedAt).toBeTruthy()
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments/{id} exposes the five progress steps, naming the model, with their times', async () => {
-    const teamId = await createTeam('deploy-user-6b')
+  test(
+    'GET /v1/teams/{teamId}/deployments/{id} exposes the five progress ' +
+      'steps, naming the model, with their times',
+    async () => {
+      const teamId = await createTeam('deploy-user-6b')
 
-    const created = await requestModel(teamId, 'deploy-user-6b')
-    const isoTime = expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)
+      const created = await requestModel(teamId, 'deploy-user-6b')
+      const isoTime = expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)
 
-    expect(created.result.deployment.progressSteps).toEqual([
-      { label: 'Request recorded', state: 'current', at: isoTime },
-      { label: 'Change committed', state: 'pending', at: null },
-      { label: 'Setting up GPT-4o', state: 'pending', at: null },
-      {
-        label: 'Checking your resources',
-        state: 'pending',
-        at: null
-      },
-      { label: 'Preparing your client secret', state: 'pending', at: null }
-    ])
+      expect(created.result.deployment.progressSteps).toEqual([
+        { label: 'Request recorded', state: 'current', at: isoTime },
+        { label: 'Change committed', state: 'pending', at: null },
+        { label: 'Setting up GPT-4o', state: 'pending', at: null },
+        {
+          label: 'Checking your resources',
+          state: 'pending',
+          at: null
+        },
+        { label: 'Preparing your client secret', state: 'pending', at: null }
+      ])
 
-    const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
-    const headers = userHeaders('deploy-user-6b')
+      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const headers = userHeaders('deploy-user-6b')
 
-    await wait()
+      await wait()
 
-    const afterActive = await server.inject({ method: 'GET', url, headers })
-    const steps = afterActive.result.deployment.progressSteps
+      const afterActive = await server.inject({ method: 'GET', url, headers })
+      const steps = afterActive.result.deployment.progressSteps
 
-    expect(afterActive.result.deployment.status).toBe('active')
-    expect(steps.map((step) => step.state)).toEqual([
-      'done',
-      'done',
-      'done',
-      'done',
-      'done'
-    ])
-    expect(steps.map((step) => step.at)).toEqual([
-      isoTime,
-      isoTime,
-      isoTime,
-      isoTime,
-      isoTime
-    ])
-    expect(steps.at(-1).at).toBe(afterActive.result.deployment.activatedAt)
-  })
+      expect(afterActive.result.deployment.status).toBe('active')
+      expect(steps.map((step) => step.state)).toEqual([
+        'done',
+        'done',
+        'done',
+        'done',
+        'done'
+      ])
+      expect(steps.map((step) => step.at)).toEqual([
+        isoTime,
+        isoTime,
+        isoTime,
+        isoTime,
+        isoTime
+      ])
+      expect(steps.at(-1).at).toBe(afterActive.result.deployment.activatedAt)
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments/{id} has no progress steps for a failed deployment', async () => {
-    const teamId = await createTeam('test-checks-fail-6c')
+  test(
+    'GET /v1/teams/{teamId}/deployments/{id} has no progress steps for a ' +
+      'failed deployment',
+    async () => {
+      const teamId = await createTeam('test-checks-fail-6c')
 
-    const created = await requestModel(teamId, 'test-checks-fail-6c')
+      const created = await requestModel(teamId, 'test-checks-fail-6c')
 
-    const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
-    const headers = userHeaders('test-checks-fail-6c')
+      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+      const headers = userHeaders('test-checks-fail-6c')
 
-    await wait()
+      await wait()
 
-    const { result } = await server.inject({ method: 'GET', url, headers })
+      const { result } = await server.inject({ method: 'GET', url, headers })
 
-    expect(result.deployment.status).toBe('checks-failed')
-    expect(result.deployment.progressSteps).toBeNull()
-  })
+      expect(result.deployment.status).toBe('checks-failed')
+      expect(result.deployment.progressSteps).toBeNull()
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments/{id} returns 404 for a non-member', async () => {
-    const teamId = await createTeam('deploy-user-7')
+  test(
+    'GET ' +
+      '/v1/teams/{teamId}/deployments/{id} ' +
+      'returns 404 for a non-member',
+    async () => {
+      const teamId = await createTeam('deploy-user-7')
 
-    const created = await requestModel(teamId, 'deploy-user-7')
+      const created = await requestModel(teamId, 'deploy-user-7')
 
-    const { statusCode } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`,
-      headers: userHeaders('someone-else')
-    })
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`,
+        headers: userHeaders('someone-else')
+      })
 
-    expect(statusCode).toBe(404)
-  })
+      expect(statusCode).toBe(404)
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments/{id} lands on checks-failed for the reserved test prefix', async () => {
-    const teamId = await createTeam('test-checks-fail-8')
+  test(
+    'GET /v1/teams/{teamId}/deployments/{id} lands on checks-failed for ' +
+      'the reserved test prefix',
+    async () => {
+      const teamId = await createTeam('test-checks-fail-8')
 
-    const created = await requestModel(teamId, 'test-checks-fail-8')
+      const created = await requestModel(teamId, 'test-checks-fail-8')
 
-    await wait()
+      await wait()
 
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`,
-      headers: userHeaders('test-checks-fail-8')
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`,
+        headers: userHeaders('test-checks-fail-8')
+      })
 
-    expect(result.deployment.status).toBe('checks-failed')
-    expect(result.deployment.failureReason).toBeTruthy()
-  })
+      expect(result.deployment.status).toBe('checks-failed')
+      expect(result.deployment.failureReason).toBeTruthy()
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments/{id} lands on deploy-failed for the reserved test prefix', async () => {
-    const teamId = await createTeam('test-deploy-fail-9')
+  test(
+    'GET /v1/teams/{teamId}/deployments/{id} lands on deploy-failed for ' +
+      'the reserved test prefix',
+    async () => {
+      const teamId = await createTeam('test-deploy-fail-9')
 
-    const created = await requestModel(teamId, 'test-deploy-fail-9')
+      const created = await requestModel(teamId, 'test-deploy-fail-9')
 
-    await wait()
+      await wait()
 
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`,
-      headers: userHeaders('test-deploy-fail-9')
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`,
+        headers: userHeaders('test-deploy-fail-9')
+      })
 
-    expect(result.deployment.status).toBe('deploy-failed')
-    expect(result.deployment.failureReason).toBeTruthy()
-  })
+      expect(result.deployment.status).toBe('deploy-failed')
+      expect(result.deployment.failureReason).toBeTruthy()
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments lists every deployment for a team', async () => {
-    const teamId = await createTeam('deploy-user-10')
+  test(
+    'GET ' +
+      '/v1/teams/{teamId}/deployments ' +
+      'lists every deployment for a team',
+    async () => {
+      const teamId = await createTeam('deploy-user-10')
 
-    const created = await requestModel(teamId, 'deploy-user-10')
+      const created = await requestModel(teamId, 'deploy-user-10')
 
-    const { result, statusCode } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments`,
-      headers: userHeaders('deploy-user-10')
-    })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments`,
+        headers: userHeaders('deploy-user-10')
+      })
 
-    expect(statusCode).toBe(200)
-    expect(result.items).toHaveLength(1)
-    expect(result.items[0]._id.toString()).toBe(
-      created.result.deployment._id.toString()
-    )
-    expect(result.items[0].modelSlug).toBe('gpt-4o')
-  })
+      expect(statusCode).toBe(200)
+      expect(result.items).toHaveLength(1)
+      expect(result.items[0]._id.toString()).toBe(
+        created.result.deployment._id.toString()
+      )
+      expect(result.items[0].modelSlug).toBe('gpt-4o')
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments returns 404 for a non-member', async () => {
-    const teamId = await createTeam('deploy-user-11')
+  test(
+    'GET ' + '/v1/teams/{teamId}/deployments ' + 'returns 404 for a non-member',
+    async () => {
+      const teamId = await createTeam('deploy-user-11')
 
-    await requestModel(teamId, 'deploy-user-11')
+      await requestModel(teamId, 'deploy-user-11')
 
-    const { statusCode } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments`,
-      headers: userHeaders('someone-else')
-    })
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments`,
+        headers: userHeaders('someone-else')
+      })
 
-    expect(statusCode).toBe(404)
-  })
+      expect(statusCode).toBe(404)
+    }
+  )
 
-  test('a second request waits as queued behind the one in flight, then is submitted once that ends and goes on to active', async () => {
-    const teamId = await createTeam('deploy-user-18')
+  test(
+    'a second request waits as queued behind the one in flight, then is ' +
+      'submitted once that ends and goes on to active',
+    async () => {
+      const teamId = await createTeam('deploy-user-18')
 
-    await requestModel(teamId, 'deploy-user-18')
+      await requestModel(teamId, 'deploy-user-18')
 
-    const queued = await requestModel(teamId, 'deploy-user-18', 'gpt-5-mini')
+      const queued = await requestModel(teamId, 'deploy-user-18', 'gpt-5-mini')
 
-    expect(queued.statusCode).toBe(201)
-    expect(queued.result.deployment.status).toBe('queued')
+      expect(queued.statusCode).toBe(201)
+      expect(queued.result.deployment.status).toBe('queued')
 
-    const url = `/v1/teams/${teamId}/deployments/${queued.result.deployment._id}`
+      const url = `/v1/teams/${teamId}/deployments/${queued.result.deployment._id}`
 
-    // The first operation ending frees the file for the waiting one.
-    await wait()
+      // The first operation ending frees the file for the waiting one.
+      await wait()
 
-    const submitted = await server.inject({
-      method: 'GET',
-      url,
-      headers: userHeaders('deploy-user-18')
-    })
+      const submitted = await server.inject({
+        method: 'GET',
+        url,
+        headers: userHeaders('deploy-user-18')
+      })
 
-    expect(submitted.result.deployment.status).toBe('active')
-  })
+      expect(submitted.result.deployment.status).toBe('active')
+    }
+  )
 
-  test('GET /v1/teams/{teamId}/deployments reflects refreshed status', async () => {
-    const teamId = await createTeam('deploy-user-12')
+  test(
+    'GET ' + '/v1/teams/{teamId}/deployments ' + 'reflects refreshed status',
+    async () => {
+      const teamId = await createTeam('deploy-user-12')
 
-    await requestModel(teamId, 'deploy-user-12')
+      await requestModel(teamId, 'deploy-user-12')
 
-    await wait()
+      await wait()
 
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}/deployments`,
-      headers: userHeaders('deploy-user-12')
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}/deployments`,
+        headers: userHeaders('deploy-user-12')
+      })
 
-    expect(result.items[0].status).toBe('active')
-  })
+      expect(result.items[0].status).toBe('active')
+    }
+  )
 
   // B28 characterisation (plan 6.2, "unchanged route payloads"): the keys of a
   // deployment and of each response envelope, so a refactor that moves the
@@ -835,30 +937,39 @@ describe('team deployments routes', () => {
       'verificationFailure'
     ]
 
-    test('the request, read and list responses carry the same deployment keys in the same envelopes', async () => {
-      const teamId = await createTeam('shape-user-1')
-      const created = await requestModel(teamId, 'shape-user-1')
-      const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
-      const headers = userHeaders('shape-user-1')
+    test(
+      'the request, read and list responses carry the same deployment ' +
+        'keys in the same envelopes',
+      async () => {
+        const teamId = await createTeam('shape-user-1')
+        const created = await requestModel(teamId, 'shape-user-1')
+        const url = `/v1/teams/${teamId}/deployments/${created.result.deployment._id}`
+        const headers = userHeaders('shape-user-1')
 
-      const read = await server.inject({ method: 'GET', url, headers })
-      const list = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${teamId}/deployments`,
-        headers
-      })
+        const read = await server.inject({ method: 'GET', url, headers })
+        const list = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${teamId}/deployments`,
+          headers
+        })
 
-      expect(Object.keys(created.result)).toEqual(['deployments', 'deployment'])
-      expect(Object.keys(created.result.deployment).sort()).toEqual(
-        DEPLOYMENT_KEYS
-      )
-      expect(Object.keys(read.result)).toEqual(['deployment'])
-      expect(Object.keys(read.result.deployment).sort()).toEqual(
-        DEPLOYMENT_KEYS
-      )
-      expect(Object.keys(list.result)).toEqual(['items'])
-      expect(Object.keys(list.result.items[0]).sort()).toEqual(DEPLOYMENT_KEYS)
-    })
+        expect(Object.keys(created.result)).toEqual([
+          'deployments',
+          'deployment'
+        ])
+        expect(Object.keys(created.result.deployment).sort()).toEqual(
+          DEPLOYMENT_KEYS
+        )
+        expect(Object.keys(read.result)).toEqual(['deployment'])
+        expect(Object.keys(read.result.deployment).sort()).toEqual(
+          DEPLOYMENT_KEYS
+        )
+        expect(Object.keys(list.result)).toEqual(['items'])
+        expect(Object.keys(list.result.items[0]).sort()).toEqual(
+          DEPLOYMENT_KEYS
+        )
+      }
+    )
   })
 
   describe('DELETE /v1/teams/{teamId}/deployments/{id}', () => {
@@ -872,51 +983,55 @@ describe('team deployments routes', () => {
       return { teamId, url }
     }
 
-    test('accepts the removal of an active model for a team admin, then withdraws its grant once it has applied', async () => {
-      const { teamId, url } = await activeDeployment('remove-user-1')
+    test(
+      'accepts the removal of an active model for a team admin, then ' +
+        'withdraws its grant once it has applied',
+      async () => {
+        const { teamId, url } = await activeDeployment('remove-user-1')
 
-      const { result, statusCode } = await server.inject({
-        method: 'DELETE',
-        url,
-        headers: userHeaders('remove-user-1')
-      })
+        const { result, statusCode } = await server.inject({
+          method: 'DELETE',
+          url,
+          headers: userHeaders('remove-user-1')
+        })
 
-      expect(statusCode).toBe(202)
-      expect(result.deployment).toMatchObject({
-        status: 'removing',
-        progressSteps: null,
-        operation: { state: 'requested' }
-      })
+        expect(statusCode).toBe(202)
+        expect(result.deployment).toMatchObject({
+          status: 'removing',
+          progressSteps: null,
+          operation: { state: 'requested' }
+        })
 
-      await wait()
+        await wait()
 
-      const stored = await server.db
-        .collection('teamDeployments')
-        .findOne({ teamId: teamId.toString() })
+        const stored = await server.db
+          .collection('teamDeployments')
+          .findOne({ teamId: teamId.toString() })
 
-      expect(stored.gateway.allowedDeployments).toEqual([])
+        expect(stored.gateway.allowedDeployments).toEqual([])
 
-      const listed = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${teamId}/deployments`,
-        headers: userHeaders('remove-user-1')
-      })
+        const listed = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${teamId}/deployments`,
+          headers: userHeaders('remove-user-1')
+        })
 
-      expect(listed.result.items[0]).toMatchObject({
-        status: 'removed',
-        removedAt: expect.any(String),
-        progressSteps: null
-      })
+        expect(listed.result.items[0]).toMatchObject({
+          status: 'removed',
+          removedAt: expect.any(String),
+          progressSteps: null
+        })
 
-      const again = await server.inject({
-        method: 'DELETE',
-        url,
-        headers: userHeaders('remove-user-1')
-      })
+        const again = await server.inject({
+          method: 'DELETE',
+          url,
+          headers: userHeaders('remove-user-1')
+        })
 
-      expect(again.statusCode).toBe(200)
-      expect(again.result.deployment.status).toBe('removed')
-    })
+        expect(again.statusCode).toBe(200)
+        expect(again.result.deployment.status).toBe('removed')
+      }
+    )
 
     test('refuses a model still being set up', async () => {
       const teamId = await createTeam('remove-user-2')
@@ -953,23 +1068,26 @@ describe('team deployments routes', () => {
       expect(result.code).toBe('admin-required')
     })
 
-    test('returns 404 for a non-member and for an unknown deployment', async () => {
-      const { teamId, url } = await activeDeployment('remove-user-4')
+    test(
+      'returns 404 for a non-member ' + 'and for an unknown deployment',
+      async () => {
+        const { teamId, url } = await activeDeployment('remove-user-4')
 
-      const stranger = await server.inject({
-        method: 'DELETE',
-        url,
-        headers: userHeaders('remove-stranger-4')
-      })
-      const unknown = await server.inject({
-        method: 'DELETE',
-        url: `/v1/teams/${teamId}/deployments/${randomUUID()}`,
-        headers: userHeaders('remove-user-4')
-      })
+        const stranger = await server.inject({
+          method: 'DELETE',
+          url,
+          headers: userHeaders('remove-stranger-4')
+        })
+        const unknown = await server.inject({
+          method: 'DELETE',
+          url: `/v1/teams/${teamId}/deployments/${randomUUID()}`,
+          headers: userHeaders('remove-user-4')
+        })
 
-      expect(stranger.statusCode).toBe(404)
-      expect(unknown.statusCode).toBe(404)
-    })
+        expect(stranger.statusCode).toBe(404)
+        expect(unknown.statusCode).toBe(404)
+      }
+    )
   })
 
   describe('addressing the team by its slug', () => {
@@ -979,143 +1097,155 @@ describe('team deployments routes', () => {
       return team.slug
     }
 
-    test('requests, reads, lists and removes a deployment the same as by id', async () => {
-      const label = 'slug-user-1'
-      const teamId = await createTeam(label)
-      const slug = await slugOf(teamId)
+    test(
+      'requests, reads, lists and ' +
+        'removes a deployment the same as ' +
+        'by id',
+      async () => {
+        const label = 'slug-user-1'
+        const teamId = await createTeam(label)
+        const slug = await slugOf(teamId)
 
-      const requested = await requestModel(slug, label)
+        const requested = await requestModel(slug, label)
 
-      expect(requested.statusCode).toBe(201)
-      expect(requested.headers.location).toBe(`/v1/teams/${slug}/deployments`)
+        expect(requested.statusCode).toBe(201)
+        expect(requested.headers.location).toBe(`/v1/teams/${slug}/deployments`)
 
-      // Held against the team's id, so the slug and the id see one record.
-      const stored = await server.db
-        .collection('teamDeployments')
-        .findOne({ teamId: teamId.toString() })
+        // Held against the team's id, so the slug and the id see one record.
+        const stored = await server.db
+          .collection('teamDeployments')
+          .findOne({ teamId: teamId.toString() })
 
-      expect(stored.deployments).toHaveLength(1)
+        expect(stored.deployments).toHaveLength(1)
 
-      const byId = await requestModel(teamId, label)
+        const byId = await requestModel(teamId, label)
 
-      expect(byId.statusCode).toBe(409)
-      expect(byId.result.code).toBe('deployment-exists')
+        expect(byId.statusCode).toBe(409)
+        expect(byId.result.code).toBe('deployment-exists')
 
-      const deploymentUrl = `/v1/teams/${slug}/deployments/${requested.result.deployment._id}`
-      const read = await server.inject({
-        method: 'GET',
-        url: deploymentUrl,
-        headers: userHeaders(label)
-      })
-      const listed = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${slug}/deployments`,
-        headers: userHeaders(label)
-      })
+        const deploymentUrl = `/v1/teams/${slug}/deployments/${requested.result.deployment._id}`
+        const read = await server.inject({
+          method: 'GET',
+          url: deploymentUrl,
+          headers: userHeaders(label)
+        })
+        const listed = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${slug}/deployments`,
+          headers: userHeaders(label)
+        })
 
-      expect(read.statusCode).toBe(200)
-      expect(listed.result.items).toHaveLength(1)
+        expect(read.statusCode).toBe(200)
+        expect(listed.result.items).toHaveLength(1)
 
-      await wait()
+        await wait()
 
-      const removed = await server.inject({
-        method: 'DELETE',
-        url: deploymentUrl,
-        headers: userHeaders(label)
-      })
+        const removed = await server.inject({
+          method: 'DELETE',
+          url: deploymentUrl,
+          headers: userHeaders(label)
+        })
 
-      expect(removed.statusCode).toBe(202)
-      expect(removed.result.deployment.status).toBe('removing')
+        expect(removed.statusCode).toBe(202)
+        expect(removed.result.deployment.status).toBe('removing')
 
-      await wait()
+        await wait()
 
-      const done = await server.inject({
-        method: 'GET',
-        url: deploymentUrl,
-        headers: userHeaders(label)
-      })
+        const done = await server.inject({
+          method: 'GET',
+          url: deploymentUrl,
+          headers: userHeaders(label)
+        })
 
-      expect(done.result.deployment.status).toBe('removed')
-    })
+        expect(done.result.deployment.status).toBe('removed')
+      }
+    )
 
-    test('keeps a person who is not in the team out, and a team member who is not an admin from removing', async () => {
-      const label = 'slug-user-2'
-      const teamId = await createTeam(label)
-      const slug = await slugOf(teamId)
-      const requested = await requestModel(slug, label)
-      const deploymentUrl = `/v1/teams/${slug}/deployments/${requested.result.deployment._id}`
+    test(
+      'keeps a person who is not in the team out, and a team member who ' +
+        'is not an admin from removing',
+      async () => {
+        const label = 'slug-user-2'
+        const teamId = await createTeam(label)
+        const slug = await slugOf(teamId)
+        const requested = await requestModel(slug, label)
+        const deploymentUrl = `/v1/teams/${slug}/deployments/${requested.result.deployment._id}`
 
-      await signIn('slug-member-2')
-      await server.db.collection('teamMembers').insertOne({
-        teamId: teamId.toString(),
-        userId: userHeaders('slug-member-2')['x-user-id'],
-        role: 'user',
-        status: 'active'
-      })
+        await signIn('slug-member-2')
+        await server.db.collection('teamMembers').insertOne({
+          teamId: teamId.toString(),
+          userId: userHeaders('slug-member-2')['x-user-id'],
+          role: 'user',
+          status: 'active'
+        })
 
-      const asMember = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${slug}/deployments`,
-        headers: userHeaders('slug-member-2')
-      })
-      const memberRemoves = await server.inject({
-        method: 'DELETE',
-        url: deploymentUrl,
-        headers: userHeaders('slug-member-2')
-      })
-      const stranger = userHeaders('slug-stranger-2')
-      const strangerRequests = await requestModel(slug, 'slug-stranger-2')
-      const strangerLists = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${slug}/deployments`,
-        headers: stranger
-      })
-      const strangerReads = await server.inject({
-        method: 'GET',
-        url: deploymentUrl,
-        headers: stranger
-      })
-      const strangerRemoves = await server.inject({
-        method: 'DELETE',
-        url: deploymentUrl,
-        headers: stranger
-      })
+        const asMember = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${slug}/deployments`,
+          headers: userHeaders('slug-member-2')
+        })
+        const memberRemoves = await server.inject({
+          method: 'DELETE',
+          url: deploymentUrl,
+          headers: userHeaders('slug-member-2')
+        })
+        const stranger = userHeaders('slug-stranger-2')
+        const strangerRequests = await requestModel(slug, 'slug-stranger-2')
+        const strangerLists = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${slug}/deployments`,
+          headers: stranger
+        })
+        const strangerReads = await server.inject({
+          method: 'GET',
+          url: deploymentUrl,
+          headers: stranger
+        })
+        const strangerRemoves = await server.inject({
+          method: 'DELETE',
+          url: deploymentUrl,
+          headers: stranger
+        })
 
-      expect(asMember.statusCode).toBe(200)
-      expect(memberRemoves.statusCode).toBe(403)
-      expect(memberRemoves.result.code).toBe('admin-required')
-      expect(strangerRequests.statusCode).toBe(404)
-      expect(strangerLists.statusCode).toBe(404)
-      expect(strangerReads.statusCode).toBe(404)
-      expect(strangerRemoves.statusCode).toBe(404)
-    })
+        expect(asMember.statusCode).toBe(200)
+        expect(memberRemoves.statusCode).toBe(403)
+        expect(memberRemoves.result.code).toBe('admin-required')
+        expect(strangerRequests.statusCode).toBe(404)
+        expect(strangerLists.statusCode).toBe(404)
+        expect(strangerReads.statusCode).toBe(404)
+        expect(strangerRemoves.statusCode).toBe(404)
+      }
+    )
 
-    test('is not found for a slug no team holds, as for an id no team holds', async () => {
-      const label = 'slug-user-3'
+    test(
+      'is not found for a slug no team ' + 'holds, as for an id no team holds',
+      async () => {
+        const label = 'slug-user-3'
 
-      await signIn(label)
+        await signIn(label)
 
-      const requested = await requestModel('no-such-team', label)
-      const listed = await server.inject({
-        method: 'GET',
-        url: '/v1/teams/no-such-team/deployments',
-        headers: userHeaders(label)
-      })
-      const read = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/no-such-team/deployments/${randomUUID()}`,
-        headers: userHeaders(label)
-      })
-      const removed = await server.inject({
-        method: 'DELETE',
-        url: `/v1/teams/no-such-team/deployments/${randomUUID()}`,
-        headers: userHeaders(label)
-      })
+        const requested = await requestModel('no-such-team', label)
+        const listed = await server.inject({
+          method: 'GET',
+          url: '/v1/teams/no-such-team/deployments',
+          headers: userHeaders(label)
+        })
+        const read = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/no-such-team/deployments/${randomUUID()}`,
+          headers: userHeaders(label)
+        })
+        const removed = await server.inject({
+          method: 'DELETE',
+          url: `/v1/teams/no-such-team/deployments/${randomUUID()}`,
+          headers: userHeaders(label)
+        })
 
-      expect(requested.statusCode).toBe(404)
-      expect(listed.statusCode).toBe(404)
-      expect(read.statusCode).toBe(404)
-      expect(removed.statusCode).toBe(404)
-    })
+        expect(requested.statusCode).toBe(404)
+        expect(listed.statusCode).toBe(404)
+        expect(read.statusCode).toBe(404)
+        expect(removed.statusCode).toBe(404)
+      }
+    )
   })
 })

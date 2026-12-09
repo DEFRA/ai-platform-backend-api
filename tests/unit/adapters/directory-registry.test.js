@@ -1,4 +1,7 @@
-import { getDirectory, selectDirectory } from '../../../src/adapters/directory-registry.js'
+import {
+  getDirectory,
+  selectDirectory
+} from '../../../src/adapters/directory-registry.js'
 import { mockDirectory } from '../../../src/adapters/mock-directory.js'
 
 describe('selecting the directory', () => {
@@ -17,11 +20,16 @@ describe('selecting the directory', () => {
     }
   )
 
-  test('refuses the mock in the prod environment, even when it is registered', () => {
-    expect(() => selectDirectory({ mock }, 'mock', 'prod')).toThrow(
-      'DIRECTORY_MODE must not be "mock" in the prod environment'
-    )
-  })
+  test(
+    'refuses the mock in the prod ' +
+      'environment, even when it is ' +
+      'registered',
+    () => {
+      expect(() => selectDirectory({ mock }, 'mock', 'prod')).toThrow(
+        'DIRECTORY_MODE must not be "mock" in the prod environment'
+      )
+    }
+  )
 
   test('refuses graph until it is registered, saying why', () => {
     expect(() => selectDirectory({ mock }, 'graph', 'dev')).toThrow(
@@ -83,8 +91,8 @@ describe('the directory at start-up', () => {
       vi.stubEnv(key, value)
     }
 
-    await expect(import('../../../src/adapters/directory-registry.js')).rejects.toThrow(
-      message
-    )
+    await expect(
+      import('../../../src/adapters/directory-registry.js')
+    ).rejects.toThrow(message)
   })
 })

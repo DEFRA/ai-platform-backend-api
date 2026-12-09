@@ -21,7 +21,10 @@ const blocked = {
  * changes another's, and anything outside the fixed format is refused with the
  * stored window unchanged.
  * @param {string} name
- * @param {() => import('../../src/adapters/access-window-store.js').AccessWindowStore} createStore - a store in which every window starts empty
+ * @param {(
+ * ) => import(
+ *   '../../src/adapters/access-window-store.js'
+ * ).AccessWindowStore} createStore - a store in which every window starts empty
  * @param {{environment?: string, otherEnvironment?: string}} [options]
  */
 export function describeAccessWindowStoreContract (
@@ -49,20 +52,29 @@ export function describeAccessWindowStoreContract (
       ])
     })
 
-    test('replaces the whole window on a write, and an empty list clears it', async () => {
-      const store = createStore()
+    test(
+      'replaces the whole window on a ' +
+        'write, and an empty list clears ' +
+        'it',
+      async () => {
+        const store = createStore()
 
-      await store.write({ environment, teamSlug, entries: [ordinary, blocked] })
-      await store.write({ environment, teamSlug, entries: [blocked] })
+        await store.write({
+          environment,
+          teamSlug,
+          entries: [ordinary, blocked]
+        })
+        await store.write({ environment, teamSlug, entries: [blocked] })
 
-      await expect(store.read({ environment, teamSlug })).resolves.toEqual([
-        blocked
-      ])
+        await expect(store.read({ environment, teamSlug })).resolves.toEqual([
+          blocked
+        ])
 
-      await store.write({ environment, teamSlug, entries: [] })
+        await store.write({ environment, teamSlug, entries: [] })
 
-      await expect(store.read({ environment, teamSlug })).resolves.toEqual([])
-    })
+        await expect(store.read({ environment, teamSlug })).resolves.toEqual([])
+      }
+    )
 
     test('writing the same window twice leaves it as written', async () => {
       const store = createStore()

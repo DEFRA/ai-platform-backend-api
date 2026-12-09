@@ -19,16 +19,19 @@ describe('the mock usage reader', () => {
     expect(first.length).toBeGreaterThan(0)
   })
 
-  test('has a row per day and model across the window, end excluded', async () => {
-    const rows = await createMockUsageReader().readUsage({
-      ...window,
-      teamSlug: 'team-a'
-    })
+  test(
+    'has a row per day and model ' + 'across the window, end ' + 'excluded',
+    async () => {
+      const rows = await createMockUsageReader().readUsage({
+        ...window,
+        teamSlug: 'team-a'
+      })
 
-    expect(new Set(rows.map((row) => row.day))).toEqual(
-      new Set(['2026-11-01', '2026-11-02', '2026-11-03'])
-    )
-  })
+      expect(new Set(rows.map((row) => row.day))).toEqual(
+        new Set(['2026-11-01', '2026-11-02', '2026-11-03'])
+      )
+    }
+  )
 
   test('invents no team: every API at once is empty', async () => {
     expect(await createMockUsageReader().readUsage(window)).toEqual([])
@@ -50,32 +53,38 @@ describe('the mock usage reader', () => {
     expect(rows.every((row) => row.teamSlug === 'research')).toBe(true)
   })
 
-  test('has a few refused days, the same every time, inside the window', async () => {
-    const reader = createMockUsageReader()
-    const wide = {
-      environment: 'infradev',
-      from: '2026-11-01',
-      to: '2026-12-01'
-    }
-    const first = await reader.readRefusals({ ...wide, teamSlug: 'team-a' })
+  test(
+    'has a few refused days, the ' + 'same every time, inside the ' + 'window',
+    async () => {
+      const reader = createMockUsageReader()
+      const wide = {
+        environment: 'infradev',
+        from: '2026-11-01',
+        to: '2026-12-01'
+      }
+      const first = await reader.readRefusals({ ...wide, teamSlug: 'team-a' })
 
-    expect(first).toEqual(
-      await reader.readRefusals({ ...wide, teamSlug: 'team-a' })
-    )
-    expect(
-      first.every(
-        (row) => row.day >= wide.from && row.day < wide.to && row.refused > 0
+      expect(first).toEqual(
+        await reader.readRefusals({ ...wide, teamSlug: 'team-a' })
       )
-    ).toBe(true)
-  })
+      expect(
+        first.every(
+          (row) => row.day >= wide.from && row.day < wide.to && row.refused > 0
+        )
+      ).toBe(true)
+    }
+  )
 
-  test('refuses an environment name that is not one when counting refusals', async () => {
-    await expect(
-      createMockUsageReader().readRefusals({
-        ...window,
-        environment: 'No Way',
-        teamSlug: 'x'
-      })
-    ).rejects.toMatchObject({ code: 'usage-not-available' })
-  })
+  test(
+    'refuses an environment name that ' + 'is not one when counting refusals',
+    async () => {
+      await expect(
+        createMockUsageReader().readRefusals({
+          ...window,
+          environment: 'No Way',
+          teamSlug: 'x'
+        })
+      ).rejects.toMatchObject({ code: 'usage-not-available' })
+    }
+  )
 })

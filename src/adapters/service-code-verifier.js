@@ -7,11 +7,14 @@
  * A real adapter implements the same shape and is selected by config.
  *
  * @typedef {object} ServiceCodeVerification
- * @property {boolean} verified - whether the code was confirmed against a source
+ * @property {boolean} verified - whether the code was confirmed against a
+ *   source
  * @property {string|null} source - what confirmed it, null when nothing could
  *
  * @typedef {object} ServiceCodeVerifier
- * @property {(serviceCode: string) => Promise<ServiceCodeVerification>} verify - never throws for an unknown code; an unverified code is a fact about the code, not a failure
+ * @property {(serviceCode: string) => Promise<ServiceCodeVerification>} verify
+ *   - never throws for an unknown code; an unverified code is a fact about the
+ *   code, not a failure
  */
 
 export {}

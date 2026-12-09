@@ -86,21 +86,25 @@ describe('the Log Analytics usage reader', () => {
     expect(Object.keys(options.body)).toEqual(['query'])
   })
 
-  test('joins the LLM log to the gateway log by correlation ID, one row per request', async () => {
-    const request = answerFor(ROWS)
+  test(
+    'joins the LLM log to the gateway log by correlation ID, one row per ' +
+      'request',
+    async () => {
+      const request = answerFor(ROWS)
 
-    await readerOver(request).readUsage({ ...window, teamSlug: 'team-a' })
+      await readerOver(request).readUsage({ ...window, teamSlug: 'team-a' })
 
-    const { query } = request.mock.calls[0][2].body
+      const { query } = request.mock.calls[0][2].body
 
-    expect(query).toContain('ApiManagementGatewayLlmLog')
-    expect(query).toContain('ApiManagementGatewayLogs')
-    expect(query).toContain('join kind=inner')
-    expect(query).toContain('by CorrelationId')
-    expect(query).toContain("ApiId == 'team-a'")
-    expect(query).toContain('datetime(2026-11-01)')
-    expect(query).toContain('datetime(2026-11-08)')
-  })
+      expect(query).toContain('ApiManagementGatewayLlmLog')
+      expect(query).toContain('ApiManagementGatewayLogs')
+      expect(query).toContain('join kind=inner')
+      expect(query).toContain('by CorrelationId')
+      expect(query).toContain("ApiId == 'team-a'")
+      expect(query).toContain('datetime(2026-11-01)')
+      expect(query).toContain('datetime(2026-11-08)')
+    }
+  )
 
   test('reads every API when no team is named', async () => {
     const request = answerFor(ROWS)
@@ -172,18 +176,21 @@ describe('the Log Analytics usage reader', () => {
     expect(await readerOver(async () => ({})).readUsage(window)).toEqual([])
   })
 
-  test('refuses a team slug that is not a slug, before asking Azure', async () => {
-    const request = answerFor(ROWS)
+  test(
+    'refuses a team slug that is ' + 'not a slug, before asking ' + 'Azure',
+    async () => {
+      const request = answerFor(ROWS)
 
-    await expect(
-      readerOver(request).readUsage({
-        ...window,
-        teamSlug: "x' or 1 == 1 //"
-      })
-    ).rejects.toThrow('team slug')
+      await expect(
+        readerOver(request).readUsage({
+          ...window,
+          teamSlug: "x' or 1 == 1 //"
+        })
+      ).rejects.toThrow('team slug')
 
-    expect(request).not.toHaveBeenCalled()
-  })
+      expect(request).not.toHaveBeenCalled()
+    }
+  )
 
   test.each([
     ['from', { from: '2026-11-01; drop' }],
@@ -214,18 +221,22 @@ describe('the Log Analytics usage reader', () => {
     ).rejects.toThrow('window')
   })
 
-  test('says an environment with no workspace has no usage, without asking Azure', async () => {
-    const request = answerFor(ROWS)
+  test(
+    'says an environment with no workspace has no usage, without asking ' +
+      'Azure',
+    async () => {
+      const request = answerFor(ROWS)
 
-    await expect(
-      readerOver(request).readUsage({ ...window, environment: 'sandbox' })
-    ).rejects.toMatchObject({ code: 'usage-not-available' })
-    await expect(
-      readerOver(request).readUsage({ ...window, environment: 'qa' })
-    ).rejects.toMatchObject({ code: 'usage-not-available' })
+      await expect(
+        readerOver(request).readUsage({ ...window, environment: 'sandbox' })
+      ).rejects.toMatchObject({ code: 'usage-not-available' })
+      await expect(
+        readerOver(request).readUsage({ ...window, environment: 'qa' })
+      ).rejects.toMatchObject({ code: 'usage-not-available' })
 
-    expect(request).not.toHaveBeenCalled()
-  })
+      expect(request).not.toHaveBeenCalled()
+    }
+  )
 
   test('passes the caller signal to ARM', async () => {
     const request = answerFor(ROWS)
@@ -236,20 +247,24 @@ describe('the Log Analytics usage reader', () => {
     expect(request.mock.calls[0][2].signal).toBe(signal)
   })
 
-  test("limits both tables to this environment's own API Management", async () => {
-    const request = answerFor(ROWS)
+  test(
+    'limits both tables to this ' + "environment's own API " + 'Management',
+    async () => {
+      const request = answerFor(ROWS)
 
-    await readerOver(request).readUsage({ ...window, teamSlug: 'team-a' })
+      await readerOver(request).readUsage({ ...window, teamSlug: 'team-a' })
 
-    const { query } = request.mock.calls[0][2].body
-    const filter =
-      "_ResourceId =~ '/subscriptions/00000000-0000-0000-0000-000000000005/resourcegroups/rg-test/providers/microsoft.apimanagement/service/apim-test'"
+      const { query } = request.mock.calls[0][2].body
+      const filter =
+        '_ResourceId =~ ' +
+        "'/subscriptions/00000000-0000-0000-0000-000000000005/resourcegroups/rg-test/providers/microsoft.apimanagement/service/apim-test'"
 
-    expect(query.split(filter)).toHaveLength(3)
-    expect(
-      query.indexOf(filter) < query.indexOf('ApiManagementGatewayLlmLog')
-    ).toBe(true)
-  })
+      expect(query.split(filter)).toHaveLength(3)
+      expect(
+        query.indexOf(filter) < query.indexOf('ApiManagementGatewayLlmLog')
+      ).toBe(true)
+    }
+  )
 
   test('keeps two environments that log to one workspace apart', async () => {
     const request = answerFor(ROWS)
@@ -299,7 +314,8 @@ describe('the Log Analytics usage reader', () => {
     ['an error', { error: { code: 'PartialError' } }],
     ['an Error', { Error: { code: 'PartialError' } }]
   ])(
-    'refuses an answer that carries %s beside rows, never showing partial totals',
+    'refuses an answer that carries %s beside rows, never showing ' +
+      'partial totals',
     async (_name, extra) => {
       const request = vi.fn(async () => ({
         ...tableOf(ROWS['team-a']),
@@ -320,18 +336,21 @@ describe('the Log Analytics usage reader', () => {
     )
   })
 
-  test('narrows to one subscription for a personal key, after checking it', async () => {
-    const request = answerFor(ROWS)
+  test(
+    'narrows to one subscription for ' + 'a personal key, after checking it',
+    async () => {
+      const request = answerFor(ROWS)
 
-    await readerOver(request).readUsage({
-      ...window,
-      subscriptionId: 'sub-abc_123'
-    })
+      await readerOver(request).readUsage({
+        ...window,
+        subscriptionId: 'sub-abc_123'
+      })
 
-    expect(request.mock.calls[0][2].body.query).toContain(
-      "| where ApimSubscriptionId == 'sub-abc_123'"
-    )
-  })
+      expect(request.mock.calls[0][2].body.query).toContain(
+        "| where ApimSubscriptionId == 'sub-abc_123'"
+      )
+    }
+  )
 
   test.each(["x' or 1==1", '', 'a b', '-lead'])(
     'refuses the subscription %j before asking Azure',

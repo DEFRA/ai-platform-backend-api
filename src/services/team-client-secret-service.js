@@ -45,18 +45,22 @@ const REFUSALS = {
   notAllowed: {
     make: Boom.conflict,
     message:
-      'Client secrets are not allowed in this environment: applications there federate instead',
+      'Client secrets are not allowed in this environment: applications ' +
+      'there federate instead',
     code: 'client-secrets-not-allowed'
   },
   notSetUp: {
     make: Boom.conflict,
     message:
-      'This environment is not set up for the team yet, so it has no registration to hold a secret',
+      'This environment is not set up for the team yet, so it has no ' +
+      'registration to hold a secret',
     code: 'environment-not-set-up'
   },
   limit: {
     make: Boom.conflict,
-    message: `The team already holds ${MAX_CLIENT_SECRETS} client secrets in this environment that have not expired`,
+    message:
+      `The team already holds ${MAX_CLIENT_SECRETS} client secrets in ` +
+      'this environment that have not expired',
     code: 'credential-limit-reached'
   },
   keyReused: {
@@ -280,9 +284,35 @@ async function addUnderLock (db, locker, context, deps) {
  * audited as an `access.denied`. Disabling the team alone does not stop it.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, name?: string, actor: {userId: string}, idempotencyKey: string}} params - `teamId` is the team's id or slug
- * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry, issuerRegistry?: import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry, vault?: import('../adapters/credential-vault.js').CredentialVault}} [deps]
- * @returns {Promise<{credential: {id: string, keyHint: string, expiresAt: string|null, environment: string, name: string|null}, secret?: string, replay: boolean}>}
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   name?: string,
+ *   actor: {userId: string},
+ *   idempotencyKey: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry,
+ *   issuerRegistry?: import(
+ *     '../adapters/credential-issuer-registry.js'
+ *   ).CredentialIssuerRegistry,
+ *   vault?: import('../adapters/credential-vault.js').CredentialVault
+ * }} [deps]
+ * @returns {Promise<
+ *   {
+ *     credential: {
+ *       id: string,
+ *       keyHint: string,
+ *       expiresAt: string|null,
+ *       environment: string,
+ *       name: string|null
+ *     },
+ *     secret?: string,
+ *     replay: boolean
+ *   }
+ * >}
  */
 async function addTeamClientSecret (
   db,
@@ -367,6 +397,4 @@ async function addUnderEnvironmentLock (db, locker, context, deps) {
   }
 }
 
-export {
-  addTeamClientSecret
-}
+export { addTeamClientSecret }

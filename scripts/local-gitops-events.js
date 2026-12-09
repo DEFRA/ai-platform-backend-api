@@ -66,7 +66,8 @@ function assertFlociEndpoint (name, value) {
 
   if (!FLOCI_HOSTS.has(hostname)) {
     throw new Error(
-      `Refusing to run: ${name} points at ${hostname}, not Floci (localhost or floci)`
+      `Refusing to run: ${name} points at ${hostname}, not Floci ` +
+        '(localhost or floci)'
     )
   }
 }
@@ -88,7 +89,13 @@ function intervalMsOf (text) {
  * anything that is not Floci. The names are the backend's own, so the same
  * shell serves both.
  * @param {{env?: Record<string, string|undefined>, argv?: string[]}} [input]
- * @returns {{sqsEndpoint: string, snsEndpoint: string, queueUrl: string, topicArn: string, intervalMs: number}}
+ * @returns {{
+ *   sqsEndpoint: string,
+ *   snsEndpoint: string,
+ *   queueUrl: string,
+ *   topicArn: string,
+ *   intervalMs: number
+ * }}
  */
 function optionsOf ({ env = process.env, argv = [] } = {}) {
   const { values } = parseArgs({
@@ -254,7 +261,8 @@ async function playCommand ({
 
   if (statuses.length === 0) {
     log(
-      `Nothing to send for ${command.type} (operation ${command.operationId ?? 'none'})`
+      `Nothing to send for ${command.type} (operation ` +
+        `${command.operationId ?? 'none'})`
     )
 
     return
@@ -308,7 +316,10 @@ async function takeMessage ({ message, acknowledge, start, log }) {
   }
 
   log(
-    `Received ${command.type}${command.state ? ` from ${command.state}` : ''} for operation ${command.operationId ?? 'none'} (${command.environment}/${command.team ?? 'environment'})`
+    'Received ' +
+      `${command.type}${command.state ? ` from ${command.state}` : ''} ` +
+      `for operation ${command.operationId ?? 'none'} ` +
+      `(${command.environment}/${command.team ?? 'environment'})`
   )
   start(command)
 }
@@ -320,7 +331,8 @@ async function failFastUnlessQueueExists (sqs, queueUrl) {
     )
   } catch (error) {
     throw new Error(
-      `Cannot reach the worker queue (is Floci up with compose/floci/start.d/20-gitops-queues.sh run?): ${error.message}`
+      'Cannot reach the worker queue (is Floci up with ' +
+        `compose/floci/start.d/20-gitops-queues.sh run?): ${error.message}`
     )
   }
 }
@@ -359,7 +371,9 @@ async function run (options, { signal, log = console.log }) {
 
   await failFastUnlessQueueExists(sqs, options.queueUrl)
   log(
-    `Playing the worker's success events for commands on ${WORKER_QUEUE}, ${options.intervalMs / 1000} s apart. Ctrl+C stops.`
+    "Playing the worker's success events for commands on " +
+      `${WORKER_QUEUE}, ${options.intervalMs / 1000} s apart. Ctrl+C ` +
+      'stops.'
   )
 
   while (!signal.aborted) {

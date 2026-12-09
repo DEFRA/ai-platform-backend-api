@@ -12,7 +12,8 @@ const RATE_LIMIT_STATUSES = new Set([
 /**
  * Whether a GitHub error is a primary or secondary rate limit: a 403 or 429
  * that carries `retry-after`, or reports no requests remaining.
- * @param {{status?: number, response?: {headers?: Record<string, string>}}} error
+ * @param {{status?: number, response?: {headers?: Record<string, string>}}}
+ *   error
  * @returns {boolean}
  */
 function isRateLimited (error) {
@@ -57,7 +58,13 @@ function rateLimitedError (retryAtMs) {
  * The backoff is shared by everything using the reader, because GitHub's
  * limits apply to the App installation, not to one operation.
  * @param {{now?: () => number, maxCachedUrls?: number}} [options]
- * @returns {{read: (octokit: import('octokit').Octokit, route: string, params?: object) => Promise<any>}}
+ * @returns {{
+ *   read: (
+ *     octokit: import('octokit').Octokit,
+ *     route: string,
+ *     params?: object
+ *   ) => Promise<any>
+ * }}
  */
 function createConditionalReader ({
   now = Date.now,
@@ -124,7 +131,4 @@ function createConditionalReader ({
   return { read }
 }
 
-export {
-  isRateLimited,
-  createConditionalReader
-}
+export { isRateLimited, createConditionalReader }

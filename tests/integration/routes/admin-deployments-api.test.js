@@ -1,10 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import {
-  appAuth,
-  authFor,
-  withTestUsers
-} from '../../fixtures/portal-token.js'
+import { appAuth, authFor, withTestUsers } from '../../fixtures/portal-token.js'
 
 const ENVIRONMENTS = ['route-dev', 'route-test']
 const DEV = ENVIRONMENTS[0]
@@ -108,51 +104,59 @@ describe('admin team deployments Deployments tab routes', () => {
       .toArray()
 
   describe(`GET ${BASE}`, () => {
-    test('lists the deployments in the first environment by default, with the lists the filters need', async () => {
-      const { teamId, name } = await seedTeam()
+    test(
+      'lists the deployments in the first environment by default, with ' +
+        'the lists the filters need',
+      async () => {
+        const { teamId, name } = await seedTeam()
 
-      await seedCredential(teamId, DEV)
+        await seedCredential(teamId, DEV)
 
-      const { statusCode, result } = await call('GET', BASE)
+        const { statusCode, result } = await call('GET', BASE)
 
-      expect(statusCode).toBe(200)
-      expect(result).toMatchObject({
-        page: 1,
-        pageSize: 10,
-        total: 1,
-        environment: DEV,
-        options: { environments: ENVIRONMENTS }
-      })
-      expect(result.deployments).toEqual([
-        {
-          teamId,
-          teamName: name,
+        expect(statusCode).toBe(200)
+        expect(result).toMatchObject({
+          page: 1,
+          pageSize: 10,
+          total: 1,
           environment: DEV,
-          models: [expect.objectContaining({ slug: 'gpt-4o' })],
+          options: { environments: ENVIRONMENTS }
+        })
+        expect(result.deployments).toEqual([
+          {
+            teamId,
+            teamName: name,
+            environment: DEV,
+            models: [expect.objectContaining({ slug: 'gpt-4o' })],
+            status: 'ready',
+            credential: 'active',
+            lastChangedAt: '2026-10-30T11:00:00.000Z'
+          }
+        ])
+      }
+    )
+
+    test(
+      'takes an environment, a search, a model, a status, a credential ' +
+        'and a page',
+      async () => {
+        const { teamId } = await seedTeam()
+        const query = new URLSearchParams({
+          environment: TEST,
+          search: 'route team',
+          model: 'gpt-4o',
           status: 'ready',
-          credential: 'active',
-          lastChangedAt: '2026-10-30T11:00:00.000Z'
-        }
-      ])
-    })
+          credential: 'none',
+          page: '1'
+        })
 
-    test('takes an environment, a search, a model, a status, a credential and a page', async () => {
-      const { teamId } = await seedTeam()
-      const query = new URLSearchParams({
-        environment: TEST,
-        search: 'route team',
-        model: 'gpt-4o',
-        status: 'ready',
-        credential: 'none',
-        page: '1'
-      })
+        const { statusCode, result } = await call('GET', `${BASE}?${query}`)
 
-      const { statusCode, result } = await call('GET', `${BASE}?${query}`)
-
-      expect(statusCode).toBe(200)
-      expect(result.environment).toBe(TEST)
-      expect(result.deployments.map((row) => row.teamId)).toEqual([teamId])
-    })
+        expect(statusCode).toBe(200)
+        expect(result.environment).toBe(TEST)
+        expect(result.deployments.map((row) => row.teamId)).toEqual([teamId])
+      }
+    )
 
     test.each([
       ['an environment the instance does not list', 'environment=nowhere'],
@@ -171,25 +175,33 @@ describe('admin team deployments Deployments tab routes', () => {
       expect(JSON.stringify(result)).not.toContain('colour')
     })
 
-    test('refuses a person who is not a Platform Admin with 403 and an access.denied event', async () => {
-      const { statusCode, result } = await call('GET', BASE, {
-        headers: asPerson()
-      })
+    test(
+      'refuses a person who is not a Platform Admin with 403 and an ' +
+        'access.denied event',
+      async () => {
+        const { statusCode, result } = await call('GET', BASE, {
+          headers: asPerson()
+        })
 
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('platform-admin-required')
-      expect(await denied()).toHaveLength(1)
-    })
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('platform-admin-required')
+        expect(await denied()).toHaveLength(1)
+      }
+    )
 
-    test('refuses the frontend’s app-only token with 401 invalid-token and no event', async () => {
-      const { statusCode, result } = await call('GET', BASE, {
-        headers: appAuth()
-      })
+    test(
+      'refuses the frontend’s app-only token with 401 invalid-token and ' +
+        'no event',
+      async () => {
+        const { statusCode, result } = await call('GET', BASE, {
+          headers: appAuth()
+        })
 
-      expect(statusCode).toBe(401)
-      expect(result.code).toBe('invalid-token')
-      expect(await denied()).toEqual([])
-    })
+        expect(statusCode).toBe(401)
+        expect(result.code).toBe('invalid-token')
+        expect(await denied()).toEqual([])
+      }
+    )
 
     test('refuses a request with no token with 401', async () => {
       const { statusCode } = await call('GET', BASE, { headers: {} })
@@ -199,50 +211,54 @@ describe('admin team deployments Deployments tab routes', () => {
   })
 
   describe(`GET ${BASE}/{teamId}/{environment}`, () => {
-    test('returns the team, status, credential, client secrets by key ending, models and the team’s environments, with no secret value', async () => {
-      const { teamId, name } = await seedTeam()
+    test(
+      'returns the team, status, credential, client secrets by key ' +
+        'ending, models and the team’s environments, with no secret value',
+      async () => {
+        const { teamId, name } = await seedTeam()
 
-      await seedCredential(teamId, DEV)
+        await seedCredential(teamId, DEV)
 
-      const { statusCode, result } = await call(
-        'GET',
-        `${BASE}/${teamId}/${DEV}`
-      )
+        const { statusCode, result } = await call(
+          'GET',
+          `${BASE}/${teamId}/${DEV}`
+        )
 
-      expect(statusCode).toBe(200)
-      expect(result).toMatchObject({
-        team: { id: teamId, name, status: 'active', memberCount: 0 },
-        environment: DEV,
-        status: 'ready',
-        credential: { status: 'active' },
-        clientSecrets: {
-          used: 1,
-          limit: 3,
-          items: [expect.objectContaining({ keyHint: 'WXYZ' })]
-        },
-        federations: [],
-        deployments: [
-          expect.objectContaining({
-            modelSlug: 'gpt-4o',
-            status: 'active',
-            retryable: false
-          })
-        ],
-        environments: [
-          {
-            environment: DEV,
-            credential: { status: 'active' },
-            servicePrincipalDisabledAt: null
+        expect(statusCode).toBe(200)
+        expect(result).toMatchObject({
+          team: { id: teamId, name, status: 'active', memberCount: 0 },
+          environment: DEV,
+          status: 'ready',
+          credential: { status: 'active' },
+          clientSecrets: {
+            used: 1,
+            limit: 3,
+            items: [expect.objectContaining({ keyHint: 'WXYZ' })]
           },
-          {
-            environment: TEST,
-            credential: { status: 'none' },
-            servicePrincipalDisabledAt: null
-          }
-        ]
-      })
-      expect(JSON.stringify(result)).not.toContain('ext-')
-    })
+          federations: [],
+          deployments: [
+            expect.objectContaining({
+              modelSlug: 'gpt-4o',
+              status: 'active',
+              retryable: false
+            })
+          ],
+          environments: [
+            {
+              environment: DEV,
+              credential: { status: 'active' },
+              servicePrincipalDisabledAt: null
+            },
+            {
+              environment: TEST,
+              credential: { status: 'none' },
+              servicePrincipalDisabledAt: null
+            }
+          ]
+        })
+        expect(JSON.stringify(result)).not.toContain('ext-')
+      }
+    )
 
     test.each([
       ['a team that does not exist', `${BASE}/000000000000000000000000/${DEV}`],
@@ -254,13 +270,16 @@ describe('admin team deployments Deployments tab routes', () => {
       expect(result.code).toBe('deployment-not-found')
     })
 
-    test('answers 404 for an environment the instance does not list', async () => {
-      const { teamId } = await seedTeam()
+    test(
+      'answers 404 for an ' + 'environment the instance ' + 'does not list',
+      async () => {
+        const { teamId } = await seedTeam()
 
-      expect(
-        (await call('GET', `${BASE}/${teamId}/elsewhere`)).statusCode
-      ).toBe(404)
-    })
+        expect(
+          (await call('GET', `${BASE}/${teamId}/elsewhere`)).statusCode
+        ).toBe(404)
+      }
+    )
 
     test('refuses a person who is not a Platform Admin with 403', async () => {
       const { teamId } = await seedTeam()
@@ -307,53 +326,64 @@ describe('admin team deployments Deployments tab routes', () => {
         .find({ action: 'admin.credentials.disable', teamId })
         .toArray()
 
-    test('acts on one environment and writes one event with the reason', async () => {
-      const { teamId } = await seedTeam()
+    test(
+      'acts on one environment and ' + 'writes one event with the ' + 'reason',
+      async () => {
+        const { teamId } = await seedTeam()
 
-      await seedCredential(teamId, DEV)
+        await seedCredential(teamId, DEV)
 
-      const { statusCode, result } = await post(teamId)
+        const { statusCode, result } = await post(teamId)
 
-      expect(statusCode).toBe(200)
-      expect(result.environment).toBe(DEV)
-      expect(result.credential.status).toBe('disabled')
-      expect(await events(teamId)).toEqual([
-        expect.objectContaining({
-          reason: REASON,
-          environment: DEV,
-          role: 'platform-admin'
+        expect(statusCode).toBe(200)
+        expect(result.environment).toBe(DEV)
+        expect(result.credential.status).toBe('disabled')
+        expect(await events(teamId)).toEqual([
+          expect.objectContaining({
+            reason: REASON,
+            environment: DEV,
+            role: 'platform-admin'
+          })
+        ])
+      }
+    )
+
+    test(
+      'a repeat with the same Idempotency-Key and reason is a 200 with no ' +
+        'second event',
+      async () => {
+        const { teamId } = await seedTeam()
+        const headers = withKey()
+
+        await seedCredential(teamId, DEV)
+        await post(teamId, { headers })
+
+        const again = await post(teamId, { headers })
+
+        expect(again.statusCode).toBe(200)
+        expect(await events(teamId)).toHaveLength(1)
+      }
+    )
+
+    test(
+      'the same Idempotency-Key with another reason is 409 ' +
+        'idempotency-key-reused',
+      async () => {
+        const { teamId } = await seedTeam()
+        const headers = withKey()
+
+        await seedCredential(teamId, DEV)
+        await post(teamId, { headers })
+
+        const { statusCode, result } = await post(teamId, {
+          headers,
+          reason: 'Another reason'
         })
-      ])
-    })
 
-    test('a repeat with the same Idempotency-Key and reason is a 200 with no second event', async () => {
-      const { teamId } = await seedTeam()
-      const headers = withKey()
-
-      await seedCredential(teamId, DEV)
-      await post(teamId, { headers })
-
-      const again = await post(teamId, { headers })
-
-      expect(again.statusCode).toBe(200)
-      expect(await events(teamId)).toHaveLength(1)
-    })
-
-    test('the same Idempotency-Key with another reason is 409 idempotency-key-reused', async () => {
-      const { teamId } = await seedTeam()
-      const headers = withKey()
-
-      await seedCredential(teamId, DEV)
-      await post(teamId, { headers })
-
-      const { statusCode, result } = await post(teamId, {
-        headers,
-        reason: 'Another reason'
-      })
-
-      expect(statusCode).toBe(409)
-      expect(result.code).toBe('idempotency-key-reused')
-    })
+        expect(statusCode).toBe(409)
+        expect(result.code).toBe('idempotency-key-reused')
+      }
+    )
 
     test.each([
       [1, 200],
@@ -373,21 +403,24 @@ describe('admin team deployments Deployments tab routes', () => {
       }
     })
 
-    test('trims a reason, and refuses one of only spaces as reason-required', async () => {
-      const { teamId } = await seedTeam()
+    test(
+      'trims a reason, and refuses one ' + 'of only spaces as reason-required',
+      async () => {
+        const { teamId } = await seedTeam()
 
-      await seedCredential(teamId, DEV)
+        await seedCredential(teamId, DEV)
 
-      expect((await post(teamId, { reason: `  ${REASON}  ` })).statusCode).toBe(
-        200
-      )
-      expect((await events(teamId))[0].reason).toBe(REASON)
+        expect(
+          (await post(teamId, { reason: `  ${REASON}  ` })).statusCode
+        ).toBe(200)
+        expect((await events(teamId))[0].reason).toBe(REASON)
 
-      const blank = await post(teamId, { reason: '   ' })
+        const blank = await post(teamId, { reason: '   ' })
 
-      expect(blank.statusCode).toBe(400)
-      expect(blank.result.code).toBe('reason-required')
-    })
+        expect(blank.statusCode).toBe(400)
+        expect(blank.result.code).toBe('reason-required')
+      }
+    )
 
     test.each([
       ['an empty reason', { reason: '' }],
@@ -408,17 +441,21 @@ describe('admin team deployments Deployments tab routes', () => {
       }
     )
 
-    test('refuses a key the route does not take as invalid-request, never echoing it', async () => {
-      const { teamId } = await seedTeam()
-      const { statusCode, result } = await call('POST', url(teamId), {
-        headers: withKey(),
-        payload: { reason: REASON, extra: 'surprise' }
-      })
+    test(
+      'refuses a key the route does not take as invalid-request, never ' +
+        'echoing it',
+      async () => {
+        const { teamId } = await seedTeam()
+        const { statusCode, result } = await call('POST', url(teamId), {
+          headers: withKey(),
+          payload: { reason: REASON, extra: 'surprise' }
+        })
 
-      expect(statusCode).toBe(400)
-      expect(result.code).toBe('invalid-request')
-      expect(JSON.stringify(result)).not.toContain('surprise')
-    })
+        expect(statusCode).toBe(400)
+        expect(result.code).toBe('invalid-request')
+        expect(JSON.stringify(result)).not.toContain('surprise')
+      }
+    )
 
     test.each([
       ['no Idempotency-Key', () => asAdmin()],
@@ -437,35 +474,46 @@ describe('admin team deployments Deployments tab routes', () => {
       expect(result.code).toBe('invalid-request')
     })
 
-    test('answers 404 deployment-not-found for an unknown team or environment', async () => {
-      const { teamId } = await seedTeam()
-      const unknownTeam = await post('000000000000000000000000')
-      const unknownEnvironment = await post(teamId, {
-        environment: 'elsewhere'
-      })
+    test(
+      'answers 404 deployment-not-found ' +
+        'for an unknown team or environment',
+      async () => {
+        const { teamId } = await seedTeam()
+        const unknownTeam = await post('000000000000000000000000')
+        const unknownEnvironment = await post(teamId, {
+          environment: 'elsewhere'
+        })
 
-      for (const { statusCode, result } of [unknownTeam, unknownEnvironment]) {
-        expect(statusCode).toBe(404)
-        expect(result.code).toBe('deployment-not-found')
+        for (const { statusCode, result } of [
+          unknownTeam,
+          unknownEnvironment
+        ]) {
+          expect(statusCode).toBe(404)
+          expect(result.code).toBe('deployment-not-found')
+        }
       }
-    })
+    )
 
-    test('refuses a person who is not a Platform Admin with 403, an access.denied event and no change', async () => {
-      const { teamId } = await seedTeam()
-      const record = await seedCredential(teamId, DEV)
-      const { statusCode, result } = await post(teamId, {
-        headers: withKey(asPerson())
-      })
+    test(
+      'refuses a person who is not a Platform Admin with 403, an ' +
+        'access.denied event and no change',
+      async () => {
+        const { teamId } = await seedTeam()
+        const record = await seedCredential(teamId, DEV)
+        const { statusCode, result } = await post(teamId, {
+          headers: withKey(asPerson())
+        })
 
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('platform-admin-required')
-      expect(await events(teamId)).toEqual([])
-      expect(await denied()).toHaveLength(1)
-      expect(
-        (await server.db.collection('credentials').findOne({ _id: record }))
-          .status
-      ).toBe('active')
-    })
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('platform-admin-required')
+        expect(await events(teamId)).toEqual([])
+        expect(await denied()).toHaveLength(1)
+        expect(
+          (await server.db.collection('credentials').findOne({ _id: record }))
+            .status
+        ).toBe('active')
+      }
+    )
 
     test('refuses the app-only token with 401 and no event', async () => {
       const { teamId } = await seedTeam()
@@ -483,39 +531,48 @@ describe('admin team deployments Deployments tab routes', () => {
     const url = (teamId, environment = DEV) =>
       `${BASE}/${teamId}/${environment}/credentials/enable`
 
-    test('enables a disabled environment with no body and no Idempotency-Key', async () => {
-      const { teamId } = await seedTeam()
+    test(
+      'enables a disabled environment ' +
+        'with no body and no ' +
+        'Idempotency-Key',
+      async () => {
+        const { teamId } = await seedTeam()
 
-      await call('POST', `${BASE}/${teamId}/${DEV}/credentials/disable`, {
-        headers: withKey(),
-        payload: { reason: REASON }
-      })
+        await call('POST', `${BASE}/${teamId}/${DEV}/credentials/disable`, {
+          headers: withKey(),
+          payload: { reason: REASON }
+        })
 
-      const { statusCode, result } = await call('POST', url(teamId))
+        const { statusCode, result } = await call('POST', url(teamId))
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({
-        environment: DEV,
-        credential: { status: 'none' }
-      })
-      expect(
-        await server.db
-          .collection('auditEvents')
-          .countDocuments({ action: 'admin.credentials.enable', teamId })
-      ).toBe(1)
-    })
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({
+          environment: DEV,
+          credential: { status: 'none' }
+        })
+        expect(
+          await server.db
+            .collection('auditEvents')
+            .countDocuments({ action: 'admin.credentials.enable', teamId })
+        ).toBe(1)
+      }
+    )
 
-    test('takes an empty object, and an environment that is not disabled is a 200 with no event', async () => {
-      const { teamId } = await seedTeam()
-      const { statusCode } = await call('POST', url(teamId), { payload: {} })
+    test(
+      'takes an empty object, and an environment that is not disabled is ' +
+        'a 200 with no event',
+      async () => {
+        const { teamId } = await seedTeam()
+        const { statusCode } = await call('POST', url(teamId), { payload: {} })
 
-      expect(statusCode).toBe(200)
-      expect(
-        await server.db
-          .collection('auditEvents')
-          .countDocuments({ action: 'admin.credentials.enable' })
-      ).toBe(0)
-    })
+        expect(statusCode).toBe(200)
+        expect(
+          await server.db
+            .collection('auditEvents')
+            .countDocuments({ action: 'admin.credentials.enable' })
+        ).toBe(0)
+      }
+    )
 
     test('refuses a body with a key the route does not take', async () => {
       const { teamId } = await seedTeam()
@@ -526,19 +583,23 @@ describe('admin team deployments Deployments tab routes', () => {
       expect(statusCode).toBe(400)
     })
 
-    test('answers 404 for an unknown team and 403 for a person who is not a Platform Admin', async () => {
-      const { teamId } = await seedTeam()
+    test(
+      'answers 404 for an unknown team and 403 for a person who is not a ' +
+        'Platform Admin',
+      async () => {
+        const { teamId } = await seedTeam()
 
-      expect(
-        (await call('POST', url('000000000000000000000000'))).statusCode
-      ).toBe(404)
-      expect(
-        (await call('POST', url(teamId), { headers: asPerson() })).statusCode
-      ).toBe(403)
-      expect(
-        (await call('POST', url(teamId), { headers: appAuth() })).statusCode
-      ).toBe(401)
-    })
+        expect(
+          (await call('POST', url('000000000000000000000000'))).statusCode
+        ).toBe(404)
+        expect(
+          (await call('POST', url(teamId), { headers: asPerson() })).statusCode
+        ).toBe(403)
+        expect(
+          (await call('POST', url(teamId), { headers: appAuth() })).statusCode
+        ).toBe(401)
+      }
+    )
   })
 
   describe('POST …/credentials/revoke (whole environment, removed)', () => {
@@ -580,60 +641,68 @@ describe('admin team deployments Deployments tab routes', () => {
     const statusOf = async (id) =>
       (await server.db.collection('credentials').findOne({ _id: id })).status
 
-    test('revokes the one secret named and leaves the team’s other secret active, with one audit event about it', async () => {
-      const { teamId } = await seedTeam()
-      const target = await seedCredential(teamId, DEV)
-      const other = await seedCredential(teamId, DEV)
+    test(
+      'revokes the one secret named and leaves the team’s other secret ' +
+        'active, with one audit event about it',
+      async () => {
+        const { teamId } = await seedTeam()
+        const target = await seedCredential(teamId, DEV)
+        const other = await seedCredential(teamId, DEV)
 
-      const { statusCode, result } = await post(teamId, target.toString())
+        const { statusCode, result } = await post(teamId, target.toString())
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({
-        environment: DEV,
-        credentialId: target.toString(),
-        revoked: true
-      })
-      expect(await statusOf(target)).toBe('revoked')
-      expect(await statusOf(other)).toBe('active')
-      expect(
-        await server.db
-          .collection('auditEvents')
-          .find({ teamId, action: 'admin.credential.revoke' })
-          .toArray()
-      ).toEqual([
-        expect.objectContaining({
-          resource: 'credential',
-          resourceId: target.toString(),
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({
           environment: DEV,
-          outcome: 'success',
-          reason: REASON
+          credentialId: target.toString(),
+          revoked: true
         })
-      ])
-    })
+        expect(await statusOf(target)).toBe('revoked')
+        expect(await statusOf(other)).toBe('active')
+        expect(
+          await server.db
+            .collection('auditEvents')
+            .find({ teamId, action: 'admin.credential.revoke' })
+            .toArray()
+        ).toEqual([
+          expect.objectContaining({
+            resource: 'credential',
+            resourceId: target.toString(),
+            environment: DEV,
+            outcome: 'success',
+            reason: REASON
+          })
+        ])
+      }
+    )
 
-    test('a repeat with the same Idempotency-Key is a 200 and writes no second event; another reason is 409 idempotency-key-reused', async () => {
-      const { teamId } = await seedTeam()
-      const target = await seedCredential(teamId, DEV)
-      const headers = withKey()
+    test(
+      'a repeat with the same Idempotency-Key is a 200 and writes no ' +
+        'second event; another reason is 409 idempotency-key-reused',
+      async () => {
+        const { teamId } = await seedTeam()
+        const target = await seedCredential(teamId, DEV)
+        const headers = withKey()
 
-      await post(teamId, target.toString(), { headers })
+        await post(teamId, target.toString(), { headers })
 
-      const again = await post(teamId, target.toString(), { headers })
-      const reused = await call('POST', url(teamId, target.toString()), {
-        headers,
-        payload: { reason: 'Another reason' }
-      })
+        const again = await post(teamId, target.toString(), { headers })
+        const reused = await call('POST', url(teamId, target.toString()), {
+          headers,
+          payload: { reason: 'Another reason' }
+        })
 
-      expect(again.statusCode).toBe(200)
-      expect(again.result.revoked).toBe(false)
-      expect(reused.statusCode).toBe(409)
-      expect(reused.result.code).toBe('idempotency-key-reused')
-      expect(
-        await server.db
-          .collection('auditEvents')
-          .countDocuments({ teamId, action: 'admin.credential.revoke' })
-      ).toBe(1)
-    })
+        expect(again.statusCode).toBe(200)
+        expect(again.result.revoked).toBe(false)
+        expect(reused.statusCode).toBe(409)
+        expect(reused.result.code).toBe('idempotency-key-reused')
+        expect(
+          await server.db
+            .collection('auditEvents')
+            .countDocuments({ teamId, action: 'admin.credential.revoke' })
+        ).toBe(1)
+      }
+    )
 
     test.each([
       ['no reason', {}, 'reason-required'],
@@ -656,35 +725,43 @@ describe('admin team deployments Deployments tab routes', () => {
       expect(await statusOf(target)).toBe('active')
     })
 
-    test('answers 404 credential-not-found for an id no secret of the team has, and 404 deployment-not-found for an unknown team', async () => {
-      const { teamId } = await seedTeam()
-      const missing = await post(teamId, '000000000000000000000000')
-      const unknownTeam = await post(
-        '000000000000000000000000',
-        '000000000000000000000000'
-      )
+    test(
+      'answers 404 credential-not-found for an id no secret of the team ' +
+        'has, and 404 deployment-not-found for an unknown team',
+      async () => {
+        const { teamId } = await seedTeam()
+        const missing = await post(teamId, '000000000000000000000000')
+        const unknownTeam = await post(
+          '000000000000000000000000',
+          '000000000000000000000000'
+        )
 
-      expect(missing.statusCode).toBe(404)
-      expect(missing.result.code).toBe('credential-not-found')
-      expect(unknownTeam.statusCode).toBe(404)
-      expect(unknownTeam.result.code).toBe('deployment-not-found')
-    })
+        expect(missing.statusCode).toBe(404)
+        expect(missing.result.code).toBe('credential-not-found')
+        expect(unknownTeam.statusCode).toBe(404)
+        expect(unknownTeam.result.code).toBe('deployment-not-found')
+      }
+    )
 
-    test('refuses a person who is not a Platform Admin with 403 and nothing revoked, and the app-only token with 401', async () => {
-      const { teamId } = await seedTeam()
-      const target = await seedCredential(teamId, DEV)
-      const person = await post(teamId, target.toString(), {
-        headers: withKey(asPerson())
-      })
-      const app = await post(teamId, target.toString(), {
-        headers: withKey(appAuth())
-      })
+    test(
+      'refuses a person who is not a Platform Admin with 403 and nothing ' +
+        'revoked, and the app-only token with 401',
+      async () => {
+        const { teamId } = await seedTeam()
+        const target = await seedCredential(teamId, DEV)
+        const person = await post(teamId, target.toString(), {
+          headers: withKey(asPerson())
+        })
+        const app = await post(teamId, target.toString(), {
+          headers: withKey(appAuth())
+        })
 
-      expect(person.statusCode).toBe(403)
-      expect(person.result.code).toBe('platform-admin-required')
-      expect(app.statusCode).toBe(401)
-      expect(await statusOf(target)).toBe('active')
-    })
+        expect(person.statusCode).toBe(403)
+        expect(person.result.code).toBe('platform-admin-required')
+        expect(app.statusCode).toBe(401)
+        expect(await statusOf(target)).toBe('active')
+      }
+    )
   })
 
   test('the built retry and reconcile routes are still registered', () => {

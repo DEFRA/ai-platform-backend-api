@@ -26,7 +26,8 @@ import {
 // Removing an application.
 
 // What a removal sets, in the same update as its own change, when the caller
-// staged an audit event for it (`stage`): the event is recorded from the marker.
+// staged an audit event for it (`stage`): the event is recorded from the
+// marker.
 function markerSet (markerId) {
   return markerId ? { 'federations.$[f].pendingAuditId': markerId } : {}
 }
@@ -102,7 +103,8 @@ async function dropStaged (db, markerId) {
 }
 
 // Asks for a removal's operation, with the generation it took; one no
-// operation accepted gives the generation, the marker and the staged event back.
+// operation accepted gives the generation, the marker and the staged event
+// back.
 async function requestRemoval (db, context, entry, markerId) {
   const { teamId, environment, operations } = context
   const scope = { teamId, environment }
@@ -154,9 +156,13 @@ async function requestRemoval (db, context, entry, markerId) {
  * application with it, and the event is dropped if the removal is not taken.
  * `onRemoved` runs after the removal is made.
  * @param {import('mongodb').Db} db
- * @param {object} context - the team, environment, target, actor, operations and registry
+ * @param {object} context - the team, environment, target, actor, operations
+ *   and registry
  * @param {string} federationId
- * @param {{stage?: (entry: object) => Promise<string>, onRemoved?: (entry: object) => Promise<unknown>}} [hooks]
+ * @param {{
+ *   stage?: (entry: object) => Promise<string>,
+ *   onRemoved?: (entry: object) => Promise<unknown>
+ * }} [hooks]
  * @returns {Promise<{federation: object, done: boolean}>}
  */
 async function removeUnderLock (
@@ -213,8 +219,24 @@ async function removeUnderLock (
  * is; one still being set up is `409 federation-in-progress`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, federationId: string, actor: {userId: string, oid: string}, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   federationId: string,
+ *   actor: {userId: string, oid: string},
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
  * @returns {Promise<{federation: object, done: boolean}>}
  */
 async function removeFederation (
@@ -245,7 +267,4 @@ async function removeFederation (
   )
 }
 
-export {
-  removeUnderLock,
-  removeFederation
-}
+export { removeUnderLock, removeFederation }

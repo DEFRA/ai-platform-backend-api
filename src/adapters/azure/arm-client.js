@@ -131,10 +131,21 @@ function outcomeOf (result, isAsyncOperation, method, path) {
  * `management.azure.com`, authenticated with an Entra bearer token. A `202
  * Accepted` is followed (`Azure-AsyncOperation`, else `Location`, at the
  * `Retry-After` pace) until the operation ends, so a resolved request is a
- * finished one; Failed, Canceled, no status URL or the wait (`operationTimeoutMs`,
+ * finished one; Failed, Canceled, no status URL or the wait
+ * (`operationTimeoutMs`,
  * or a call's own `maxWaitMs`) running out throws.
- * @param {{getCredential?: () => import('@azure/identity').TokenCredential, operationTimeoutMs?: number, defaultPollMs?: number}} [deps]
- * @returns {{request: (method: string, path: string, options?: {body?: object, ifMatch?: string, maxWaitMs?: number}) => Promise<object|null>}}
+ * @param {{
+ *   getCredential?: () => import('@azure/identity').TokenCredential,
+ *   operationTimeoutMs?: number,
+ *   defaultPollMs?: number
+ * }} [deps]
+ * @returns {{
+ *   request: (
+ *     method: string,
+ *     path: string,
+ *     options?: {body?: object, ifMatch?: string, maxWaitMs?: number}
+ *   ) => Promise<object|null>
+ * }}
  */
 function createArmClient ({
   getCredential = getArmCredential,
@@ -220,6 +231,4 @@ function createArmClient ({
   return { request }
 }
 
-export {
-  createArmClient
-}
+export { createArmClient }

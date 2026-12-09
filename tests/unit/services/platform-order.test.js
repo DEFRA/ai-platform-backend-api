@@ -66,22 +66,31 @@ describe('detecting an out-of-order change', () => {
     )
   })
 
-  test('is what orderOf reports as out-of-order when the release is not a rollback, so the two cannot disagree', () => {
-    const releases = ['v0.9.0', 'v0.10.0', 'v0.13.0', 'v0.14.0', 'v0.15.0']
-    const sources = [null, 'v0.9.0', 'v0.14.0', 'a'.repeat(40)]
+  test(
+    'is what orderOf reports as out-of-order when the release is not a ' +
+      'rollback, so the two cannot disagree',
+    () => {
+      const releases = ['v0.9.0', 'v0.10.0', 'v0.13.0', 'v0.14.0', 'v0.15.0']
+      const sources = [null, 'v0.9.0', 'v0.14.0', 'a'.repeat(40)]
 
-    for (const release of releases) {
-      for (const sourceRunning of sources) {
-        for (const promotesFrom of [null, 'infradev']) {
-          const input = { release, running: null, promotesFrom, sourceRunning }
+      for (const release of releases) {
+        for (const sourceRunning of sources) {
+          for (const promotesFrom of [null, 'infradev']) {
+            const input = {
+              release,
+              running: null,
+              promotesFrom,
+              sourceRunning
+            }
 
-          expect(orderOf(input) === ORDER.OUT_OF_ORDER).toBe(
-            isOutOfOrder(input)
-          )
+            expect(orderOf(input) === ORDER.OUT_OF_ORDER).toBe(
+              isOutOfOrder(input)
+            )
+          }
         }
       }
     }
-  })
+  )
 })
 
 describe('the order of a change', () => {

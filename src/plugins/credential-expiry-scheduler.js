@@ -51,7 +51,8 @@ const credentialExpiryScheduler = {
             straySubscriptions
           }
 
-          // Always log at debug so a sweep's absence of work is still observable;
+          // Always log at debug so a sweep's absence of work is still
+          // observable;
           // escalate to info only when the sweep actually changed something.
           server.logger.debug(result, 'Credential expiry sweep ran')
 
@@ -80,6 +81,4 @@ const credentialExpiryScheduler = {
   }
 }
 
-export {
-  credentialExpiryScheduler
-}
+export { credentialExpiryScheduler }

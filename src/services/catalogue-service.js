@@ -67,7 +67,10 @@ function inAllowedRegions (regions) {
  * truth for team and research): the SKU lists the tier, is not Global, and
  * every region it is offered in (`sku.regions`, else the model's) is in
  * `ALLOWED_REGIONS`, with at least one.
- * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
+ * @param {{
+ *   skus?: Array<{name: string, tiers?: string[], regions?: string[]}>,
+ *   regions?: string[]
+ * }|null|undefined} model
  * @param {string} tier
  * @returns {object|undefined} the first usable SKU
  */
@@ -85,7 +88,10 @@ function usableSkuOf (model, tier) {
  * `team` tier that is not Global and is only in `ALLOWED_REGIONS`. A SKU with
  * no `regions` takes the model's. Undefined when the model has none, however
  * the rest of the catalogue describes it.
- * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
+ * @param {{
+ *   skus?: Array<{name: string, tiers?: string[], regions?: string[]}>,
+ *   regions?: string[]
+ * }|null|undefined} model
  * @returns {object|undefined}
  */
 function teamSkuOf (model) {
@@ -95,7 +101,10 @@ function teamSkuOf (model) {
 /**
  * The SKU a research (on-your-own) credential for a model uses: as
  * `teamSkuOf`, for the `research` tier.
- * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
+ * @param {{
+ *   skus?: Array<{name: string, tiers?: string[], regions?: string[]}>,
+ *   regions?: string[]
+ * }|null|undefined} model
  * @returns {object|undefined}
  */
 function researchSkuOf (model) {
@@ -165,7 +174,8 @@ function isResearchAvailable (model, deployed) {
  * still say why a model is not offered.
  * @param {import('mongodb').Db} db
  * @param {{provider?: string}} [filters]
- * @throws {Error} `502 research-deployments-unavailable` when the deployed models cannot be read
+ * @throws {Error} `502 research-deployments-unavailable` when the deployed
+ *   models cannot be read
  */
 async function listResearchModels (db, { provider } = {}) {
   const [models, deployed] = await Promise.all([
@@ -181,8 +191,10 @@ async function listResearchModels (db, { provider } = {}) {
  * true only when `isResearchAvailable` (research-eligible and deployed in the
  * research environment), so a page need not work it out itself.
  * @param {import('mongodb').Db} db
- * @param {{provider?: string, tier?: string, includeIneligible?: boolean}} [filters]
- * @throws {Error} `502 research-deployments-unavailable` when the deployed models cannot be read
+ * @param {{provider?: string, tier?: string, includeIneligible?: boolean}}
+ *   [filters]
+ * @throws {Error} `502 research-deployments-unavailable` when the deployed
+ *   models cannot be read
  */
 async function listModelsWithResearchAvailability (db, filters = {}) {
   const [models, deployed] = await Promise.all([
@@ -268,7 +280,8 @@ function resolveSyncableModels (models, offerings, logger) {
 
     if (!offering) {
       logger.warn(
-        `Skipping catalogue model ${rawModel.slug}: unknown offering ${rawModel.provider}/${rawModel.offering}`
+        `Skipping catalogue model ${rawModel.slug}: unknown offering ` +
+          `${rawModel.provider}/${rawModel.offering}`
       )
       return []
     }
@@ -354,7 +367,8 @@ async function syncCatalogue (db, source, locker, logger) {
 
     if (models.length === 0) {
       logger.warn(
-        'Catalogue source returned zero models - skipping sync rather than retiring the existing catalogue'
+        'Catalogue source returned zero models - skipping sync rather ' +
+          'than retiring the existing catalogue'
       )
       return { synced: 0, retired: 0, skipped: true }
     }
@@ -365,7 +379,8 @@ async function syncCatalogue (db, source, locker, logger) {
     // keeps the last good catalogue like every other guard here.
     if (problems.length > 0) {
       logger.error(
-        `Catalogue has invalid offerings (${problems.join(', ')}) - skipping sync`
+        `Catalogue has invalid offerings (${problems.join(', ')}) - ` +
+          'skipping sync'
       )
       return { synced: 0, retired: 0, skipped: true }
     }
@@ -385,7 +400,8 @@ async function syncCatalogue (db, source, locker, logger) {
     invalidateModelsCache()
 
     logger.info(
-      `Synced ${synced} catalogue models (release ${release}), retired ${retired}`
+      `Synced ${synced} catalogue models (release ${release}), retired ` +
+        `${retired}`
     )
 
     return { synced, retired }

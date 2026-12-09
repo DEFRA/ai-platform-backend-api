@@ -4,7 +4,8 @@ import nock from 'nock'
 import { createKeyVaultCredentialVault as createVaultFor } from '../../../../src/adapters/azure/key-vault-credential-vault.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 
-// One vault, whatever the environment - the per-environment routing has its own tests below.
+// One vault, whatever the environment - the per-environment routing has its own
+// tests below.
 function createKeyVaultCredentialVault ({ client }) {
   return createVaultFor({
     createClient: () => client,
@@ -115,17 +116,21 @@ describe('the Key Vault credential vault', () => {
     ).resolves.toBeUndefined()
   })
 
-  test('updateExpiry updates the current version in place without changing the secret value', async () => {
-    const client = fakeClient()
-    const vault = createKeyVaultCredentialVault({ client })
-    const expiresOn = new Date('2030-01-01')
+  test(
+    'updateExpiry updates the current version in place without changing ' +
+      'the secret value',
+    async () => {
+      const client = fakeClient()
+      const vault = createKeyVaultCredentialVault({ client })
+      const expiresOn = new Date('2030-01-01')
 
-    await vault.put({ credentialId: 'cred-3', secret: 'abc' })
-    await vault.updateExpiry({ credentialId: 'cred-3', expiresOn })
+      await vault.put({ credentialId: 'cred-3', secret: 'abc' })
+      await vault.updateExpiry({ credentialId: 'cred-3', expiresOn })
 
-    const stored = await client.getSecret('cred-cred-3')
-    expect(stored.value).toBe('abc')
-  })
+      const stored = await client.getSecret('cred-cred-3')
+      expect(stored.value).toBe('abc')
+    }
+  )
 
   test('updateExpiry rethrows when the secret does not exist', async () => {
     const vault = createKeyVaultCredentialVault({ client: fakeClient() })
@@ -272,62 +277,74 @@ describe('the Key Vault credential vault', () => {
       nock.enableNetConnect()
     })
 
-    test('writes to, and reads back from, the vault of the credential environment', async () => {
-      const { vault } = createRoutedVault()
+    test(
+      'writes to, and reads back from, the vault of the credential ' +
+        'environment',
+      async () => {
+        const { vault } = createRoutedVault()
 
-      await vault.put({
-        credentialId: 'a',
-        environment: 'infradev',
-        secret: 'infradev-secret'
-      })
-      await vault.put({
-        credentialId: 'b',
-        environment: 'sandbox',
-        secret: 'sandbox-secret'
-      })
+        await vault.put({
+          credentialId: 'a',
+          environment: 'infradev',
+          secret: 'infradev-secret'
+        })
+        await vault.put({
+          credentialId: 'b',
+          environment: 'sandbox',
+          secret: 'sandbox-secret'
+        })
 
-      expect([...infradevSecrets.keys()]).toEqual(['cred-a'])
-      expect([...sandboxSecrets.keys()]).toEqual(['cred-b'])
-      await expect(
-        vault.get({ credentialId: 'a', environment: 'infradev' })
-      ).resolves.toBe('infradev-secret')
-      await expect(
-        vault.get({ credentialId: 'a', environment: 'sandbox' })
-      ).resolves.toBeNull()
-    })
-
-    test('removes only from the vault of the credential environment', async () => {
-      const { vault } = createRoutedVault()
-
-      for (const environment of ['infradev', 'sandbox']) {
-        await vault.put({ credentialId: 'a', environment, secret: 's' })
+        expect([...infradevSecrets.keys()]).toEqual(['cred-a'])
+        expect([...sandboxSecrets.keys()]).toEqual(['cred-b'])
+        await expect(
+          vault.get({ credentialId: 'a', environment: 'infradev' })
+        ).resolves.toBe('infradev-secret')
+        await expect(
+          vault.get({ credentialId: 'a', environment: 'sandbox' })
+        ).resolves.toBeNull()
       }
+    )
 
-      await vault.remove({ credentialId: 'a', environment: 'infradev' })
+    test(
+      'removes only from the vault ' + 'of the credential environment',
+      async () => {
+        const { vault } = createRoutedVault()
 
-      expect([...infradevSecrets.keys()]).toEqual([])
-      expect([...sandboxSecrets.keys()]).toEqual(['cred-a'])
-    })
+        for (const environment of ['infradev', 'sandbox']) {
+          await vault.put({ credentialId: 'a', environment, secret: 's' })
+        }
 
-    test('updates the expiry only in the vault of the credential environment', async () => {
-      const { vault } = createRoutedVault()
-      const expiresOn = new Date('2030-01-01T00:00:00.000Z')
+        await vault.remove({ credentialId: 'a', environment: 'infradev' })
 
-      for (const environment of ['infradev', 'sandbox']) {
-        await vault.put({ credentialId: 'a', environment, secret: 's' })
+        expect([...infradevSecrets.keys()]).toEqual([])
+        expect([...sandboxSecrets.keys()]).toEqual(['cred-a'])
       }
+    )
 
-      await vault.updateExpiry({
-        credentialId: 'a',
-        environment: 'sandbox',
-        expiresOn
-      })
+    test(
+      'updates the expiry only in the ' +
+        'vault of the credential ' +
+        'environment',
+      async () => {
+        const { vault } = createRoutedVault()
+        const expiresOn = new Date('2030-01-01T00:00:00.000Z')
 
-      expect(sandboxSecrets.get('cred-a').exp).toBe(
-        Math.floor(expiresOn.getTime() / 1000)
-      )
-      expect(infradevSecrets.get('cred-a').exp).toBeUndefined()
-    })
+        for (const environment of ['infradev', 'sandbox']) {
+          await vault.put({ credentialId: 'a', environment, secret: 's' })
+        }
+
+        await vault.updateExpiry({
+          credentialId: 'a',
+          environment: 'sandbox',
+          expiresOn
+        })
+
+        expect(sandboxSecrets.get('cred-a').exp).toBe(
+          Math.floor(expiresOn.getTime() / 1000)
+        )
+        expect(infradevSecrets.get('cred-a').exp).toBeUndefined()
+      }
+    )
 
     test('builds one client per vault, not one per call', async () => {
       const { vault, createClient } = createRoutedVault()

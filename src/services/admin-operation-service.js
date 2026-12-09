@@ -37,7 +37,8 @@ function notRetryable () {
  * portal deployment of a platform pin, what it chose. `404 operation-not-found`
  * for an id that is neither a team's change nor a platform pin.
  * @param {import('mongodb').Db} db
- * @param {{operationId: string, actor: object}} params - `actor` is the token's credentials
+ * @param {{operationId: string, actor: object}} params - `actor` is the token's
+ *   credentials
  * @returns {Promise<{operation: ReturnType<typeof toAdminOperationView>}>}
  */
 async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
@@ -72,8 +73,15 @@ async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
  * worker what GitHub holds, in any state. Both publish a command and answer at
  * once. A failed dispatch is `502 upstream-unavailable`, audited as a failure.
  * @param {import('mongodb').Db} db
- * @param {{operationId: string, actor: object, kind: 'retry'|'reconcile'}} params - `actor` is the token's credentials
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>}} deps
+ * @param {{operationId: string, actor: object, kind: 'retry'|'reconcile'}}
+ *   params - `actor` is the token's credentials
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >
+ * }} deps
  * @returns {Promise<{id: string, state: string}>}
  */
 async function redispatchOperation (
@@ -136,7 +144,4 @@ async function redispatchOperation (
   return { id: operationId, state }
 }
 
-export {
-  getOperationAsPlatformAdmin,
-  redispatchOperation
-}
+export { getOperationAsPlatformAdmin, redispatchOperation }

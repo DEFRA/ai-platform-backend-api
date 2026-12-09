@@ -5,10 +5,7 @@ import { requirePlatformAdmin } from '../common/helpers/auth/access.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { escapeRegex } from '../common/helpers/escape-regex.js'
 import { config } from '../config.js'
-import {
-  disabledEnvironmentsOf,
-  isEnvironmentDisabled
-} from './team-lock.js'
+import { disabledEnvironmentsOf, isEnvironmentDisabled } from './team-lock.js'
 import {
   normaliseName,
   readTeamFiles,
@@ -130,8 +127,11 @@ async function memberCounts (db, teamIds) {
  * `search` matches part of the name as the team's name is normalised (case
  * and spaces do not matter) and is matched literally, never as a pattern.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, search?: string, status?: string, page?: number}} params - `actor` is the token's credentials
- * @returns {Promise<{teams: object[], page: number, pageSize: number, total: number}>}
+ * @param {{actor: object, search?: string, status?: string, page?: number}}
+ *   params - `actor` is the token's credentials
+ * @returns {Promise<
+ *   {teams: object[], page: number, pageSize: number, total: number}
+ * >}
  */
 async function listAdminTeams (db, { actor, search, status, page = 1 }) {
   await requirePlatformAdmin(db, actor)
@@ -189,7 +189,11 @@ function environmentOf ({ environment, document }, team) {
  * an empty list.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: object}} params - `id` is the team's id or slug
- * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  */
 async function findAdminTeam (
   db,

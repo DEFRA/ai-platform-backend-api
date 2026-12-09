@@ -123,11 +123,18 @@ function isLater (reported, recorded) {
  * never hide which settings run.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader}
+ *   deps.teamFileReader
  * @param {{getLatestPlatformApply: Function}} deps.runReader
  * @param {string} deps.repository - the deployments repository, `owner/name`
  * @param {string} environment
- * @returns {Promise<{release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null>} null when nothing is known
+ * @returns {Promise<
+ *   {
+ *     release: string,
+ *     settings: {tag: string, sha: string|null}|null,
+ *     deployedAt: string|null
+ *   }|null
+ * >} null when nothing is known
  */
 async function findRunning (deps, environment) {
   const [recorded, reported] = await Promise.all([
@@ -140,8 +147,4 @@ async function findRunning (deps, environment) {
     : (recorded ?? reported)
 }
 
-export {
-  PLATFORM_APPLY_WORKFLOW,
-  appliedPinCursor,
-  findRunning
-}
+export { PLATFORM_APPLY_WORKFLOW, appliedPinCursor, findRunning }

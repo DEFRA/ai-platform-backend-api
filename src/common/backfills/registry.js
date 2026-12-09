@@ -45,7 +45,8 @@ const backfillRegistry = [
   {
     id: '2026-09-25-consolidate-legacy-team-deployments',
     description:
-      'Merges legacy one-row-per-model teamDeployments docs into one deployments[] doc per team+environment, renaming dev to sandbox',
+      'Merges legacy one-row-per-model teamDeployments docs into one ' +
+      'deployments[] doc per team+environment, renaming dev to sandbox',
     run: consolidateLegacyTeamDeployments
   },
   // Pre-refactor team credentials were one document per team+model (always
@@ -63,7 +64,9 @@ const backfillRegistry = [
   {
     id: '2026-09-25-consolidate-legacy-team-credentials',
     description:
-      'Merges legacy one-per-model team credentials into one per team+environment with allowedDeployments/credentialType, renaming dev to sandbox',
+      'Merges legacy one-per-model team credentials into one per ' +
+      'team+environment with allowedDeployments/credentialType, ' +
+      'renaming dev to sandbox',
     run: consolidateLegacyTeamCredentials
   },
   // `environment` was added to every credential doc when Route 2 introduced
@@ -110,7 +113,8 @@ const backfillRegistry = [
   {
     id: '2026-10-01-models-catalogue-metadata-default',
     description:
-      'Sets default lifecycle/catalogueSha/release/syncedAt on models docs predating catalogue sync',
+      'Sets default lifecycle/catalogueSha/release/syncedAt on models ' +
+      'docs predating catalogue sync',
     async run (db) {
       const { modifiedCount } = await db.collection(MODELS).updateMany(
         { lifecycle: { $exists: false } },
@@ -136,7 +140,9 @@ const backfillRegistry = [
   {
     id: '2026-10-02-credentials-external-gateway-subscription-id',
     description:
-      'Copies apimSubscriptionId into the new externalGatewaySubscriptionId field on credentials docs missing it',
+      'Copies apimSubscriptionId into the new ' +
+      'externalGatewaySubscriptionId field on credentials docs missing ' +
+      'it',
     async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
@@ -153,7 +159,8 @@ const backfillRegistry = [
   {
     id: '2026-10-07-models-cloud-adapter-default',
     description:
-      'Sets cloud: "azure" and adapter: "azure-apim" on models docs missing them',
+      'Sets cloud: "azure" and adapter: "azure-apim" on models docs ' +
+      'missing them',
     async run (db) {
       const { modifiedCount } = await db
         .collection(MODELS)
@@ -168,7 +175,9 @@ const backfillRegistry = [
   {
     id: '2026-10-07-credentials-provider-cloud-adapter',
     description:
-      'Snapshots provider/offering/cloud/adapter onto credentials docs missing them, from the credential model (azure/azure-apim if unknown)',
+      'Snapshots provider/offering/cloud/adapter onto credentials docs ' +
+      'missing them, from the credential model (azure/azure-apim if ' +
+      'unknown)',
     run: snapshotCredentialProviderCloudAdapter
   },
   // Credentials now name their gateway `gateway`, matching the catalogue and
@@ -180,7 +189,8 @@ const backfillRegistry = [
   {
     id: '2026-10-08-credentials-gateway',
     description:
-      'Copies adapter into gateway on credentials docs that have no gateway yet',
+      'Copies adapter into gateway on credentials docs that have no ' +
+      'gateway yet',
     async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
@@ -193,11 +203,13 @@ const backfillRegistry = [
   },
   // Models now carry a nested `hosting` object and `gateway` derived from the
   // catalogue offering, replacing the flat `cloud`/`adapter`. Must stay after
-  // the two 2026-10-07 entries above, which read or write the flat model fields.
+  // the two 2026-10-07 entries above, which read or write the flat model
+  // fields.
   {
     id: '2026-10-08-models-hosting-gateway',
     description:
-      'Replaces flat cloud/adapter with nested hosting and gateway on models docs that have no gateway yet',
+      'Replaces flat cloud/adapter with nested hosting and gateway on ' +
+      'models docs that have no gateway yet',
     async run (db) {
       const { modifiedCount } = await db
         .collection(MODELS)
@@ -255,7 +267,8 @@ const backfillRegistry = [
   {
     id: '2026-10-19-team-deployments-oauth-registration',
     description:
-      'Sets oauthClient.registration on teamDeployments docs missing it, from a deployment entry’s run report resources, else null',
+      'Sets oauthClient.registration on teamDeployments docs missing ' +
+      'it, from a deployment entry’s run report resources, else null',
     async run (db) {
       const { modifiedCount } = await db
         .collection('teamDeployments')
@@ -315,7 +328,8 @@ const backfillRegistry = [
   {
     id: '2026-10-20-research-credentials-environment',
     description:
-      'Sets environment: "sandbox" on research credentials docs with no environment',
+      'Sets environment: "sandbox" on research credentials docs with no ' +
+      'environment',
     async run (db) {
       const { modifiedCount } = await db
         .collection(CREDENTIALS)
@@ -333,7 +347,8 @@ const backfillRegistry = [
   {
     id: '2026-11-02-team-deployments-failure-wording',
     description:
-      'Rewrites the old failure texts on teamDeployments entries (platform engineers alerted, Azure) to the current wording',
+      'Rewrites the old failure texts on teamDeployments entries ' +
+      '(platform engineers alerted, Azure) to the current wording',
     run: rewriteFailureTexts
   },
   // Team membership is by person from the directory only: invitations, the
@@ -347,7 +362,9 @@ const backfillRegistry = [
   {
     id: '2026-11-03-team-members-directory-only',
     description:
-      'Removes team invitations, keeps one active membership per person and team, unsets teamMembers.email, sets requestedRole on memberships with an idempotencyKey and deletes users with no oid',
+      'Removes team invitations, keeps one active membership per person ' +
+      'and team, unsets teamMembers.email, sets requestedRole on ' +
+      'memberships with an idempotencyKey and deletes users with no oid',
     run: makeTeamMembersDirectoryOnly
   },
   // The Platform Admin Teams list filters and counts by `teams.status`
@@ -375,11 +392,10 @@ const backfillRegistry = [
   {
     id: '2026-11-19-teams-disabled-environments-from-credential-blocks',
     description:
-      'Sets teams.disabledEnvironments to the environments whose credentials are blocked, clearing any a team-level disable added',
+      'Sets teams.disabledEnvironments to the environments whose ' +
+      'credentials are blocked, clearing any a team-level disable added',
     run: rebuildDisabledEnvironments
   }
 ]
 
-export {
-  backfillRegistry
-}
+export { backfillRegistry }

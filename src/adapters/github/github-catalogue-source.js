@@ -19,7 +19,11 @@ function isCatalogueJson (entry) {
  * throwing - the catalogue must never go empty because GitHub was briefly
  * unreachable. Only the very first fetch, with no mirror yet, can throw.
  * Its App token can read contents of the catalogue repository only.
- * @param {{octokit?: import('octokit').Octokit, repo?: string, createClient?: typeof createGithubAppClient}} [deps]
+ * @param {{
+ *   octokit?: import('octokit').Octokit,
+ *   repo?: string,
+ *   createClient?: typeof createGithubAppClient
+ * }} [deps]
  * @returns {import('../catalogue-source.js').CatalogueSource}
  */
 function createGithubCatalogueSource ({
@@ -99,6 +103,4 @@ function createGithubCatalogueSource ({
   return { fetchCatalogue }
 }
 
-export {
-  createGithubCatalogueSource
-}
+export { createGithubCatalogueSource }

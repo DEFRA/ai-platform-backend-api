@@ -37,7 +37,8 @@ async function syncEnvironmentLock (db, { teamId, environment }, disabled) {
 
 /**
  * Whether a team's document for an environment holds a Platform Admin block.
- * @param {{adminBlocked?: unknown}|null|undefined} doc - the `teamDeployments` document
+ * @param {{adminBlocked?: unknown}|null|undefined} doc - the `teamDeployments`
+ *   document
  * @returns {boolean}
  */
 function isCredentialsBlocked (doc) {
@@ -65,11 +66,7 @@ function credentialsBlockLockName (teamId, environment) {
  * @param {() => Promise<T>} work
  * @returns {Promise<T>}
  */
-async function withCredentialsBlockLock (
-  locker,
-  { teamId, environment },
-  work
-) {
+async function withCredentialsBlockLock (locker, { teamId, environment }, work) {
   const lock = await acquireLockWithRetry(
     locker,
     credentialsBlockLockName(teamId, environment)
@@ -105,7 +102,12 @@ async function isEnvironmentBlocked (db, { teamId, environment }) {
  * staged audit event, set in the same update (see `admin-pending-audit.js`);
  * the staged event is the caller's, so a caller with none leaves it out.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, actor: {userId: string}, pendingAuditId?: string}} params
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   actor: {userId: string},
+ *   pendingAuditId?: string
+ * }} params
  * @returns {Promise<{changed: boolean}>}
  */
 async function blockCredentials (
@@ -134,13 +136,11 @@ async function blockCredentials (
  * it is. The caller holds the block lock. `pendingAuditId` is the id of the
  * staged audit event, set in the same update.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, pendingAuditId?: string}} target
+ * @param {{teamId: string, environment: string, pendingAuditId?: string}}
+ *   target
  * @returns {Promise<{changed: boolean}>}
  */
-async function unblockCredentials (
-  db,
-  { teamId, environment, pendingAuditId }
-) {
+async function unblockCredentials (db, { teamId, environment, pendingAuditId }) {
   const { modifiedCount } = await db.collection(COLLECTION).updateOne(
     { teamId, environment, adminBlocked: true },
     {
@@ -162,9 +162,15 @@ async function unblockCredentials (
  * is under the block (`active`, `revoked` or `none`, by the same rule), so a
  * page can offer Revoke only where a credential is live and show Revoked
  * beside Disabled. Never a secret, key hint or external ID.
- * @param {{adminBlocked?: unknown, adminBlockedAt?: string}} doc - the `teamDeployments` document
- * @param {Array<{status: string}>} credentials - the team's credential records in that environment
- * @returns {{status: 'disabled'|'active'|'revoked'|'none', blockedAt?: string, held?: 'active'|'revoked'|'none'}}
+ * @param {{adminBlocked?: unknown, adminBlockedAt?: string}} doc - the
+ *   `teamDeployments` document
+ * @param {Array<{status: string}>} credentials - the team's credential records
+ *   in that environment
+ * @returns {{
+ *   status: 'disabled'|'active'|'revoked'|'none',
+ *   blockedAt?: string,
+ *   held?: 'active'|'revoked'|'none'
+ * }}
  */
 function credentialStatusOf (doc, credentials) {
   const held = heldStatusOf(credentials)

@@ -44,13 +44,19 @@ const OCCUPYING_STATUSES = [
  * that landed since is seen). An environment not offered is not in the map. A
  * failed read of the files is `502 upstream-unavailable`.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, team: {slug: string}, environments: string[], registry: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} params
- * @returns {Promise<Map<string, {file: object|null, doc: object|null, disabled: boolean}>>}
+ * @param {{
+ *   teamId: string,
+ *   team: {slug: string},
+ *   environments: string[],
+ *   registry: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} params
+ * @returns {Promise<
+ *   Map<string, {file: object|null, doc: object|null, disabled: boolean}>
+ * >}
  */
-async function readRegistrations (
-  db,
-  { teamId, team, environments, registry }
-) {
+async function readRegistrations (db, { teamId, team, environments, registry }) {
   const offered = teamEnvironments()
   const asked = environments.filter((environment) =>
     offered.includes(environment)
@@ -119,14 +125,26 @@ async function isTrustedElsewhere (db, { teamId, environment, trustKey }) {
  * environment this instance does not offer, one a Platform Admin has
  * disabled for the team (`team-disabled`), one whose credentials a Platform
  * Admin has disabled (`credentials-disabled`), or one the team has not set
- * up, is refused first; then an application the team's registration holds already
+ * up, is refused first; then an application the team's registration holds
+ * already
  * (by workload or by name, including what a change in progress is changing an
  * application to); then a workload another team trusts; then a registration
  * that is full. A change names the application it is about in `except`,
  * which is left out of what the registration holds: it counts once, as the
  * application it replaces.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, registration?: {file: object|null, doc: object|null, disabled?: boolean}, definition: {host: string, name: string, service?: string, principalId?: string}, except?: {id?: string, name?: string}}} params
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   registration?: {file: object|null, doc: object|null, disabled?: boolean},
+ *   definition: {
+ *     host: string,
+ *     name: string,
+ *     service?: string,
+ *     principalId?: string
+ *   },
+ *   except?: {id?: string, name?: string}
+ * }} params
  * @returns {Promise<string|null>}
  */
 async function refusalFor (
@@ -170,8 +188,4 @@ async function refusalFor (
     : null
 }
 
-export {
-  FEDERATION_REFUSALS,
-  readRegistrations,
-  refusalFor
-}
+export { FEDERATION_REFUSALS, readRegistrations, refusalFor }

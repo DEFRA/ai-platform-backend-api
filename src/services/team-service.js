@@ -130,7 +130,9 @@ async function tryInsertTeam (db, fields, slug, replayKey) {
  * @param {import('mongodb').Db} db
  * @param {object} fields - the team document without its slug
  * @param {{createdBy: string, idempotencyKey: string}} replayKey
- * @returns {Promise<{insertedId?: import('mongodb').ObjectId, slug?: string, replay?: object}>}
+ * @returns {Promise<
+ *   {insertedId?: import('mongodb').ObjectId, slug?: string, replay?: object}
+ * >}
  */
 async function insertTeamWithUniqueSlug (db, fields, replayKey) {
   const base = deriveTeamSlug(fields.name)
@@ -164,8 +166,18 @@ async function insertTeamWithUniqueSlug (db, fields, replayKey) {
  * Creates a team and makes the creator its first admin, or replays a prior
  * call with the same Idempotency-Key.
  * @param {import('mongodb').Db} db
- * @param {{name: string, serviceCode: string, description?: string, actor: {userId: string}, idempotencyKey: string}} params - `actor` is the token's credentials
- * @param {{verifier?: import('../adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
+ * @param {{
+ *   name: string,
+ *   serviceCode: string,
+ *   description?: string,
+ *   actor: {userId: string},
+ *   idempotencyKey: string
+ * }} params - `actor` is the token's credentials
+ * @param {{
+ *   verifier?: import(
+ *     '../adapters/service-code-verifier.js'
+ *   ).ServiceCodeVerifier
+ * }} [deps]
  */
 async function createTeam (
   db,
@@ -277,8 +289,17 @@ async function listTeamsForUser (db, { userId }) {
  * it attributes the team's AI spend and the team file carries it to Azure as
  * a tag. An empty description clears it, as on creation.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, actor: {userId: string}, serviceCode?: string, description?: string}} params - `teamId` is the team's id or slug
- * @param {{verifier?: import('../adapters/service-code-verifier.js').ServiceCodeVerifier}} [deps]
+ * @param {{
+ *   teamId: string,
+ *   actor: {userId: string},
+ *   serviceCode?: string,
+ *   description?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   verifier?: import(
+ *     '../adapters/service-code-verifier.js'
+ *   ).ServiceCodeVerifier
+ * }} [deps]
  */
 async function updateTeam (
   db,
@@ -351,7 +372,8 @@ async function updateTeam (
 }
 
 /**
- * Finds a team and its active members, only for a requester who is an active member.
+ * Finds a team and its active members, only for a requester who is an active
+ * member.
  * Returns null for a team that does not exist; a team the requester is not a
  * member of is a refused 404, audited, so existence isn't disclosed.
  * `id` is the team's id or slug. `environments` lists each environment the
@@ -360,7 +382,11 @@ async function updateTeam (
  * limits are agreed otherwise), in the order of `TEAM_ENVIRONMENTS`.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
- * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  */
 async function findTeamById (
   db,
@@ -408,7 +434,9 @@ async function findTeamById (
  * The team's tenant files, a failed read of `ai-platform-tenants` refused as
  * `502 upstream-unavailable` - distinct from a team with no file, which reads
  * as an empty list.
- * @param {import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
+ * @param {import(
+ *   '../adapters/tenant-orchestrator-registry.js'
+ * ).TenantOrchestratorRegistry} registry
  * @param {string} slug
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
@@ -523,11 +551,7 @@ async function refuseIfLastAdmin (db, teamId) {
  * @param {import('mongo-locks').LockManager} locker
  * @param {{teamId: string, actor: {userId: string}, memberId: string}} params
  */
-async function removeMember (
-  db,
-  locker,
-  { teamId: teamRef, actor, memberId }
-) {
+async function removeMember (db, locker, { teamId: teamRef, actor, memberId }) {
   const teamId = await requireTeamId(db, teamRef)
 
   const role = await requireTeamRole(db, actor, teamId, {
@@ -558,7 +582,12 @@ async function removeMember (
  * who is not in the team, or is already removed, is `404 member-not-found`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, actor: {userId: string}, actingRole: string, memberId: string}} params - `teamId` is the team's id, already resolved
+ * @param {{
+ *   teamId: string,
+ *   actor: {userId: string},
+ *   actingRole: string,
+ *   memberId: string
+ * }} params - `teamId` is the team's id, already resolved
  */
 async function removeTeamMember (
   db,
@@ -618,7 +647,12 @@ async function removeTeamMember (
  * promote someone else first.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, actor: {userId: string}, memberId: string, role: 'admin'|'user'}} params
+ * @param {{
+ *   teamId: string,
+ *   actor: {userId: string},
+ *   memberId: string,
+ *   role: 'admin'|'user'
+ * }} params
  */
 async function setMemberRole (
   db,

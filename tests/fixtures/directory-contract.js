@@ -4,7 +4,12 @@
  * result has exactly the port's keys, nobody matching reads as an empty list,
  * and an unknown person reads as null, never an error.
  * @param {string} name
- * @param {(params: {people: import('../../src/adapters/directory.js').DirectoryPerson[]}) => import('../../src/adapters/directory.js').Directory} createDirectory - a directory that holds exactly these people
+ * @param {(
+ *   params: {
+ *     people: import('../../src/adapters/directory.js').DirectoryPerson[]
+ *   }
+ * ) => import('../../src/adapters/directory.js').Directory} createDirectory - a
+ *   directory that holds exactly these people
  */
 export function describeDirectoryContract (name, createDirectory) {
   const userAssertion = 'user-token'
@@ -18,17 +23,20 @@ export function describeDirectoryContract (name, createDirectory) {
   const portKeys = ['displayName', 'mail', 'oid', 'userPrincipalName']
 
   describe(`Directory contract: ${name}`, () => {
-    test('searchPeople returns a matching person with exactly the port keys', async () => {
-      const directory = createDirectory({ people: [ada] })
+    test(
+      'searchPeople returns a matching ' + 'person with exactly the port keys',
+      async () => {
+        const directory = createDirectory({ people: [ada] })
 
-      const people = await directory.searchPeople({
-        userAssertion,
-        query: 'ada'
-      })
+        const people = await directory.searchPeople({
+          userAssertion,
+          query: 'ada'
+        })
 
-      expect(people).toEqual([ada])
-      expect(Object.keys(people[0]).sort(byName)).toEqual(portKeys)
-    })
+        expect(people).toEqual([ada])
+        expect(Object.keys(people[0]).sort(byName)).toEqual(portKeys)
+      }
+    )
 
     test('searchPeople returns an empty list when nobody matches', async () => {
       const directory = createDirectory({ people: [] })
@@ -38,21 +46,32 @@ export function describeDirectoryContract (name, createDirectory) {
       ).resolves.toEqual([])
     })
 
-    test('getPerson returns the person with exactly the port keys', async () => {
-      const directory = createDirectory({ people: [ada] })
+    test(
+      'getPerson returns the ' + 'person with exactly the ' + 'port keys',
+      async () => {
+        const directory = createDirectory({ people: [ada] })
 
-      const person = await directory.getPerson({ userAssertion, oid: ada.oid })
+        const person = await directory.getPerson({
+          userAssertion,
+          oid: ada.oid
+        })
 
-      expect(person).toEqual(ada)
-      expect(Object.keys(person).sort(byName)).toEqual(portKeys)
-    })
+        expect(person).toEqual(ada)
+        expect(Object.keys(person).sort(byName)).toEqual(portKeys)
+      }
+    )
 
-    test('getPerson returns null for a person the directory does not hold', async () => {
-      const directory = createDirectory({ people: [] })
+    test(
+      'getPerson returns null for a ' +
+        'person the directory does not ' +
+        'hold',
+      async () => {
+        const directory = createDirectory({ people: [] })
 
-      await expect(
-        directory.getPerson({ userAssertion, oid: ada.oid })
-      ).resolves.toBeNull()
-    })
+        await expect(
+          directory.getPerson({ userAssertion, oid: ada.oid })
+        ).resolves.toBeNull()
+      }
+    )
   })
 }

@@ -1,9 +1,6 @@
 import { ObjectId } from 'mongodb'
 
-import {
-  credentialsCollection,
-  environmentOf
-} from './credential-common.js'
+import { credentialsCollection, environmentOf } from './credential-common.js'
 
 const VAULT_UNWRITTEN = 'unwritten'
 
@@ -15,7 +12,8 @@ const VAULT_UNWRITTEN = 'unwritten'
  * is best-effort (omitted if the team has none recorded) rather than a
  * required field, since it is metadata for operators, not an access check.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string|null, tier?: string, environment: string|null}} credential
+ * @param {{teamId: string|null, tier?: string, environment: string|null}}
+ *   credential
  */
 async function buildVaultTags (db, credential) {
   const { teamId } = credential

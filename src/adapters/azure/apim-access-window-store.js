@@ -5,10 +5,7 @@ import {
   formatAccessWindow,
   parseAccessWindow
 } from '../access-window-format.js'
-import {
-  API_VERSION,
-  serviceBasePath
-} from './apim-credential-issuer.js'
+import { API_VERSION, serviceBasePath } from './apim-credential-issuer.js'
 import { createArmClient } from './arm-client.js'
 
 /**
@@ -22,7 +19,11 @@ import { createArmClient } from './arm-client.js'
  * under the credential block lock, so the write does not check the ETag. A
  * write API Management has not finished within `writeWaitMs` rejects (the
  * caller fails closed and a retry repeats the same write).
- * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment, writeWaitMs?: number}} [deps]
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   resolveEnvironment?: typeof resolveAipEnvironment,
+ *   writeWaitMs?: number
+ * }} [deps]
  * @returns {import('../access-window-store.js').AccessWindowStore}
  */
 function createApimAccessWindowStore ({
@@ -59,6 +60,4 @@ function createApimAccessWindowStore ({
   }
 }
 
-export {
-  createApimAccessWindowStore
-}
+export { createApimAccessWindowStore }

@@ -12,10 +12,7 @@ import {
   QUEUED,
   heldDeadline
 } from './operation-state-machine.js'
-import {
-  writeOperation,
-  writeWithRetry
-} from './operation-writer.js'
+import { writeOperation, writeWithRetry } from './operation-writer.js'
 import {
   MAX_TRIES,
   busyConflict,
@@ -171,7 +168,28 @@ async function tryRequest (ctx, base, paused) {
  * request's too) finds its operation. Nothing is written when the document
  * cannot be built.
  * @param {object} ctx
- * @param {{teamId: string, environment: string, target: object, items: Array<{entryId: string, modelSlug: string, change: 'add'|'remove'}|{kind: 'limits', change: 'set', limits: {tokensPerMinute: number, requestsPerMinute: number}}>, requestedBy: string, requestedByUserId: string, idempotencyKey: string, requestFingerprint?: string, traceparent?: string|null, cdpRequestId?: string|null}} params
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   target: object,
+ *   items: Array<
+ *     {
+ *       entryId: string,
+ *       modelSlug: string,
+ *       change: 'add'|'remove'
+ *     }|{
+ *       kind: 'limits',
+ *       change: 'set',
+ *       limits: {tokensPerMinute: number, requestsPerMinute: number}
+ *     }
+ *   >,
+ *   requestedBy: string,
+ *   requestedByUserId: string,
+ *   idempotencyKey: string,
+ *   requestFingerprint?: string,
+ *   traceparent?: string|null,
+ *   cdpRequestId?: string|null
+ * }} params
  * @returns {Promise<{operation: object, replay: boolean, waiting: boolean}>}
  */
 async function requestOperation (ctx, params) {
@@ -324,7 +342,8 @@ async function settleParent (ctx, child) {
   } else {
     ctx.logger?.error(
       { operationId: child.parentId, revertOperationId: child._id },
-      'The revert did not complete: the file stays with the failed operation and needs a platform engineer'
+      'The revert did not complete: the file stays with the failed ' +
+        'operation and needs a platform engineer'
     )
   }
 }

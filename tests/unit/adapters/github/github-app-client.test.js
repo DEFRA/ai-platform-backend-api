@@ -58,143 +58,165 @@ describe('the GitHub app client', () => {
   })
 
   describe('with GitHub App credentials', () => {
-    test('mints an installation token down-scoped to the given repositories and permissions', async () => {
-      const { createGithubAppClient } = await loadClientModule(appEnv)
-      let tokenRequestBody
-      let sentAuthorization
+    test(
+      'mints an installation token down-scoped to the given repositories ' +
+        'and permissions',
+      async () => {
+        const { createGithubAppClient } = await loadClientModule(appEnv)
+        let tokenRequestBody
+        let sentAuthorization
 
-      nock(GITHUB_API)
-        .post('/app/installations/123/access_tokens')
-        .reply(async (request) => {
-          tokenRequestBody = (await readRequest(request)).body
+        nock(GITHUB_API)
+          .post('/app/installations/123/access_tokens')
+          .reply(async (request) => {
+            tokenRequestBody = (await readRequest(request)).body
 
-          return [
-            201,
-            {
-              token: 'ghs_scoped',
-              expires_at: new Date(Date.now() + 3600000).toISOString()
-            }
-          ]
+            return [
+              201,
+              {
+                token: 'ghs_scoped',
+                expires_at: new Date(Date.now() + 3600000).toISOString()
+              }
+            ]
+          })
+        nock(GITHUB_API)
+          .get('/repos/DEFRA/ai-platform-tenants')
+          .reply(async (request) => {
+            sentAuthorization = (await readRequest(request)).headers
+              .authorization
+            return [200, {}]
+          })
+
+        const client = createGithubAppClient({
+          repositoryNames: ['ai-platform-tenants'],
+          permissions: { contents: 'read', actions: 'read' }
         })
-      nock(GITHUB_API)
-        .get('/repos/DEFRA/ai-platform-tenants')
-        .reply(async (request) => {
-          sentAuthorization = (await readRequest(request)).headers.authorization
-          return [200, {}]
+
+        await client.request('GET /repos/{owner}/{repo}', {
+          owner: 'DEFRA',
+          repo: 'ai-platform-tenants'
         })
 
-      const client = createGithubAppClient({
-        repositoryNames: ['ai-platform-tenants'],
-        permissions: { contents: 'read', actions: 'read' }
-      })
-
-      await client.request('GET /repos/{owner}/{repo}', {
-        owner: 'DEFRA',
-        repo: 'ai-platform-tenants'
-      })
-
-      expect(tokenRequestBody).toEqual({
-        repositories: ['ai-platform-tenants'],
-        permissions: { contents: 'read', actions: 'read' }
-      })
-      expect(sentAuthorization).toBe('token ghs_scoped')
-    })
-
-    test('reuses the cached installation token for later requests', async () => {
-      const { createGithubAppClient } = await loadClientModule(appEnv)
-      let tokenRequests = 0
-
-      nock(GITHUB_API)
-        .post('/app/installations/123/access_tokens')
-        .times(2)
-        .reply(() => {
-          tokenRequests += 1
-          return [
-            201,
-            {
-              token: `ghs_${tokenRequests}`,
-              expires_at: new Date(Date.now() + 3600000).toISOString()
-            }
-          ]
+        expect(tokenRequestBody).toEqual({
+          repositories: ['ai-platform-tenants'],
+          permissions: { contents: 'read', actions: 'read' }
         })
-      nock(GITHUB_API).get('/repos/DEFRA/ai-platform-infra').twice().reply(200)
-
-      const client = createGithubAppClient({
-        repositoryNames: ['ai-platform-infra'],
-        permissions: { contents: 'read' }
-      })
-      const params = { owner: 'DEFRA', repo: 'ai-platform-infra' }
-
-      await client.request('GET /repos/{owner}/{repo}', params)
-      await client.request('GET /repos/{owner}/{repo}', params)
-
-      expect(tokenRequests).toBe(1)
-    })
-  })
-
-  test('sends the PAT and the pinned API version when no App is configured', async () => {
-    const { createGithubAppClient, GITHUB_API_VERSION } =
-      await loadClientModule({ GITHUB_TOKEN: 'pat-placeholder' })
-    let sentHeaders
-
-    nock(GITHUB_API)
-      .get('/repos/DEFRA/ai-platform-infra')
-      .reply(async (request) => {
-        sentHeaders = (await readRequest(request)).headers
-        return [200, {}]
-      })
-
-    await createGithubAppClient(READ_SCOPE).request(
-      'GET /repos/{owner}/{repo}',
-      {
-        owner: 'DEFRA',
-        repo: 'ai-platform-infra'
+        expect(sentAuthorization).toBe('token ghs_scoped')
       }
     )
 
-    expect(GITHUB_API_VERSION).toBe('2026-03-10')
-    expect(sentHeaders['x-github-api-version']).toBe('2026-03-10')
-    expect(sentHeaders.authorization).toBe('token pat-placeholder')
+    test(
+      'reuses the cached ' + 'installation token for ' + 'later requests',
+      async () => {
+        const { createGithubAppClient } = await loadClientModule(appEnv)
+        let tokenRequests = 0
+
+        nock(GITHUB_API)
+          .post('/app/installations/123/access_tokens')
+          .times(2)
+          .reply(() => {
+            tokenRequests += 1
+            return [
+              201,
+              {
+                token: `ghs_${tokenRequests}`,
+                expires_at: new Date(Date.now() + 3600000).toISOString()
+              }
+            ]
+          })
+        nock(GITHUB_API)
+          .get('/repos/DEFRA/ai-platform-infra')
+          .twice()
+          .reply(200)
+
+        const client = createGithubAppClient({
+          repositoryNames: ['ai-platform-infra'],
+          permissions: { contents: 'read' }
+        })
+        const params = { owner: 'DEFRA', repo: 'ai-platform-infra' }
+
+        await client.request('GET /repos/{owner}/{repo}', params)
+        await client.request('GET /repos/{owner}/{repo}', params)
+
+        expect(tokenRequests).toBe(1)
+      }
+    )
   })
 
-  test('fails fast on a rate limit instead of sleeping and retrying', async () => {
-    const { createGithubAppClient } = await loadClientModule({
-      GITHUB_TOKEN: ''
-    })
-    let attempts = 0
+  test(
+    'sends the PAT and the pinned API ' + 'version when no App is configured',
+    async () => {
+      const { createGithubAppClient, GITHUB_API_VERSION } =
+        await loadClientModule({ GITHUB_TOKEN: 'pat-placeholder' })
+      let sentHeaders
 
-    nock(GITHUB_API)
-      .get('/repos/DEFRA/ai-platform-infra')
-      .twice()
-      .reply(() => {
-        attempts += 1
-        return [
-          403,
-          { message: 'secondary rate limit' },
-          { 'retry-after': '60' }
-        ]
-      })
+      nock(GITHUB_API)
+        .get('/repos/DEFRA/ai-platform-infra')
+        .reply(async (request) => {
+          sentHeaders = (await readRequest(request)).headers
+          return [200, {}]
+        })
 
-    await expect(
-      createGithubAppClient(READ_SCOPE).request('GET /repos/{owner}/{repo}', {
-        owner: 'DEFRA',
-        repo: 'ai-platform-infra'
+      await createGithubAppClient(READ_SCOPE).request(
+        'GET /repos/{owner}/{repo}',
+        {
+          owner: 'DEFRA',
+          repo: 'ai-platform-infra'
+        }
+      )
+
+      expect(GITHUB_API_VERSION).toBe('2026-03-10')
+      expect(sentHeaders['x-github-api-version']).toBe('2026-03-10')
+      expect(sentHeaders.authorization).toBe('token pat-placeholder')
+    }
+  )
+
+  test(
+    'fails fast on a rate limit ' + 'instead of sleeping and ' + 'retrying',
+    async () => {
+      const { createGithubAppClient } = await loadClientModule({
+        GITHUB_TOKEN: ''
       })
-    ).rejects.toMatchObject({ status: 403 })
-    expect(attempts).toBe(1)
-  })
+      let attempts = 0
+
+      nock(GITHUB_API)
+        .get('/repos/DEFRA/ai-platform-infra')
+        .twice()
+        .reply(() => {
+          attempts += 1
+          return [
+            403,
+            { message: 'secondary rate limit' },
+            { 'retry-after': '60' }
+          ]
+        })
+
+      await expect(
+        createGithubAppClient(READ_SCOPE).request('GET /repos/{owner}/{repo}', {
+          owner: 'DEFRA',
+          repo: 'ai-platform-infra'
+        })
+      ).rejects.toMatchObject({ status: 403 })
+      expect(attempts).toBe(1)
+    }
+  )
 
   describe('read-only enforcement', () => {
-    test('allows exactly the read permissions contents, actions and metadata', async () => {
-      const { GITHUB_READ_PERMISSIONS } = await loadClientModule({})
+    test(
+      'allows exactly the read ' +
+        'permissions contents, actions ' +
+        'and metadata',
+      async () => {
+        const { GITHUB_READ_PERMISSIONS } = await loadClientModule({})
 
-      expect(GITHUB_READ_PERMISSIONS).toEqual({
-        contents: 'read',
-        actions: 'read',
-        metadata: 'read'
-      })
-      expect(Object.isFrozen(GITHUB_READ_PERMISSIONS)).toBe(true)
-    })
+        expect(GITHUB_READ_PERMISSIONS).toEqual({
+          contents: 'read',
+          actions: 'read',
+          metadata: 'read'
+        })
+        expect(Object.isFrozen(GITHUB_READ_PERMISSIONS)).toBe(true)
+      }
+    )
 
     test.each([
       ['write access to contents', { contents: 'write' }],
@@ -266,33 +288,41 @@ describe('the GitHub app client', () => {
       }
     )
 
-    test('refuses a write through a named Octokit method too, on the PAT fallback', async () => {
-      const { createGithubAppClient } = await loadClientModule({
-        GITHUB_TOKEN: 'pat-placeholder'
-      })
-      const client = createGithubAppClient(READ_SCOPE)
-
-      await expect(
-        client.rest.actions.createWorkflowDispatch({
-          owner: 'DEFRA',
-          repo: 'ai-platform-tenants',
-          workflow_id: 'submit.yml',
-          ref: 'main'
+    test(
+      'refuses a write through a named Octokit method too, on the PAT ' +
+        'fallback',
+      async () => {
+        const { createGithubAppClient } = await loadClientModule({
+          GITHUB_TOKEN: 'pat-placeholder'
         })
-      ).rejects.toMatchObject({ code: 'github-write-refused' })
-    })
+        const client = createGithubAppClient(READ_SCOPE)
+
+        await expect(
+          client.rest.actions.createWorkflowDispatch({
+            owner: 'DEFRA',
+            repo: 'ai-platform-tenants',
+            workflow_id: 'submit.yml',
+            ref: 'main'
+          })
+        ).rejects.toMatchObject({ code: 'github-write-refused' })
+      }
+    )
   })
 })
 
 describe('converting a private key to PEM', () => {
-  test('decodes a base64-encoded PEM back into a genuine multi-line PEM', async () => {
-    const { toPemPrivateKey } =
-      await import('../../../../src/adapters/github/github-app-client.js')
-    const pem =
-      '-----BEGIN RSA PRIVATE KEY-----\nabc123\n-----END RSA PRIVATE KEY-----\n'
+  test(
+    'decodes a base64-encoded PEM ' + 'back into a genuine multi-line ' + 'PEM',
+    async () => {
+      const { toPemPrivateKey } =
+        await import('../../../../src/adapters/github/github-app-client.js')
+      const pem =
+        '-----BEGIN RSA PRIVATE KEY-----\nabc123\n-----END RSA PRIVATE ' +
+        'KEY-----\n'
 
-    expect(toPemPrivateKey(Buffer.from(pem).toString('base64'))).toBe(pem)
-  })
+      expect(toPemPrivateKey(Buffer.from(pem).toString('base64'))).toBe(pem)
+    }
+  )
 
   test('returns null when given null', async () => {
     const { toPemPrivateKey } =

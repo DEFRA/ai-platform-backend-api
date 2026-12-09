@@ -16,8 +16,18 @@ const UNKNOWN_SHA = 'f'.repeat(SHA_LENGTH)
  * with `withPinSchema` false, and one that says whether a release's commit is
  * on `main` with `withOnMain` true.
  * @param {string} name
- * @param {() => import('../../src/adapters/release-source.js').ReleaseSource & Partial<import('../../src/adapters/release-source.js').SettingsSource>} createSource
- * @param {{arrange?: () => void, withPinSchema?: boolean, withOnMain?: boolean}} [options] - `arrange` makes the backing store hold at least three published releases
+ * @param {(
+ * ) => import(
+ *   '../../src/adapters/release-source.js'
+ * ).ReleaseSource & Partial<
+ *   import('../../src/adapters/release-source.js').SettingsSource
+ * >} createSource
+ * @param {{
+ *   arrange?: () => void,
+ *   withPinSchema?: boolean,
+ *   withOnMain?: boolean
+ * }} [options] - `arrange` makes the backing store hold at least three
+ *   published releases
  */
 export function describeReleaseSourceContract (
   name,
@@ -25,24 +35,27 @@ export function describeReleaseSourceContract (
   { arrange = () => {}, withPinSchema = true, withOnMain = false } = {}
 ) {
   describe(`ReleaseSource contract: ${name}`, () => {
-    test('lists releases with exactly a tag, a sha and a publishedAt', async () => {
-      arrange()
+    test(
+      'lists releases with exactly ' + 'a tag, a sha and a ' + 'publishedAt',
+      async () => {
+        arrange()
 
-      const releases = await createSource().listReleases()
+        const releases = await createSource().listReleases()
 
-      expect(releases.length).toBeGreaterThanOrEqual(MIN_RELEASES)
+        expect(releases.length).toBeGreaterThanOrEqual(MIN_RELEASES)
 
-      for (const release of releases) {
-        expect(Object.keys(release).sort((a, b) => a.localeCompare(b))).toEqual(
-          ['publishedAt', 'sha', 'tag']
-        )
-        expect(isReleaseTag(release.tag)).toBe(true)
-        expect(release.sha).toMatch(SHA)
-        expect(new Date(release.publishedAt).toISOString()).toBe(
-          release.publishedAt
-        )
+        for (const release of releases) {
+          expect(
+            Object.keys(release).sort((a, b) => a.localeCompare(b))
+          ).toEqual(['publishedAt', 'sha', 'tag'])
+          expect(isReleaseTag(release.tag)).toBe(true)
+          expect(release.sha).toMatch(SHA)
+          expect(new Date(release.publishedAt).toISOString()).toBe(
+            release.publishedAt
+          )
+        }
       }
-    })
+    )
 
     test('lists the newest release first, each release once', async () => {
       arrange()
@@ -55,35 +68,43 @@ export function describeReleaseSourceContract (
     })
 
     if (withPinSchema) {
-      test('says for each listed release whether its pin schema accepts a schemaVersion: always yes for 1, a boolean for 2', async () => {
-        arrange()
+      test(
+        'says for each listed release whether its pin schema accepts a ' +
+          'schemaVersion: always yes for 1, a boolean for 2',
+        async () => {
+          arrange()
 
-        const source = createSource()
-        const releases = await source.listReleases()
-        const accepted = await Promise.all(
-          releases.map(async ({ tag }) => ({
-            one: await source.acceptsPinSchema(tag, 1),
-            two: await source.acceptsPinSchema(tag, 2)
-          }))
-        )
+          const source = createSource()
+          const releases = await source.listReleases()
+          const accepted = await Promise.all(
+            releases.map(async ({ tag }) => ({
+              one: await source.acceptsPinSchema(tag, 1),
+              two: await source.acceptsPinSchema(tag, 2)
+            }))
+          )
 
-        for (const { one, two } of accepted) {
-          expect(one).toBe(true)
-          expect(typeof two).toBe('boolean')
+          for (const { one, two } of accepted) {
+            expect(one).toBe(true)
+            expect(typeof two).toBe('boolean')
+          }
         }
-      })
+      )
     }
 
     if (withOnMain) {
-      test('says whether a commit is on main: a listed release’s is, one that does not exist is not', async () => {
-        arrange()
+      test(
+        'says whether a commit is on main: a listed release’s is, one ' +
+          'that does not exist is not',
+        async () => {
+          arrange()
 
-        const source = createSource()
-        const [newest] = await source.listReleases()
+          const source = createSource()
+          const [newest] = await source.listReleases()
 
-        await expect(source.isOnMain(newest.sha)).resolves.toBe(true)
-        await expect(source.isOnMain(UNKNOWN_SHA)).resolves.toBe(false)
-      })
+          await expect(source.isOnMain(newest.sha)).resolves.toBe(true)
+          await expect(source.isOnMain(UNKNOWN_SHA)).resolves.toBe(false)
+        }
+      )
     }
   })
 }

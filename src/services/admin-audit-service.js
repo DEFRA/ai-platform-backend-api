@@ -233,8 +233,27 @@ async function filterOptions (db) {
  * `person` matches part of an actor's display name, literally and ignoring
  * case.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, team?: string, environment?: string, action?: string, actorType?: string, person?: string, from?: Date, to?: Date, page?: number}} params - `actor` is the token's credentials; `from` and `to` are inclusive
- * @returns {Promise<{events: object[], page: number, pageSize: number, total: number, retentionDays: number, options: {teams: object[], environments: string[]}}>}
+ * @param {{
+ *   actor: object,
+ *   team?: string,
+ *   environment?: string,
+ *   action?: string,
+ *   actorType?: string,
+ *   person?: string,
+ *   from?: Date,
+ *   to?: Date,
+ *   page?: number
+ * }} params - `actor` is the token's credentials; `from` and `to` are inclusive
+ * @returns {Promise<
+ *   {
+ *     events: object[],
+ *     page: number,
+ *     pageSize: number,
+ *     total: number,
+ *     retentionDays: number,
+ *     options: {teams: object[], environments: string[]}
+ *   }
+ * >}
  */
 async function listAuditEvents (db, { actor, page = 1, ...query }) {
   await requirePlatformAdmin(db, actor)
@@ -263,8 +282,4 @@ async function listAuditEvents (db, { actor, page = 1, ...query }) {
   }
 }
 
-export {
-  AUDIT_PAGE_SIZE,
-  ACTOR_TYPES,
-  listAuditEvents
-}
+export { AUDIT_PAGE_SIZE, ACTOR_TYPES, listAuditEvents }

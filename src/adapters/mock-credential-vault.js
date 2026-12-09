@@ -1,6 +1,7 @@
 // In-memory, for dev and tests - selected by `PROVISIONING_MODE=mock` or by a
 // credential's `issuerKey` being `mock`, like `mockCredentialIssuer`. Keyed
-// on `credentialId` (this platform's own Mongo `_id`), never a provider-specific id.
+// on `credentialId` (this platform's own Mongo `_id`), never a
+// provider-specific id.
 const secretsByCredentialId = new Map()
 
 /**
@@ -33,6 +34,4 @@ const mockCredentialVault = {
   }
 }
 
-export {
-  mockCredentialVault
-}
+export { mockCredentialVault }

@@ -77,42 +77,52 @@ describe.skipIf(!endpoint)(
       return Messages.map((message) => message.Body)
     }
 
-    test('delivers the command to the subscribed queue as the same JSON', async () => {
-      const { topicArn, queueUrl } = await subscribedQueue('commands')
-      const command = exampleCommand()
+    test(
+      'delivers the command to the ' + 'subscribed queue as the same ' + 'JSON',
+      async () => {
+        const { topicArn, queueUrl } = await subscribedQueue('commands')
+        const command = exampleCommand()
 
-      await createSnsCommandPublisher({ client: sns, topicArn }).publish(
-        command
-      )
+        await createSnsCommandPublisher({ client: sns, topicArn }).publish(
+          command
+        )
 
-      expect(await receiveAll(queueUrl)).toEqual([JSON.stringify(command)])
-    })
+        expect(await receiveAll(queueUrl)).toEqual([JSON.stringify(command)])
+      }
+    )
 
-    test('collapses a command published twice with one command ID', async () => {
-      const { topicArn, queueUrl } = await subscribedQueue('commands')
-      const command = exampleCommand()
-      const publisher = createSnsCommandPublisher({ client: sns, topicArn })
+    test(
+      'collapses a command ' + 'published twice with one ' + 'command ID',
+      async () => {
+        const { topicArn, queueUrl } = await subscribedQueue('commands')
+        const command = exampleCommand()
+        const publisher = createSnsCommandPublisher({ client: sns, topicArn })
 
-      await publisher.publish(command)
-      await publisher.publish(command)
+        await publisher.publish(command)
+        await publisher.publish(command)
 
-      expect(await receiveAll(queueUrl)).toEqual([JSON.stringify(command)])
-    })
+        expect(await receiveAll(queueUrl)).toEqual([JSON.stringify(command)])
+      }
+    )
 
-    test('reads, with the backend SQS client, an event published to the topic subscribed to its queue', async () => {
-      const { topicArn, queueUrl } = await subscribedQueue('events')
-      const event = exampleEvent('committed', { source: 'reconciler' })
+    test(
+      'reads, with the backend SQS client, an event published to the ' +
+        'topic subscribed to its queue',
+      async () => {
+        const { topicArn, queueUrl } = await subscribedQueue('events')
+        const event = exampleEvent('committed', { source: 'reconciler' })
 
-      await sns.send(
-        new PublishCommand({
-          TopicArn: topicArn,
-          Message: JSON.stringify(event),
-          MessageGroupId: event.operationId,
-          MessageDeduplicationId: event.eventId
-        })
-      )
+        await sns.send(
+          new PublishCommand({
+            TopicArn: topicArn,
+            Message: JSON.stringify(event),
+            MessageGroupId: event.operationId,
+            MessageDeduplicationId: event.eventId
+          })
+        )
 
-      expect(await receiveAll(queueUrl)).toEqual([JSON.stringify(event)])
-    })
+        expect(await receiveAll(queueUrl)).toEqual([JSON.stringify(event)])
+      }
+    )
   }
 )

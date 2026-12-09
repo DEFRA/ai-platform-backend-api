@@ -22,21 +22,28 @@ const portalAuthConfigSchema = {
     env: 'PORTAL_AUTH_TENANT_ID'
   },
   audience: {
-    doc: "The client ID of this instance's api-aip-portal registration, the `aud` every token must carry",
+    doc:
+      "The client ID of this instance's api-aip-portal registration, the " +
+      '`aud` every token must carry',
     format: guidOrNull,
     nullable: true,
     default: null,
     env: 'PORTAL_AUTH_AUDIENCE'
   },
   clientId: {
-    doc: "The client ID of this instance's frontend registration, the `azp` every token must carry",
+    doc:
+      "The client ID of this instance's frontend registration, the `azp` " +
+      'every token must carry',
     format: guidOrNull,
     nullable: true,
     default: null,
     env: 'PORTAL_AUTH_CLIENT_ID'
   },
   mockIssuerUrl: {
-    doc: "Local development only: the frontend's mock OpenID provider, which becomes the token issuer and serves the signing keys at /jwks. Refused in production",
+    doc:
+      "Local development only: the frontend's mock OpenID provider, which " +
+      'becomes the token issuer and serves the signing keys at /jwks. ' +
+      'Refused in production',
     format: String,
     nullable: true,
     default: null,
@@ -44,6 +51,4 @@ const portalAuthConfigSchema = {
   }
 }
 
-export {
-  portalAuthConfigSchema
-}
+export { portalAuthConfigSchema }

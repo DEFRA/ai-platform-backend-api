@@ -46,12 +46,16 @@ async function createServer () {
   // requestTracing            - trace header logging and propagation
   // secureContext              - loads CA certificates from environment config
   // pulse                      - provides shutdown handlers
-  // mongoDb                    - sets up mongo connection pool and attaches to `server` and `request` objects
+  // mongoDb                    - sets up mongo connection pool and attaches to
+  // `server` and `request` objects
   // directoryPlugin            - enhances mock directory with database lookups
-  // auth                       - validates an Entra access token before any handler runs, denying by default
-  // operations                 - the GitOps operations runtime: relay, sweeper and events consumer
+  // auth                       - validates an Entra access token before any
+  // handler runs, denying by default
+  // operations                 - the GitOps operations runtime: relay, sweeper
+  // and events consumer
   // router                     - routes used in the app
-  // credentialExpiryScheduler  - in-process interval sweep for credential expiry/reconciliation
+  // credentialExpiryScheduler  - in-process interval sweep for credential
+  // expiry/reconciliation
   await server.register([
     requestLogger,
     requestTracing,
@@ -69,8 +73,10 @@ async function createServer () {
     credentialExpiryScheduler
   ])
 
-  // Enriches Boom error responses with the stable `code` (see boomWithCode), any extra
-  // context fields (e.g. `existingId` on a 409) and request id, matching the API error
+  // Enriches Boom error responses with the stable `code` (see boomWithCode),
+  // any extra
+  // context fields (e.g. `existingId` on a 409) and request id, matching the
+  // API error
   // contract in the shared spec.
   server.ext('onPreResponse', (request, h) => {
     const { response } = request
@@ -88,6 +94,4 @@ async function createServer () {
   return server
 }
 
-export {
-  createServer
-}
+export { createServer }

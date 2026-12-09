@@ -44,17 +44,20 @@ function createMessageHandler (handler, logger) {
  * @param {string} deps.queueUrl
  * @param {import('@aws-sdk/client-sqs').SQSClient} deps.sqs
  * @param {{handle: (event: unknown) => Promise<unknown>}} deps.handler
- * @param {{handlerTimeoutMs: number, waitTimeSeconds: number, errorPauseMs?: number, drainTimeoutMs?: number}} deps.settings
+ * @param {{
+ *   handlerTimeoutMs: number,
+ *   waitTimeSeconds: number,
+ *   errorPauseMs?: number,
+ *   drainTimeoutMs?: number
+ * }} deps.settings
  * @param {import('pino').Logger} [deps.logger]
- * @returns {{start: () => void, stop: (options?: {abort?: boolean}) => Promise<void>, isRunning: boolean}}
+ * @returns {{
+ *   start: () => void,
+ *   stop: (options?: {abort?: boolean}) => Promise<void>,
+ *   isRunning: boolean
+ * }}
  */
-function createEventsConsumer ({
-  queueUrl,
-  sqs,
-  handler,
-  settings,
-  logger
-}) {
+function createEventsConsumer ({ queueUrl, sqs, handler, settings, logger }) {
   const handleMessage = createMessageHandler(handler, logger)
   // The handlers running now, so a stop can wait for them before the
   // database they write to is closed.
@@ -129,7 +132,4 @@ function createEventsConsumer ({
   }
 }
 
-export {
-  createMessageHandler,
-  createEventsConsumer
-}
+export { createMessageHandler, createEventsConsumer }

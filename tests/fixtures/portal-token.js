@@ -62,7 +62,12 @@ const base64url = (value) =>
 /**
  * Signs `claims` as an RS256 JWT with the tests' key by default.
  * @param {object} claims
- * @param {{kid?: string, alg?: string, key?: import('node:crypto').KeyObject, header?: object}} [options]
+ * @param {{
+ *   kid?: string,
+ *   alg?: string,
+ *   key?: import('node:crypto').KeyObject,
+ *   header?: object
+ * }} [options]
  */
 export function mintToken (
   claims,
@@ -353,7 +358,8 @@ export function withTestUsers (server) {
  * Signs a person in as `PUT /v1/users/me` does, from claims: the call the
  * old `POST /v1/users` sign-in helpers made. Returns the response.
  * @param {import('@hapi/hapi').Server} server
- * @param {{oid: string, tid?: string, email: string, displayName: string}} person
+ * @param {{oid: string, tid?: string, email: string, displayName: string}}
+ *   person
  */
 export function signInAs (server, { oid, tid = TENANT_ID, email, displayName }) {
   return server.inject({

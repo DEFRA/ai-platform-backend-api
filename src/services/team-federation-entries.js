@@ -42,8 +42,18 @@ function defraIssuer () {
  * What a person asked to federate, in the form the operation holds: a CDP
  * service is named by its service; an Azure workload by its name and the
  * principal ID of its managed identity (a GUID, kept lower case).
- * @param {{host: string, service?: string, principalId?: string, name?: string}} request
- * @returns {{host: string, name: string, service?: string, principalId?: string}}
+ * @param {{
+ *   host: string,
+ *   service?: string,
+ *   principalId?: string,
+ *   name?: string
+ * }} request
+ * @returns {{
+ *   host: string,
+ *   name: string,
+ *   service?: string,
+ *   principalId?: string
+ * }}
  */
 function definitionOf ({ host, service, principalId, name }) {
   return host === FEDERATION_HOSTS.CDP
@@ -55,7 +65,8 @@ function definitionOf ({ host, service, principalId, name }) {
  * The entry the team file holds for an application: a CDP one only its name,
  * host and service (Terraform derives the rest); an Azure one the Defra
  * tenant's issuer and the principal ID as subject.
- * @param {{host: string, name: string, service?: string, principalId?: string}} definition
+ * @param {{host: string, name: string, service?: string, principalId?: string}}
+ *   definition
  * @returns {object}
  */
 function fileEntryOf ({ host, name, service, principalId }) {
@@ -69,7 +80,13 @@ function fileEntryOf ({ host, name, service, principalId }) {
  * checks key it: a CDP service, or an issuer and a subject. Takes an
  * application as asked for, as the team file holds it, or as this document
  * records it.
- * @param {{host: string, service?: string, principalId?: string, issuer?: string, subject?: string}} application
+ * @param {{
+ *   host: string,
+ *   service?: string,
+ *   principalId?: string,
+ *   issuer?: string,
+ *   subject?: string
+ * }} application
  * @returns {string}
  */
 function trustKeyOf ({ host, service, principalId, issuer, subject }) {
@@ -93,7 +110,16 @@ function federationFingerprintOf (change, scope, definition) {
 /**
  * The application as the API shows it.
  * @param {object} entry - one of the document's `federations[]`
- * @returns {{id: string, name: string, host: string, service?: string, principalId?: string, status: string, operationId: string|null, failureReason: string|null}}
+ * @returns {{
+ *   id: string,
+ *   name: string,
+ *   host: string,
+ *   service?: string,
+ *   principalId?: string,
+ *   status: string,
+ *   operationId: string|null,
+ *   failureReason: string|null
+ * }}
  */
 function federationViewOf (entry) {
   return {

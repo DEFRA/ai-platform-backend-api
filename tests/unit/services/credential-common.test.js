@@ -31,22 +31,32 @@ describe('common credential rules', () => {
       expect(researchEnvironmentFilter('dev')).toEqual({ environment: 'dev' })
     })
 
-    test('counts a document with no environment as the legacy sandbox one', () => {
-      expect(researchEnvironmentFilter('sandbox').$or).toHaveLength(3)
-    })
+    test(
+      'counts a document with no ' +
+        'environment as the legacy ' +
+        'sandbox one',
+      () => {
+        expect(researchEnvironmentFilter('sandbox').$or).toHaveLength(3)
+      }
+    )
   })
 
-  test('externalGatewaySubscriptionIdOf falls back to the pre-rename field', () => {
-    expect(externalGatewaySubscriptionIdOf({ apimSubscriptionId: 'old' })).toBe(
-      'old'
-    )
-    expect(
-      externalGatewaySubscriptionIdOf({
-        externalGatewaySubscriptionId: 'new',
-        apimSubscriptionId: 'old'
-      })
-    ).toBe('new')
-  })
+  test(
+    'externalGatewaySubscriptionIdOf ' +
+      'falls back to the pre-rename ' +
+      'field',
+    () => {
+      expect(
+        externalGatewaySubscriptionIdOf({ apimSubscriptionId: 'old' })
+      ).toBe('old')
+      expect(
+        externalGatewaySubscriptionIdOf({
+          externalGatewaySubscriptionId: 'new',
+          apimSubscriptionId: 'old'
+        })
+      ).toBe('new')
+    }
+  )
 
   test('credentialLockName uses the canonical hex form of an id', () => {
     const upper = 'ABCDEF0123456789ABCDEF01'

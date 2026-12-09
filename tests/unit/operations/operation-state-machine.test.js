@@ -62,35 +62,51 @@ describe('the operation state machine', () => {
   })
 
   describe('an event of a lower or equal rank', () => {
-    test('fills only the facts that are missing (a commit after a redrive)', () => {
-      const current = operation('deploying', {
-        gitops: { submitRunId: 5, commitSha: null }
-      })
+    test(
+      'fills only the facts that are ' +
+        'missing (a commit after a ' +
+        'redrive)',
+      () => {
+        const current = operation('deploying', {
+          gitops: { submitRunId: 5, commitSha: null }
+        })
 
-      const decision = decideEvent(current, exampleEvent('committed'))
+        const decision = decideEvent(current, exampleEvent('committed'))
 
-      expect(decision.kind).toBe('fill')
-      expect(decision.facts).toMatchObject({ commitSha: expect.any(String) })
-      expect(decision.facts).not.toHaveProperty('submitRunId')
-    })
+        expect(decision.kind).toBe('fill')
+        expect(decision.facts).toMatchObject({ commitSha: expect.any(String) })
+        expect(decision.facts).not.toHaveProperty('submitRunId')
+      }
+    )
 
-    test('never regresses the state, even for a checks-failed after the commit', () => {
-      expect(
-        decideEvent(operation('committed'), exampleEvent('checks-failed')).kind
-      ).toBe('fill')
-      expect(
-        decideEvent(operation('active'), exampleEvent('requested')).kind
-      ).toBe('fill')
-    })
+    test(
+      'never regresses the state, even for a checks-failed after the ' +
+        'commit',
+      () => {
+        expect(
+          decideEvent(operation('committed'), exampleEvent('checks-failed'))
+            .kind
+        ).toBe('fill')
+        expect(
+          decideEvent(operation('active'), exampleEvent('requested')).kind
+        ).toBe('fill')
+      }
+    )
 
-    test('a timed-out operation moves on only for a higher rank than the state it left', () => {
-      const timedOut = operation('timed-out', { leftState: 'committed' })
+    test(
+      'a timed-out operation moves on only for a higher rank than the ' +
+        'state it left',
+      () => {
+        const timedOut = operation('timed-out', { leftState: 'committed' })
 
-      expect(decideEvent(timedOut, exampleEvent('deploying')).kind).toBe(
-        'advance'
-      )
-      expect(decideEvent(timedOut, exampleEvent('committed')).kind).toBe('fill')
-    })
+        expect(decideEvent(timedOut, exampleEvent('deploying')).kind).toBe(
+          'advance'
+        )
+        expect(decideEvent(timedOut, exampleEvent('committed')).kind).toBe(
+          'fill'
+        )
+      }
+    )
   })
 
   test('a repeated event ID is a duplicate', () => {
@@ -133,15 +149,22 @@ describe('the operation state machine', () => {
     describe('of a pin', () => {
       const pin = operation('requested', { type: 'pin.write' })
 
-      test('a stale revision ends it: the pin moved, and the portal does not rebuild it', () => {
-        const event = exampleEvent('checks-failed', retryable('stale-revision'))
+      test(
+        'a stale revision ends it: the pin moved, and the portal does not ' +
+          'rebuild it',
+        () => {
+          const event = exampleEvent(
+            'checks-failed',
+            retryable('stale-revision')
+          )
 
-        expect(isRetryableRefusal(event, pin)).toBe(false)
-        expect(decideEvent(pin, event)).toMatchObject({
-          kind: 'advance',
-          state: 'checks-failed'
-        })
-      })
+          expect(isRetryableRefusal(event, pin)).toBe(false)
+          expect(decideEvent(pin, event)).toMatchObject({
+            kind: 'advance',
+            state: 'checks-failed'
+          })
+        }
+      )
 
       test.each(['paused', 'commit-conflict'])(
         'still holds it for %s, to be resubmitted as built',
@@ -203,14 +226,20 @@ describe('the operation state machine', () => {
       )
     })
 
-    test('does not replace the run of a failed pin, whose retry moves it to deploying first', () => {
-      const current = operation('deploy-failed', {
-        type: 'pin.write',
-        gitops: { applyRunId: 25000000005 }
-      })
+    test(
+      'does not replace the run of a failed pin, whose retry moves it to ' +
+        'deploying first',
+      () => {
+        const current = operation('deploy-failed', {
+          type: 'pin.write',
+          gitops: { applyRunId: 25000000005 }
+        })
 
-      expect(decideEvent(current, exampleEvent('deploying')).kind).toBe('fill')
-    })
+        expect(decideEvent(current, exampleEvent('deploying')).kind).toBe(
+          'fill'
+        )
+      }
+    )
 
     test('an older or the same run only fills', () => {
       const current = operation('deploying', {
@@ -284,14 +313,18 @@ describe('the operation state machine', () => {
       ).toBe('fill')
     })
 
-    test('a failure after a failure with no retry in flight does not count twice', () => {
-      expect(
-        decideEvent(
-          operation('deploy-failed', { gitops: { applyRunId: 25000000010 } }),
-          exampleEvent('deploy-failed', { runAttempt: 2 })
-        ).kind
-      ).toBe('fill')
-    })
+    test(
+      'a failure after a failure with no retry in flight does not count ' +
+        'twice',
+      () => {
+        expect(
+          decideEvent(
+            operation('deploy-failed', { gitops: { applyRunId: 25000000010 } }),
+            exampleEvent('deploy-failed', { runAttempt: 2 })
+          ).kind
+        ).toBe('fill')
+      }
+    )
   })
 
   describe('the failure policy', () => {

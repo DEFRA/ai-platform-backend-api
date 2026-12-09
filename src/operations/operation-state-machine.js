@@ -224,7 +224,15 @@ function decideDeploying (operation, event, facts) {
  * `replace-run` (a newer apply run). Never reads or writes anything.
  * @param {object} operation
  * @param {object} event - a validated `aip.gitops.event/1`
- * @returns {{kind: string, state?: string, facts?: object, code?: string, reason?: string, recount?: boolean, recovered?: boolean}}
+ * @returns {{
+ *   kind: string,
+ *   state?: string,
+ *   facts?: object,
+ *   code?: string,
+ *   reason?: string,
+ *   recount?: boolean,
+ *   recovered?: boolean
+ * }}
  */
 function decideEvent (operation, event) {
   if (operation.history?.some(({ eventId }) => eventId === event.eventId)) {

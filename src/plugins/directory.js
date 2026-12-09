@@ -24,7 +24,8 @@ const directoryPlugin = {
         // Create a directory that searches both seeded people and MongoDB users
         const enhancedDirectory = createMockDirectoryWithDb(server.db)
 
-        // Update the exported directory in directory-registry so services use it
+        // Update the exported directory in directory-registry so services use
+        // it
         setDirectory(enhancedDirectory)
 
         // Also decorate the server for direct access if needed
@@ -39,6 +40,4 @@ const directoryPlugin = {
   }
 }
 
-export {
-  directoryPlugin
-}
+export { directoryPlugin }

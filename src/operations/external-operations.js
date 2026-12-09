@@ -93,14 +93,14 @@ async function advanceExternal (ctx, first, event) {
 
 /**
  * Records runs and commits the portal did not start.
- * @param {{db: import('mongodb').Db, corroborator: object, settings: object, logger?: import('pino').Logger}} deps
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   corroborator: object,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps
  */
-function createExternalOperations ({
-  db,
-  corroborator,
-  settings,
-  logger
-}) {
+function createExternalOperations ({ db, corroborator, settings, logger }) {
   async function audit (operation, event) {
     // The operation names its team by slug (or, for a commit that names no
     // team, by environment), so the team's id is looked up; a team no one
@@ -136,7 +136,8 @@ function createExternalOperations ({
     if (!checked.ok) {
       logger?.warn(
         { eventId: event.eventId, reason: checked.reason },
-        'An event for a run the portal has no operation for was not corroborated, dropped'
+        'An event for a run the portal has no operation for was not ' +
+          'corroborated, dropped'
       )
 
       return { outcome: 'uncorroborated' }
@@ -189,6 +190,4 @@ function createExternalOperations ({
   return { record, recordBreakGlass }
 }
 
-export {
-  createExternalOperations
-}
+export { createExternalOperations }

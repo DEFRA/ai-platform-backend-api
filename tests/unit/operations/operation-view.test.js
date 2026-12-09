@@ -42,31 +42,40 @@ function statusesOf (view) {
 }
 
 describe('toOperationView', () => {
-  test('names the operation, its environment, state and times, and who asked', () => {
-    const view = toOperationView(operationThrough(['requested']), {
-      requesterName: 'Amelia Shaw'
-    })
+  test(
+    'names the operation, its ' +
+      'environment, state and times, and ' +
+      'who asked',
+    () => {
+      const view = toOperationView(operationThrough(['requested']), {
+        requesterName: 'Amelia Shaw'
+      })
 
-    expect(view).toMatchObject({
-      id: '0193a000-0000-7000-8000-0000000abcde',
-      environment: 'infradev',
-      kind: 'model',
-      state: 'requested',
-      requestedBy: { name: 'Amelia Shaw' },
-      createdAt: T(0),
-      updatedAt: T(0),
-      failureReason: null,
-      runUrl: null,
-      supportReference: 'AIP-ABCDE',
-      open: true
-    })
-  })
+      expect(view).toMatchObject({
+        id: '0193a000-0000-7000-8000-0000000abcde',
+        environment: 'infradev',
+        kind: 'model',
+        state: 'requested',
+        requestedBy: { name: 'Amelia Shaw' },
+        createdAt: T(0),
+        updatedAt: T(0),
+        failureReason: null,
+        runUrl: null,
+        supportReference: 'AIP-ABCDE',
+        open: true
+      })
+    }
+  )
 
-  test('has no requester name for a change the platform made itself or a person who has left', () => {
-    expect(
-      toOperationView(operationThrough(['requested'])).requestedBy
-    ).toBeNull()
-  })
+  test(
+    'has no requester name for a change the platform made itself or a ' +
+      'person who has left',
+    () => {
+      expect(
+        toOperationView(operationThrough(['requested'])).requestedBy
+      ).toBeNull()
+    }
+  )
 
   test('shows the five steps with the time each was reached', () => {
     const view = toOperationView(
@@ -131,19 +140,25 @@ describe('toOperationView', () => {
     }
   )
 
-  test('a step the operation went past without an event reads as reached at the next one', () => {
-    const view = toOperationView(
-      operationThrough(['requested', 'deployed', 'active'], { slot: undefined })
-    )
+  test(
+    'a step the operation went past without an event reads as reached at ' +
+      'the next one',
+    () => {
+      const view = toOperationView(
+        operationThrough(['requested', 'deployed', 'active'], {
+          slot: undefined
+        })
+      )
 
-    expect(view.steps.map(({ at }) => at)).toEqual([
-      T(0),
-      T(1),
-      T(1),
-      T(1),
-      T(2)
-    ])
-  })
+      expect(view.steps.map(({ at }) => at)).toEqual([
+        T(0),
+        T(1),
+        T(1),
+        T(1),
+        T(2)
+      ])
+    }
+  )
 
   describe('a change that failed its checks', () => {
     const failed = operationThrough(['requested', 'checks-failed'], {
@@ -156,25 +171,29 @@ describe('toOperationView', () => {
       gitops: { submitRunUrl: 'https://github.com/DEFRA/x/actions/runs/1' }
     })
 
-    test('fails the checks step with the reason, the run and the support reference', () => {
-      const view = toOperationView(failed)
+    test(
+      'fails the checks step with the reason, the run and the support ' +
+        'reference',
+      () => {
+        const view = toOperationView(failed)
 
-      expect(statusesOf(view)).toEqual([
-        'done',
-        'failed',
-        'todo',
-        'todo',
-        'todo'
-      ])
-      expect(view.steps[1].at).toBe(T(1))
-      expect(view).toMatchObject({
-        state: 'checks-failed',
-        failureReason: 'The team file is not valid',
-        runUrl: 'https://github.com/DEFRA/x/actions/runs/1',
-        supportReference: 'AIP-ABCDE',
-        open: false
-      })
-    })
+        expect(statusesOf(view)).toEqual([
+          'done',
+          'failed',
+          'todo',
+          'todo',
+          'todo'
+        ])
+        expect(view.steps[1].at).toBe(T(1))
+        expect(view).toMatchObject({
+          state: 'checks-failed',
+          failureReason: 'The team file is not valid',
+          runUrl: 'https://github.com/DEFRA/x/actions/runs/1',
+          supportReference: 'AIP-ABCDE',
+          open: false
+        })
+      }
+    )
   })
 
   describe('a deployment that failed', () => {
@@ -204,29 +223,38 @@ describe('toOperationView', () => {
       expect(view.runUrl).toBe('https://github.com/DEFRA/x/actions/runs/2')
     })
 
-    test('fails the deployed step when the resources could not be confirmed', () => {
-      const view = toOperationView(
-        operationThrough(
-          ['requested', 'committed', 'deploying', 'deployed', 'deploy-failed'],
-          {
-            slot: undefined,
-            error: {
-              code: FAILURE_CODES.VERIFY_FAILED,
-              message: 'resource-not-succeeded'
+    test(
+      'fails the deployed step when the ' + 'resources could not be confirmed',
+      () => {
+        const view = toOperationView(
+          operationThrough(
+            [
+              'requested',
+              'committed',
+              'deploying',
+              'deployed',
+              'deploy-failed'
+            ],
+            {
+              slot: undefined,
+              error: {
+                code: FAILURE_CODES.VERIFY_FAILED,
+                message: 'resource-not-succeeded'
+              }
             }
-          }
+          )
         )
-      )
 
-      expect(statusesOf(view)).toEqual([
-        'done',
-        'done',
-        'done',
-        'failed',
-        'todo'
-      ])
-      expect(view.failureReason).toMatch(/could not be confirmed/)
-    })
+        expect(statusesOf(view)).toEqual([
+          'done',
+          'done',
+          'done',
+          'failed',
+          'todo'
+        ])
+        expect(view.failureReason).toMatch(/could not be confirmed/)
+      }
+    )
 
     test('says so when the revert failed too', () => {
       const view = toOperationView(
@@ -242,21 +270,25 @@ describe('toOperationView', () => {
   })
 
   describe('a removal', () => {
-    test('that failed says the model is still deployed and quotes the reference', () => {
-      const view = toOperationView(
-        operationThrough(['requested', 'deploy-failed'], {
-          type: 'team-file.remove',
-          items: [REMOVE],
-          slot: undefined,
-          error: { code: FAILURE_CODES.DEPLOY_FAILED }
-        })
-      )
+    test(
+      'that failed says the model is still deployed and quotes the ' +
+        'reference',
+      () => {
+        const view = toOperationView(
+          operationThrough(['requested', 'deploy-failed'], {
+            type: 'team-file.remove',
+            items: [REMOVE],
+            slot: undefined,
+            error: { code: FAILURE_CODES.DEPLOY_FAILED }
+          })
+        )
 
-      expect(view.failureReason).toMatch(/still deployed.*AIP-ABCDE/)
-      expect(view.changes).toEqual([
-        { kind: 'model', change: 'remove', modelSlug: 'gpt-4o' }
-      ])
-    })
+        expect(view.failureReason).toMatch(/still deployed.*AIP-ABCDE/)
+        expect(view.changes).toEqual([
+          { kind: 'model', change: 'remove', modelSlug: 'gpt-4o' }
+        ])
+      }
+    )
   })
 
   describe('an operation that timed out', () => {
@@ -285,14 +317,18 @@ describe('toOperationView', () => {
   })
 
   describe('kind and changes', () => {
-    test('reads items with no kind as models, so an operation from before limits changes keeps working', () => {
-      const view = toOperationView(operationThrough(['requested']))
+    test(
+      'reads items with no kind as models, so an operation from before ' +
+        'limits changes keeps working',
+      () => {
+        const view = toOperationView(operationThrough(['requested']))
 
-      expect(view.kind).toBe('model')
-      expect(view.changes).toEqual([
-        { kind: 'model', change: 'add', modelSlug: 'gpt-4o' }
-      ])
-    })
+        expect(view.kind).toBe('model')
+        expect(view.changes).toEqual([
+          { kind: 'model', change: 'add', modelSlug: 'gpt-4o' }
+        ])
+      }
+    )
 
     test('names a limits change with the limits it asks for', () => {
       const view = toOperationView(
@@ -305,14 +341,18 @@ describe('toOperationView', () => {
       ])
     })
 
-    test('is mixed when a waiting operation merged a model and a limits change', () => {
-      const view = toOperationView(
-        operationThrough(['queued'], { items: [ADD, LIMITS_ITEM] })
-      )
+    test(
+      'is mixed when a waiting operation merged a model and a limits ' +
+        'change',
+      () => {
+        const view = toOperationView(
+          operationThrough(['queued'], { items: [ADD, LIMITS_ITEM] })
+        )
 
-      expect(view.kind).toBe('mixed')
-      expect(view.changes).toHaveLength(2)
-    })
+        expect(view.kind).toBe('mixed')
+        expect(view.changes).toHaveLength(2)
+      }
+    )
 
     test('is a revert for the platform undoing a failed change', () => {
       const view = toOperationView(
@@ -378,88 +418,120 @@ describe('toOperationView', () => {
     })
   })
 
-  test('holds no personal data beyond the requester name, and never the document or the outbox', () => {
-    const view = toOperationView(
-      operationThrough(['requested'], {
-        document: '{"secret":true}',
-        outbox: [{ commandId: 'c1' }],
-        requestedBy: 'entra:00000000-0000-0000-0000-000000000001',
-        traceparent: '00-abc'
-      }),
-      { requesterName: 'Amelia Shaw' }
-    )
-    const text = JSON.stringify(view)
-
-    expect(text).not.toMatch(/secret|commandId|entra:|traceparent|user-1/)
-  })
-
-  test('a deployment that recovered from a failure shows the time of the later success for its Deployed step', () => {
-    const view = toOperationView(
-      operationThrough(
-        [
-          'requested',
-          'committed',
-          'deploying',
-          'deploy-failed',
-          'deployed',
-          'verified'
-        ],
-        { slot: undefined }
+  test(
+    'holds no personal data beyond the requester name, and never the ' +
+      'document or the outbox',
+    () => {
+      const view = toOperationView(
+        operationThrough(['requested'], {
+          document: '{"secret":true}',
+          outbox: [{ commandId: 'c1' }],
+          requestedBy: 'entra:00000000-0000-0000-0000-000000000001',
+          traceparent: '00-abc'
+        }),
+        { requesterName: 'Amelia Shaw' }
       )
-    )
+      const text = JSON.stringify(view)
 
-    expect(statusesOf(view)).toEqual([
-      'done',
-      'done',
-      'done',
-      'done',
-      'current'
-    ])
-    // Not minute 3, the failure's.
-    expect(view.steps.map(({ at }) => at)).toEqual([
-      T(0),
-      T(1),
-      T(2),
-      T(4),
-      T(5)
-    ])
-  })
+      expect(text).not.toMatch(/secret|commandId|entra:|traceparent|user-1/)
+    }
+  )
 
-  test('an operation with no history still shows its first step at creation', () => {
-    const view = toOperationView({
-      ...operationThrough(['requested']),
-      history: undefined
-    })
+  test(
+    'a deployment that recovered from a failure shows the time of the ' +
+      'later success for its Deployed step',
+    () => {
+      const view = toOperationView(
+        operationThrough(
+          [
+            'requested',
+            'committed',
+            'deploying',
+            'deploy-failed',
+            'deployed',
+            'verified'
+          ],
+          { slot: undefined }
+        )
+      )
 
-    expect(view.steps[0]).toMatchObject({ status: 'current', at: T(0) })
-  })
+      expect(statusesOf(view)).toEqual([
+        'done',
+        'done',
+        'done',
+        'done',
+        'current'
+      ])
+      // Not minute 3, the failure's.
+      expect(view.steps.map(({ at }) => at)).toEqual([
+        T(0),
+        T(1),
+        T(2),
+        T(4),
+        T(5)
+      ])
+    }
+  )
 
-  test('a failed operation with an empty history has no time for its failed step', () => {
-    const view = toOperationView(
-      operationThrough(['checks-failed'], { history: [] })
-    )
+  test(
+    'an operation with no history ' +
+      'still shows its first step at ' +
+      'creation',
+    () => {
+      const view = toOperationView({
+        ...operationThrough(['requested']),
+        history: undefined
+      })
 
-    expect(view.steps[1]).toMatchObject({ status: 'failed', at: null })
-  })
+      expect(view.steps[0]).toMatchObject({ status: 'current', at: T(0) })
+    }
+  )
 
-  test('a timed-out operation that does not say where it was waiting for fails the checks', () => {
-    const view = toOperationView(
-      operationThrough(['requested', 'timed-out'], { leftState: undefined })
-    )
+  test(
+    'a failed operation with an empty history has no time for its failed ' +
+      'step',
+    () => {
+      const view = toOperationView(
+        operationThrough(['checks-failed'], { history: [] })
+      )
 
-    expect(statusesOf(view)).toEqual(['done', 'failed', 'todo', 'todo', 'todo'])
-  })
+      expect(view.steps[1]).toMatchObject({ status: 'failed', at: null })
+    }
+  )
 
-  test('an operation holding no items is a model change with no changes', () => {
-    const none = toOperationView(operationThrough(['requested'], { items: [] }))
-    const absent = toOperationView(
-      operationThrough(['requested'], { items: undefined })
-    )
+  test(
+    'a timed-out operation that does not say where it was waiting for ' +
+      'fails the checks',
+    () => {
+      const view = toOperationView(
+        operationThrough(['requested', 'timed-out'], { leftState: undefined })
+      )
 
-    expect(none).toMatchObject({ kind: 'model', changes: [] })
-    expect(absent).toMatchObject({ kind: 'model', changes: [] })
-    expect(absent.failureReason).toBeNull()
-  })
+      expect(statusesOf(view)).toEqual([
+        'done',
+        'failed',
+        'todo',
+        'todo',
+        'todo'
+      ])
+    }
+  )
+
+  test(
+    'an operation holding no items ' + 'is a model change with no ' + 'changes',
+    () => {
+      const none = toOperationView(
+        operationThrough(['requested'], { items: [] })
+      )
+      const absent = toOperationView(
+        operationThrough(['requested'], { items: undefined })
+      )
+
+      expect(none).toMatchObject({ kind: 'model', changes: [] })
+      expect(absent).toMatchObject({ kind: 'model', changes: [] })
+      expect(absent.failureReason).toBeNull()
+    }
+  )
 })
 
 describe('toAdminOperationView', () => {
@@ -484,72 +556,82 @@ describe('toAdminOperationView', () => {
     })
   }
 
-  test('is the contract shape: id, type, environment, state, five steps, run, who asked, times and the pin', () => {
-    const view = toAdminOperationView(
-      pinThrough(['requested', 'committed', 'deploying']),
-      { requesterName: 'Jo Bloggs', retryable: false }
-    )
+  test(
+    'is the contract shape: id, type, environment, state, five steps, ' +
+      'run, who asked, times and the pin',
+    () => {
+      const view = toAdminOperationView(
+        pinThrough(['requested', 'committed', 'deploying']),
+        { requesterName: 'Jo Bloggs', retryable: false }
+      )
 
-    expect(Object.keys(view).sort()).toEqual([
-      'createdAt',
-      'environment',
-      'failure',
-      'finishedAt',
-      'id',
-      'platform',
-      'requestedByName',
-      'retryable',
-      'runUrl',
-      'state',
-      'steps',
-      'type'
-    ])
-    expect(view).toMatchObject({
-      id: '0193a000-0000-7000-8000-0000000abcde',
-      type: 'pin.write',
-      environment: 'infradev',
-      state: 'deploying',
-      failure: null,
-      runUrl: 'https://github.com/DEFRA/x/actions/runs/7',
-      retryable: false,
-      requestedByName: 'Jo Bloggs',
-      createdAt: T(0),
-      finishedAt: null,
-      platform: PIN
-    })
-    expect(view.steps.map(({ key }) => key)).toEqual(STEP_KEYS)
-    expect(view.steps).toHaveLength(5)
-  })
+      expect(Object.keys(view).sort()).toEqual([
+        'createdAt',
+        'environment',
+        'failure',
+        'finishedAt',
+        'id',
+        'platform',
+        'requestedByName',
+        'retryable',
+        'runUrl',
+        'state',
+        'steps',
+        'type'
+      ])
+      expect(view).toMatchObject({
+        id: '0193a000-0000-7000-8000-0000000abcde',
+        type: 'pin.write',
+        environment: 'infradev',
+        state: 'deploying',
+        failure: null,
+        runUrl: 'https://github.com/DEFRA/x/actions/runs/7',
+        retryable: false,
+        requestedByName: 'Jo Bloggs',
+        createdAt: T(0),
+        finishedAt: null,
+        platform: PIN
+      })
+      expect(view.steps.map(({ key }) => key)).toEqual(STEP_KEYS)
+      expect(view.steps).toHaveLength(5)
+    }
+  )
 
-  test('carries the pin of a portal deployment, and null for an operation that is not one; a stored pin with no order has none, not a made-up in-order', () => {
-    expect(toAdminOperationView(operationThrough(['requested'])).platform).toBe(
-      null
-    )
-    expect(
-      toAdminOperationView(pinThrough(['requested'], { pin: undefined }))
-        .platform
-    ).toBe(null)
-    expect(
-      toAdminOperationView(
-        pinThrough(['requested'], { pin: { release: 'v1.0.0' } })
-      ).platform
-    ).toEqual({
-      release: 'v1.0.0',
-      previousRelease: null,
-      settings: null,
-      settingsSha: null,
-      previousSettings: null,
-      order: null,
-      settingsOrder: null,
-      reason: null
-    })
-  })
+  test(
+    'carries the pin of a portal deployment, and null for an operation ' +
+      'that is not one; a stored pin with no order has none, not a made-up ' +
+      'in-order',
+    () => {
+      expect(
+        toAdminOperationView(operationThrough(['requested'])).platform
+      ).toBe(null)
+      expect(
+        toAdminOperationView(pinThrough(['requested'], { pin: undefined }))
+          .platform
+      ).toBe(null)
+      expect(
+        toAdminOperationView(
+          pinThrough(['requested'], { pin: { release: 'v1.0.0' } })
+        ).platform
+      ).toEqual({
+        release: 'v1.0.0',
+        previousRelease: null,
+        settings: null,
+        settingsSha: null,
+        previousSettings: null,
+        order: null,
+        settingsOrder: null,
+        reason: null
+      })
+    }
+  )
 
   test.each([
     ['earlier settings than the ones replaced', 'v0.1.0', 'rollback'],
     ['newer settings', 'v0.3.0', 'in-order']
   ])(
-    'tells settingsOrder from the settings and the ones they replaced, never stored: %s',
+    'tells settingsOrder from the settings and the ones they replaced, ' +
+      'never stored: %s',
     (_name, settings, expected) => {
       const { platform } = toAdminOperationView(
         pinThrough(['requested'], {
@@ -561,30 +643,35 @@ describe('toAdminOperationView', () => {
     }
   )
 
-  test('carries the settings chosen with their commit and the settings they replaced, and null for a pin recorded before settings were chosen (P7a), never a made-up value', () => {
-    const { platform } = toAdminOperationView(pinThrough(['requested']))
-    const { platform: before } = toAdminOperationView(
-      pinThrough(['requested'], {
-        pin: {
-          release: 'v0.15.0',
-          previousRelease: 'v0.14.0',
-          order: 'in-order',
-          reason: null
-        }
-      })
-    )
+  test(
+    'carries the settings chosen with their commit and the settings they ' +
+      'replaced, and null for a pin recorded before settings were chosen ' +
+      '(P7a), never a made-up value',
+    () => {
+      const { platform } = toAdminOperationView(pinThrough(['requested']))
+      const { platform: before } = toAdminOperationView(
+        pinThrough(['requested'], {
+          pin: {
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            order: 'in-order',
+            reason: null
+          }
+        })
+      )
 
-    expect(platform).toMatchObject({
-      settings: 'v0.3.0',
-      settingsSha: 'c'.repeat(40),
-      previousSettings: 'v0.2.0'
-    })
-    expect(before).toMatchObject({
-      settings: null,
-      settingsSha: null,
-      previousSettings: null
-    })
-  })
+      expect(platform).toMatchObject({
+        settings: 'v0.3.0',
+        settingsSha: 'c'.repeat(40),
+        previousSettings: 'v0.2.0'
+      })
+      expect(before).toMatchObject({
+        settings: null,
+        settingsSha: null,
+        previousSettings: null
+      })
+    }
+  )
 
   describe('what the apply put in the pin (Q3 A)', () => {
     function appliedThrough (applied) {
@@ -592,42 +679,50 @@ describe('toAdminOperationView', () => {
         .platform
     }
 
-    test('names what was applied and is not replaced when it is the release, settings and commit chosen', () => {
-      expect(
-        appliedThrough({
-          release: 'v0.15.0',
-          settings: 'v0.3.0',
-          settingsSha: 'c'.repeat(40),
-          operationId: 'op-1'
+    test(
+      'names what was applied and is not replaced when it is the release, ' +
+        'settings and commit chosen',
+      () => {
+        expect(
+          appliedThrough({
+            release: 'v0.15.0',
+            settings: 'v0.3.0',
+            settingsSha: 'c'.repeat(40),
+            operationId: 'op-1'
+          })
+        ).toMatchObject({
+          applied: {
+            release: 'v0.15.0',
+            settings: 'v0.3.0',
+            settingsSha: 'c'.repeat(40)
+          },
+          replaced: false
         })
-      ).toMatchObject({
-        applied: {
+      }
+    )
+
+    test(
+      'is replaced, naming the release that was applied, when a later pin ' +
+        'was',
+      () => {
+        const platform = appliedThrough({
+          release: 'v0.16.0',
+          settings: null,
+          operationId: 'op-2'
+        })
+
+        expect(platform).toMatchObject({
           release: 'v0.15.0',
-          settings: 'v0.3.0',
-          settingsSha: 'c'.repeat(40)
-        },
-        replaced: false
-      })
-    })
-
-    test('is replaced, naming the release that was applied, when a later pin was', () => {
-      const platform = appliedThrough({
-        release: 'v0.16.0',
-        settings: null,
-        operationId: 'op-2'
-      })
-
-      expect(platform).toMatchObject({
-        release: 'v0.15.0',
-        applied: { release: 'v0.16.0', settings: null, settingsSha: null },
-        replaced: true
-      })
-      expect(Object.keys(platform.applied)).toEqual([
-        'release',
-        'settings',
-        'settingsSha'
-      ])
-    })
+          applied: { release: 'v0.16.0', settings: null, settingsSha: null },
+          replaced: true
+        })
+        expect(Object.keys(platform.applied)).toEqual([
+          'release',
+          'settings',
+          'settingsSha'
+        ])
+      }
+    )
 
     test.each([
       [
@@ -655,72 +750,100 @@ describe('toAdminOperationView', () => {
       }
     )
 
-    test('sends neither applied nor replaced for an operation recorded before the apply was read', () => {
-      const platform = appliedThrough(undefined)
+    test(
+      'sends neither applied nor replaced for an operation recorded ' +
+        'before the apply was read',
+      () => {
+        const platform = appliedThrough(undefined)
 
-      expect(platform).not.toHaveProperty('applied')
-      expect(platform).not.toHaveProperty('replaced')
-      expect(platform).toMatchObject({ release: 'v0.15.0' })
-    })
+        expect(platform).not.toHaveProperty('applied')
+        expect(platform).not.toHaveProperty('replaced')
+        expect(platform).toMatchObject({ release: 'v0.15.0' })
+      }
+    )
 
-    test('claims nothing when the apply was read and failed: applied null, not replaced', () => {
-      expect(appliedThrough(null)).toMatchObject({
-        applied: null,
-        replaced: false
+    test(
+      'claims nothing when the apply was read and failed: applied null, ' +
+        'not replaced',
+      () => {
+        expect(appliedThrough(null)).toMatchObject({
+          applied: null,
+          replaced: false
+        })
+      }
+    )
+
+    test(
+      'has no settings or commit for ' +
+        'an applied pin stored without ' +
+        'them',
+      () => {
+        expect(appliedThrough({ release: 'v0.15.0' }).applied).toEqual({
+          release: 'v0.15.0',
+          settings: null,
+          settingsSha: null
+        })
+      }
+    )
+  })
+
+  test(
+    'has no requester name when the person is unknown, and is not ' +
+      'retryable unless told',
+    () => {
+      const view = toAdminOperationView(pinThrough(['requested']))
+
+      expect(view.requestedByName).toBeNull()
+      expect(view.retryable).toBe(false)
+    }
+  )
+
+  test(
+    'an open operation has no finish time; one that ended has the time of ' +
+      'its last event',
+    () => {
+      const open = toAdminOperationView(pinThrough(['requested', 'committed']))
+      const { slot, ...endedOperation } = pinThrough([
+        'requested',
+        'committed',
+        'deploying',
+        'deployed',
+        'verified',
+        'active'
+      ])
+      const ended = toAdminOperationView(endedOperation)
+
+      expect(slot).toBe('active')
+      expect(open.finishedAt).toBeNull()
+      expect(ended.finishedAt).toBe(T(5))
+      expect(ended.failure).toBeNull()
+    }
+  )
+
+  test(
+    'an operation with no slot that has not reached an end has no finish ' +
+      'time',
+    () => {
+      const { slot: _slot, ...external } = pinThrough(['deploying'], {
+        type: 'external.autoPin',
+        pin: undefined
       })
-    })
 
-    test('has no settings or commit for an applied pin stored without them', () => {
-      expect(appliedThrough({ release: 'v0.15.0' }).applied).toEqual({
-        release: 'v0.15.0',
-        settings: null,
-        settingsSha: null
+      expect(toAdminOperationView(external).finishedAt).toBeNull()
+    }
+  )
+
+  test(
+    'falls back to the update time for ' + 'an ended operation with no history',
+    () => {
+      const { slot: _slot, ...ended } = pinThrough(['active'], {
+        history: undefined,
+        updatedAt: T(9)
       })
-    })
-  })
 
-  test('has no requester name when the person is unknown, and is not retryable unless told', () => {
-    const view = toAdminOperationView(pinThrough(['requested']))
-
-    expect(view.requestedByName).toBeNull()
-    expect(view.retryable).toBe(false)
-  })
-
-  test('an open operation has no finish time; one that ended has the time of its last event', () => {
-    const open = toAdminOperationView(pinThrough(['requested', 'committed']))
-    const { slot, ...endedOperation } = pinThrough([
-      'requested',
-      'committed',
-      'deploying',
-      'deployed',
-      'verified',
-      'active'
-    ])
-    const ended = toAdminOperationView(endedOperation)
-
-    expect(slot).toBe('active')
-    expect(open.finishedAt).toBeNull()
-    expect(ended.finishedAt).toBe(T(5))
-    expect(ended.failure).toBeNull()
-  })
-
-  test('an operation with no slot that has not reached an end has no finish time', () => {
-    const { slot: _slot, ...external } = pinThrough(['deploying'], {
-      type: 'external.autoPin',
-      pin: undefined
-    })
-
-    expect(toAdminOperationView(external).finishedAt).toBeNull()
-  })
-
-  test('falls back to the update time for an ended operation with no history', () => {
-    const { slot: _slot, ...ended } = pinThrough(['active'], {
-      history: undefined,
-      updatedAt: T(9)
-    })
-
-    expect(toAdminOperationView(ended).finishedAt).toBe(T(9))
-  })
+      expect(toAdminOperationView(ended).finishedAt).toBe(T(9))
+    }
+  )
 
   test.each([
     [
@@ -799,16 +922,21 @@ describe('toAdminOperationView', () => {
     }
   )
 
-  test('holds no document, outbox, trace identifier or requester principal', () => {
-    const view = toAdminOperationView(
-      pinThrough(['requested'], {
-        document: '{"release":"v0.15.0"}',
-        outbox: [{ commandId: 'c1' }],
-        traceparent: '00-abc',
-        requestedBy: 'entra:1234'
-      })
-    )
+  test(
+    'holds no document, outbox, trace ' + 'identifier or requester principal',
+    () => {
+      const view = toAdminOperationView(
+        pinThrough(['requested'], {
+          document: '{"release":"v0.15.0"}',
+          outbox: [{ commandId: 'c1' }],
+          traceparent: '00-abc',
+          requestedBy: 'entra:1234'
+        })
+      )
 
-    expect(JSON.stringify(view)).not.toMatch(/entra:|00-abc|commandId|document/)
-  })
+      expect(JSON.stringify(view)).not.toMatch(
+        /entra:|00-abc|commandId|document/
+      )
+    }
+  )
 })

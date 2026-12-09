@@ -26,13 +26,36 @@ function noOutcome () {
 /**
  * @typedef {object} TenantOrchestratorRegistry
  * @property {string} key - the orchestrator mode, `mock` or `sqs`
- * @property {import('./team-file-reader.js').TeamFileReader} reader - how the team files are read
- * @property {import('./release-source.js').ReleaseSource} [releaseSource] - where the platform releases come from (B24 P7a): the fixture in the mock, GitHub Releases otherwise
- * @property {import('./release-source.js').SettingsSource} [settingsSource] - where the settings releases come from (B24 P7b): the fixture in the mock, the published releases of `ai-platform-environments` otherwise
- * @property {import('./environment-registry.js').EnvironmentRegistry} [environmentRegistry] - where each environment's `promotesFrom` comes from: the fixture in the mock, `registry.json` otherwise
- * @property {(deps: {db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}) => {publisher: import('./command-publisher.js').CommandPublisher, runReader: object, start: () => void, stop: () => Promise<void>}} createTransport - how commands go out and events come back
- * @property {(purpose: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOf - the outcome a request's purpose forces; always null outside the mock
- * @property {(name: string|undefined) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOfName - the outcome a federated application's name forces; always null outside the mock
+ * @property {import('./team-file-reader.js').TeamFileReader} reader - how the
+ *   team files are read
+ * @property {import('./release-source.js').ReleaseSource} [releaseSource] -
+ *   where the platform releases come from (B24 P7a): the fixture in the mock,
+ *   GitHub Releases otherwise
+ * @property {import('./release-source.js').SettingsSource} [settingsSource] -
+ *   where the settings releases come from (B24 P7b): the fixture in the mock,
+ *   the published releases of `ai-platform-environments` otherwise
+ * @property {import('./environment-registry.js').EnvironmentRegistry}
+ *   [environmentRegistry] - where each environment's `promotesFrom` comes from:
+ *   the fixture in the mock, `registry.json` otherwise
+ * @property {(
+ *   deps: {
+ *     db: import('mongodb').Db,
+ *     handle: (event: object) => Promise<unknown>,
+ *     logger?: import('pino').Logger
+ *   }
+ * ) => {
+ *   publisher: import('./command-publisher.js').CommandPublisher,
+ *   runReader: object,
+ *   start: () => void,
+ *   stop: () => Promise<void>
+ * }} createTransport - how commands go out and events come back
+ * @property {(
+ *   purpose: string|undefined
+ * ) => 'checks-failed'|'deploy-failed'|null} mockOutcomeOf - the outcome a
+ *   request's purpose forces; always null outside the mock
+ * @property {(name: string|undefined) => 'checks-failed'|'deploy-failed'|null}
+ *   mockOutcomeOfName - the outcome a federated application's name forces;
+ *   always null outside the mock
  */
 
 /**
@@ -41,7 +64,17 @@ function noOutcome () {
  * on a timer; `sqs` publishes commands to the GitOps commands topic and reads
  * its events. Each mode also names how the team files are read. Refuses to
  * start with the mock in the prod environment.
- * @param {Record<string, {reader: object, createTransport: Function, mockOutcomeOf?: Function, releaseSource?: object, settingsSource?: object, environmentRegistry?: object}>} adaptersByMode
+ * @param {Record<
+ *   string,
+ *   {
+ *     reader: object,
+ *     createTransport: Function,
+ *     mockOutcomeOf?: Function,
+ *     releaseSource?: object,
+ *     settingsSource?: object,
+ *     environmentRegistry?: object
+ *   }
+ * >} adaptersByMode
  * @param {string} mode
  * @param {string} cdpEnvironment
  * @returns {TenantOrchestratorRegistry}

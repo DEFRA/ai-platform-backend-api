@@ -26,14 +26,16 @@ const FAILURE_CODES = Object.freeze({
 })
 
 const REVERT_FAILED_TEXT =
-  'The deployment failed again after a fresh retry and reverting the change failed too'
+  'The deployment failed again after a fresh retry and reverting the ' +
+  'change failed too'
 
 // The text the view shows for a failure code; the event's own message (from
 // the workflows) is used for a refused change.
 const FAILURE_TEXT = {
   [FAILURE_CODES.DEPLOY_FAILED]: 'The deployment failed',
   [FAILURE_CODES.REVERTED]:
-    'The deployment failed again after a fresh retry, so the change was reverted',
+    'The deployment failed again after a fresh retry, so the change was ' +
+    'reverted',
   [FAILURE_CODES.TIMED_OUT]: 'The setup did not finish in time',
   [FAILURE_CODES.REVERT_CANCELLED]:
     'The deployment failed and the revert was cancelled'
@@ -58,7 +60,10 @@ const VERIFY_REASON_TEXT = {
 function verificationFailureText (reason) {
   const text = VERIFY_REASON_TEXT[reason] ?? 'the cause is not known'
 
-  return `Your team's resources were created but could not be confirmed: ${text} (${reason}).`
+  return (
+    "Your team's resources were created but could not be confirmed: " +
+    `${text} (${reason}).`
+  )
 }
 
 function failureTextOf (operation) {
@@ -100,7 +105,11 @@ function entryStatusOf (operation, item) {
 // A removal that failed leaves the model deployed: the person is told who to
 // contact, and the reference to quote.
 function removeFailedText (operation) {
-  return `The model could not be removed, so it is still deployed. Contact AI Platform Support, quoting reference ${supportReferenceOf(operation._id)}`
+  return (
+    'The model could not be removed, so it is still deployed. Contact AI ' +
+    'Platform Support, quoting reference ' +
+    `${supportReferenceOf(operation._id)}`
+  )
 }
 
 /**
@@ -148,7 +157,11 @@ function resourceListOf (resources, verified) {
  * The team's Entra app registration identifiers from the apply's resources,
  * or null when Entra skipped it. Identifiers only, never a secret.
  * @param {Array<{type: string, id: string}>|undefined} resources
- * @returns {{clientId: null, objectId: string, servicePrincipalObjectId: string|null}|null}
+ * @returns {{
+ *   clientId: null,
+ *   objectId: string,
+ *   servicePrincipalObjectId: string|null
+ * }|null}
  */
 function appRegistrationOf (resources) {
   const application = resources?.find(({ type }) =>
@@ -401,7 +414,12 @@ const FEDERATION_FAILED_STATES = new Set([
  * is setting up until the operation is active, then ready, or failed; a
  * removal is removing until it is done, then removed, and ready again with a
  * reason if it failed (the application is still federated).
- * @param {{state: string, leftState?: string, error?: {code: string}, gitops?: {commitSha?: string}}} operation
+ * @param {{
+ *   state: string,
+ *   leftState?: string,
+ *   error?: {code: string},
+ *   gitops?: {commitSha?: string}
+ * }} operation
  * @param {{change: string}} item
  * @param {{statusBefore?: string}} [entry] - the application as stored
  * @returns {string}
@@ -447,7 +465,11 @@ function isReverted (operation) {
 
 // What a person is told when an application could not be removed.
 function removeFederationFailedText (operation) {
-  return `The application could not be removed, so it is still federated. Contact AI Platform Support, quoting reference ${supportReferenceOf(operation._id)}`
+  return (
+    'The application could not be removed, so it is still federated. ' +
+    'Contact AI Platform Support, quoting reference ' +
+    `${supportReferenceOf(operation._id)}`
+  )
 }
 
 function federationFailureReasonOf (operation, item) {

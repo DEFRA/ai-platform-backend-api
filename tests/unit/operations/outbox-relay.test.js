@@ -117,56 +117,63 @@ describe('outbox-relay', () => {
   })
 
   describe('publishOperation', () => {
-    test('publishes each unpublished entry as a valid command and marks it published', async () => {
-      const operation = await seedOperation(['submit', 'apply'])
+    test(
+      'publishes each unpublished entry as a valid command and marks it ' +
+        'published',
+      async () => {
+        const operation = await seedOperation(['submit', 'apply'])
 
-      const count = await relayWith().publishOperation(operation._id)
-      const stored = await findOperation(db, operation._id)
+        const count = await relayWith().publishOperation(operation._id)
+        const stored = await findOperation(db, operation._id)
 
-      expect(count).toBe(2)
-      expect(publisher.published).toHaveLength(2)
-      expect(
-        publisher.published.map((command) => validateCommand(command).valid)
-      ).toEqual([true, true])
-      expect(publisher.published.map(({ type }) => type)).toEqual([
-        'submit',
-        'apply'
-      ])
-      expect(publisher.published.map(({ commandId }) => commandId)).toEqual(
-        operation.outbox.map(({ commandId }) => commandId)
-      )
-      expect(publisher.published[0]).toMatchObject({
-        operationId: operation._id,
-        action: 'write',
-        document: operation.document,
-        expectedRevision: 3
-      })
-      expect(
-        stored.outbox.map(({ publishedAt }) => typeof publishedAt)
-      ).toEqual(['string', 'string'])
-      expect(stored.outbox.map(({ claimedUntil }) => claimedUntil)).toEqual([
-        null,
-        null
-      ])
-      expect(stored.outboxPending).toBe(false)
-    })
-
-    test('builds the command from the operation as it is when published', async () => {
-      const operation = await seedOperation(['submit'])
-
-      await db
-        .collection('operations')
-        .updateOne({ _id: operation._id }, { $set: { traceparent: null } })
-
-      await relayWith().publishOperation(operation._id)
-
-      expect(publisher.published[0]).toEqual(
-        buildCommand(
-          await findOperation(db, operation._id),
-          operation.outbox[0]
+        expect(count).toBe(2)
+        expect(publisher.published).toHaveLength(2)
+        expect(
+          publisher.published.map((command) => validateCommand(command).valid)
+        ).toEqual([true, true])
+        expect(publisher.published.map(({ type }) => type)).toEqual([
+          'submit',
+          'apply'
+        ])
+        expect(publisher.published.map(({ commandId }) => commandId)).toEqual(
+          operation.outbox.map(({ commandId }) => commandId)
         )
-      )
-    })
+        expect(publisher.published[0]).toMatchObject({
+          operationId: operation._id,
+          action: 'write',
+          document: operation.document,
+          expectedRevision: 3
+        })
+        expect(
+          stored.outbox.map(({ publishedAt }) => typeof publishedAt)
+        ).toEqual(['string', 'string'])
+        expect(stored.outbox.map(({ claimedUntil }) => claimedUntil)).toEqual([
+          null,
+          null
+        ])
+        expect(stored.outboxPending).toBe(false)
+      }
+    )
+
+    test(
+      'builds the command from the ' + 'operation as it is when ' + 'published',
+      async () => {
+        const operation = await seedOperation(['submit'])
+
+        await db
+          .collection('operations')
+          .updateOne({ _id: operation._id }, { $set: { traceparent: null } })
+
+        await relayWith().publishOperation(operation._id)
+
+        expect(publisher.published[0]).toEqual(
+          buildCommand(
+            await findOperation(db, operation._id),
+            operation.outbox[0]
+          )
+        )
+      }
+    )
 
     test('skips an entry that is already published', async () => {
       const operation = await seedOperation(['submit', 'apply'])
@@ -347,24 +354,31 @@ describe('outbox-relay', () => {
       await sleep(LEASE_MS * 3)
     }
 
-    test('keeps the same command ID, so the queue delivers it once within five minutes', async () => {
-      const operation = await seedOperation(['submit'])
-      const { commandId } = operation.outbox[0]
+    test(
+      'keeps the same command ID, so the queue delivers it once within ' +
+        'five minutes',
+      async () => {
+        const operation = await seedOperation(['submit'])
+        const { commandId } = operation.outbox[0]
 
-      await crashAfterPublishing(operation)
+        await crashAfterPublishing(operation)
 
-      expect((await findOperation(db, operation._id)).outboxPending).toBe(true)
+        expect((await findOperation(db, operation._id)).outboxPending).toBe(
+          true
+        )
 
-      clock += FIVE_MINUTES_MS - 1
-      expect(await relayWith().sweep()).toBe(1)
+        clock += FIVE_MINUTES_MS - 1
+        expect(await relayWith().sweep()).toBe(1)
 
-      expect(publisher.published.map((command) => command.commandId)).toEqual([
-        commandId,
-        commandId
-      ])
-      expect(publisher.delivered).toHaveLength(1)
-      expect((await findOperation(db, operation._id)).outboxPending).toBe(false)
-    })
+        expect(publisher.published.map((command) => command.commandId)).toEqual(
+          [commandId, commandId]
+        )
+        expect(publisher.delivered).toHaveLength(1)
+        expect((await findOperation(db, operation._id)).outboxPending).toBe(
+          false
+        )
+      }
+    )
 
     test('is delivered again once five minutes have passed', async () => {
       const operation = await seedOperation(['submit'])
@@ -399,13 +413,16 @@ describe('outbox-relay', () => {
   })
 
   describe('sweep', () => {
-    test('returns how many entries it published across operations', async () => {
-      await seedOperation(['submit'])
-      await seedOperation(['submit', 'apply'])
+    test(
+      'returns how many entries it ' + 'published across operations',
+      async () => {
+        await seedOperation(['submit'])
+        await seedOperation(['submit', 'apply'])
 
-      expect(await relayWith().sweep()).toBe(3)
-      expect(publisher.published).toHaveLength(3)
-    })
+        expect(await relayWith().sweep()).toBe(3)
+        expect(publisher.published).toHaveLength(3)
+      }
+    )
 
     test('returns 0 when nothing is pending', async () => {
       await seedOperation(['submit'], { outboxPending: false })
@@ -414,13 +431,16 @@ describe('outbox-relay', () => {
       expect(publisher.published).toEqual([])
     })
 
-    test('counts only the entries that were published when some fail', async () => {
-      await seedOperation(['submit'])
-      await seedOperation(['submit'], { requestedBy: 'not-a-principal' })
+    test(
+      'counts only the entries that ' + 'were published when some fail',
+      async () => {
+        await seedOperation(['submit'])
+        await seedOperation(['submit'], { requestedBy: 'not-a-principal' })
 
-      expect(await relayWith().sweep()).toBe(1)
-      expect(logger.warn).toHaveBeenCalledTimes(1)
-    })
+        expect(await relayWith().sweep()).toBe(1)
+        expect(logger.warn).toHaveBeenCalledTimes(1)
+      }
+    )
 
     test('publishes an entry a request path left behind', async () => {
       const operation = await seedOperation(['apply'])

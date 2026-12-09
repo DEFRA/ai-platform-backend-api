@@ -170,35 +170,39 @@ describe('access rights', () => {
       ).rejects.toMatchObject({ output: { statusCode: 404 } })
     })
 
-    test('answers 403 admin-required to a member, and audits the refusal with the role held', async () => {
-      const actor = actorOf()
+    test(
+      'answers 403 admin-required to a member, and audits the refusal ' +
+        'with the role held',
+      async () => {
+        const actor = actorOf()
 
-      await join(TEAM, actor.userId, 'user')
+        await join(TEAM, actor.userId, 'user')
 
-      await expect(
-        requireTeamRole(db, actor, TEAM, {
-          role: 'admin',
-          action: 'add members'
-        })
-      ).rejects.toMatchObject({
-        output: {
-          statusCode: 403,
-          payload: expect.objectContaining({
-            message: 'Only a team admin can add members'
+        await expect(
+          requireTeamRole(db, actor, TEAM, {
+            role: 'admin',
+            action: 'add members'
           })
-        },
-        data: { code: 'admin-required' }
-      })
-
-      expect(await denials()).toEqual([
-        expect.objectContaining({
-          actorUserId: actor.userId,
-          role: 'user',
-          resourceId: TEAM,
-          code: 'admin-required'
+        ).rejects.toMatchObject({
+          output: {
+            statusCode: 403,
+            payload: expect.objectContaining({
+              message: 'Only a team admin can add members'
+            })
+          },
+          data: { code: 'admin-required' }
         })
-      ])
-    })
+
+        expect(await denials()).toEqual([
+          expect.objectContaining({
+            actorUserId: actor.userId,
+            role: 'user',
+            resourceId: TEAM,
+            code: 'admin-required'
+          })
+        ])
+      }
+    )
 
     test('does not let an invited or removed member in', async () => {
       const actor = actorOf()
@@ -251,7 +255,8 @@ describe('access rights', () => {
         ['a slug', (team) => team.slug],
         ['text that is no id at all', () => 'x'.repeat(200)]
       ])(
-        'does not name %s on not-a-member, so no made-up team ever reaches the log',
+        'does not name %s on not-a-member, so no made-up team ever ' +
+          'reaches the log',
         async (_name, refOf) => {
           const ref = refOf(await insertTeam())
 
@@ -276,29 +281,34 @@ describe('access rights', () => {
       expect(await denials()).toEqual([])
     })
 
-    test('answers 403 platform-admin-required to anyone else, and audits it', async () => {
-      const actor = actorOf()
+    test(
+      'answers 403 ' +
+        'platform-admin-required to ' +
+        'anyone else, and audits it',
+      async () => {
+        const actor = actorOf()
 
-      await expect(
-        requirePlatformAdmin(db, actor, {
-          resource: 'teamDeployment',
-          resourceId: 'deployment-1'
+        await expect(
+          requirePlatformAdmin(db, actor, {
+            resource: 'teamDeployment',
+            resourceId: 'deployment-1'
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 403 },
+          data: { code: 'platform-admin-required' }
         })
-      ).rejects.toMatchObject({
-        output: { statusCode: 403 },
-        data: { code: 'platform-admin-required' }
-      })
 
-      expect(await denials()).toEqual([
-        expect.objectContaining({
-          actorUserId: actor.userId,
-          resource: 'teamDeployment',
-          resourceId: 'deployment-1',
-          code: 'platform-admin-required',
-          outcome: 'failure'
-        })
-      ])
-    })
+        expect(await denials()).toEqual([
+          expect.objectContaining({
+            actorUserId: actor.userId,
+            resource: 'teamDeployment',
+            resourceId: 'deployment-1',
+            code: 'platform-admin-required',
+            outcome: 'failure'
+          })
+        ])
+      }
+    )
 
     test('names the role the same everywhere', () => {
       expect(PLATFORM_ADMIN_ROLE).toBe('platform-admin')
@@ -306,15 +316,19 @@ describe('access rights', () => {
   })
 
   describe('isPlatformAdmin', () => {
-    test('is true only for an actor the token validation marked as a Platform Admin', () => {
-      expect(isPlatformAdmin(actorOf({ isPlatformAdmin: true }))).toBe(true)
-      expect(isPlatformAdmin(actorOf())).toBe(false)
-      expect(isPlatformAdmin(actorOf({ isPlatformAdmin: undefined }))).toBe(
-        false
-      )
-      expect(isPlatformAdmin(systemActor)).toBe(false)
-      expect(isPlatformAdmin(undefined)).toBe(false)
-    })
+    test(
+      'is true only for an actor the token validation marked as a ' +
+        'Platform Admin',
+      () => {
+        expect(isPlatformAdmin(actorOf({ isPlatformAdmin: true }))).toBe(true)
+        expect(isPlatformAdmin(actorOf())).toBe(false)
+        expect(isPlatformAdmin(actorOf({ isPlatformAdmin: undefined }))).toBe(
+          false
+        )
+        expect(isPlatformAdmin(systemActor)).toBe(false)
+        expect(isPlatformAdmin(undefined)).toBe(false)
+      }
+    )
   })
 
   describe('requireNotSelfAdd', () => {
@@ -328,63 +342,76 @@ describe('access rights', () => {
       expect(await denials()).toEqual([])
     })
 
-    test('treats the same object ID in another letter case as the actor’s own', async () => {
-      await expect(
-        requireNotSelfAdd(db, actorOf({ oid: 'ABC-def' }), {
-          teamId: TEAM,
-          oid: 'abc-DEF'
+    test(
+      'treats the same object ID in ' +
+        'another letter case as the ' +
+        'actor’s own',
+      async () => {
+        await expect(
+          requireNotSelfAdd(db, actorOf({ oid: 'ABC-def' }), {
+            teamId: TEAM,
+            oid: 'abc-DEF'
+          })
+        ).rejects.toMatchObject({ data: { code: 'self-add-refused' } })
+      }
+    )
+
+    test(
+      'answers 403 self-add-refused to an actor adding their own object ' +
+        'ID, and audits it with the platform-admin role',
+      async () => {
+        const actor = actorOf({ oid: 'oid-1', isPlatformAdmin: true })
+
+        await expect(
+          requireNotSelfAdd(db, actor, { teamId: TEAM, oid: 'oid-1' })
+        ).rejects.toMatchObject({
+          output: { statusCode: 403 },
+          data: { code: 'self-add-refused' }
         })
-      ).rejects.toMatchObject({ data: { code: 'self-add-refused' } })
-    })
 
-    test('answers 403 self-add-refused to an actor adding their own object ID, and audits it with the platform-admin role', async () => {
-      const actor = actorOf({ oid: 'oid-1', isPlatformAdmin: true })
-
-      await expect(
-        requireNotSelfAdd(db, actor, { teamId: TEAM, oid: 'oid-1' })
-      ).rejects.toMatchObject({
-        output: { statusCode: 403 },
-        data: { code: 'self-add-refused' }
-      })
-
-      expect(await denials()).toEqual([
-        expect.objectContaining({
-          actorUserId: actor.userId,
-          oid: 'oid-1',
-          role: 'platform-admin',
-          resource: 'team',
-          resourceId: TEAM,
-          teamId: TEAM,
-          code: 'self-add-refused',
-          outcome: 'failure'
-        })
-      ])
-    })
+        expect(await denials()).toEqual([
+          expect.objectContaining({
+            actorUserId: actor.userId,
+            oid: 'oid-1',
+            role: 'platform-admin',
+            resource: 'team',
+            resourceId: TEAM,
+            teamId: TEAM,
+            code: 'self-add-refused',
+            outcome: 'failure'
+          })
+        ])
+      }
+    )
   })
 
   describe('the system actor', () => {
-    test('holds no team role and no Platform Admin right, and a refusal records it as the system', async () => {
-      await expect(
-        requireTeamRole(db, systemActor, TEAM)
-      ).rejects.toMatchObject({ output: { statusCode: 404 } })
-      await expect(requirePlatformAdmin(db, systemActor)).rejects.toMatchObject(
-        { output: { statusCode: 403 } }
-      )
+    test(
+      'holds no team role and no Platform Admin right, and a refusal ' +
+        'records it as the system',
+      async () => {
+        await expect(
+          requireTeamRole(db, systemActor, TEAM)
+        ).rejects.toMatchObject({ output: { statusCode: 404 } })
+        await expect(
+          requirePlatformAdmin(db, systemActor)
+        ).rejects.toMatchObject({ output: { statusCode: 403 } })
 
-      expect(await denials()).toEqual([
-        expect.objectContaining({
-          actorUserId: SYSTEM_PRINCIPAL_ID,
-          role: 'system',
-          oid: null,
-          code: 'not-a-member'
-        }),
-        expect.objectContaining({
-          actorUserId: SYSTEM_PRINCIPAL_ID,
-          role: 'system',
-          code: 'platform-admin-required'
-        })
-      ])
-    })
+        expect(await denials()).toEqual([
+          expect.objectContaining({
+            actorUserId: SYSTEM_PRINCIPAL_ID,
+            role: 'system',
+            oid: null,
+            code: 'not-a-member'
+          }),
+          expect.objectContaining({
+            actorUserId: SYSTEM_PRINCIPAL_ID,
+            role: 'system',
+            code: 'platform-admin-required'
+          })
+        ])
+      }
+    )
   })
 
   describe('refuse', () => {

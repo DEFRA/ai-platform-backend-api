@@ -161,15 +161,20 @@ async function pushExpiryToVault (
 }
 
 /**
- * Renews a credential within the renewal cap, reactivating it in APIM if it was suspended.
- * Also pushes the extended `expiresAt` to the Key Vault secret's own expiry attribute -
- * tolerating a vault failure the same way `writeSecretToVault` does (flag `vaultState:
+ * Renews a credential within the renewal cap, reactivating it in APIM if it was
+ * suspended.
+ * Also pushes the extended `expiresAt` to the Key Vault secret's own expiry
+ * attribute -
+ * tolerating a vault failure the same way `writeSecretToVault` does (flag
+ * `vaultState:
  * 'unwritten'`, picked up by `reconcilePendingCredentials`, which re-writes the secret
  * using the already-renewed `expiresAt` from Mongo).
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 async function renewCredential (
@@ -237,7 +242,9 @@ async function renewCredential (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 async function rotateCredential (
@@ -364,8 +371,20 @@ async function removeSecretFromVault (vault, credential) {
  * failure throws and leaves the record active.
  * @param {import('mongodb').Db} db
  * @param {object} credential - the stored, not yet revoked, credential
- * @param {{actor: object, role: string, revokedReason?: string, audit?: boolean, pendingAuditId?: string}} options - `revokedReason` is what the record keeps (`user-requested` unless a Platform Admin revokes); `audit` false leaves the `credential.revoke` event to the caller, which stages it and passes its id as `pendingAuditId`, set in the same update as the revoke (see `admin-pending-audit.js`)
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {{
+ *   actor: object,
+ *   role: string,
+ *   revokedReason?: string,
+ *   audit?: boolean,
+ *   pendingAuditId?: string
+ * }} options - `revokedReason` is what the record keeps (`user-requested`
+ *   unless a Platform Admin revokes); `audit` false leaves the
+ *   `credential.revoke` event to the caller, which stages it and passes its id
+ *   as `pendingAuditId`, set in the same update as the revoke (see
+ *   `admin-pending-audit.js`)
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  * @returns {Promise<object>} the revoked record
  */
@@ -432,7 +451,9 @@ async function revokeCredentialRecord (
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
  * @param {{id: string, actor: {userId: string}}} params
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 async function revokeCredential (

@@ -50,27 +50,34 @@ describe('the conditional GitHub reader', () => {
     return createConditionalReader({ now: () => clock, ...options })
   }
 
-  test('revalidates with the last ETag and returns the cached body on 304', async () => {
-    const reader = createReader()
-    const octokit = createOctokit()
-    let revalidatedWith
+  test(
+    'revalidates with the last ETag ' +
+      'and returns the cached body on ' +
+      '304',
+    async () => {
+      const reader = createReader()
+      const octokit = createOctokit()
+      let revalidatedWith
 
-    nock(GITHUB_API)
-      .get(runPath())
-      .reply(200, { status: 'in_progress' }, { etag: '"etag-1"' })
-    nock(GITHUB_API)
-      .get(runPath())
-      .reply(async (request) => {
-        revalidatedWith = (await readRequest(request)).headers['if-none-match']
-        return [304, '']
-      })
+      nock(GITHUB_API)
+        .get(runPath())
+        .reply(200, { status: 'in_progress' }, { etag: '"etag-1"' })
+      nock(GITHUB_API)
+        .get(runPath())
+        .reply(async (request) => {
+          revalidatedWith = (await readRequest(request)).headers[
+            'if-none-match'
+          ]
+          return [304, '']
+        })
 
-    await reader.read(octokit, ROUTE, params())
-    const second = await reader.read(octokit, ROUTE, params())
+      await reader.read(octokit, ROUTE, params())
+      const second = await reader.read(octokit, ROUTE, params())
 
-    expect(revalidatedWith).toBe('"etag-1"')
-    expect(second).toEqual({ status: 'in_progress' })
-  })
+      expect(revalidatedWith).toBe('"etag-1"')
+      expect(second).toEqual({ status: 'in_progress' })
+    }
+  )
 
   describe('after a secondary rate limit', () => {
     let reader
@@ -96,16 +103,19 @@ describe('the conditional GitHub reader', () => {
       )
     })
 
-    test('fails fast without calling GitHub until the wait is over', async () => {
-      const call = nock(GITHUB_API).get(runPath()).reply(200, {})
+    test(
+      'fails fast without calling ' + 'GitHub until the wait is ' + 'over',
+      async () => {
+        const call = nock(GITHUB_API).get(runPath()).reply(200, {})
 
-      clock += 119_000
+        clock += 119_000
 
-      await expect(reader.read(octokit, ROUTE, params())).rejects.toMatchObject(
-        { code: 'github-rate-limited' }
-      )
-      expect(call.isDone()).toBe(false)
-    })
+        await expect(
+          reader.read(octokit, ROUTE, params())
+        ).rejects.toMatchObject({ code: 'github-rate-limited' })
+        expect(call.isDone()).toBe(false)
+      }
+    )
 
     test('calls GitHub again once the wait is over', async () => {
       nock(GITHUB_API).get(runPath()).reply(200, { status: 'completed' })
@@ -184,23 +194,26 @@ describe('the conditional GitHub reader', () => {
       )
     })
 
-    test('while the doubling of our own wait still stops at the cap', async () => {
-      const reader = createReader()
-      const octokit = createOctokit()
+    test(
+      'while the doubling of our ' + 'own wait still stops at the ' + 'cap',
+      async () => {
+        const reader = createReader()
+        const octokit = createOctokit()
 
-      for (const wait of [60, 120, 240, 480, 900, 900]) {
-        nock(GITHUB_API)
-          .get(runPath())
-          .reply(429, {}, { 'x-ratelimit-remaining': '0' })
+        for (const wait of [60, 120, 240, 480, 900, 900]) {
+          nock(GITHUB_API)
+            .get(runPath())
+            .reply(429, {}, { 'x-ratelimit-remaining': '0' })
 
-        await expect(
-          reader.read(octokit, ROUTE, params())
-        ).rejects.toMatchObject({
-          retryAt: new Date(clock + wait * 1000).toISOString()
-        })
-        clock += wait * 1000
+          await expect(
+            reader.read(octokit, ROUTE, params())
+          ).rejects.toMatchObject({
+            retryAt: new Date(clock + wait * 1000).toISOString()
+          })
+          clock += wait * 1000
+        }
       }
-    })
+    )
   })
 
   test('forgets the oldest URL once the cache is full', async () => {

@@ -8,7 +8,8 @@ import {
 
 const ENTRA_TENANT_ID = '6f504113-6b64-43f2-ade9-242e05780007'
 
-// People the mock directory holds (src/adapters/fixtures/directory-people.json).
+// People the mock directory holds
+// (src/adapters/fixtures/directory-people.json).
 const SEEDED = {
   journey: '5eed0000-0000-4000-8000-000000000001',
   amelia: '5eed0000-0000-4000-8000-000000000002',
@@ -121,25 +122,28 @@ describe('teams routes', () => {
     return { userId }
   }
 
-  test('POST /v1/teams creates a team and makes the creator an admin', async () => {
-    const { result, statusCode, headers } = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers: {
-        'x-user-id': 'team-user-1',
-        'idempotency-key': randomUUID()
-      },
-      payload: { name: 'Flood Risk Team', serviceCode: 'ABC' }
-    })
+  test(
+    'POST /v1/teams creates a team ' + 'and makes the creator an admin',
+    async () => {
+      const { result, statusCode, headers } = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers: {
+          'x-user-id': 'team-user-1',
+          'idempotency-key': randomUUID()
+        },
+        payload: { name: 'Flood Risk Team', serviceCode: 'ABC' }
+      })
 
-    expect(statusCode).toBe(201)
-    expect(headers.location).toBe(`/v1/teams/${result.team._id}`)
-    expect(result.team.normalisedName).toBe('flood-risk-team')
-    expect(result.team.slug).toBe('flood-risk-team')
-    expect(result.team.serviceCode).toBe('ABC')
-    expect(result.team.verified).toBe(false)
-    expect(result.team.status).toBe('active')
-  })
+      expect(statusCode).toBe(201)
+      expect(headers.location).toBe(`/v1/teams/${result.team._id}`)
+      expect(result.team.normalisedName).toBe('flood-risk-team')
+      expect(result.team.slug).toBe('flood-risk-team')
+      expect(result.team.serviceCode).toBe('ABC')
+      expect(result.team.verified).toBe(false)
+      expect(result.team.status).toBe('active')
+    }
+  )
 
   test('POST /v1/teams stores the service code in upper case', async () => {
     const { result } = await server.inject({
@@ -167,174 +171,206 @@ describe('teams routes', () => {
     expect(statusCode).toBe(400)
   })
 
-  test('PATCH /v1/teams/{id} lets an admin set the service code and re-verifies it', async () => {
-    const headers = postHeaders('team-patch-admin')
-    const created = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload: { name: 'Service Code Change Team', serviceCode: 'ABC' }
-    })
-    const teamId = created.result.team._id.toString()
+  test(
+    'PATCH /v1/teams/{id} lets an admin set the service code and ' +
+      're-verifies it',
+    async () => {
+      const headers = postHeaders('team-patch-admin')
+      const created = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload: { name: 'Service Code Change Team', serviceCode: 'ABC' }
+      })
+      const teamId = created.result.team._id.toString()
 
-    const { result, statusCode } = await server.inject({
-      method: 'PATCH',
-      url: `/v1/teams/${teamId}`,
-      headers: { 'x-user-id': 'team-patch-admin' },
-      payload: { serviceCode: 'xyz' }
-    })
+      const { result, statusCode } = await server.inject({
+        method: 'PATCH',
+        url: `/v1/teams/${teamId}`,
+        headers: { 'x-user-id': 'team-patch-admin' },
+        payload: { serviceCode: 'xyz' }
+      })
 
-    expect(statusCode).toBe(200)
-    expect(result.team.serviceCode).toBe('XYZ')
-    expect(result.team.verified).toBe(false)
-  })
-
-  test('PATCH /v1/teams/{id} refuses a member who is not an admin', async () => {
-    const team = await teamWithAdmin('team-patch-admin-2')
-    const member = await addSeeded(team, 'amelia')
-
-    const { statusCode } = await server.inject({
-      method: 'PATCH',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': member.userId },
-      payload: { serviceCode: 'XYZ' }
-    })
-
-    expect(statusCode).toBe(403)
-  })
-
-  test('PATCH /v1/teams/{id} is not found for someone outside the team', async () => {
-    const created = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers: postHeaders('team-patch-admin-3'),
-      payload: { name: 'Service Code Stranger Team', serviceCode: 'ABC' }
-    })
-
-    const { statusCode } = await server.inject({
-      method: 'PATCH',
-      url: `/v1/teams/${created.result.team._id}`,
-      headers: { 'x-user-id': 'not-a-member' },
-      payload: { serviceCode: 'XYZ' }
-    })
-
-    expect(statusCode).toBe(404)
-  })
-
-  test('POST /v1/teams numbers the slug when a differently punctuated name derives the same one', async () => {
-    const first = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers: postHeaders('team-slug-user'),
-      payload: { name: 'Coastal Erosion', serviceCode: 'ABC' }
-    })
-    const second = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers: postHeaders('team-slug-user'),
-      payload: { name: 'Coastal Erosion!', serviceCode: 'ABC' }
-    })
-
-    expect(first.result.team.slug).toBe('coastal-erosion')
-    expect(second.statusCode).toBe(201)
-    expect(second.result.team.slug).toBe('coastal-erosion-2')
-  })
-
-  test('POST /v1/teams never gives a team the slug "new", which the portal uses for its create page', async () => {
-    const { statusCode, result } = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers: postHeaders('team-slug-new-user'),
-      payload: { name: 'New', serviceCode: 'ABC' }
-    })
-
-    expect(statusCode).toBe(201)
-    expect(result.team.slug).toBe('new-2')
-  })
-
-  test('POST /v1/teams replays without creating a duplicate for a repeated Idempotency-Key', async () => {
-    const idempotencyKey = randomUUID()
-    const headers = {
-      'x-user-id': 'team-user-2',
-      'idempotency-key': idempotencyKey
+      expect(statusCode).toBe(200)
+      expect(result.team.serviceCode).toBe('XYZ')
+      expect(result.team.verified).toBe(false)
     }
-    const payload = { name: 'Replay Team', serviceCode: 'ABC' }
+  )
 
-    const first = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload
-    })
-    const second = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload
-    })
+  test(
+    'PATCH /v1/teams/{id} refuses ' + 'a member who is not an admin',
+    async () => {
+      const team = await teamWithAdmin('team-patch-admin-2')
+      const member = await addSeeded(team, 'amelia')
 
-    expect(first.statusCode).toBe(201)
-    expect(second.statusCode).toBe(200)
-    expect(second.result.team._id.toString()).toBe(
-      first.result.team._id.toString()
-    )
-  })
+      const { statusCode } = await server.inject({
+        method: 'PATCH',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': member.userId },
+        payload: { serviceCode: 'XYZ' }
+      })
 
-  test('POST /v1/teams creates only one team when the same Idempotency-Key is sent concurrently', async () => {
-    const headers = {
-      'x-user-id': 'team-user-2b',
-      'idempotency-key': randomUUID()
+      expect(statusCode).toBe(403)
     }
+  )
 
-    const responses = await Promise.all(
-      Array.from({ length: 5 }, () =>
-        server.inject({
-          method: 'POST',
-          url: '/v1/teams',
-          headers,
-          payload: { name: 'Concurrent Replay Team', serviceCode: 'ABC' }
-        })
+  test(
+    'PATCH /v1/teams/{id} is not ' + 'found for someone outside the ' + 'team',
+    async () => {
+      const created = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers: postHeaders('team-patch-admin-3'),
+        payload: { name: 'Service Code Stranger Team', serviceCode: 'ABC' }
+      })
+
+      const { statusCode } = await server.inject({
+        method: 'PATCH',
+        url: `/v1/teams/${created.result.team._id}`,
+        headers: { 'x-user-id': 'not-a-member' },
+        payload: { serviceCode: 'XYZ' }
+      })
+
+      expect(statusCode).toBe(404)
+    }
+  )
+
+  test(
+    'POST /v1/teams numbers the slug when a differently punctuated name ' +
+      'derives the same one',
+    async () => {
+      const first = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers: postHeaders('team-slug-user'),
+        payload: { name: 'Coastal Erosion', serviceCode: 'ABC' }
+      })
+      const second = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers: postHeaders('team-slug-user'),
+        payload: { name: 'Coastal Erosion!', serviceCode: 'ABC' }
+      })
+
+      expect(first.result.team.slug).toBe('coastal-erosion')
+      expect(second.statusCode).toBe(201)
+      expect(second.result.team.slug).toBe('coastal-erosion-2')
+    }
+  )
+
+  test(
+    'POST /v1/teams never gives a team the slug "new", which the portal ' +
+      'uses for its create page',
+    async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers: postHeaders('team-slug-new-user'),
+        payload: { name: 'New', serviceCode: 'ABC' }
+      })
+
+      expect(statusCode).toBe(201)
+      expect(result.team.slug).toBe('new-2')
+    }
+  )
+
+  test(
+    'POST /v1/teams replays without creating a duplicate for a repeated ' +
+      'Idempotency-Key',
+    async () => {
+      const idempotencyKey = randomUUID()
+      const headers = {
+        'x-user-id': 'team-user-2',
+        'idempotency-key': idempotencyKey
+      }
+      const payload = { name: 'Replay Team', serviceCode: 'ABC' }
+
+      const first = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload
+      })
+      const second = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload
+      })
+
+      expect(first.statusCode).toBe(201)
+      expect(second.statusCode).toBe(200)
+      expect(second.result.team._id.toString()).toBe(
+        first.result.team._id.toString()
       )
-    )
+    }
+  )
 
-    const ids = new Set(
-      responses.map((response) => response.result.team._id.toString())
-    )
+  test(
+    'POST /v1/teams creates only one team when the same Idempotency-Key ' +
+      'is sent concurrently',
+    async () => {
+      const headers = {
+        'x-user-id': 'team-user-2b',
+        'idempotency-key': randomUUID()
+      }
 
-    expect(ids.size).toBe(1)
-    expect(responses.every((response) => response.statusCode < 400)).toBe(true)
-  })
-
-  test('POST /v1/teams/{id}/members creates one membership when the same person is added concurrently', async () => {
-    const team = await teamWithAdmin('team-user-2c')
-
-    const responses = await Promise.all(
-      Array.from({ length: 5 }, () =>
-        addPerson(team, team.adminId, { oid: SEEDED.bashir })
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          server.inject({
+            method: 'POST',
+            url: '/v1/teams',
+            headers,
+            payload: { name: 'Concurrent Replay Team', serviceCode: 'ABC' }
+          })
+        )
       )
-    )
 
-    expect(
-      responses.filter((response) => response.statusCode === 201)
-    ).toHaveLength(1)
-    expect(
-      responses
-        .filter((response) => response.statusCode !== 201)
-        .map((response) => [response.statusCode, response.result.code])
-    ).toEqual(Array(4).fill([409, 'member-exists']))
+      const ids = new Set(
+        responses.map((response) => response.result.team._id.toString())
+      )
 
-    const active = await server.db
-      .collection('teamMembers')
-      .find({ teamId: team.teamId, status: 'active' })
-      .toArray()
+      expect(ids.size).toBe(1)
+      expect(responses.every((response) => response.statusCode < 400)).toBe(
+        true
+      )
+    }
+  )
 
-    expect(active).toHaveLength(2)
-    expect(
-      await server.db
-        .collection('users')
-        .countDocuments({ oid: SEEDED.bashir, tid: ENTRA_TENANT_ID })
-    ).toBe(1)
-  })
+  test(
+    'POST /v1/teams/{id}/members creates one membership when the same ' +
+      'person is added concurrently',
+    async () => {
+      const team = await teamWithAdmin('team-user-2c')
+
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          addPerson(team, team.adminId, { oid: SEEDED.bashir })
+        )
+      )
+
+      expect(
+        responses.filter((response) => response.statusCode === 201)
+      ).toHaveLength(1)
+      expect(
+        responses
+          .filter((response) => response.statusCode !== 201)
+          .map((response) => [response.statusCode, response.result.code])
+      ).toEqual(Array(4).fill([409, 'member-exists']))
+
+      const active = await server.db
+        .collection('teamMembers')
+        .find({ teamId: team.teamId, status: 'active' })
+        .toArray()
+
+      expect(active).toHaveLength(2)
+      expect(
+        await server.db
+          .collection('users')
+          .countDocuments({ oid: SEEDED.bashir, tid: ENTRA_TENANT_ID })
+      ).toBe(1)
+    }
+  )
 
   test('POST /v1/teams rejects a duplicate team name', async () => {
     const headers = {
@@ -360,30 +396,33 @@ describe('teams routes', () => {
     expect(result.code).toBe('team-exists')
   })
 
-  test('GET /v1/teams lists the teams the user is an active member of', async () => {
-    const headers = {
-      'x-user-id': 'team-user-4',
-      'idempotency-key': randomUUID()
+  test(
+    'GET /v1/teams lists the teams ' + 'the user is an active member of',
+    async () => {
+      const headers = {
+        'x-user-id': 'team-user-4',
+        'idempotency-key': randomUUID()
+      }
+
+      await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload: { name: 'My Team 4', serviceCode: 'ABC' }
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: '/v1/teams',
+        headers: { 'x-user-id': 'team-user-4' }
+      })
+
+      expect(statusCode).toBe(200)
+      expect(result.items).toHaveLength(1)
+      expect(result.items[0].name).toBe('My Team 4')
+      expect(result.items[0].role).toBe('admin')
     }
-
-    await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload: { name: 'My Team 4', serviceCode: 'ABC' }
-    })
-
-    const { result, statusCode } = await server.inject({
-      method: 'GET',
-      url: '/v1/teams',
-      headers: { 'x-user-id': 'team-user-4' }
-    })
-
-    expect(statusCode).toBe(200)
-    expect(result.items).toHaveLength(1)
-    expect(result.items[0].name).toBe('My Team 4')
-    expect(result.items[0].role).toBe('admin')
-  })
+  )
 
   test('GET /v1/teams returns role: user for an added member', async () => {
     const team = await teamWithAdmin('team-user-4b')
@@ -400,118 +439,131 @@ describe('teams routes', () => {
     expect(result.items[0].role).toBe('user')
   })
 
-  test('GET /v1/teams/{id} returns the team and members for an active member', async () => {
-    const headers = {
-      'x-user-id': 'team-user-5',
-      'idempotency-key': randomUUID()
-    }
+  test(
+    'GET /v1/teams/{id} returns the ' +
+      'team and members for an active ' +
+      'member',
+    async () => {
+      const headers = {
+        'x-user-id': 'team-user-5',
+        'idempotency-key': randomUUID()
+      }
 
-    const created = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload: { name: 'My Team 5', serviceCode: 'ABC' }
-    })
-
-    const { result, statusCode } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${created.result.team._id}`,
-      headers: { 'x-user-id': 'team-user-5' }
-    })
-
-    expect(statusCode).toBe(200)
-    expect(result.team.name).toBe('My Team 5')
-    expect(result.members).toHaveLength(1)
-    expect(result.members[0].role).toBe('admin')
-  })
-
-  test('GET /v1/teams/{id} shows the status and the disabled environments, none for a team that was never disabled, and no reason', async () => {
-    const headers = {
-      'x-user-id': 'team-user-5-lock',
-      'idempotency-key': randomUUID()
-    }
-    const created = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload: { name: 'My Team 5 Lock', serviceCode: 'ABC' }
-    })
-    const read = () =>
-      server.inject({
-        method: 'GET',
-        url: `/v1/teams/${created.result.team._id}`,
-        headers: { 'x-user-id': 'team-user-5-lock' }
+      const created = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload: { name: 'My Team 5', serviceCode: 'ABC' }
       })
 
-    expect((await read()).result.team).toMatchObject({
-      status: 'active',
-      disabledEnvironments: []
-    })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${created.result.team._id}`,
+        headers: { 'x-user-id': 'team-user-5' }
+      })
 
-    await server.db
-      .collection('teams')
-      .updateOne(
-        { _id: created.result.team._id },
-        { $set: { status: 'disabled', disabledEnvironments: ['sandbox'] } }
-      )
+      expect(statusCode).toBe(200)
+      expect(result.team.name).toBe('My Team 5')
+      expect(result.members).toHaveLength(1)
+      expect(result.members[0].role).toBe('admin')
+    }
+  )
 
-    const { result } = await read()
+  test(
+    'GET /v1/teams/{id} shows the status and the disabled environments, ' +
+      'none for a team that was never disabled, and no reason',
+    async () => {
+      const headers = {
+        'x-user-id': 'team-user-5-lock',
+        'idempotency-key': randomUUID()
+      }
+      const created = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload: { name: 'My Team 5 Lock', serviceCode: 'ABC' }
+      })
+      const read = () =>
+        server.inject({
+          method: 'GET',
+          url: `/v1/teams/${created.result.team._id}`,
+          headers: { 'x-user-id': 'team-user-5-lock' }
+        })
 
-    expect(result.team).toMatchObject({
-      status: 'disabled',
-      disabledEnvironments: ['sandbox']
-    })
-    expect(JSON.stringify(result)).not.toMatch(/reason/i)
+      expect((await read()).result.team).toMatchObject({
+        status: 'active',
+        disabledEnvironments: []
+      })
 
-    await server.db
-      .collection('teams')
-      .updateOne(
-        { _id: created.result.team._id },
-        { $unset: { status: '', disabledEnvironments: '' } }
-      )
+      await server.db
+        .collection('teams')
+        .updateOne(
+          { _id: created.result.team._id },
+          { $set: { status: 'disabled', disabledEnvironments: ['sandbox'] } }
+        )
 
-    expect((await read()).result.team).toMatchObject({
-      status: 'active',
-      disabledEnvironments: []
-    })
-  })
+      const { result } = await read()
 
-  test('GET /v1/teams and /v1/teams/{id} never show the pending audit marker of an admin change', async () => {
-    const team = await teamWithAdmin('team-pending-marker')
+      expect(result.team).toMatchObject({
+        status: 'disabled',
+        disabledEnvironments: ['sandbox']
+      })
+      expect(JSON.stringify(result)).not.toMatch(/reason/i)
 
-    await server.db
-      .collection('teams')
-      .updateOne(
-        { _id: new ObjectId(team.teamId) },
-        { $set: { pendingAuditId: `team-status:${team.teamId}` } }
-      )
+      await server.db
+        .collection('teams')
+        .updateOne(
+          { _id: created.result.team._id },
+          { $unset: { status: '', disabledEnvironments: '' } }
+        )
 
-    const list = await server.inject({
-      method: 'GET',
-      url: '/v1/teams',
-      headers: { 'x-user-id': team.adminId }
-    })
-    const one = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': team.adminId }
-    })
+      expect((await read()).result.team).toMatchObject({
+        status: 'active',
+        disabledEnvironments: []
+      })
+    }
+  )
 
-    expect(list.result.items).toHaveLength(1)
-    expect(JSON.stringify(list.result)).not.toContain('pendingAuditId')
-    expect(one.statusCode).toBe(200)
-    expect(JSON.stringify(one.result)).not.toContain('pendingAuditId')
+  test(
+    'GET /v1/teams and /v1/teams/{id} never show the pending audit marker ' +
+      'of an admin change',
+    async () => {
+      const team = await teamWithAdmin('team-pending-marker')
 
-    const changed = await server.inject({
-      method: 'PATCH',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': team.adminId },
-      payload: { description: 'Changed while an admin change is pending' }
-    })
+      await server.db
+        .collection('teams')
+        .updateOne(
+          { _id: new ObjectId(team.teamId) },
+          { $set: { pendingAuditId: `team-status:${team.teamId}` } }
+        )
 
-    expect(changed.statusCode).toBe(200)
-    expect(JSON.stringify(changed.result)).not.toContain('pendingAuditId')
-  })
+      const list = await server.inject({
+        method: 'GET',
+        url: '/v1/teams',
+        headers: { 'x-user-id': team.adminId }
+      })
+      const one = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+
+      expect(list.result.items).toHaveLength(1)
+      expect(JSON.stringify(list.result)).not.toContain('pendingAuditId')
+      expect(one.statusCode).toBe(200)
+      expect(JSON.stringify(one.result)).not.toContain('pendingAuditId')
+
+      const changed = await server.inject({
+        method: 'PATCH',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': team.adminId },
+        payload: { description: 'Changed while an admin change is pending' }
+      })
+
+      expect(changed.statusCode).toBe(200)
+      expect(JSON.stringify(changed.result)).not.toContain('pendingAuditId')
+    }
+  )
 
   test('GET /v1/teams/{id} returns 404 for a non-member', async () => {
     const headers = {
@@ -545,215 +597,257 @@ describe('teams routes', () => {
     expect(statusCode).toBe(404)
   })
 
-  test('POST /v1/teams/{id}/members adds a member at once, with the user role and no email stored', async () => {
-    const team = await teamWithAdmin('team-user-7')
+  test(
+    'POST /v1/teams/{id}/members adds a member at once, with the user ' +
+      'role and no email stored',
+    async () => {
+      const team = await teamWithAdmin('team-user-7')
 
-    const { result, statusCode, headers } = await addPerson(
-      team,
-      team.adminId,
-      { oid: SEEDED.amelia }
-    )
+      const { result, statusCode, headers } = await addPerson(
+        team,
+        team.adminId,
+        { oid: SEEDED.amelia }
+      )
 
-    expect(statusCode).toBe(201)
-    expect(headers.location).toBe(`/v1/teams/${team.teamId}/members`)
-    expect(result.member).toEqual({
-      _id: expect.anything(),
-      teamId: team.teamId,
-      userId: expect.any(String),
-      displayName: 'Amelia Hartley',
-      email: 'amelia.hartley@defra.gov.uk',
-      role: 'user',
-      status: 'active',
-      createdAt: expect.any(String)
-    })
-
-    const stored = await server.db
-      .collection('teamMembers')
-      .findOne({ _id: result.member._id })
-
-    expect(stored).not.toHaveProperty('email')
-    expect(stored.status).toBe('active')
-  })
-
-  test('POST /v1/teams/{id}/members lists the team for the person added, with no sign-in', async () => {
-    const team = await teamWithAdmin('team-user-7a')
-    const member = await addSeeded(team, 'bashir')
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: '/v1/teams',
-      headers: { 'x-user-id': member.userId }
-    })
-
-    expect(result.items.map((item) => item._id.toString())).toContain(
-      team.teamId
-    )
-  })
-
-  test('POST /v1/teams/{id}/members makes one record for a person who has never signed in, which their first sign-in then finds', async () => {
-    const team = await teamWithAdmin('team-user-10')
-    const member = await addSeeded(team, 'daniel')
-    const users = server.db.collection('users')
-
-    const made = await users.findOne({ oid: SEEDED.daniel })
-
-    expect(made).toMatchObject({
-      tid: ENTRA_TENANT_ID,
-      displayName: 'Daniel Okafor',
-      email: 'daniel.okafor@defra.gov.uk',
-      roles: ['research-user']
-    })
-    expect(made.lastSignInAt).toBeUndefined()
-    expect(made._id.toString()).toBe(member.userId)
-
-    const signIn = await signInWithToken(server, {
-      oid: SEEDED.daniel,
-      tid: ENTRA_TENANT_ID,
-      email: 'daniel.okafor@defra.gov.uk',
-      displayName: 'Daniel Okafor'
-    })
-    const teams = await server.inject({
-      method: 'GET',
-      url: '/v1/teams',
-      headers: { 'x-user-id': signIn.result.user._id.toString() }
-    })
-
-    expect(signIn.result.user._id.toString()).toBe(member.userId)
-    expect(signIn.result.user.lastSignInAt).toEqual(expect.any(String))
-    expect(
-      await users.countDocuments({ oid: SEEDED.daniel, tid: ENTRA_TENANT_ID })
-    ).toBe(1)
-    expect(teams.result.items.map((item) => item._id.toString())).toContain(
-      team.teamId
-    )
-  })
-
-  test('POST /v1/teams/{id}/members makes a record for a person on defra.onmicrosoft.com only by user principal name, which their first sign-in binds to', async () => {
-    const team = await teamWithAdmin('team-user-10c')
-    const member = await addSeeded(team, 'farid')
-
-    const signIn = await signInWithToken(server, {
-      oid: SEEDED.farid,
-      tid: ENTRA_TENANT_ID,
-      email: 'Farid.Haidari@defra.onmicrosoft.com',
-      displayName: 'Farid Haidari'
-    })
-
-    expect(signIn.statusCode).toBe(200)
-    expect(signIn.result.user._id.toString()).toBe(member.userId)
-    expect(signIn.result.user.lastSignInAt).toEqual(expect.any(String))
-    expect(
-      await server.db
-        .collection('users')
-        .countDocuments({ oid: SEEDED.farid, tid: ENTRA_TENANT_ID })
-    ).toBe(1)
-  })
-
-  test('POST /v1/teams/{id}/members leaves the record of a person who has already signed in as it is', async () => {
-    const team = await teamWithAdmin('team-user-10b')
-    const signedIn = await signInWithToken(server, {
-      oid: SEEDED.eleanor,
-      tid: ENTRA_TENANT_ID,
-      email: 'eleanor.own.address@defra.gov.uk',
-      displayName: 'Eleanor Own Name'
-    })
-
-    const member = await addSeeded(team, 'eleanor')
-
-    expect(member.userId).toBe(signedIn.result.user._id.toString())
-    expect(member.displayName).toBe('Eleanor Own Name')
-    expect(member.email).toBe('eleanor.own.address@defra.gov.uk')
-  })
-
-  test('POST /v1/teams/{id}/members takes the email from the user principal name when the person has no mail', async () => {
-    const team = await teamWithAdmin('team-user-7b2')
-
-    const member = await addSeeded(team, 'farid')
-
-    expect(member.email).toBe('farid.haidari@defra.onmicrosoft.com')
-  })
-
-  test('POST /v1/teams/{id}/members rejects adding the same person twice', async () => {
-    const team = await teamWithAdmin('team-user-7b')
-
-    await addSeeded(team, 'grace')
-    const { result, statusCode } = await addPerson(team, team.adminId, {
-      oid: SEEDED.grace
-    })
-
-    expect(statusCode).toBe(409)
-    expect(result.code).toBe('member-exists')
-  })
-
-  test('POST /v1/teams/{id}/members replays the same membership for the same Idempotency-Key', async () => {
-    const team = await teamWithAdmin('team-user-7c')
-    const headers = postHeaders(team.adminId)
-    const add = () =>
-      server.inject({
-        method: 'POST',
-        url: `/v1/teams/${team.teamId}/members`,
-        headers,
-        payload: { oid: SEEDED.journey, role: 'admin' }
+      expect(statusCode).toBe(201)
+      expect(headers.location).toBe(`/v1/teams/${team.teamId}/members`)
+      expect(result.member).toEqual({
+        _id: expect.anything(),
+        teamId: team.teamId,
+        userId: expect.any(String),
+        displayName: 'Amelia Hartley',
+        email: 'amelia.hartley@defra.gov.uk',
+        role: 'user',
+        status: 'active',
+        createdAt: expect.any(String)
       })
 
-    const first = await add()
-    const second = await add()
-
-    expect(first.statusCode).toBe(201)
-    expect(second.statusCode).toBe(201)
-    expect(second.result.member).toEqual(first.result.member)
-    expect(
-      await server.db
+      const stored = await server.db
         .collection('teamMembers')
-        .countDocuments({ teamId: team.teamId, status: 'active' })
-    ).toBe(2)
-  })
+        .findOne({ _id: result.member._id })
 
-  test('POST /v1/teams/{id}/members refuses a reused Idempotency-Key for another person or role, and adds nobody (F2)', async () => {
-    const team = await teamWithAdmin('team-f2')
-    const headers = postHeaders(team.adminId)
-    const post = (payload) =>
-      server.inject({
-        method: 'POST',
-        url: `/v1/teams/${team.teamId}/members`,
-        headers,
-        payload
+      expect(stored).not.toHaveProperty('email')
+      expect(stored.status).toBe('active')
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members lists the team for the person added, ' +
+      'with no sign-in',
+    async () => {
+      const team = await teamWithAdmin('team-user-7a')
+      const member = await addSeeded(team, 'bashir')
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/v1/teams',
+        headers: { 'x-user-id': member.userId }
       })
 
-    const first = await post({ oid: SEEDED.daniel, role: 'user' })
-    const otherPerson = await post({ oid: SEEDED.eleanor, role: 'user' })
-    const otherRole = await post({ oid: SEEDED.daniel, role: 'admin' })
-    const same = await post({ oid: SEEDED.daniel, role: 'user' })
+      expect(result.items.map((item) => item._id.toString())).toContain(
+        team.teamId
+      )
+    }
+  )
 
-    expect(first.statusCode).toBe(201)
-    expect(otherPerson.statusCode).toBe(409)
-    expect(otherPerson.result.code).toBe('idempotency-key-reused')
-    expect(otherRole.statusCode).toBe(409)
-    expect(otherRole.result.code).toBe('idempotency-key-reused')
-    expect(same.statusCode).toBe(201)
-    expect(same.result.member).toEqual(first.result.member)
-    expect(
-      await server.db
-        .collection('teamMembers')
-        .countDocuments({ teamId: team.teamId, status: 'active' })
-    ).toBe(2)
-  })
+  test(
+    'POST /v1/teams/{id}/members makes one record for a person who has ' +
+      'never signed in, which their first sign-in then finds',
+    async () => {
+      const team = await teamWithAdmin('team-user-10')
+      const member = await addSeeded(team, 'daniel')
+      const users = server.db.collection('users')
 
-  test('POST /v1/teams/{id}/members lets a person who was removed be added again', async () => {
-    const team = await teamWithAdmin('team-user-7d')
-    const first = await addSeeded(team, 'amelia')
+      const made = await users.findOne({ oid: SEEDED.daniel })
 
-    await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${team.teamId}/members/${first._id}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-    const again = await addPerson(team, team.adminId, { oid: SEEDED.amelia })
+      expect(made).toMatchObject({
+        tid: ENTRA_TENANT_ID,
+        displayName: 'Daniel Okafor',
+        email: 'daniel.okafor@defra.gov.uk',
+        roles: ['research-user']
+      })
+      expect(made.lastSignInAt).toBeUndefined()
+      expect(made._id.toString()).toBe(member.userId)
 
-    expect(again.statusCode).toBe(201)
-    expect(again.result.member._id.toString()).not.toBe(first._id.toString())
-    expect(again.result.member.userId).toBe(first.userId)
-  })
+      const signIn = await signInWithToken(server, {
+        oid: SEEDED.daniel,
+        tid: ENTRA_TENANT_ID,
+        email: 'daniel.okafor@defra.gov.uk',
+        displayName: 'Daniel Okafor'
+      })
+      const teams = await server.inject({
+        method: 'GET',
+        url: '/v1/teams',
+        headers: { 'x-user-id': signIn.result.user._id.toString() }
+      })
+
+      expect(signIn.result.user._id.toString()).toBe(member.userId)
+      expect(signIn.result.user.lastSignInAt).toEqual(expect.any(String))
+      expect(
+        await users.countDocuments({ oid: SEEDED.daniel, tid: ENTRA_TENANT_ID })
+      ).toBe(1)
+      expect(teams.result.items.map((item) => item._id.toString())).toContain(
+        team.teamId
+      )
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members makes a record for a person on ' +
+      'defra.onmicrosoft.com only by user principal name, which their first ' +
+      'sign-in binds to',
+    async () => {
+      const team = await teamWithAdmin('team-user-10c')
+      const member = await addSeeded(team, 'farid')
+
+      const signIn = await signInWithToken(server, {
+        oid: SEEDED.farid,
+        tid: ENTRA_TENANT_ID,
+        email: 'Farid.Haidari@defra.onmicrosoft.com',
+        displayName: 'Farid Haidari'
+      })
+
+      expect(signIn.statusCode).toBe(200)
+      expect(signIn.result.user._id.toString()).toBe(member.userId)
+      expect(signIn.result.user.lastSignInAt).toEqual(expect.any(String))
+      expect(
+        await server.db
+          .collection('users')
+          .countDocuments({ oid: SEEDED.farid, tid: ENTRA_TENANT_ID })
+      ).toBe(1)
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members leaves the record of a person who has ' +
+      'already signed in as it is',
+    async () => {
+      const team = await teamWithAdmin('team-user-10b')
+      const signedIn = await signInWithToken(server, {
+        oid: SEEDED.eleanor,
+        tid: ENTRA_TENANT_ID,
+        email: 'eleanor.own.address@defra.gov.uk',
+        displayName: 'Eleanor Own Name'
+      })
+
+      const member = await addSeeded(team, 'eleanor')
+
+      expect(member.userId).toBe(signedIn.result.user._id.toString())
+      expect(member.displayName).toBe('Eleanor Own Name')
+      expect(member.email).toBe('eleanor.own.address@defra.gov.uk')
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members takes the email from the user principal ' +
+      'name when the person has no mail',
+    async () => {
+      const team = await teamWithAdmin('team-user-7b2')
+
+      const member = await addSeeded(team, 'farid')
+
+      expect(member.email).toBe('farid.haidari@defra.onmicrosoft.com')
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members ' +
+      'rejects adding the same person ' +
+      'twice',
+    async () => {
+      const team = await teamWithAdmin('team-user-7b')
+
+      await addSeeded(team, 'grace')
+      const { result, statusCode } = await addPerson(team, team.adminId, {
+        oid: SEEDED.grace
+      })
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('member-exists')
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members replays the same membership for the same ' +
+      'Idempotency-Key',
+    async () => {
+      const team = await teamWithAdmin('team-user-7c')
+      const headers = postHeaders(team.adminId)
+      const add = () =>
+        server.inject({
+          method: 'POST',
+          url: `/v1/teams/${team.teamId}/members`,
+          headers,
+          payload: { oid: SEEDED.journey, role: 'admin' }
+        })
+
+      const first = await add()
+      const second = await add()
+
+      expect(first.statusCode).toBe(201)
+      expect(second.statusCode).toBe(201)
+      expect(second.result.member).toEqual(first.result.member)
+      expect(
+        await server.db
+          .collection('teamMembers')
+          .countDocuments({ teamId: team.teamId, status: 'active' })
+      ).toBe(2)
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members refuses a reused Idempotency-Key for ' +
+      'another person or role, and adds nobody (F2)',
+    async () => {
+      const team = await teamWithAdmin('team-f2')
+      const headers = postHeaders(team.adminId)
+      const post = (payload) =>
+        server.inject({
+          method: 'POST',
+          url: `/v1/teams/${team.teamId}/members`,
+          headers,
+          payload
+        })
+
+      const first = await post({ oid: SEEDED.daniel, role: 'user' })
+      const otherPerson = await post({ oid: SEEDED.eleanor, role: 'user' })
+      const otherRole = await post({ oid: SEEDED.daniel, role: 'admin' })
+      const same = await post({ oid: SEEDED.daniel, role: 'user' })
+
+      expect(first.statusCode).toBe(201)
+      expect(otherPerson.statusCode).toBe(409)
+      expect(otherPerson.result.code).toBe('idempotency-key-reused')
+      expect(otherRole.statusCode).toBe(409)
+      expect(otherRole.result.code).toBe('idempotency-key-reused')
+      expect(same.statusCode).toBe(201)
+      expect(same.result.member).toEqual(first.result.member)
+      expect(
+        await server.db
+          .collection('teamMembers')
+          .countDocuments({ teamId: team.teamId, status: 'active' })
+      ).toBe(2)
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members lets a person who was removed be added ' +
+      'again',
+    async () => {
+      const team = await teamWithAdmin('team-user-7d')
+      const first = await addSeeded(team, 'amelia')
+
+      await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${team.teamId}/members/${first._id}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+      const again = await addPerson(team, team.adminId, { oid: SEEDED.amelia })
+
+      expect(again.statusCode).toBe(201)
+      expect(again.result.member._id.toString()).not.toBe(first._id.toString())
+      expect(again.result.member.userId).toBe(first.userId)
+    }
+  )
 
   test.each([
     ['a supplier', 'supplier'],
@@ -778,21 +872,25 @@ describe('teams routes', () => {
     }
   )
 
-  test('POST /v1/teams/{id}/members refuses an unknown oid exactly as it refuses an ineligible person', async () => {
-    const team = await teamWithAdmin('team-unknown-oid')
+  test(
+    'POST /v1/teams/{id}/members refuses an unknown oid exactly as it ' +
+      'refuses an ineligible person',
+    async () => {
+      const team = await teamWithAdmin('team-unknown-oid')
 
-    const unknown = await addPerson(team, team.adminId, { oid: randomUUID() })
-    const ineligible = await addPerson(team, team.adminId, {
-      oid: SEEDED.supplier
-    })
+      const unknown = await addPerson(team, team.adminId, { oid: randomUUID() })
+      const ineligible = await addPerson(team, team.adminId, {
+        oid: SEEDED.supplier
+      })
 
-    expect(unknown.statusCode).toBe(422)
-    expect({ ...unknown.result, requestId: undefined }).toEqual({
-      ...ineligible.result,
-      requestId: undefined
-    })
-    expect(unknown.result.code).toBe('person-not-eligible')
-  })
+      expect(unknown.statusCode).toBe(422)
+      expect({ ...unknown.result, requestId: undefined }).toEqual({
+        ...ineligible.result,
+        requestId: undefined
+      })
+      expect(unknown.result.code).toBe('person-not-eligible')
+    }
+  )
 
   test.each([
     ['an email, as before', { email: 'someone@defra.gov.uk' }],
@@ -812,7 +910,8 @@ describe('teams routes', () => {
     ['missing', undefined, '"idempotency-key" is required'],
     ['malformed', 'not-a-uuid', '"idempotency-key" must be a valid GUID']
   ])(
-    'POST /v1/teams/{id}/members refuses a %s Idempotency-Key, with a valid role and oid, and adds nobody (thread 4)',
+    'POST /v1/teams/{id}/members refuses a %s Idempotency-Key, with a ' +
+      'valid role and oid, and adds nobody (thread 4)',
     async (_, key, message) => {
       const team = await teamWithAdmin(`team-key-${key ? 'bad' : 'none'}`)
       const headers = { 'x-user-id': team.adminId }
@@ -838,100 +937,119 @@ describe('teams routes', () => {
     }
   )
 
-  test('POST /v1/teams/{id}/members replays the add after the member’s role was changed, and refuses another role for the key (thread 2)', async () => {
-    const team = await teamWithAdmin('team-replay-role')
-    const headers = postHeaders(team.adminId)
-    const post = (role) =>
-      server.inject({
-        method: 'POST',
-        url: `/v1/teams/${team.teamId}/members`,
-        headers,
-        payload: { oid: SEEDED.bashir, role }
+  test(
+    'POST /v1/teams/{id}/members replays the add after the member’s role ' +
+      'was changed, and refuses another role for the key (thread 2)',
+    async () => {
+      const team = await teamWithAdmin('team-replay-role')
+      const headers = postHeaders(team.adminId)
+      const post = (role) =>
+        server.inject({
+          method: 'POST',
+          url: `/v1/teams/${team.teamId}/members`,
+          headers,
+          payload: { oid: SEEDED.bashir, role }
+        })
+
+      const first = await post('user')
+      await server.inject({
+        method: 'PATCH',
+        url: `/v1/teams/${team.teamId}/members/${first.result.member._id}`,
+        headers: { 'x-user-id': team.adminId },
+        payload: { role: 'admin' }
+      })
+      const retry = await post('user')
+      const otherRole = await post('admin')
+
+      expect(first.statusCode).toBe(201)
+      expect(retry.statusCode).toBe(201)
+      expect(retry.result.member._id).toEqual(first.result.member._id)
+      expect(retry.result.member.role).toBe('admin')
+      expect(otherRole.statusCode).toBe(409)
+      expect(otherRole.result.code).toBe('idempotency-key-reused')
+    }
+  )
+
+  test(
+    'POST /v1/teams/{id}/members accepts an upper-case oid and stores it ' +
+      'in lower case',
+    async () => {
+      const team = await teamWithAdmin('team-upper-oid')
+
+      const { statusCode, result } = await addPerson(team, team.adminId, {
+        oid: SEEDED.cerys.toUpperCase()
       })
 
-    const first = await post('user')
-    await server.inject({
-      method: 'PATCH',
-      url: `/v1/teams/${team.teamId}/members/${first.result.member._id}`,
-      headers: { 'x-user-id': team.adminId },
-      payload: { role: 'admin' }
-    })
-    const retry = await post('user')
-    const otherRole = await post('admin')
+      expect(statusCode).toBe(201)
+      expect(
+        await server.db
+          .collection('users')
+          .countDocuments({ oid: SEEDED.cerys })
+      ).toBe(1)
+      expect(result.member.displayName).toBe('Cerys Owen')
+    }
+  )
 
-    expect(first.statusCode).toBe(201)
-    expect(retry.statusCode).toBe(201)
-    expect(retry.result.member._id).toEqual(first.result.member._id)
-    expect(retry.result.member.role).toBe('admin')
-    expect(otherRole.statusCode).toBe(409)
-    expect(otherRole.result.code).toBe('idempotency-key-reused')
-  })
+  test(
+    'POST /v1/teams/{id}/members audits who added whom by object ID, with ' +
+      'the token fields and the role used, never a name or email',
+    async () => {
+      const team = await teamWithAdmin('team-audit')
 
-  test('POST /v1/teams/{id}/members accepts an upper-case oid and stores it in lower case', async () => {
-    const team = await teamWithAdmin('team-upper-oid')
+      await addSeeded(team, 'journey', 'admin')
 
-    const { statusCode, result } = await addPerson(team, team.adminId, {
-      oid: SEEDED.cerys.toUpperCase()
-    })
+      const [event] = await server.db
+        .collection('auditEvents')
+        .find({ resourceId: team.teamId, action: 'team.addMember' })
+        .toArray()
 
-    expect(statusCode).toBe(201)
-    expect(
-      await server.db.collection('users').countDocuments({ oid: SEEDED.cerys })
-    ).toBe(1)
-    expect(result.member.displayName).toBe('Cerys Owen')
-  })
+      expect(event).toMatchObject({
+        actorUserId: team.adminId,
+        tid: ENTRA_TENANT_ID,
+        role: 'admin',
+        outcome: 'success',
+        code: 'admin',
+        subjectOid: SEEDED.journey
+      })
+      expect(event.oid).toEqual(expect.any(String))
+      expect(event.oid).not.toBe(SEEDED.journey)
+      expect(JSON.stringify(event)).not.toMatch(/Journey|@defra|Bearer|eyJ/)
+    }
+  )
 
-  test('POST /v1/teams/{id}/members audits who added whom by object ID, with the token fields and the role used, never a name or email', async () => {
-    const team = await teamWithAdmin('team-audit')
+  test(
+    'POST /v1/teams/{id}/members gives 503 directory-unavailable when the ' +
+      'directory fails, and adds nobody',
+    async () => {
+      const team = await teamWithAdmin('team-directory-down')
+      const { getDirectory } =
+        await import('../../../src/adapters/directory-registry.js')
+      const { boomWithCode, Boom } =
+        await import('../../../src/common/helpers/boom-with-code.js')
 
-    await addSeeded(team, 'journey', 'admin')
-
-    const [event] = await server.db
-      .collection('auditEvents')
-      .find({ resourceId: team.teamId, action: 'team.addMember' })
-      .toArray()
-
-    expect(event).toMatchObject({
-      actorUserId: team.adminId,
-      tid: ENTRA_TENANT_ID,
-      role: 'admin',
-      outcome: 'success',
-      code: 'admin',
-      subjectOid: SEEDED.journey
-    })
-    expect(event.oid).toEqual(expect.any(String))
-    expect(event.oid).not.toBe(SEEDED.journey)
-    expect(JSON.stringify(event)).not.toMatch(/Journey|@defra|Bearer|eyJ/)
-  })
-
-  test('POST /v1/teams/{id}/members gives 503 directory-unavailable when the directory fails, and adds nobody', async () => {
-    const team = await teamWithAdmin('team-directory-down')
-    const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
-    const { boomWithCode, Boom } =
-      await import('../../../src/common/helpers/boom-with-code.js')
-
-    vi.spyOn(getDirectory(), 'getPerson').mockRejectedValue(
-      boomWithCode(
-        Boom.serverUnavailable,
-        'The directory is unavailable',
-        'directory-unavailable'
+      vi.spyOn(getDirectory(), 'getPerson').mockRejectedValue(
+        boomWithCode(
+          Boom.serverUnavailable,
+          'The directory is unavailable',
+          'directory-unavailable'
+        )
       )
-    )
 
-    const { result, statusCode } = await addPerson(team, team.adminId, {
-      oid: SEEDED.amelia
-    })
+      const { result, statusCode } = await addPerson(team, team.adminId, {
+        oid: SEEDED.amelia
+      })
 
-    vi.restoreAllMocks()
+      vi.restoreAllMocks()
 
-    expect(statusCode).toBe(503)
-    expect(result.code).toBe('directory-unavailable')
-    expect(
-      await server.db
-        .collection('teamMembers')
-        .countDocuments({ teamId: team.teamId })
-    ).toBe(1)
-  })
+      expect(statusCode).toBe(503)
+      expect(result.code).toBe('directory-unavailable')
+      expect(
+        await server.db
+          .collection('teamMembers')
+          .countDocuments({ teamId: team.teamId })
+      ).toBe(1)
+    }
+  )
 
   test('POST /v1/teams/{id}/members rejects a non-admin member', async () => {
     const team = await teamWithAdmin('team-user-8')
@@ -945,210 +1063,246 @@ describe('teams routes', () => {
     expect(result.code).toBe('admin-required')
   })
 
-  test('POST /v1/teams/{id}/members returns 404 for a non-member actor', async () => {
-    const team = await teamWithAdmin('team-user-9')
-    const stranger = await signInAs('team-user-9-stranger')
+  test(
+    'POST /v1/teams/{id}/members ' + 'returns 404 for a non-member ' + 'actor',
+    async () => {
+      const team = await teamWithAdmin('team-user-9')
+      const stranger = await signInAs('team-user-9-stranger')
 
-    const { statusCode } = await addPerson(team, stranger, {
-      oid: SEEDED.amelia
-    })
+      const { statusCode } = await addPerson(team, stranger, {
+        oid: SEEDED.amelia
+      })
 
-    expect(statusCode).toBe(404)
-  })
-
-  test('GET /v1/teams/{id} shows a member\u2019s own name and email once they have signed in', async () => {
-    const team = await teamWithAdmin('team-user-11')
-    const member = await addSeeded(team, 'eleanor')
-
-    await signInWithToken(server, {
-      oid: SEEDED.eleanor,
-      tid: ENTRA_TENANT_ID,
-      email: 'Eleanor.Signed.In@defra.gov.uk',
-      displayName: 'Eleanor Signed In'
-    })
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-
-    expect(
-      result.members.find((one) => one.userId === member.userId)
-    ).toMatchObject({
-      displayName: 'Eleanor Signed In',
-      email: 'eleanor.signed.in@defra.gov.uk',
-      status: 'active'
-    })
-  })
-
-  test('GET /v1/teams/{id} shows the directory name and email of a member who has not signed in yet', async () => {
-    const team = await teamWithAdmin('team-user-11b')
-    const member = await addSeeded(team, 'grace')
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-
-    expect(
-      result.members.find((one) => one.userId === member.userId)
-    ).toMatchObject({
-      displayName: 'Grace Lindqvist',
-      email: 'grace.lindqvist@defra.gov.uk'
-    })
-  })
-
-  test('DELETE /v1/teams/{id}/members/{memberId} lets an admin remove a member', async () => {
-    const team = await teamWithAdmin('team-user-12')
-    const added = await addSeeded(team, 'amelia')
-
-    const { statusCode } = await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${team.teamId}/members/${added._id}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-
-    expect(statusCode).toBe(204)
-
-    const view = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-
-    expect(
-      view.result.members.find((member) => member.userId === added.userId)
-    ).toBeUndefined()
-    expect(
-      await server.db
-        .collection('teamMembers')
-        .findOne({ _id: added._id }, { projection: { status: 1 } })
-    ).toMatchObject({ status: 'removed' })
-  })
-
-  test('GET /v1/teams/{id} lists only active members, never removed or invited rows (F3)', async () => {
-    const team = await teamWithAdmin('team-f3')
-    const kept = await addSeeded(team, 'bashir')
-    const gone = await addSeeded(team, 'cerys')
-
-    await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${team.teamId}/members/${gone._id}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-    await server.db.collection('teamMembers').insertOne({
-      teamId: team.teamId,
-      userId: null,
-      role: 'user',
-      status: 'invited'
-    })
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${team.teamId}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-
-    expect(result.members.map((member) => member.status)).toEqual([
-      'active',
-      'active'
-    ])
-    expect(result.members.map((member) => member.userId).sort()).toEqual(
-      [team.adminId, kept.userId].sort()
-    )
-  })
-
-  test('DELETE /v1/teams/{id}/members/{memberId} finds no membership that was never active', async () => {
-    const team = await teamWithAdmin('team-user-12b')
-    const { insertedId } = await server.db.collection('teamMembers').insertOne({
-      teamId: team.teamId,
-      userId: null,
-      role: 'user',
-      status: 'invited'
-    })
-
-    const { statusCode } = await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${team.teamId}/members/${insertedId}`,
-      headers: { 'x-user-id': team.adminId }
-    })
-
-    expect(statusCode).toBe(404)
-  })
-
-  test('DELETE /v1/teams/{id}/members/{memberId} rejects a non-admin', async () => {
-    const team = await teamWithAdmin('team-user-13')
-    const nonAdminMember = await addSeeded(team, 'bashir')
-
-    const { result, statusCode } = await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${team.teamId}/members/${nonAdminMember._id}`,
-      headers: { 'x-user-id': nonAdminMember.userId }
-    })
-
-    expect(statusCode).toBe(403)
-    expect(result.code).toBe('admin-required')
-  })
-
-  test('DELETE /v1/teams/{id}/members/{memberId} refuses to remove the last admin', async () => {
-    const headers = {
-      'x-user-id': 'team-user-14',
-      'idempotency-key': randomUUID()
+      expect(statusCode).toBe(404)
     }
+  )
 
-    const created = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers,
-      payload: { name: 'My Team 14', serviceCode: 'ABC' }
-    })
-    const teamId = created.result.team._id.toString()
+  test(
+    'GET /v1/teams/{id} shows a member\u2019s own name and email once ' +
+      'they have signed in',
+    async () => {
+      const team = await teamWithAdmin('team-user-11')
+      const member = await addSeeded(team, 'eleanor')
 
-    const team = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}`,
-      headers: { 'x-user-id': 'team-user-14' }
-    })
-    const adminMember = team.result.members[0]
+      await signInWithToken(server, {
+        oid: SEEDED.eleanor,
+        tid: ENTRA_TENANT_ID,
+        email: 'Eleanor.Signed.In@defra.gov.uk',
+        displayName: 'Eleanor Signed In'
+      })
 
-    const { result, statusCode } = await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${teamId}/members/${adminMember._id}`,
-      headers: { 'x-user-id': 'team-user-14' }
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': team.adminId }
+      })
 
-    expect(statusCode).toBe(409)
-    expect(result.code).toBe('last-admin')
-  })
+      expect(
+        result.members.find((one) => one.userId === member.userId)
+      ).toMatchObject({
+        displayName: 'Eleanor Signed In',
+        email: 'eleanor.signed.in@defra.gov.uk',
+        status: 'active'
+      })
+    }
+  )
 
-  test('DELETE /v1/teams/{id}/members/{memberId} returns 404 for a non-member actor', async () => {
-    const created = await server.inject({
-      method: 'POST',
-      url: '/v1/teams',
-      headers: {
-        'x-user-id': 'team-user-15',
+  test(
+    'GET /v1/teams/{id} shows the directory name and email of a member ' +
+      'who has not signed in yet',
+    async () => {
+      const team = await teamWithAdmin('team-user-11b')
+      const member = await addSeeded(team, 'grace')
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+
+      expect(
+        result.members.find((one) => one.userId === member.userId)
+      ).toMatchObject({
+        displayName: 'Grace Lindqvist',
+        email: 'grace.lindqvist@defra.gov.uk'
+      })
+    }
+  )
+
+  test(
+    'DELETE /v1/teams/{id}/members/{memberId} lets an admin remove a ' +
+      'member',
+    async () => {
+      const team = await teamWithAdmin('team-user-12')
+      const added = await addSeeded(team, 'amelia')
+
+      const { statusCode } = await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${team.teamId}/members/${added._id}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+
+      expect(statusCode).toBe(204)
+
+      const view = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+
+      expect(
+        view.result.members.find((member) => member.userId === added.userId)
+      ).toBeUndefined()
+      expect(
+        await server.db
+          .collection('teamMembers')
+          .findOne({ _id: added._id }, { projection: { status: 1 } })
+      ).toMatchObject({ status: 'removed' })
+    }
+  )
+
+  test(
+    'GET /v1/teams/{id} lists only active members, never removed or ' +
+      'invited rows (F3)',
+    async () => {
+      const team = await teamWithAdmin('team-f3')
+      const kept = await addSeeded(team, 'bashir')
+      const gone = await addSeeded(team, 'cerys')
+
+      await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${team.teamId}/members/${gone._id}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+      await server.db.collection('teamMembers').insertOne({
+        teamId: team.teamId,
+        userId: null,
+        role: 'user',
+        status: 'invited'
+      })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${team.teamId}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+
+      expect(result.members.map((member) => member.status)).toEqual([
+        'active',
+        'active'
+      ])
+      expect(result.members.map((member) => member.userId).sort()).toEqual(
+        [team.adminId, kept.userId].sort()
+      )
+    }
+  )
+
+  test(
+    'DELETE /v1/teams/{id}/members/{memberId} finds no membership that ' +
+      'was never active',
+    async () => {
+      const team = await teamWithAdmin('team-user-12b')
+      const { insertedId } = await server.db
+        .collection('teamMembers')
+        .insertOne({
+          teamId: team.teamId,
+          userId: null,
+          role: 'user',
+          status: 'invited'
+        })
+
+      const { statusCode } = await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${team.teamId}/members/${insertedId}`,
+        headers: { 'x-user-id': team.adminId }
+      })
+
+      expect(statusCode).toBe(404)
+    }
+  )
+
+  test(
+    'DELETE ' + '/v1/teams/{id}/members/{memberId} ' + 'rejects a non-admin',
+    async () => {
+      const team = await teamWithAdmin('team-user-13')
+      const nonAdminMember = await addSeeded(team, 'bashir')
+
+      const { result, statusCode } = await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${team.teamId}/members/${nonAdminMember._id}`,
+        headers: { 'x-user-id': nonAdminMember.userId }
+      })
+
+      expect(statusCode).toBe(403)
+      expect(result.code).toBe('admin-required')
+    }
+  )
+
+  test(
+    'DELETE /v1/teams/{id}/members/{memberId} refuses to remove the last ' +
+      'admin',
+    async () => {
+      const headers = {
+        'x-user-id': 'team-user-14',
         'idempotency-key': randomUUID()
-      },
-      payload: { name: 'My Team 15', serviceCode: 'ABC' }
-    })
-    const teamId = created.result.team._id.toString()
+      }
 
-    const team = await server.inject({
-      method: 'GET',
-      url: `/v1/teams/${teamId}`,
-      headers: { 'x-user-id': 'team-user-15' }
-    })
+      const created = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers,
+        payload: { name: 'My Team 14', serviceCode: 'ABC' }
+      })
+      const teamId = created.result.team._id.toString()
 
-    const { statusCode } = await server.inject({
-      method: 'DELETE',
-      url: `/v1/teams/${teamId}/members/${team.result.members[0]._id}`,
-      headers: { 'x-user-id': 'someone-else-again' }
-    })
+      const team = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}`,
+        headers: { 'x-user-id': 'team-user-14' }
+      })
+      const adminMember = team.result.members[0]
 
-    expect(statusCode).toBe(404)
-  })
+      const { result, statusCode } = await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${teamId}/members/${adminMember._id}`,
+        headers: { 'x-user-id': 'team-user-14' }
+      })
+
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('last-admin')
+    }
+  )
+
+  test(
+    'DELETE /v1/teams/{id}/members/{memberId} returns 404 for a ' +
+      'non-member actor',
+    async () => {
+      const created = await server.inject({
+        method: 'POST',
+        url: '/v1/teams',
+        headers: {
+          'x-user-id': 'team-user-15',
+          'idempotency-key': randomUUID()
+        },
+        payload: { name: 'My Team 15', serviceCode: 'ABC' }
+      })
+      const teamId = created.result.team._id.toString()
+
+      const team = await server.inject({
+        method: 'GET',
+        url: `/v1/teams/${teamId}`,
+        headers: { 'x-user-id': 'team-user-15' }
+      })
+
+      const { statusCode } = await server.inject({
+        method: 'DELETE',
+        url: `/v1/teams/${teamId}/members/${team.result.members[0]._id}`,
+        headers: { 'x-user-id': 'someone-else-again' }
+      })
+
+      expect(statusCode).toBe(404)
+    }
+  )
 
   describe('PATCH /v1/teams/{id}/members/{memberId}', () => {
     // A team with its creator as admin and a second, signed-in member.
@@ -1241,43 +1395,48 @@ describe('teams routes', () => {
       expect(result.code).toBe('admin-required')
     })
 
-    test('keeps at least one admin when two admins demote each other at once', async () => {
-      const { teamId, admin, member, memberUserId } =
-        await teamWithMember('role-user-5')
+    test(
+      'keeps at least one admin when ' +
+        'two admins demote each other at ' +
+        'once',
+      async () => {
+        const { teamId, admin, member, memberUserId } =
+          await teamWithMember('role-user-5')
 
-      await server.inject({
-        method: 'PATCH',
-        url: `/v1/teams/${teamId}/members/${member._id}`,
-        headers: { 'x-user-id': 'role-user-5' },
-        payload: { role: 'admin' }
-      })
-
-      await Promise.all([
-        server.inject({
+        await server.inject({
           method: 'PATCH',
           url: `/v1/teams/${teamId}/members/${member._id}`,
           headers: { 'x-user-id': 'role-user-5' },
-          payload: { role: 'user' }
-        }),
-        server.inject({
-          method: 'PATCH',
-          url: `/v1/teams/${teamId}/members/${admin._id}`,
-          headers: { 'x-user-id': memberUserId },
-          payload: { role: 'user' }
+          payload: { role: 'admin' }
         })
-      ])
 
-      const team = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${teamId}`,
-        headers: { 'x-user-id': 'role-user-5' }
-      })
-      const admins = team.result.members.filter(
-        (one) => one.role === 'admin' && one.status === 'active'
-      )
+        await Promise.all([
+          server.inject({
+            method: 'PATCH',
+            url: `/v1/teams/${teamId}/members/${member._id}`,
+            headers: { 'x-user-id': 'role-user-5' },
+            payload: { role: 'user' }
+          }),
+          server.inject({
+            method: 'PATCH',
+            url: `/v1/teams/${teamId}/members/${admin._id}`,
+            headers: { 'x-user-id': memberUserId },
+            payload: { role: 'user' }
+          })
+        ])
 
-      expect(admins).toHaveLength(1)
-    })
+        const team = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${teamId}`,
+          headers: { 'x-user-id': 'role-user-5' }
+        })
+        const admins = team.result.members.filter(
+          (one) => one.role === 'admin' && one.status === 'active'
+        )
+
+        expect(admins).toHaveLength(1)
+      }
+    )
 
     test('refuses a role it does not know', async () => {
       const { teamId, member } = await teamWithMember('role-user-6')
@@ -1384,29 +1543,35 @@ describe('teams routes', () => {
         expect(overLimit.statusCode).toBe(400)
       })
 
-      test('changes the service code and the description together', async () => {
-        const team = await newTeam('details-3')
+      test(
+        'changes the service code ' + 'and the description ' + 'together',
+        async () => {
+          const team = await newTeam('details-3')
 
-        const { result, statusCode } = await patch(team, 'details-3', {
-          serviceCode: 'xyz',
-          description: 'Both'
-        })
+          const { result, statusCode } = await patch(team, 'details-3', {
+            serviceCode: 'xyz',
+            description: 'Both'
+          })
 
-        expect(statusCode).toBe(200)
-        expect(result.team).toMatchObject({
-          serviceCode: 'XYZ',
-          description: 'Both'
-        })
+          expect(statusCode).toBe(200)
+          expect(result.team).toMatchObject({
+            serviceCode: 'XYZ',
+            description: 'Both'
+          })
 
-        const audit = await server.db
-          .collection('auditEvents')
-          .find({ resourceId: team.teamId })
-          .toArray()
+          const audit = await server.db
+            .collection('auditEvents')
+            .find({ resourceId: team.teamId })
+            .toArray()
 
-        expect(audit.map((event) => event.action)).toEqual(
-          expect.arrayContaining(['team.setServiceCode', 'team.setDescription'])
-        )
-      })
+          expect(audit.map((event) => event.action)).toEqual(
+            expect.arrayContaining([
+              'team.setServiceCode',
+              'team.setDescription'
+            ])
+          )
+        }
+      )
 
       test.each([
         ['an unknown key', { description: 'Fine', name: 'Renamed' }],
@@ -1420,67 +1585,78 @@ describe('teams routes', () => {
         expect(statusCode).toBe(400)
       })
 
-      test('refuses a member who is not an admin, by id and by slug', async () => {
-        const team = await newTeam('details-5')
-        const memberId = await activeMember(team, 'details-5')
+      test(
+        'refuses a member who is not ' + 'an admin, by id and by slug',
+        async () => {
+          const team = await newTeam('details-5')
+          const memberId = await activeMember(team, 'details-5')
 
-        const byId = await patch(team, memberId, { description: 'Mine now' })
-        const bySlug = await patch(
-          team,
-          memberId,
-          { description: 'Mine now' },
-          'slug'
-        )
-        const stored = await server.db
-          .collection('teams')
-          .findOne({ slug: team.slug })
+          const byId = await patch(team, memberId, { description: 'Mine now' })
+          const bySlug = await patch(
+            team,
+            memberId,
+            { description: 'Mine now' },
+            'slug'
+          )
+          const stored = await server.db
+            .collection('teams')
+            .findOne({ slug: team.slug })
 
-        expect(byId.statusCode).toBe(403)
-        expect(byId.result.code).toBe('admin-required')
-        expect(bySlug.statusCode).toBe(403)
-        expect(stored.description).toBeNull()
-      })
+          expect(byId.statusCode).toBe(403)
+          expect(byId.result.code).toBe('admin-required')
+          expect(bySlug.statusCode).toBe(403)
+          expect(stored.description).toBeNull()
+        }
+      )
 
-      test('is not found for someone outside the team, and for an unknown slug', async () => {
-        const team = await newTeam('details-6')
+      test(
+        'is not found for someone outside the team, and for an unknown ' +
+          'slug',
+        async () => {
+          const team = await newTeam('details-6')
 
-        const stranger = await patch(
-          team,
-          'details-stranger',
-          { description: 'Mine now' },
-          'slug'
-        )
-        const unknown = await server.inject({
-          method: 'PATCH',
-          url: '/v1/teams/no-such-team',
-          headers: { 'x-user-id': 'details-6' },
-          payload: { description: 'Nobody home' }
-        })
+          const stranger = await patch(
+            team,
+            'details-stranger',
+            { description: 'Mine now' },
+            'slug'
+          )
+          const unknown = await server.inject({
+            method: 'PATCH',
+            url: '/v1/teams/no-such-team',
+            headers: { 'x-user-id': 'details-6' },
+            payload: { description: 'Nobody home' }
+          })
 
-        expect(stranger.statusCode).toBe(404)
-        expect(unknown.statusCode).toBe(404)
-      })
+          expect(stranger.statusCode).toBe(404)
+          expect(unknown.statusCode).toBe(404)
+        }
+      )
     })
 
     describe('POST /v1/teams/{id}/members role', () => {
-      test('is required: a request with no role is refused, not defaulted (F6)', async () => {
-        const team = await teamWithAdmin('role-default')
+      test(
+        'is required: a request with no role is refused, not defaulted ' +
+          '(F6)',
+        async () => {
+          const team = await teamWithAdmin('role-default')
 
-        const { result, statusCode } = await server.inject({
-          method: 'POST',
-          url: `/v1/teams/${team.teamId}/members`,
-          headers: postHeaders(team.adminId),
-          payload: { oid: SEEDED.amelia }
-        })
+          const { result, statusCode } = await server.inject({
+            method: 'POST',
+            url: `/v1/teams/${team.teamId}/members`,
+            headers: postHeaders(team.adminId),
+            payload: { oid: SEEDED.amelia }
+          })
 
-        expect(statusCode).toBe(400)
-        expect(result.message).toContain('"role" is required')
-        expect(
-          await server.db
-            .collection('teamMembers')
-            .countDocuments({ teamId: team.teamId })
-        ).toBe(1)
-      })
+          expect(statusCode).toBe(400)
+          expect(result.message).toContain('"role" is required')
+          expect(
+            await server.db
+              .collection('teamMembers')
+              .countDocuments({ teamId: team.teamId })
+          ).toBe(1)
+        }
+      )
 
       test.each([
         ['admin', 'bashir'],
@@ -1500,16 +1676,20 @@ describe('teams routes', () => {
         expect(headers.location).toBe(`/v1/teams/${team.slug}/members`)
       })
 
-      test('makes an admin added from the directory an admin at once, with no sign-in', async () => {
-        const team = await teamWithAdmin('role-signin')
-        const added = await addSeeded(team, 'daniel', 'admin')
+      test(
+        'makes an admin added from the directory an admin at once, with ' +
+          'no sign-in',
+        async () => {
+          const team = await teamWithAdmin('role-signin')
+          const added = await addSeeded(team, 'daniel', 'admin')
 
-        const { statusCode } = await patch(team, added.userId, {
-          description: 'Set by the added admin'
-        })
+          const { statusCode } = await patch(team, added.userId, {
+            description: 'Set by the added admin'
+          })
 
-        expect(statusCode).toBe(200)
-      })
+          expect(statusCode).toBe(200)
+        }
+      )
 
       test.each([
         ['a role it does not know', { role: 'owner' }],
@@ -1525,95 +1705,111 @@ describe('teams routes', () => {
         expect(statusCode).toBe(400)
       })
 
-      test('refuses a member who is not an admin, even to add a user', async () => {
-        const team = await teamWithAdmin('role-member')
-        const member = await addSeeded(team, 'eleanor')
+      test(
+        'refuses a member who is not ' + 'an admin, even to add a user',
+        async () => {
+          const team = await teamWithAdmin('role-member')
+          const member = await addSeeded(team, 'eleanor')
 
-        const asAdmin = await addPerson(
-          team,
-          member.userId,
-          { oid: SEEDED.amelia, role: 'admin' },
-          'slug'
-        )
-        const asUser = await addPerson(team, member.userId, {
-          oid: SEEDED.bashir
-        })
+          const asAdmin = await addPerson(
+            team,
+            member.userId,
+            { oid: SEEDED.amelia, role: 'admin' },
+            'slug'
+          )
+          const asUser = await addPerson(team, member.userId, {
+            oid: SEEDED.bashir
+          })
 
-        expect(asAdmin.statusCode).toBe(403)
-        expect(asAdmin.result.code).toBe('admin-required')
-        expect(asUser.statusCode).toBe(403)
-      })
+          expect(asAdmin.statusCode).toBe(403)
+          expect(asAdmin.result.code).toBe('admin-required')
+          expect(asUser.statusCode).toBe(403)
+        }
+      )
 
-      test('is not found for someone outside the team, and for an unknown slug', async () => {
-        const team = await teamWithAdmin('role-stranger')
-        const outsider = await signInAs('role-outsider')
+      test(
+        'is not found for someone outside the team, and for an unknown ' +
+          'slug',
+        async () => {
+          const team = await teamWithAdmin('role-stranger')
+          const outsider = await signInAs('role-outsider')
 
-        const stranger = await addPerson(
-          team,
-          outsider,
-          { oid: SEEDED.amelia, role: 'admin' },
-          'slug'
-        )
-        const unknown = await addPerson(
-          { slug: 'no-such-team' },
-          team.adminId,
-          { oid: SEEDED.amelia },
-          'slug'
-        )
+          const stranger = await addPerson(
+            team,
+            outsider,
+            { oid: SEEDED.amelia, role: 'admin' },
+            'slug'
+          )
+          const unknown = await addPerson(
+            { slug: 'no-such-team' },
+            team.adminId,
+            { oid: SEEDED.amelia },
+            'slug'
+          )
 
-        expect(stranger.statusCode).toBe(404)
-        expect(unknown.statusCode).toBe(404)
-      })
+          expect(stranger.statusCode).toBe(404)
+          expect(unknown.statusCode).toBe(404)
+        }
+      )
     })
 
     describe('a team addressed by slug', () => {
-      test('resolves a slug of 24 hex characters when no team has that id', async () => {
-        const hexName = 'abcdefabcdefabcdefabcdef'
-        const created = await server.inject({
-          method: 'POST',
-          url: '/v1/teams',
-          headers: postHeaders('slug-hex'),
-          payload: { name: hexName, serviceCode: 'ABC' }
-        })
-        const bySlug = await server.inject({
-          method: 'GET',
-          url: `/v1/teams/${hexName}`,
-          headers: { 'x-user-id': 'slug-hex' }
-        })
-        const deployments = await server.inject({
-          method: 'GET',
-          url: `/v1/teams/${hexName}/deployments`,
-          headers: { 'x-user-id': 'slug-hex' }
-        })
+      test(
+        'resolves a slug of 24 hex ' +
+          'characters when no team has ' +
+          'that id',
+        async () => {
+          const hexName = 'abcdefabcdefabcdefabcdef'
+          const created = await server.inject({
+            method: 'POST',
+            url: '/v1/teams',
+            headers: postHeaders('slug-hex'),
+            payload: { name: hexName, serviceCode: 'ABC' }
+          })
+          const bySlug = await server.inject({
+            method: 'GET',
+            url: `/v1/teams/${hexName}`,
+            headers: { 'x-user-id': 'slug-hex' }
+          })
+          const deployments = await server.inject({
+            method: 'GET',
+            url: `/v1/teams/${hexName}/deployments`,
+            headers: { 'x-user-id': 'slug-hex' }
+          })
 
-        expect(created.result.team.slug).toBe(hexName)
-        expect(bySlug.statusCode).toBe(200)
-        expect(bySlug.result.team._id.toString()).toBe(
-          created.result.team._id.toString()
-        )
-        expect(deployments.statusCode).toBe(200)
-      })
+          expect(created.result.team.slug).toBe(hexName)
+          expect(bySlug.statusCode).toBe(200)
+          expect(bySlug.result.team._id.toString()).toBe(
+            created.result.team._id.toString()
+          )
+          expect(deployments.statusCode).toBe(200)
+        }
+      )
 
-      test('gives a team with that id precedence over another team with that slug', async () => {
-        const team = await newTeam('slug-id-wins')
+      test(
+        'gives a team with that id precedence over another team with that ' +
+          'slug',
+        async () => {
+          const team = await newTeam('slug-id-wins')
 
-        await server.db.collection('teams').insertOne({
-          name: `Decoy ${team.teamId}`,
-          normalisedName: `decoy-${team.teamId}`,
-          slug: team.teamId,
-          createdBy: 'slug-decoy',
-          idempotencyKey: randomUUID()
-        })
+          await server.db.collection('teams').insertOne({
+            name: `Decoy ${team.teamId}`,
+            normalisedName: `decoy-${team.teamId}`,
+            slug: team.teamId,
+            createdBy: 'slug-decoy',
+            idempotencyKey: randomUUID()
+          })
 
-        const byId = await server.inject({
-          method: 'GET',
-          url: `/v1/teams/${team.teamId}`,
-          headers: { 'x-user-id': 'slug-id-wins' }
-        })
+          const byId = await server.inject({
+            method: 'GET',
+            url: `/v1/teams/${team.teamId}`,
+            headers: { 'x-user-id': 'slug-id-wins' }
+          })
 
-        expect(byId.statusCode).toBe(200)
-        expect(byId.result.team._id.toString()).toBe(team.teamId)
-      })
+          expect(byId.statusCode).toBe(200)
+          expect(byId.result.team._id.toString()).toBe(team.teamId)
+        }
+      )
 
       test('reads, changes and removes members the same as by id', async () => {
         const team = await newTeam('slug-1')
@@ -1654,63 +1850,71 @@ describe('teams routes', () => {
         expect(removed.statusCode).toBe(204)
       })
 
-      test('keeps a member who is not an admin from changing or removing members', async () => {
-        const team = await newTeam('slug-2')
-        const memberId = await activeMember(team, 'slug-2')
-        const members = await server.inject({
-          method: 'GET',
-          url: `/v1/teams/${team.slug}`,
-          headers: { 'x-user-id': memberId }
-        })
-        const adminRecord = members.result.members.find(
-          (member) => member.role === 'admin'
-        )
+      test(
+        'keeps a member who is not an admin from changing or removing ' +
+          'members',
+        async () => {
+          const team = await newTeam('slug-2')
+          const memberId = await activeMember(team, 'slug-2')
+          const members = await server.inject({
+            method: 'GET',
+            url: `/v1/teams/${team.slug}`,
+            headers: { 'x-user-id': memberId }
+          })
+          const adminRecord = members.result.members.find(
+            (member) => member.role === 'admin'
+          )
 
-        const changed = await server.inject({
-          method: 'PATCH',
-          url: `/v1/teams/${team.slug}/members/${adminRecord._id}`,
-          headers: { 'x-user-id': memberId },
-          payload: { role: 'user' }
-        })
-        const removed = await server.inject({
-          method: 'DELETE',
-          url: `/v1/teams/${team.slug}/members/${adminRecord._id}`,
-          headers: { 'x-user-id': memberId }
-        })
+          const changed = await server.inject({
+            method: 'PATCH',
+            url: `/v1/teams/${team.slug}/members/${adminRecord._id}`,
+            headers: { 'x-user-id': memberId },
+            payload: { role: 'user' }
+          })
+          const removed = await server.inject({
+            method: 'DELETE',
+            url: `/v1/teams/${team.slug}/members/${adminRecord._id}`,
+            headers: { 'x-user-id': memberId }
+          })
 
-        expect(changed.statusCode).toBe(403)
-        expect(removed.statusCode).toBe(403)
-      })
+          expect(changed.statusCode).toBe(403)
+          expect(removed.statusCode).toBe(403)
+        }
+      )
 
-      test('is not found for someone outside the team, and for an unknown slug', async () => {
-        const team = await newTeam('slug-3')
+      test(
+        'is not found for someone outside the team, and for an unknown ' +
+          'slug',
+        async () => {
+          const team = await newTeam('slug-3')
 
-        const stranger = await server.inject({
-          method: 'GET',
-          url: `/v1/teams/${team.slug}`,
-          headers: { 'x-user-id': 'slug-outsider' }
-        })
-        const strangerRemoves = await server.inject({
-          method: 'DELETE',
-          url: `/v1/teams/${team.slug}/members/507f1f77bcf86cd799439011`,
-          headers: { 'x-user-id': 'slug-outsider' }
-        })
-        const unknown = await server.inject({
-          method: 'GET',
-          url: '/v1/teams/no-such-team',
-          headers: { 'x-user-id': 'slug-3' }
-        })
-        const notASlug = await server.inject({
-          method: 'GET',
-          url: '/v1/teams/Not%20A%20Slug',
-          headers: { 'x-user-id': 'slug-3' }
-        })
+          const stranger = await server.inject({
+            method: 'GET',
+            url: `/v1/teams/${team.slug}`,
+            headers: { 'x-user-id': 'slug-outsider' }
+          })
+          const strangerRemoves = await server.inject({
+            method: 'DELETE',
+            url: `/v1/teams/${team.slug}/members/507f1f77bcf86cd799439011`,
+            headers: { 'x-user-id': 'slug-outsider' }
+          })
+          const unknown = await server.inject({
+            method: 'GET',
+            url: '/v1/teams/no-such-team',
+            headers: { 'x-user-id': 'slug-3' }
+          })
+          const notASlug = await server.inject({
+            method: 'GET',
+            url: '/v1/teams/Not%20A%20Slug',
+            headers: { 'x-user-id': 'slug-3' }
+          })
 
-        expect(stranger.statusCode).toBe(404)
-        expect(strangerRemoves.statusCode).toBe(404)
-        expect(unknown.statusCode).toBe(404)
-        expect(notASlug.statusCode).toBe(404)
-      })
+          expect(stranger.statusCode).toBe(404)
+          expect(strangerRemoves.statusCode).toBe(404)
+          expect(unknown.statusCode).toBe(404)
+          expect(notASlug.statusCode).toBe(404)
+        }
+      )
     })
 
     describe('GET /v1/teams/{id} environments', () => {
@@ -1751,45 +1955,49 @@ describe('teams routes', () => {
         })
       }
 
-      test('lists each environment the team has a file in, with its own limits, in environment order', async () => {
-        const team = await newTeam('env-1')
-        const memberId = await activeMember(team, 'env-1')
+      test(
+        'lists each environment the team has a file in, with its own ' +
+          'limits, in environment order',
+        async () => {
+          const team = await newTeam('env-1')
+          const memberId = await activeMember(team, 'env-1')
 
-        config.set('teamDeployment.environments', [
-          'infradev',
-          'qa',
-          'preprod',
-          'prod'
-        ])
-        tenantFiles({
-          [`environments/qa/${team.slug}.json`]: fileWithLimits({
-            requestsPerMinute: 120,
-            tokensPerMinute: 5000
-          }),
-          [`environments/infradev/${team.slug}.json`]: fileWithLimits({
-            requestsPerMinute: 60,
-            tokensPerMinute: 1000
+          config.set('teamDeployment.environments', [
+            'infradev',
+            'qa',
+            'preprod',
+            'prod'
+          ])
+          tenantFiles({
+            [`environments/qa/${team.slug}.json`]: fileWithLimits({
+              requestsPerMinute: 120,
+              tokensPerMinute: 5000
+            }),
+            [`environments/infradev/${team.slug}.json`]: fileWithLimits({
+              requestsPerMinute: 60,
+              tokensPerMinute: 1000
+            })
           })
-        })
 
-        const asAdmin = await getTeam(team, 'env-1')
-        const asMember = await getTeam(team, memberId, 'id')
+          const asAdmin = await getTeam(team, 'env-1')
+          const asMember = await getTeam(team, memberId, 'id')
 
-        const expected = [
-          {
-            environment: 'infradev',
-            limits: { requestsPerMinute: 60, tokensPerMinute: 1000 }
-          },
-          {
-            environment: 'qa',
-            limits: { requestsPerMinute: 120, tokensPerMinute: 5000 }
-          }
-        ]
+          const expected = [
+            {
+              environment: 'infradev',
+              limits: { requestsPerMinute: 60, tokensPerMinute: 1000 }
+            },
+            {
+              environment: 'qa',
+              limits: { requestsPerMinute: 120, tokensPerMinute: 5000 }
+            }
+          ]
 
-        expect(asAdmin.statusCode).toBe(200)
-        expect(asAdmin.result.environments).toEqual(expected)
-        expect(asMember.result.environments).toEqual(expected)
-      })
+          expect(asAdmin.statusCode).toBe(200)
+          expect(asAdmin.result.environments).toEqual(expected)
+          expect(asMember.result.environments).toEqual(expected)
+        }
+      )
 
       test('is empty for a team with no file in any environment', async () => {
         const team = await newTeam('env-2')
@@ -1799,38 +2007,47 @@ describe('teams routes', () => {
         expect(result.environments).toEqual([])
       })
 
-      test('shows a file that holds no limits of its own with null limits', async () => {
-        const team = await newTeam('env-5')
+      test(
+        'shows a file that holds no ' +
+          'limits of its own with null ' +
+          'limits',
+        async () => {
+          const team = await newTeam('env-5')
 
-        config.set('teamDeployment.environments', ['infradev'])
-        tenantFiles({
-          [`environments/infradev/${team.slug}.json`]: {
-            gateway: { credentialType: 'oauth' }
-          }
-        })
+          config.set('teamDeployment.environments', ['infradev'])
+          tenantFiles({
+            [`environments/infradev/${team.slug}.json`]: {
+              gateway: { credentialType: 'oauth' }
+            }
+          })
 
-        const { result } = await getTeam(team, 'env-5')
+          const { result } = await getTeam(team, 'env-5')
 
-        expect(result.environments).toEqual([
-          {
-            environment: 'infradev',
-            limits: { requestsPerMinute: null, tokensPerMinute: null }
-          }
-        ])
-      })
+          expect(result.environments).toEqual([
+            {
+              environment: 'infradev',
+              limits: { requestsPerMinute: null, tokensPerMinute: null }
+            }
+          ])
+        }
+      )
 
-      test('is refused as upstream-unavailable when a file cannot be read, not as an empty list', async () => {
-        const team = await newTeam('env-4')
+      test(
+        'is refused as upstream-unavailable when a file cannot be read, ' +
+          'not as an empty list',
+        async () => {
+          const team = await newTeam('env-4')
 
-        vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockRejectedValue(
-          new Error('GitHub is down')
-        )
+          vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockRejectedValue(
+            new Error('GitHub is down')
+          )
 
-        const { statusCode, result } = await getTeam(team, 'env-4')
+          const { statusCode, result } = await getTeam(team, 'env-4')
 
-        expect(statusCode).toBe(502)
-        expect(result.code).toBe('upstream-unavailable')
-      })
+          expect(statusCode).toBe(502)
+          expect(result.code).toBe('upstream-unavailable')
+        }
+      )
 
       test('does not read the files for someone outside the team', async () => {
         const team = await newTeam('env-3')
@@ -1858,24 +2075,31 @@ describe('teams routes', () => {
       })
     })
 
-    test('team.setServiceCode and team.setDescription, by id or by slug', async () => {
-      const team = await teamWithAdmin('audit-team-details')
+    test(
+      'team.setServiceCode and ' + 'team.setDescription, by id or ' + 'by slug',
+      async () => {
+        const team = await teamWithAdmin('audit-team-details')
 
-      const { statusCode } = await server.inject({
-        method: 'PATCH',
-        url: `/v1/teams/${team.slug}`,
-        headers: { 'x-user-id': team.adminId },
-        payload: { serviceCode: 'xyz', description: 'Named' }
-      })
+        const { statusCode } = await server.inject({
+          method: 'PATCH',
+          url: `/v1/teams/${team.slug}`,
+          headers: { 'x-user-id': team.adminId },
+          payload: { serviceCode: 'xyz', description: 'Named' }
+        })
 
-      expect(statusCode).toBe(200)
-      expect(await auditOf(team.teamId, 'team.setServiceCode')).toMatchObject({
-        teamId: team.teamId
-      })
-      expect(await auditOf(team.teamId, 'team.setDescription')).toMatchObject({
-        teamId: team.teamId
-      })
-    })
+        expect(statusCode).toBe(200)
+        expect(await auditOf(team.teamId, 'team.setServiceCode')).toMatchObject(
+          {
+            teamId: team.teamId
+          }
+        )
+        expect(await auditOf(team.teamId, 'team.setDescription')).toMatchObject(
+          {
+            teamId: team.teamId
+          }
+        )
+      }
+    )
 
     test('team.setMemberRole', async () => {
       const team = await teamWithAdmin('audit-team-role')
@@ -1915,22 +2139,26 @@ describe('teams routes', () => {
       })
     })
 
-    test('a refusal of someone who is not a member (not-a-member), by slug too', async () => {
-      const team = await teamWithAdmin('audit-team-outsider')
-      const outsider = await signInAs('audit-outsider')
+    test(
+      'a refusal of someone who is not a member (not-a-member), by slug ' +
+        'too',
+      async () => {
+        const team = await teamWithAdmin('audit-team-outsider')
+        const outsider = await signInAs('audit-outsider')
 
-      const { statusCode } = await server.inject({
-        method: 'GET',
-        url: `/v1/teams/${team.slug}`,
-        headers: { 'x-user-id': outsider }
-      })
+        const { statusCode } = await server.inject({
+          method: 'GET',
+          url: `/v1/teams/${team.slug}`,
+          headers: { 'x-user-id': outsider }
+        })
 
-      expect(statusCode).toBe(404)
-      expect(await auditOf(team.teamId, 'access.denied')).toMatchObject({
-        code: 'not-a-member',
-        teamId: team.teamId
-      })
-    })
+        expect(statusCode).toBe(404)
+        expect(await auditOf(team.teamId, 'access.denied')).toMatchObject({
+          code: 'not-a-member',
+          teamId: team.teamId
+        })
+      }
+    )
   })
 
   describe('POST /v1/teams/{id}/people/search', () => {
@@ -1943,24 +2171,28 @@ describe('teams routes', () => {
       })
     }
 
-    test('finds people by name, in any word order, as oid, displayName and email only', async () => {
-      const team = await teamWithAdmin('search-1')
+    test(
+      'finds people by name, in any word order, as oid, displayName and ' +
+        'email only',
+      async () => {
+        const team = await teamWithAdmin('search-1')
 
-      const { result, statusCode } = await search(team, team.adminId, {
-        search: 'hartley amelia'
-      })
+        const { result, statusCode } = await search(team, team.adminId, {
+          search: 'hartley amelia'
+        })
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({
-        items: [
-          {
-            oid: SEEDED.amelia,
-            displayName: 'Amelia Hartley',
-            email: 'amelia.hartley@defra.gov.uk'
-          }
-        ]
-      })
-    })
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({
+          items: [
+            {
+              oid: SEEDED.amelia,
+              displayName: 'Amelia Hartley',
+              email: 'amelia.hartley@defra.gov.uk'
+            }
+          ]
+        })
+      }
+    )
 
     test('finds a person by the start of their email, by slug', async () => {
       const team = await teamWithAdmin('search-2')
@@ -1975,19 +2207,22 @@ describe('teams routes', () => {
       expect(result.items.map((item) => item.oid)).toEqual([SEEDED.journey])
     })
 
-    test('shows the user principal name when the person has no mail', async () => {
-      const team = await teamWithAdmin('search-3')
+    test(
+      'shows the user principal ' + 'name when the person has no ' + 'mail',
+      async () => {
+        const team = await teamWithAdmin('search-3')
 
-      const { result } = await search(team, team.adminId, { search: 'farid' })
+        const { result } = await search(team, team.adminId, { search: 'farid' })
 
-      expect(result.items).toEqual([
-        {
-          oid: SEEDED.farid,
-          displayName: 'Farid Haidari',
-          email: 'farid.haidari@defra.onmicrosoft.com'
-        }
-      ])
-    })
+        expect(result.items).toEqual([
+          {
+            oid: SEEDED.farid,
+            displayName: 'Farid Haidari',
+            email: 'farid.haidari@defra.onmicrosoft.com'
+          }
+        ])
+      }
+    )
 
     test('leaves out suppliers, guests and look-alike domains', async () => {
       const team = await teamWithAdmin('search-4')
@@ -2002,29 +2237,34 @@ describe('teams routes', () => {
       }
     })
 
-    test('leaves out people who are already active members, but not removed ones', async () => {
-      const team = await teamWithAdmin('search-5')
-      const added = await addSeeded(team, 'cerys')
-      const other = await addSeeded(team, 'daniel')
+    test(
+      'leaves out people who are already active members, but not removed ' +
+        'ones',
+      async () => {
+        const team = await teamWithAdmin('search-5')
+        const added = await addSeeded(team, 'cerys')
+        const other = await addSeeded(team, 'daniel')
 
-      await server.inject({
-        method: 'DELETE',
-        url: `/v1/teams/${team.teamId}/members/${other._id}`,
-        headers: { 'x-user-id': team.adminId }
-      })
-      const { result } = await search(team, team.adminId, { search: 'cerys' })
-      const daniel = await search(team, team.adminId, { search: 'daniel' })
+        await server.inject({
+          method: 'DELETE',
+          url: `/v1/teams/${team.teamId}/members/${other._id}`,
+          headers: { 'x-user-id': team.adminId }
+        })
+        const { result } = await search(team, team.adminId, { search: 'cerys' })
+        const daniel = await search(team, team.adminId, { search: 'daniel' })
 
-      expect(added.userId).toEqual(expect.any(String))
-      expect(result.items).toEqual([])
-      expect(daniel.result.items.map((item) => item.oid)).toEqual([
-        SEEDED.daniel
-      ])
-    })
+        expect(added.userId).toEqual(expect.any(String))
+        expect(result.items).toEqual([])
+        expect(daniel.result.items.map((item) => item.oid)).toEqual([
+          SEEDED.daniel
+        ])
+      }
+    )
 
     test('sorts by name and returns at most 20', async () => {
       const team = await teamWithAdmin('search-6')
-      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
+      const { getDirectory } =
+        await import('../../../src/adapters/directory-registry.js')
       const crowd = Array.from({ length: 30 }, (_, index) => ({
         oid: randomUUID(),
         displayName: `Zed Person ${String(30 - index).padStart(2, '0')}`,
@@ -2088,24 +2328,29 @@ describe('teams routes', () => {
       }
     )
 
-    test('never writes an email sent as an unknown key to the log (thread 1)', async () => {
-      const team = await teamWithAdmin('search-log-key')
-      const { createLogger } =
-        await import('../../../src/common/helpers/logging/logger.js')
-      const warn = vi.spyOn(createLogger(), 'warn').mockImplementation(() => {})
+    test(
+      'never writes an email sent as an ' + 'unknown key to the log (thread 1)',
+      async () => {
+        const team = await teamWithAdmin('search-log-key')
+        const { createLogger } =
+          await import('../../../src/common/helpers/logging/logger.js')
+        const warn = vi
+          .spyOn(createLogger(), 'warn')
+          .mockImplementation(() => {})
 
-      const { statusCode } = await search(team, team.adminId, {
-        search: 'ab',
-        'alice.unknown-key@example.com': true
-      })
-      const logged = JSON.stringify(warn.mock.calls)
+        const { statusCode } = await search(team, team.adminId, {
+          search: 'ab',
+          'alice.unknown-key@example.com': true
+        })
+        const logged = JSON.stringify(warn.mock.calls)
 
-      vi.restoreAllMocks()
+        vi.restoreAllMocks()
 
-      expect(statusCode).toBe(400)
-      expect(logged).toContain('Request validation failed')
-      expect(logged).not.toContain('alice.unknown-key')
-    })
+        expect(statusCode).toBe(400)
+        expect(logged).toContain('Request validation failed')
+        expect(logged).not.toContain('alice.unknown-key')
+      }
+    )
 
     test('accepts 2 and 100 characters', async () => {
       const team = await teamWithAdmin('search-8')
@@ -2129,89 +2374,104 @@ describe('teams routes', () => {
       expect(statusCode).toBe(401)
     })
 
-    test('refuses a member who is not an admin, and audits the refusal without the search text', async () => {
-      const team = await teamWithAdmin('search-10')
-      const member = await addSeeded(team, 'bashir')
+    test(
+      'refuses a member who is not an admin, and audits the refusal ' +
+        'without the search text',
+      async () => {
+        const team = await teamWithAdmin('search-10')
+        const member = await addSeeded(team, 'bashir')
 
-      const { result, statusCode } = await search(team, member.userId, {
-        search: 'amelia'
-      })
-      const [event] = await server.db
-        .collection('auditEvents')
-        .find({
-          actorUserId: member.userId,
-          action: 'access.denied',
-          resourceId: team.teamId
+        const { result, statusCode } = await search(team, member.userId, {
+          search: 'amelia'
         })
-        .toArray()
+        const [event] = await server.db
+          .collection('auditEvents')
+          .find({
+            actorUserId: member.userId,
+            action: 'access.denied',
+            resourceId: team.teamId
+          })
+          .toArray()
 
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('admin-required')
-      expect(event).toMatchObject({
-        outcome: 'failure',
-        code: 'admin-required',
-        role: 'user'
-      })
-      expect(JSON.stringify(event)).not.toContain('amelia')
-    })
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('admin-required')
+        expect(event).toMatchObject({
+          outcome: 'failure',
+          code: 'admin-required',
+          role: 'user'
+        })
+        expect(JSON.stringify(event)).not.toContain('amelia')
+      }
+    )
 
-    test('is not found for someone outside the team, and for an unknown team', async () => {
-      const team = await teamWithAdmin('search-11')
-      const outsider = await signInAs('search-outsider')
+    test(
+      'is not found for someone outside ' + 'the team, and for an unknown team',
+      async () => {
+        const team = await teamWithAdmin('search-11')
+        const outsider = await signInAs('search-outsider')
 
-      const stranger = await search(team, outsider, { search: 'amelia' })
-      const unknown = await search(
-        { slug: 'no-such-team' },
-        team.adminId,
-        { search: 'amelia' },
-        'slug'
-      )
-      const refusal = await server.db
-        .collection('auditEvents')
-        .findOne({ actorUserId: outsider, action: 'access.denied' })
-
-      expect(stranger.statusCode).toBe(404)
-      expect(unknown.statusCode).toBe(404)
-      expect(refusal).toMatchObject({
-        resourceId: team.teamId,
-        code: 'not-a-member'
-      })
-    })
-
-    test('gives 503 directory-unavailable when the directory fails', async () => {
-      const team = await teamWithAdmin('search-12')
-      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
-      const { boomWithCode, Boom } =
-        await import('../../../src/common/helpers/boom-with-code.js')
-
-      vi.spyOn(getDirectory(), 'searchPeople').mockRejectedValue(
-        boomWithCode(
-          Boom.serverUnavailable,
-          'The directory is unavailable',
-          'directory-unavailable'
+        const stranger = await search(team, outsider, { search: 'amelia' })
+        const unknown = await search(
+          { slug: 'no-such-team' },
+          team.adminId,
+          { search: 'amelia' },
+          'slug'
         )
-      )
-      const { result, statusCode } = await search(team, team.adminId, {
-        search: 'amelia'
-      })
+        const refusal = await server.db
+          .collection('auditEvents')
+          .findOne({ actorUserId: outsider, action: 'access.denied' })
 
-      vi.restoreAllMocks()
+        expect(stranger.statusCode).toBe(404)
+        expect(unknown.statusCode).toBe(404)
+        expect(refusal).toMatchObject({
+          resourceId: team.teamId,
+          code: 'not-a-member'
+        })
+      }
+    )
 
-      expect(statusCode).toBe(503)
-      expect(result.code).toBe('directory-unavailable')
-    })
+    test(
+      'gives 503 ' + 'directory-unavailable when ' + 'the directory fails',
+      async () => {
+        const team = await teamWithAdmin('search-12')
+        const { getDirectory } =
+          await import('../../../src/adapters/directory-registry.js')
+        const { boomWithCode, Boom } =
+          await import('../../../src/common/helpers/boom-with-code.js')
 
-    test('does not call the directory for someone who may not search', async () => {
-      const team = await teamWithAdmin('search-13')
-      const member = await addSeeded(team, 'eleanor')
-      const { getDirectory } = await import('../../../src/adapters/directory-registry.js')
-      const searchPeople = vi.spyOn(getDirectory(), 'searchPeople')
+        vi.spyOn(getDirectory(), 'searchPeople').mockRejectedValue(
+          boomWithCode(
+            Boom.serverUnavailable,
+            'The directory is unavailable',
+            'directory-unavailable'
+          )
+        )
+        const { result, statusCode } = await search(team, team.adminId, {
+          search: 'amelia'
+        })
 
-      await search(team, member.userId, { search: 'amelia' })
+        vi.restoreAllMocks()
 
-      expect(searchPeople).not.toHaveBeenCalled()
-      vi.restoreAllMocks()
-    })
+        expect(statusCode).toBe(503)
+        expect(result.code).toBe('directory-unavailable')
+      }
+    )
+
+    test(
+      'does not call the directory ' + 'for someone who may not ' + 'search',
+      async () => {
+        const team = await teamWithAdmin('search-13')
+        const member = await addSeeded(team, 'eleanor')
+        const { getDirectory } =
+          await import('../../../src/adapters/directory-registry.js')
+        const searchPeople = vi.spyOn(getDirectory(), 'searchPeople')
+
+        await search(team, member.userId, { search: 'amelia' })
+
+        expect(searchPeople).not.toHaveBeenCalled()
+        vi.restoreAllMocks()
+      }
+    )
 
     test('records nothing about the search in the audit trail', async () => {
       const team = await teamWithAdmin('search-14')

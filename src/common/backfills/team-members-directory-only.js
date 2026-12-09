@@ -24,7 +24,9 @@ async function removeMemberships (members, filter) {
 /**
  * Among one person's duplicate active memberships of a team, the one to
  * keep: an Admin if there is one, else the earliest.
- * @param {{_id: import('mongodb').ObjectId, role: string, createdAt?: string}[]} rows
+ * @param
+ *   {{_id: import('mongodb').ObjectId, role: string, createdAt?: string}[]}
+ *   rows
  */
 function pickKeeper (rows) {
   const byAge = (a, b) =>
@@ -164,6 +166,4 @@ async function makeTeamMembersDirectoryOnly (db) {
   }
 }
 
-export {
-  makeTeamMembersDirectoryOnly
-}
+export { makeTeamMembersDirectoryOnly }

@@ -1,4 +1,7 @@
-import { isPolicyRefusal, withSubmit } from '../../../src/operations/operations-support.js'
+import {
+  isPolicyRefusal,
+  withSubmit
+} from '../../../src/operations/operations-support.js'
 
 describe('isPolicyRefusal', () => {
   test.each([
@@ -28,12 +31,15 @@ describe('isPolicyRefusal', () => {
 describe('withSubmit', () => {
   const submission = { document: { revision: 4 } }
 
-  test('submits the built document as the operation’s own attempt by default', () => {
-    const { set, push } = withSubmit({ attempt: 2 }, submission)
+  test(
+    'submits the built document as the ' + 'operation’s own attempt by default',
+    () => {
+      const { set, push } = withSubmit({ attempt: 2 }, submission)
 
-    expect(set).toMatchObject({ revision: 4, outboxPending: true })
-    expect(push.outbox).toMatchObject({ type: 'submit', attempt: 2 })
-  })
+      expect(set).toMatchObject({ revision: 4, outboxPending: true })
+      expect(push.outbox).toMatchObject({ type: 'submit', attempt: 2 })
+    }
+  )
 
   test('submits as the attempt it is given', () => {
     const { push } = withSubmit({ attempt: 2 }, submission, 3)

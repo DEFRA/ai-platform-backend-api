@@ -17,7 +17,8 @@ afterAll(() => {
   vi.unstubAllGlobals()
 })
 
-const { createArmClient } = await import('../../../../src/adapters/azure/arm-client.js')
+const { createArmClient } =
+  await import('../../../../src/adapters/azure/arm-client.js')
 const { createApimAccessWindowStore } =
   await import('../../../../src/adapters/azure/apim-access-window-store.js')
 
@@ -138,22 +139,25 @@ describe('createApimAccessWindowStore', () => {
   const namedValueUri = (base, slug) =>
     `${base}/namedValues/aip-${slug}-access?api-version=2024-05-01`
 
-  test('reads the value of the team named value in the environment instance', async () => {
-    values.set(
-      namedValueUri(SERVICE_BASE_PATH, 'cool-team'),
-      `${entry.clientId}|suspended|2026-11-01T00:00:00Z|untilRevoked`
-    )
+  test(
+    'reads the value of the team named ' + 'value in the environment instance',
+    async () => {
+      values.set(
+        namedValueUri(SERVICE_BASE_PATH, 'cool-team'),
+        `${entry.clientId}|suspended|2026-11-01T00:00:00Z|untilRevoked`
+      )
 
-    await expect(
-      createStore().read({ environment: 'infradev', teamSlug: 'cool-team' })
-    ).resolves.toEqual([entry])
-    expect(requests).toEqual([
-      {
-        method: 'GET',
-        uri: namedValueUri(SERVICE_BASE_PATH, 'cool-team')
-      }
-    ])
-  })
+      await expect(
+        createStore().read({ environment: 'infradev', teamSlug: 'cool-team' })
+      ).resolves.toEqual([entry])
+      expect(requests).toEqual([
+        {
+          method: 'GET',
+          uri: namedValueUri(SERVICE_BASE_PATH, 'cool-team')
+        }
+      ])
+    }
+  )
 
   test('writes only the value, in place, with a PATCH', async () => {
     await createStore().write({
@@ -176,88 +180,100 @@ describe('createApimAccessWindowStore', () => {
     ])
   })
 
-  describe('when API Management accepts the write as a long-running operation', () => {
-    const OPERATION = '/operations/aip-1'
-    const asyncStore = () =>
-      createApimAccessWindowStore({
-        armClient: createArmClient({
-          getCredential: () => ({
-            getToken: async () => ({ token: 'fake-token' })
+  describe(
+    'when API Management accepts the ' + 'write as a long-running operation',
+    () => {
+      const OPERATION = '/operations/aip-1'
+      const asyncStore = () =>
+        createApimAccessWindowStore({
+          armClient: createArmClient({
+            getCredential: () => ({
+              getToken: async () => ({ token: 'fake-token' })
+            }),
+            operationTimeoutMs: 100,
+            defaultPollMs: 0
           }),
-          operationTimeoutMs: 100,
-          defaultPollMs: 0
-        }),
-        resolveEnvironment,
-        writeWaitMs: 100
-      })
-    const write = () =>
-      asyncStore().write({
-        environment: 'infradev',
-        teamSlug: 'cool-team',
-        entries: [entry]
-      })
-
-    function accept () {
-      nock.cleanAll()
-      nock(ARM_BASE_URL)
-        .patch(NAMED_VALUE)
-        .reply(202, '', {
-          'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`
+          resolveEnvironment,
+          writeWaitMs: 100
         })
-    }
-
-    test('resolves once the operation Succeeded', async () => {
-      accept()
-      nock(ARM_BASE_URL).get(OPERATION).reply(200, { status: 'Succeeded' })
-
-      await expect(write()).resolves.toBeUndefined()
-    })
-
-    test('throws when the operation Failed, so the caller keeps the block', async () => {
-      accept()
-      nock(ARM_BASE_URL).get(OPERATION).reply(200, { status: 'Failed' })
-
-      await expect(write()).rejects.toThrow('operation failed')
-    })
-
-    test('throws when the operation does not end in time', async () => {
-      accept()
-      nock(ARM_BASE_URL)
-        .get(OPERATION)
-        .times(1000)
-        .reply(200, { status: 'InProgress' })
-
-      await expect(write()).rejects.toThrow('operation timed out')
-    })
-
-    test('throws once writeWaitMs has passed, though the client would wait longer', async () => {
-      accept()
-      nock(ARM_BASE_URL)
-        .get(OPERATION)
-        .times(1000)
-        .reply(200, { status: 'InProgress' })
-
-      const store = createApimAccessWindowStore({
-        armClient: createArmClient({
-          getCredential: () => ({
-            getToken: async () => ({ token: 'fake-token' })
-          }),
-          operationTimeoutMs: 60_000,
-          defaultPollMs: 0
-        }),
-        resolveEnvironment,
-        writeWaitMs: 50
-      })
-
-      await expect(
-        store.write({
+      const write = () =>
+        asyncStore().write({
           environment: 'infradev',
           teamSlug: 'cool-team',
           entries: [entry]
         })
-      ).rejects.toThrow('operation timed out')
-    })
-  })
+
+      function accept () {
+        nock.cleanAll()
+        nock(ARM_BASE_URL)
+          .patch(NAMED_VALUE)
+          .reply(202, '', {
+            'azure-asyncoperation': `${ARM_BASE_URL}${OPERATION}`
+          })
+      }
+
+      test('resolves once the operation Succeeded', async () => {
+        accept()
+        nock(ARM_BASE_URL).get(OPERATION).reply(200, { status: 'Succeeded' })
+
+        await expect(write()).resolves.toBeUndefined()
+      })
+
+      test(
+        'throws when the operation ' +
+          'Failed, so the caller keeps the ' +
+          'block',
+        async () => {
+          accept()
+          nock(ARM_BASE_URL).get(OPERATION).reply(200, { status: 'Failed' })
+
+          await expect(write()).rejects.toThrow('operation failed')
+        }
+      )
+
+      test('throws when the operation does not end in time', async () => {
+        accept()
+        nock(ARM_BASE_URL)
+          .get(OPERATION)
+          .times(1000)
+          .reply(200, { status: 'InProgress' })
+
+        await expect(write()).rejects.toThrow('operation timed out')
+      })
+
+      test(
+        'throws once writeWaitMs has passed, though the client would wait ' +
+          'longer',
+        async () => {
+          accept()
+          nock(ARM_BASE_URL)
+            .get(OPERATION)
+            .times(1000)
+            .reply(200, { status: 'InProgress' })
+
+          const store = createApimAccessWindowStore({
+            armClient: createArmClient({
+              getCredential: () => ({
+                getToken: async () => ({ token: 'fake-token' })
+              }),
+              operationTimeoutMs: 60_000,
+              defaultPollMs: 0
+            }),
+            resolveEnvironment,
+            writeWaitMs: 50
+          })
+
+          await expect(
+            store.write({
+              environment: 'infradev',
+              teamSlug: 'cool-team',
+              entries: [entry]
+            })
+          ).rejects.toThrow('operation timed out')
+        }
+      )
+    }
+  )
 
   test('acts on the instance of the environment it names', async () => {
     await createStore().write({
@@ -271,67 +287,82 @@ describe('createApimAccessWindowStore', () => {
     ])
   })
 
-  test('only ever reaches a team access named value, whatever it is given', async () => {
-    const store = createStore()
-    const bad = [
-      'deny-list/../../x',
-      '../aip-deny-list',
-      'cool-team/../../policies/policy',
-      'a?x=1',
-      'CoolTeam',
-      ''
-    ]
+  test(
+    'only ever reaches a team access ' + 'named value, whatever it is given',
+    async () => {
+      const store = createStore()
+      const bad = [
+        'deny-list/../../x',
+        '../aip-deny-list',
+        'cool-team/../../policies/policy',
+        'a?x=1',
+        'CoolTeam',
+        ''
+      ]
 
-    await store.write({
-      environment: 'infradev',
-      teamSlug: 'cool-team',
-      entries: [entry]
-    })
-    await store.read({ environment: 'infradev', teamSlug: 'cool-team' })
-
-    for (const teamSlug of bad) {
-      await store
-        .write({ environment: 'infradev', teamSlug, entries: [] })
-        .catch(() => {})
-      await store.read({ environment: 'infradev', teamSlug }).catch(() => {})
-    }
-
-    expect(requests.length).toBeGreaterThan(0)
-    expect(
-      requests.every(({ uri }) =>
-        /\/namedValues\/aip-[a-z][a-z0-9-]+[a-z0-9]-access\?api-version=2024-05-01$/.test(
-          uri
-        )
-      )
-    ).toBe(true)
-    expect(requests.map(({ uri }) => NAMED_VALUE.exec(uri)[2])).toEqual(
-      Array(requests.length).fill('aip-cool-team-access')
-    )
-  })
-
-  test('a team named like a platform value reaches only its own -access value', async () => {
-    await createStore().read({ environment: 'infradev', teamSlug: 'deny-list' })
-
-    expect(requests.map(({ uri }) => NAMED_VALUE.exec(uri)[2])).toEqual([
-      'aip-deny-list-access'
-    ])
-  })
-
-  test('refuses an environment that is not configured, without a request', async () => {
-    const store = createStore()
-
-    await expect(
-      store.read({ environment: 'nowhere', teamSlug: 'cool-team' })
-    ).rejects.toMatchObject({ code: 'environment-not-configured' })
-    await expect(
-      store.write({
-        environment: 'nowhere',
+      await store.write({
+        environment: 'infradev',
         teamSlug: 'cool-team',
-        entries: []
+        entries: [entry]
       })
-    ).rejects.toMatchObject({ code: 'environment-not-configured' })
-    expect(requests).toEqual([])
-  })
+      await store.read({ environment: 'infradev', teamSlug: 'cool-team' })
+
+      for (const teamSlug of bad) {
+        await store
+          .write({ environment: 'infradev', teamSlug, entries: [] })
+          .catch(() => {})
+        await store.read({ environment: 'infradev', teamSlug }).catch(() => {})
+      }
+
+      expect(requests.length).toBeGreaterThan(0)
+      expect(
+        requests.every(({ uri }) =>
+          /\/namedValues\/aip-[a-z][a-z0-9-]+[a-z0-9]-access\?api-version=2024-05-01$/.test(
+            uri
+          )
+        )
+      ).toBe(true)
+      expect(requests.map(({ uri }) => NAMED_VALUE.exec(uri)[2])).toEqual(
+        Array(requests.length).fill('aip-cool-team-access')
+      )
+    }
+  )
+
+  test(
+    'a team named like a platform value ' +
+      'reaches only its own -access value',
+    async () => {
+      await createStore().read({
+        environment: 'infradev',
+        teamSlug: 'deny-list'
+      })
+
+      expect(requests.map(({ uri }) => NAMED_VALUE.exec(uri)[2])).toEqual([
+        'aip-deny-list-access'
+      ])
+    }
+  )
+
+  test(
+    'refuses an environment that is ' +
+      'not configured, without a ' +
+      'request',
+    async () => {
+      const store = createStore()
+
+      await expect(
+        store.read({ environment: 'nowhere', teamSlug: 'cool-team' })
+      ).rejects.toMatchObject({ code: 'environment-not-configured' })
+      await expect(
+        store.write({
+          environment: 'nowhere',
+          teamSlug: 'cool-team',
+          entries: []
+        })
+      ).rejects.toMatchObject({ code: 'environment-not-configured' })
+      expect(requests).toEqual([])
+    }
+  )
 
   test('refuses a malformed window without a request', async () => {
     await expect(
@@ -364,32 +395,40 @@ describe('createApimAccessWindowStore', () => {
     ).rejects.toMatchObject({ code: 'invalid-access-window' })
   })
 
-  test('fails, and never creates the named value, when Terraform has not made it', async () => {
-    missing.add(namedValueUri(SERVICE_BASE_PATH, 'cool-team'))
+  test(
+    'fails, and never creates the named value, when Terraform has not ' +
+      'made it',
+    async () => {
+      missing.add(namedValueUri(SERVICE_BASE_PATH, 'cool-team'))
 
-    await expect(
-      createStore().write({
-        environment: 'infradev',
-        teamSlug: 'cool-team',
-        entries: [entry]
-      })
-    ).rejects.toThrow('ARM request failed: PATCH')
-    await expect(
-      createStore().read({ environment: 'infradev', teamSlug: 'cool-team' })
-    ).rejects.toThrow('ARM request failed: GET')
-    expect(requests.map(({ method }) => method)).toEqual(['PATCH', 'GET'])
-  })
+      await expect(
+        createStore().write({
+          environment: 'infradev',
+          teamSlug: 'cool-team',
+          entries: [entry]
+        })
+      ).rejects.toThrow('ARM request failed: PATCH')
+      await expect(
+        createStore().read({ environment: 'infradev', teamSlug: 'cool-team' })
+      ).rejects.toThrow('ARM request failed: GET')
+      expect(requests.map(({ method }) => method)).toEqual(['PATCH', 'GET'])
+    }
+  )
 
-  test('fails a write when API Management refuses it, so the caller keeps the block', async () => {
-    nock.cleanAll()
-    nock(ARM_BASE_URL).patch(NAMED_VALUE).reply(503, { error: 'busy' })
+  test(
+    'fails a write when API Management refuses it, so the caller keeps ' +
+      'the block',
+    async () => {
+      nock.cleanAll()
+      nock(ARM_BASE_URL).patch(NAMED_VALUE).reply(503, { error: 'busy' })
 
-    await expect(
-      createStore().write({
-        environment: 'infradev',
-        teamSlug: 'cool-team',
-        entries: [entry]
-      })
-    ).rejects.toThrow('ARM request failed: PATCH')
-  })
+      await expect(
+        createStore().write({
+          environment: 'infradev',
+          teamSlug: 'cool-team',
+          entries: [entry]
+        })
+      ).rejects.toThrow('ARM request failed: PATCH')
+    }
+  )
 })

@@ -5,7 +5,16 @@
  * at a pinned release) can be swapped for the `file` adapter used in local
  * dev and tests with no service changes.
  * @typedef {object} CatalogueSource
- * @property {(params?: {ref?: string}) => Promise<{models: object[], providers: object[], catalogueSha: string, release: string}>} fetchCatalogue
+ * @property {(
+ *   params?: {ref?: string}
+ * ) => Promise<
+ *   {
+ *     models: object[],
+ *     providers: object[],
+ *     catalogueSha: string,
+ *     release: string
+ *   }
+ * >} fetchCatalogue
  */
 
 export {}

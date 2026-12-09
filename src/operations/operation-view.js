@@ -1,9 +1,5 @@
 import { settingsOrderOfChange } from '../services/platform-order.js'
-import {
-  ITEM_KINDS,
-  isModelItem,
-  itemKindOf
-} from './operation-items.js'
+import { ITEM_KINDS, isModelItem, itemKindOf } from './operation-items.js'
 import {
   FAILURE_CODES,
   entryFailureReasonOf,
@@ -291,8 +287,45 @@ function failureTextOf (operation) {
  * the document, the outbox, the trace identifiers or the requester's
  * principal, and no email.
  * @param {object} operation - the operation as stored
- * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the requester's display name; whether a retry is accepted now (the retry rules, `isRetryable`)
- * @returns {{id: string, type: string, environment: string, state: string, steps: Array<{key: string, label: string, status: string, at: string|null}>, failure: {step: string, code: string, reason: string|null, runUrl: string|null, reference: string}|null, runUrl: string|null, retryable: boolean, requestedByName: string|null, createdAt: string, finishedAt: string|null, platform: {release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string, reason: string|null, applied?: {release: string, settings: string|null, settingsSha: string|null}|null, replaced?: boolean}|null}}
+ * @param {{requesterName?: string|null, retryable?: boolean}} [options] - the
+ *   requester's display name; whether a retry is accepted now (the retry rules,
+ *   `isRetryable`)
+ * @returns {{
+ *   id: string,
+ *   type: string,
+ *   environment: string,
+ *   state: string,
+ *   steps: Array<
+ *     {key: string, label: string, status: string, at: string|null}
+ *   >,
+ *   failure: {
+ *     step: string,
+ *     code: string,
+ *     reason: string|null,
+ *     runUrl: string|null,
+ *     reference: string
+ *   }|null,
+ *   runUrl: string|null,
+ *   retryable: boolean,
+ *   requestedByName: string|null,
+ *   createdAt: string,
+ *   finishedAt: string|null,
+ *   platform: {
+ *     release: string,
+ *     previousRelease: string|null,
+ *     settings: string|null,
+ *     settingsSha: string|null,
+ *     previousSettings: string|null,
+ *     order: string,
+ *     reason: string|null,
+ *     applied?: {
+ *       release: string,
+ *       settings: string|null,
+ *       settingsSha: string|null
+ *     }|null,
+ *     replaced?: boolean
+ *   }|null
+ * }}
  */
 function toAdminOperationView (
   operation,
@@ -319,8 +352,30 @@ function toAdminOperationView (
 /**
  * An operation as a team's members see it.
  * @param {object} operation - the operation as stored
- * @param {{requesterName?: string|null}} [options] - the requester's display name, from their record
- * @returns {{id: string, environment: string, kind: string, changes: object[], state: string, open: boolean, steps: Array<{key: string, label: string, status: 'done'|'current'|'failed'|'todo', at: string|null}>, requestedBy: {name: string}|null, createdAt: string, updatedAt: string, failureReason: string|null, runUrl: string|null, supportReference: string|null}}
+ * @param {{requesterName?: string|null}} [options] - the requester's display
+ *   name, from their record
+ * @returns {{
+ *   id: string,
+ *   environment: string,
+ *   kind: string,
+ *   changes: object[],
+ *   state: string,
+ *   open: boolean,
+ *   steps: Array<
+ *     {
+ *       key: string,
+ *       label: string,
+ *       status: 'done'|'current'|'failed'|'todo',
+ *       at: string|null
+ *     }
+ *   >,
+ *   requestedBy: {name: string}|null,
+ *   createdAt: string,
+ *   updatedAt: string,
+ *   failureReason: string|null,
+ *   runUrl: string|null,
+ *   supportReference: string|null
+ * }}
  */
 function toOperationView (operation, { requesterName = null } = {}) {
   return {
@@ -341,9 +396,4 @@ function toOperationView (operation, { requesterName = null } = {}) {
   }
 }
 
-export {
-  STEP_KEYS,
-  finishedAtOf,
-  toAdminOperationView,
-  toOperationView
-}
+export { STEP_KEYS, finishedAtOf, toAdminOperationView, toOperationView }

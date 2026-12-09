@@ -18,11 +18,14 @@ const teamOperations = [
     options: {
       app: { access: ACCESS.teamMember },
       description:
-        "A team's changes to its files, newest first: `status` open ones hold the file, recent ones have ended. Any member; a non-member gets 404.",
+        "A team's changes to its files, newest first: `status` open " +
+        'ones hold the file, recent ones have ended. Any member; a ' +
+        'non-member gets 404.',
       validate: {
         params: teamParam,
         query: Joi.object({
-          // Any registry-shaped name; one the team has no changes in lists none.
+          // Any registry-shaped name; one the team has no changes in lists
+          // none.
           environment: environmentName,
           status: Joi.string().valid('open', 'recent'),
           limit: Joi.number()
@@ -53,7 +56,8 @@ const teamOperations = [
     options: {
       app: { access: ACCESS.teamMember },
       description:
-        "One of a team's changes to its files, with its steps. Any member; another team's operation id is 404.",
+        "One of a team's changes to its files, with its steps. Any " +
+        "member; another team's operation id is 404.",
       validate: {
         params: Joi.object({
           teamId: Joi.string().required(),
@@ -72,6 +76,4 @@ const teamOperations = [
   }
 ]
 
-export {
-  teamOperations
-}
+export { teamOperations }

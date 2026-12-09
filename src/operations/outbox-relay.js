@@ -14,7 +14,12 @@ import {
  * compare-and-set before it publishes, so two never publish one entry
  * together; a republish keeps the entry's command ID, which the FIFO topic
  * deduplicates for five minutes.
- * @param {{db: import('mongodb').Db, publisher: import('../adapters/command-publisher.js').CommandPublisher, settings: {outboxLeaseMs: number}, logger?: import('pino').Logger}} deps
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   publisher: import('../adapters/command-publisher.js').CommandPublisher,
+ *   settings: {outboxLeaseMs: number},
+ *   logger?: import('pino').Logger
+ * }} deps
  */
 function createOutboxRelay ({ db, publisher, settings, logger }) {
   async function publishEntry (operation, entry) {
@@ -98,6 +103,4 @@ function createOutboxRelay ({ db, publisher, settings, logger }) {
   return { publishOperation, sweep }
 }
 
-export {
-  createOutboxRelay
-}
+export { createOutboxRelay }

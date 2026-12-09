@@ -12,7 +12,13 @@ import { recordAuditEvent } from './audit-service.js'
  * same one (`{ oid, tid }`). The token's tenant and account checks replace
  * the email-domain check.
  * @param {import('mongodb').Db} db
- * @param {{oid: string, tid: string, email: string, displayName: string, actor: object}} params - `actor` is the token's credentials, for the audit record
+ * @param {{
+ *   oid: string,
+ *   tid: string,
+ *   email: string,
+ *   displayName: string,
+ *   actor: object
+ * }} params - `actor` is the token's credentials, for the audit record
  */
 async function upsertUser (db, { oid, tid, email, displayName, actor }) {
   const lowerEmail = email.toLowerCase()
@@ -49,12 +55,10 @@ async function upsertUser (db, { oid, tid, email, displayName, actor }) {
  * signed in - is returned as it is; their own sign-in owns their name and
  * email.
  * @param {import('mongodb').Db} db
- * @param {{oid: string, tid: string, email: string, displayName: string}} params
+ * @param {{oid: string, tid: string, email: string, displayName: string}}
+ *   params
  */
-async function ensurePersonFromDirectory (
-  db,
-  { oid, tid, email, displayName }
-) {
+async function ensurePersonFromDirectory (db, { oid, tid, email, displayName }) {
   const users = db.collection('users')
   const now = new Date().toISOString()
 
@@ -115,9 +119,4 @@ function principalOf (actor) {
   return `entra:${actor.oid}`
 }
 
-export {
-  upsertUser,
-  ensurePersonFromDirectory,
-  findCurrentUser,
-  principalOf
-}
+export { upsertUser, ensurePersonFromDirectory, findCurrentUser, principalOf }

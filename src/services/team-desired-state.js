@@ -3,7 +3,10 @@ import { ObjectId } from 'mongodb'
 import { tenantOrchestratorRegistry } from '../adapters/tenant-orchestrator-registry.js'
 import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { config } from '../config.js'
-import { isModelItem, requestedLimitsOf } from '../operations/operation-items.js'
+import {
+  isModelItem,
+  requestedLimitsOf
+} from '../operations/operation-items.js'
 import { isTeamEligible, teamSkuOf } from './catalogue-service.js'
 import { findModelBySlug } from './models-service.js'
 import { limitBoundsFor, withinBounds } from './team-limit-bounds.js'
@@ -33,7 +36,8 @@ function teamFields (team) {
   if (!SERVICE_CODE_PATTERN.test(serviceCode ?? '')) {
     throw boomWithCode(
       Boom.conflict,
-      'The team needs a three-character service code before its models can be provisioned',
+      'The team needs a three-character service code before its models ' +
+        'can be provisioned',
       'service-code-required'
     )
   }
@@ -170,7 +174,8 @@ async function requireLimitsWithin (
   if (!bounds || !withinBounds(bounds, requestedLimits)) {
     throw boomWithCode(
       Boom.badRequest,
-      'The limits are outside the bounds the catalogue allows for the models the team will hold',
+      'The limits are outside the bounds the catalogue allows for the ' +
+        'models the team will hold',
       'limits-out-of-bounds',
       { limitBounds: bounds }
     )
@@ -215,7 +220,9 @@ async function resolveTeamTarget (db, { teamId, environment }) {
  * The team's tenant file in each environment this instance deploys to
  * (`TEAM_ENVIRONMENTS`, in order) that has one on `main`. Environments the
  * team has no file in are left out.
- * @param {import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
+ * @param {import(
+ *   '../adapters/tenant-orchestrator-registry.js'
+ * ).TenantOrchestratorRegistry} registry
  * @param {string} slug - the team's slug
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
@@ -272,7 +279,11 @@ async function limitsFor ({ current, registry, team, environment, model }) {
  * sets `gateway.limits` and nothing else. `updatedBy` is left out: the
  * caller sets it to the requester's principal, which the workflow requires
  * to equal `requested_by`.
- * @param {{registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  */
 function createTeamDesiredStateBuilder ({
   registry = tenantOrchestratorRegistry

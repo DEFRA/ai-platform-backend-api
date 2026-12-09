@@ -38,90 +38,99 @@ describe('the credential expiry scheduler', () => {
     vi.stubEnv('MAINTENANCE_SCHEDULER_INTERVAL_MS', '1000')
   }
 
-  test('runs an expiry sweep on each interval tick and logs a non-zero result', async () => {
-    enableEveryTick()
-    mockServices({
-      expire: { expired: 1, suspended: 1 },
-      credentials: 1,
-      strays: 1
-    })
+  test(
+    'runs an expiry sweep on each ' +
+      'interval tick and logs a non-zero ' +
+      'result',
+    async () => {
+      enableEveryTick()
+      mockServices({
+        expire: { expired: 1, suspended: 1 },
+        credentials: 1,
+        strays: 1
+      })
 
-    const { credentialExpiryScheduler } =
-      await import('../../../src/plugins/credential-expiry-scheduler.js')
-    const {
-      expireCredentials,
-      reconcilePendingCredentials,
-      flagStraySubscriptions
-    } = await import('../../../src/services/maintenance-service.js')
-    const { recoverTeamCredentials } =
-      await import('../../../src/services/team-credential-grant.js')
-    const server = fakeServer()
+      const { credentialExpiryScheduler } =
+        await import('../../../src/plugins/credential-expiry-scheduler.js')
+      const {
+        expireCredentials,
+        reconcilePendingCredentials,
+        flagStraySubscriptions
+      } = await import('../../../src/services/maintenance-service.js')
+      const { recoverTeamCredentials } =
+        await import('../../../src/services/team-credential-grant.js')
+      const server = fakeServer()
 
-    credentialExpiryScheduler.plugin.register(server)
+      credentialExpiryScheduler.plugin.register(server)
 
-    expect(server.logger.info).toHaveBeenCalledWith(
-      { intervalMs: 1000 },
-      'Credential expiry scheduler started'
-    )
+      expect(server.logger.info).toHaveBeenCalledWith(
+        { intervalMs: 1000 },
+        'Credential expiry scheduler started'
+      )
 
-    await vi.advanceTimersByTimeAsync(1000)
+      await vi.advanceTimersByTimeAsync(1000)
 
-    const result = {
-      expired: 1,
-      suspended: 1,
-      reconciled: 0,
-      vaultReconciled: 0,
-      credentials: 1,
-      straySubscriptions: 1
-    }
-
-    expect(expireCredentials).toHaveBeenCalledWith(
-      server.db,
-      server.locker,
-      server.logger
-    )
-    expect(reconcilePendingCredentials).toHaveBeenCalledWith(
-      server.db,
-      server.locker
-    )
-    expect(recoverTeamCredentials).toHaveBeenCalledWith(server.db, {
-      locker: server.locker,
-      logger: server.logger
-    })
-    expect(flagStraySubscriptions).toHaveBeenCalledWith(server.logger)
-    expect(server.logger.debug).toHaveBeenCalledWith(
-      result,
-      'Credential expiry sweep ran'
-    )
-    expect(server.logger.info).toHaveBeenCalledWith(
-      result,
-      'Credential expiry sweep completed'
-    )
-  })
-
-  test('does not poll team deployments: they move on events and the operations sweeper', async () => {
-    enableEveryTick()
-    mockServices()
-
-    const { credentialExpiryScheduler } =
-      await import('../../../src/plugins/credential-expiry-scheduler.js')
-    const server = fakeServer()
-
-    credentialExpiryScheduler.plugin.register(server)
-    await vi.advanceTimersByTimeAsync(1000)
-
-    expect(server.logger.debug).toHaveBeenCalledWith(
-      {
-        expired: 0,
-        suspended: 0,
+      const result = {
+        expired: 1,
+        suspended: 1,
         reconciled: 0,
         vaultReconciled: 0,
-        credentials: 0,
-        straySubscriptions: 0
-      },
-      'Credential expiry sweep ran'
-    )
-  })
+        credentials: 1,
+        straySubscriptions: 1
+      }
+
+      expect(expireCredentials).toHaveBeenCalledWith(
+        server.db,
+        server.locker,
+        server.logger
+      )
+      expect(reconcilePendingCredentials).toHaveBeenCalledWith(
+        server.db,
+        server.locker
+      )
+      expect(recoverTeamCredentials).toHaveBeenCalledWith(server.db, {
+        locker: server.locker,
+        logger: server.logger
+      })
+      expect(flagStraySubscriptions).toHaveBeenCalledWith(server.logger)
+      expect(server.logger.debug).toHaveBeenCalledWith(
+        result,
+        'Credential expiry sweep ran'
+      )
+      expect(server.logger.info).toHaveBeenCalledWith(
+        result,
+        'Credential expiry sweep completed'
+      )
+    }
+  )
+
+  test(
+    'does not poll team deployments: they move on events and the ' +
+      'operations sweeper',
+    async () => {
+      enableEveryTick()
+      mockServices()
+
+      const { credentialExpiryScheduler } =
+        await import('../../../src/plugins/credential-expiry-scheduler.js')
+      const server = fakeServer()
+
+      credentialExpiryScheduler.plugin.register(server)
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(server.logger.debug).toHaveBeenCalledWith(
+        {
+          expired: 0,
+          suspended: 0,
+          reconciled: 0,
+          vaultReconciled: 0,
+          credentials: 0,
+          straySubscriptions: 0
+        },
+        'Credential expiry sweep ran'
+      )
+    }
+  )
 
   test('logs only at debug when a sweep changed nothing', async () => {
     enableEveryTick()
@@ -144,22 +153,26 @@ describe('the credential expiry scheduler', () => {
     )
   })
 
-  test('logs at info when the only change is a team credential created for an active deployment', async () => {
-    enableEveryTick()
-    mockServices({ credentials: 2 })
+  test(
+    'logs at info when the only change is a team credential created for ' +
+      'an active deployment',
+    async () => {
+      enableEveryTick()
+      mockServices({ credentials: 2 })
 
-    const { credentialExpiryScheduler } =
-      await import('../../../src/plugins/credential-expiry-scheduler.js')
-    const server = fakeServer()
+      const { credentialExpiryScheduler } =
+        await import('../../../src/plugins/credential-expiry-scheduler.js')
+      const server = fakeServer()
 
-    credentialExpiryScheduler.plugin.register(server)
-    await vi.advanceTimersByTimeAsync(1000)
+      credentialExpiryScheduler.plugin.register(server)
+      await vi.advanceTimersByTimeAsync(1000)
 
-    expect(server.logger.info).toHaveBeenCalledWith(
-      expect.objectContaining({ credentials: 2 }),
-      'Credential expiry sweep completed'
-    )
-  })
+      expect(server.logger.info).toHaveBeenCalledWith(
+        expect.objectContaining({ credentials: 2 }),
+        'Credential expiry sweep completed'
+      )
+    }
+  )
 
   test('does not schedule a sweep when disabled', async () => {
     vi.stubEnv('MAINTENANCE_SCHEDULER_ENABLED', 'false')

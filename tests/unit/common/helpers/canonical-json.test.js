@@ -48,24 +48,31 @@ describe('canonical JSON', () => {
     }
   )
 
-  test('sorts keys at every level, keeps array order and ends with one LF', () => {
-    const text = canonicalJson({ b: [{ z: 1, a: 2 }, 'x'], a: null })
+  test(
+    'sorts keys at every level, keeps ' + 'array order and ends with one LF',
+    () => {
+      const text = canonicalJson({ b: [{ z: 1, a: 2 }, 'x'], a: null })
 
-    expect(text).toBe(
-      '{\n  "a": null,\n  "b": [\n    {\n      "a": 2,\n      "z": 1\n    },\n    "x"\n  ]\n}\n'
-    )
-    expect(text).not.toContain('\r')
-  })
-
-  test('orders keys by UTF-16 code unit, as the workflows do, not by locale', () => {
-    const keys = ['b', 'é', 'aa', 'Z', '_', 'a', 'B', 'A']
-
-    expect(
-      Object.keys(
-        JSON.parse(canonicalJson(Object.fromEntries(keys.map((k) => [k, 1]))))
+      expect(text).toBe(
+        '{\n  "a": null,\n  "b": [\n    {\n      "a": 2,\n      "z": 1\n  ' +
+          '  },\n    "x"\n  ]\n}\n'
       )
-    ).toEqual(['A', 'B', 'Z', '_', 'a', 'aa', 'b', 'é'])
-  })
+      expect(text).not.toContain('\r')
+    }
+  )
+
+  test(
+    'orders keys by UTF-16 code unit, ' + 'as the workflows do, not by locale',
+    () => {
+      const keys = ['b', 'é', 'aa', 'Z', '_', 'a', 'B', 'A']
+
+      expect(
+        Object.keys(
+          JSON.parse(canonicalJson(Object.fromEntries(keys.map((k) => [k, 1]))))
+        )
+      ).toEqual(['A', 'B', 'Z', '_', 'a', 'aa', 'b', 'é'])
+    }
+  )
 })
 
 describe('checking canonical form', () => {
@@ -73,11 +80,14 @@ describe('checking canonical form', () => {
     expect(isCanonical(readExample(EXAMPLES[0]))).toBe(true)
   })
 
-  test('rejects text with unsorted keys, CRLF line endings or invalid JSON', () => {
-    expect(isCanonical('{\n  "b": 1,\n  "a": 2\n}\n')).toBe(false)
-    expect(isCanonical('{\r\n  "a": 1\r\n}\r\n')).toBe(false)
-    expect(isCanonical('{not json')).toBe(false)
-  })
+  test(
+    'rejects text with unsorted keys, ' + 'CRLF line endings or invalid JSON',
+    () => {
+      expect(isCanonical('{\n  "b": 1,\n  "a": 2\n}\n')).toBe(false)
+      expect(isCanonical('{\r\n  "a": 1\r\n}\r\n')).toBe(false)
+      expect(isCanonical('{not json')).toBe(false)
+    }
+  )
 })
 
 describe('sorting keys', () => {
@@ -89,11 +99,15 @@ describe('sorting keys', () => {
 })
 
 describe('comparing code units', () => {
-  test('orders exactly as the default sort does, and ties equal strings', () => {
-    // U+FF5E sorts after U+1F600 by UTF-16 code unit, before it by code point.
-    const keys = ['b', 'é', 'aa', 'Z', '_', 'a', 'B', 'A', '\uFF5E', '😀']
+  test(
+    'orders exactly as the default ' + 'sort does, and ties equal ' + 'strings',
+    () => {
+      // U+FF5E sorts after U+1F600 by UTF-16 code unit, before it by code
+      // point.
+      const keys = ['b', 'é', 'aa', 'Z', '_', 'a', 'B', 'A', '\uFF5E', '😀']
 
-    expect([...keys].sort(compareCodeUnits)).toEqual([...keys].sort())
-    expect(compareCodeUnits('a', 'a')).toBe(0)
-  })
+      expect([...keys].sort(compareCodeUnits)).toEqual([...keys].sort())
+      expect(compareCodeUnits('a', 'a')).toBe(0)
+    }
+  )
 })

@@ -1,11 +1,7 @@
 import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 
-import {
-  authFor,
-  appAuth,
-  withTestUsers
-} from '../../fixtures/portal-token.js'
+import { authFor, appAuth, withTestUsers } from '../../fixtures/portal-token.js'
 
 const ADMIN_ROLES = ['research-user', 'platform-admin']
 const ADMIN = 'admin-teams-admin'
@@ -25,7 +21,8 @@ describe('admin teams reads', () => {
     await server.initialize()
     withTestUsers(server)
     ;({ config } = await import('../../../src/config.js'))
-    ;({ createLogger } = await import('../../../src/common/helpers/logging/logger.js'))
+    ;({ createLogger } =
+      await import('../../../src/common/helpers/logging/logger.js'))
     ;({ mockTeamFileReader } =
       await import('../../../src/adapters/mock-team-file-reader.js'))
     configuredEnvironments = config.get('teamDeployment.environments')
@@ -93,54 +90,58 @@ describe('admin teams reads', () => {
   }
 
   describe('GET /v1/admin/teams', () => {
-    test('lists teams by name with their status, environments and active member count', async () => {
-      const prefix = `zl-${randomUUID().slice(0, 6)}`
-      const beta = await insertTeam({
-        name: `${prefix} Beta`,
-        status: 'disabled'
-      })
-      const alpha = await insertTeam({ name: `${prefix} Alpha` })
+    test(
+      'lists teams by name with their status, environments and active ' +
+        'member count',
+      async () => {
+        const prefix = `zl-${randomUUID().slice(0, 6)}`
+        const beta = await insertTeam({
+          name: `${prefix} Beta`,
+          status: 'disabled'
+        })
+        const alpha = await insertTeam({ name: `${prefix} Alpha` })
 
-      await addMembers(alpha.id, 3)
-      config.set('teamDeployment.environments', ['infradev', 'sandbox'])
-      await server.db.collection('teamMembers').insertOne({
-        teamId: alpha.id,
-        userId: 'gone',
-        role: 'user',
-        status: 'removed'
-      })
-      await addEnvironment(alpha.id, 'sandbox')
-      await addEnvironment(alpha.id, 'infradev')
+        await addMembers(alpha.id, 3)
+        config.set('teamDeployment.environments', ['infradev', 'sandbox'])
+        await server.db.collection('teamMembers').insertOne({
+          teamId: alpha.id,
+          userId: 'gone',
+          role: 'user',
+          status: 'removed'
+        })
+        await addEnvironment(alpha.id, 'sandbox')
+        await addEnvironment(alpha.id, 'infradev')
 
-      const { statusCode, result } = await get(
-        `/v1/admin/teams?search=${prefix}`
-      )
+        const { statusCode, result } = await get(
+          `/v1/admin/teams?search=${prefix}`
+        )
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({
-        teams: [
-          {
-            id: alpha.id,
-            name: `${prefix} Alpha`,
-            slug: alpha.slug,
-            status: 'active',
-            environments: ['infradev', 'sandbox'],
-            memberCount: 3
-          },
-          {
-            id: beta.id,
-            name: `${prefix} Beta`,
-            slug: beta.slug,
-            status: 'disabled',
-            environments: [],
-            memberCount: 0
-          }
-        ],
-        page: 1,
-        pageSize: 10,
-        total: 2
-      })
-    })
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({
+          teams: [
+            {
+              id: alpha.id,
+              name: `${prefix} Alpha`,
+              slug: alpha.slug,
+              status: 'active',
+              environments: ['infradev', 'sandbox'],
+              memberCount: 3
+            },
+            {
+              id: beta.id,
+              name: `${prefix} Beta`,
+              slug: beta.slug,
+              status: 'disabled',
+              environments: [],
+              memberCount: 0
+            }
+          ],
+          page: 1,
+          pageSize: 10,
+          total: 2
+        })
+      }
+    )
 
     test('lists the environments in the configured order', async () => {
       const team = await insertTeam({ name: `zo-${randomUUID().slice(0, 6)}` })
@@ -211,69 +212,88 @@ describe('admin teams reads', () => {
       expect(performance.now() - started).toBeLessThan(1000)
     })
 
-    test('answers an empty page, not an error, when nothing matches', async () => {
-      const { statusCode, result } = await get(
-        '/v1/admin/teams?search=zz-no-such-team-anywhere'
-      )
+    test(
+      'answers an empty page, not ' + 'an error, when nothing ' + 'matches',
+      async () => {
+        const { statusCode, result } = await get(
+          '/v1/admin/teams?search=zz-no-such-team-anywhere'
+        )
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({ teams: [], page: 1, pageSize: 10, total: 0 })
-    })
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({ teams: [], page: 1, pageSize: 10, total: 0 })
+      }
+    )
 
-    test('filters by status, and counts a team with no status as active', async () => {
-      const prefix = `zs-${randomUUID().slice(0, 6)}`
+    test(
+      'filters by status, and counts ' + 'a team with no status as active',
+      async () => {
+        const prefix = `zs-${randomUUID().slice(0, 6)}`
 
-      await insertTeam({ name: `${prefix} none` })
-      await insertTeam({ name: `${prefix} active`, status: 'active' })
-      await insertTeam({ name: `${prefix} disabled`, status: 'disabled' })
-      await insertTeam({ name: `${prefix} pending`, status: 'pending-removal' })
+        await insertTeam({ name: `${prefix} none` })
+        await insertTeam({ name: `${prefix} active`, status: 'active' })
+        await insertTeam({ name: `${prefix} disabled`, status: 'disabled' })
+        await insertTeam({
+          name: `${prefix} pending`,
+          status: 'pending-removal'
+        })
 
-      const names = async (status) =>
-        (
-          await get(`/v1/admin/teams?search=${prefix}&status=${status}`)
-        ).result.teams.map(({ name }) => name.replace(`${prefix} `, ''))
+        const names = async (status) =>
+          (
+            await get(`/v1/admin/teams?search=${prefix}&status=${status}`)
+          ).result.teams.map(({ name }) => name.replace(`${prefix} `, ''))
 
-      expect(await names('active')).toEqual(['active', 'none'])
-      expect(await names('disabled')).toEqual(['disabled'])
-      expect(await names('pending-removal')).toEqual(['pending'])
-    })
+        expect(await names('active')).toEqual(['active', 'none'])
+        expect(await names('disabled')).toEqual(['disabled'])
+        expect(await names('pending-removal')).toEqual(['pending'])
+      }
+    )
 
-    test('searches by name as typed, in any case and with spaces for hyphens', async () => {
-      const unique = randomUUID().slice(0, 6)
+    test(
+      'searches by name as typed, in ' +
+        'any case and with spaces for ' +
+        'hyphens',
+      async () => {
+        const unique = randomUUID().slice(0, 6)
 
-      await insertTeam({ name: `Flood Risk ${unique}` })
+        await insertTeam({ name: `Flood Risk ${unique}` })
 
-      const { result } = await get(
-        `/v1/admin/teams?search=${encodeURIComponent(`FLOOD risk ${unique}`)}`
-      )
+        const { result } = await get(
+          `/v1/admin/teams?search=${encodeURIComponent(`FLOOD risk ${unique}`)}`
+        )
 
-      expect(result.teams.map(({ name }) => name)).toEqual([
-        `Flood Risk ${unique}`
-      ])
-    })
+        expect(result.teams.map(({ name }) => name)).toEqual([
+          `Flood Risk ${unique}`
+        ])
+      }
+    )
 
-    test('matches regular expression characters in a search literally', async () => {
-      const unique = randomUUID().slice(0, 6)
+    test(
+      'matches regular expression ' + 'characters in a search ' + 'literally',
+      async () => {
+        const unique = randomUUID().slice(0, 6)
 
-      await insertTeam({ name: `ax${unique}b` })
-      await insertTeam({ name: `a.${unique}b` })
+        await insertTeam({ name: `ax${unique}b` })
+        await insertTeam({ name: `a.${unique}b` })
 
-      const dot = await get(
-        `/v1/admin/teams?search=${encodeURIComponent(`a.${unique}`)}`
-      )
-      const wildcard = await get(
-        `/v1/admin/teams?search=${encodeURIComponent('.*')}`
-      )
-      const bracket = await get(
-        `/v1/admin/teams?search=${encodeURIComponent('(a[')}`
-      )
+        const dot = await get(
+          `/v1/admin/teams?search=${encodeURIComponent(`a.${unique}`)}`
+        )
+        const wildcard = await get(
+          `/v1/admin/teams?search=${encodeURIComponent('.*')}`
+        )
+        const bracket = await get(
+          `/v1/admin/teams?search=${encodeURIComponent('(a[')}`
+        )
 
-      expect(dot.result.teams.map(({ name }) => name)).toEqual([`a.${unique}b`])
-      expect(wildcard.statusCode).toBe(200)
-      expect(wildcard.result.teams).toEqual([])
-      expect(bracket.statusCode).toBe(200)
-      expect(bracket.result.teams).toEqual([])
-    })
+        expect(dot.result.teams.map(({ name }) => name)).toEqual([
+          `a.${unique}b`
+        ])
+        expect(wildcard.statusCode).toBe(200)
+        expect(wildcard.result.teams).toEqual([])
+        expect(bracket.statusCode).toBe(200)
+        expect(bracket.result.teams).toEqual([])
+      }
+    )
 
     test.each([
       ['a search of one character', 'search=a'],
@@ -300,46 +320,58 @@ describe('admin teams reads', () => {
       expect(JSON.stringify(warn.mock.calls)).not.toContain(secret)
     })
 
-    test('refuses a person who is not a Platform Admin with 403, an access.denied event, and reads nothing', async () => {
-      const before = (await denials()).length
+    test(
+      'refuses a person who is not a Platform Admin with 403, an ' +
+        'access.denied event, and reads nothing',
+      async () => {
+        const before = (await denials()).length
 
-      const { statusCode, result } = await get(
-        '/v1/admin/teams',
-        authFor('admin-teams-plain')
-      )
+        const { statusCode, result } = await get(
+          '/v1/admin/teams',
+          authFor('admin-teams-plain')
+        )
 
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('platform-admin-required')
-      expect(result).not.toHaveProperty('teams')
-      expect(await denials()).toHaveLength(before + 1)
-    })
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('platform-admin-required')
+        expect(result).not.toHaveProperty('teams')
+        expect(await denials()).toHaveLength(before + 1)
+      }
+    )
 
-    test('refuses a role removed since the last call at the next request, with no new sign-in', async () => {
-      const label = 'admin-teams-demoted'
+    test(
+      'refuses a role removed since the last call at the next request, ' +
+        'with no new sign-in',
+      async () => {
+        const label = 'admin-teams-demoted'
 
-      expect(
-        (await get('/v1/admin/teams', authFor(label, { roles: ADMIN_ROLES })))
-          .statusCode
-      ).toBe(200)
+        expect(
+          (await get('/v1/admin/teams', authFor(label, { roles: ADMIN_ROLES })))
+            .statusCode
+        ).toBe(200)
 
-      await server.db
-        .collection('users')
-        .updateOne({ _id: label }, { $set: { roles: ['research-user'] } })
+        await server.db
+          .collection('users')
+          .updateOne({ _id: label }, { $set: { roles: ['research-user'] } })
 
-      const { statusCode, result } = await get(
-        '/v1/admin/teams',
-        authFor(label)
-      )
+        const { statusCode, result } = await get(
+          '/v1/admin/teams',
+          authFor(label)
+        )
 
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('platform-admin-required')
-    })
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('platform-admin-required')
+      }
+    )
 
-    test('refuses the frontend’s own app-only token, which no admin route accepts', async () => {
-      const { statusCode } = await get('/v1/admin/teams', appAuth())
+    test(
+      'refuses the frontend’s own app-only token, which no admin route ' +
+        'accepts',
+      async () => {
+        const { statusCode } = await get('/v1/admin/teams', appAuth())
 
-      expect(statusCode).toBe(401)
-    })
+        expect(statusCode).toBe(401)
+      }
+    )
 
     test('refuses a request with no token', async () => {
       const { statusCode } = await get('/v1/admin/teams', {})
@@ -378,93 +410,105 @@ describe('admin teams reads', () => {
       return { ...team, personId: personId.toString() }
     }
 
-    test('shows the team, each environment’s file status and removal date, and the members as the team page shows them', async () => {
-      const team = await seedTeam('pending-removal')
+    test(
+      'shows the team, each environment’s file status and removal date, ' +
+        'and the members as the team page shows them',
+      async () => {
+        const team = await seedTeam('pending-removal')
 
-      config.set('teamDeployment.environments', ['infradev', 'qa', 'prod'])
-      tenantFiles({
-        [`environments/infradev/${team.slug}.json`]: {
-          status: 'pending-removal',
-          removeAfter: '2026-12-01'
-        },
-        [`environments/qa/${team.slug}.json`]: { status: 'active' }
-      })
-
-      const { statusCode, result } = await get(`/v1/admin/teams/${team.id}`)
-
-      expect(statusCode).toBe(200)
-      expect(result.team).toEqual({
-        id: team.id,
-        name: team.name,
-        slug: team.slug,
-        serviceCode: 'ABC',
-        status: 'pending-removal',
-        disabledEnvironments: [],
-        environments: [
-          {
-            environment: 'infradev',
-            fileStatus: 'pending-removal',
-            removeAfter: '2026-12-01',
-            disabled: false
+        config.set('teamDeployment.environments', ['infradev', 'qa', 'prod'])
+        tenantFiles({
+          [`environments/infradev/${team.slug}.json`]: {
+            status: 'pending-removal',
+            removeAfter: '2026-12-01'
           },
-          { environment: 'qa', fileStatus: 'active', disabled: false }
-        ]
-      })
-      expect(result.members).toHaveLength(1)
-      expect(result.members[0]).toMatchObject({
-        teamId: team.id,
-        userId: team.personId,
-        role: 'admin',
-        status: 'active',
-        displayName: 'Member Person',
-        email: 'member.person@defra.gov.uk'
-      })
-    })
+          [`environments/qa/${team.slug}.json`]: { status: 'active' }
+        })
 
-    test('reads a team by its slug as well as its id, and a file with no status as null', async () => {
-      const team = await seedTeam()
+        const { statusCode, result } = await get(`/v1/admin/teams/${team.id}`)
 
-      config.set('teamDeployment.environments', ['infradev'])
-      tenantFiles({ [`environments/infradev/${team.slug}.json`]: {} })
+        expect(statusCode).toBe(200)
+        expect(result.team).toEqual({
+          id: team.id,
+          name: team.name,
+          slug: team.slug,
+          serviceCode: 'ABC',
+          status: 'pending-removal',
+          disabledEnvironments: [],
+          environments: [
+            {
+              environment: 'infradev',
+              fileStatus: 'pending-removal',
+              removeAfter: '2026-12-01',
+              disabled: false
+            },
+            { environment: 'qa', fileStatus: 'active', disabled: false }
+          ]
+        })
+        expect(result.members).toHaveLength(1)
+        expect(result.members[0]).toMatchObject({
+          teamId: team.id,
+          userId: team.personId,
+          role: 'admin',
+          status: 'active',
+          displayName: 'Member Person',
+          email: 'member.person@defra.gov.uk'
+        })
+      }
+    )
 
-      const { statusCode, result } = await get(`/v1/admin/teams/${team.slug}`)
+    test(
+      'reads a team by its slug as well as its id, and a file with no ' +
+        'status as null',
+      async () => {
+        const team = await seedTeam()
 
-      expect(statusCode).toBe(200)
-      expect(result.team.id).toBe(team.id)
-      expect(result.team.environments).toEqual([
-        { environment: 'infradev', fileStatus: null, disabled: false }
-      ])
-    })
+        config.set('teamDeployment.environments', ['infradev'])
+        tenantFiles({ [`environments/infradev/${team.slug}.json`]: {} })
 
-    test('lists the environments a Platform Admin disabled, and marks each environment that is one of them', async () => {
-      const team = await seedTeam('disabled')
+        const { statusCode, result } = await get(`/v1/admin/teams/${team.slug}`)
 
-      await server.db
-        .collection('teams')
-        .updateOne(
-          { _id: new ObjectId(team.id) },
-          { $set: { disabledEnvironments: ['qa'] } }
-        )
-      config.set('teamDeployment.environments', ['infradev', 'qa'])
-      tenantFiles({
-        [`environments/infradev/${team.slug}.json`]: { status: 'active' },
-        [`environments/qa/${team.slug}.json`]: { status: 'active' }
-      })
-
-      const { result } = await get(`/v1/admin/teams/${team.id}`)
-
-      expect(result.team.status).toBe('disabled')
-      expect(result.team.disabledEnvironments).toEqual(['qa'])
-      expect(
-        result.team.environments.map(({ environment, disabled }) => [
-          environment,
-          disabled
+        expect(statusCode).toBe(200)
+        expect(result.team.id).toBe(team.id)
+        expect(result.team.environments).toEqual([
+          { environment: 'infradev', fileStatus: null, disabled: false }
         ])
-      ).toEqual([
-        ['infradev', false],
-        ['qa', true]
-      ])
-    })
+      }
+    )
+
+    test(
+      'lists the environments a Platform Admin disabled, and marks each ' +
+        'environment that is one of them',
+      async () => {
+        const team = await seedTeam('disabled')
+
+        await server.db
+          .collection('teams')
+          .updateOne(
+            { _id: new ObjectId(team.id) },
+            { $set: { disabledEnvironments: ['qa'] } }
+          )
+        config.set('teamDeployment.environments', ['infradev', 'qa'])
+        tenantFiles({
+          [`environments/infradev/${team.slug}.json`]: { status: 'active' },
+          [`environments/qa/${team.slug}.json`]: { status: 'active' }
+        })
+
+        const { result } = await get(`/v1/admin/teams/${team.id}`)
+
+        expect(result.team.status).toBe('disabled')
+        expect(result.team.disabledEnvironments).toEqual(['qa'])
+        expect(
+          result.team.environments.map(({ environment, disabled }) => [
+            environment,
+            disabled
+          ])
+        ).toEqual([
+          ['infradev', false],
+          ['qa', true]
+        ])
+      }
+    )
 
     test.each([['disabled'], ['active'], [undefined]])(
       'shows a team whose status is %s, and reads an absent status as active',
@@ -479,52 +523,68 @@ describe('admin teams reads', () => {
       }
     )
 
-    test('answers 404 team-not-found for a team nobody has, whatever its shape', async () => {
-      for (const id of ['507f1f77bcf86cd799439011', 'no-such-team', 'A!']) {
-        const { statusCode, result } = await get(`/v1/admin/teams/${id}`)
+    test(
+      'answers 404 team-not-found for a team nobody has, whatever its ' +
+        'shape',
+      async () => {
+        for (const id of ['507f1f77bcf86cd799439011', 'no-such-team', 'A!']) {
+          const { statusCode, result } = await get(`/v1/admin/teams/${id}`)
 
-        expect(statusCode).toBe(404)
-        expect(result.code).toBe('team-not-found')
+          expect(statusCode).toBe(404)
+          expect(result.code).toBe('team-not-found')
+        }
       }
-    })
+    )
 
-    test('answers 502 upstream-unavailable when a team file cannot be read, not an empty list', async () => {
-      const team = await seedTeam()
+    test(
+      'answers 502 upstream-unavailable when a team file cannot be read, ' +
+        'not an empty list',
+      async () => {
+        const team = await seedTeam()
 
-      vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockRejectedValue(
-        new Error('GitHub is down')
-      )
+        vi.spyOn(mockTeamFileReader, 'getCurrentDocument').mockRejectedValue(
+          new Error('GitHub is down')
+        )
 
-      const { statusCode, result } = await get(`/v1/admin/teams/${team.id}`)
+        const { statusCode, result } = await get(`/v1/admin/teams/${team.id}`)
 
-      expect(statusCode).toBe(502)
-      expect(result.code).toBe('upstream-unavailable')
-    })
+        expect(statusCode).toBe(502)
+        expect(result.code).toBe('upstream-unavailable')
+      }
+    )
 
-    test('refuses a person who is not a Platform Admin with 403 and an access.denied event, before it reads the team or its files', async () => {
-      const team = await seedTeam()
-      const before = (await denials()).length
+    test(
+      'refuses a person who is not a Platform Admin with 403 and an ' +
+        'access.denied event, before it reads the team or its files',
+      async () => {
+        const team = await seedTeam()
+        const before = (await denials()).length
 
-      tenantFiles({})
+        tenantFiles({})
 
-      const { statusCode, result } = await get(
-        `/v1/admin/teams/${team.id}`,
-        authFor('admin-teams-plain')
-      )
+        const { statusCode, result } = await get(
+          `/v1/admin/teams/${team.id}`,
+          authFor('admin-teams-plain')
+        )
 
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('platform-admin-required')
-      expect(mockTeamFileReader.getCurrentDocument).not.toHaveBeenCalled()
-      expect(await denials()).toHaveLength(before + 1)
-    })
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('platform-admin-required')
+        expect(mockTeamFileReader.getCurrentDocument).not.toHaveBeenCalled()
+        expect(await denials()).toHaveLength(before + 1)
+      }
+    )
 
-    test('refuses a person who is not a Platform Admin even for a team that does not exist', async () => {
-      const { statusCode } = await get(
-        '/v1/admin/teams/no-such-team',
-        authFor('admin-teams-plain')
-      )
+    test(
+      'refuses a person who is not a Platform Admin even for a team that ' +
+        'does not exist',
+      async () => {
+        const { statusCode } = await get(
+          '/v1/admin/teams/no-such-team',
+          authFor('admin-teams-plain')
+        )
 
-      expect(statusCode).toBe(403)
-    })
+        expect(statusCode).toBe(403)
+      }
+    )
   })
 })

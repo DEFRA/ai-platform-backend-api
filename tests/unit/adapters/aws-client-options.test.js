@@ -35,11 +35,15 @@ describe('AWS client options', () => {
     })
   })
 
-  test('without an endpoint, leaves the endpoint and credentials to the AWS defaults', () => {
-    vi.stubEnv('AWS_REGION', 'eu-west-2')
+  test(
+    'without an endpoint, leaves the endpoint and credentials to the AWS ' +
+      'defaults',
+    () => {
+      vi.stubEnv('AWS_REGION', 'eu-west-2')
 
-    expect(awsClientOptions()).toEqual({ region: 'eu-west-2' })
-  })
+      expect(awsClientOptions()).toEqual({ region: 'eu-west-2' })
+    }
+  )
 
   test('defaults the region from AWS_REGION, then to eu-west-2', () => {
     vi.stubEnv('AWS_REGION', 'eu-west-1')

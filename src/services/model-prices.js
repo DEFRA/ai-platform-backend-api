@@ -20,7 +20,8 @@ const TOKENS_PER_MILLION = 1_000_000
  * none.
  * @param {string} modelSlug
  * @param {{promptTokens: number, completionTokens: number}} tokens
- * @param {Record<string, {inputPerMillion: number, outputPerMillion: number}>} [prices]
+ * @param {Record<string, {inputPerMillion: number, outputPerMillion: number}>}
+ *   [prices]
  * @returns {number|null}
  */
 function estimatedCostOf (modelSlug, tokens, prices = MODEL_PRICES) {
@@ -36,9 +37,4 @@ function estimatedCostOf (modelSlug, tokens, prices = MODEL_PRICES) {
   )
 }
 
-export {
-  PRICE_VERSION,
-  PRICE_CURRENCY,
-  MODEL_PRICES,
-  estimatedCostOf
-}
+export { PRICE_VERSION, PRICE_CURRENCY, MODEL_PRICES, estimatedCostOf }

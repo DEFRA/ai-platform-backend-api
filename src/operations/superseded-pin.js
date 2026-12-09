@@ -13,8 +13,10 @@ import {
  * actually applied decides, never the commits recorded since (an apply of
  * this pin's own commit can be reported after a later pin was committed). A
  * pin that cannot be read throws, so the event is redelivered.
- * @param {{reader: import('../adapters/team-file-reader.js').TeamFileReader}} deps
- * @param {{_id: string, type: string, state: string, target: {path: string}}} operation
+ * @param {{reader: import('../adapters/team-file-reader.js').TeamFileReader}}
+ *   deps
+ * @param {{_id: string, type: string, state: string, target: {path: string}}}
+ *   operation
  * @param {{status: string, appliedSha?: string}} event
  * @returns {Promise<boolean>}
  */
@@ -35,6 +37,4 @@ async function isSupersededPin ({ reader }, operation, event) {
   return document?.operationId !== operation._id
 }
 
-export {
-  isSupersededPin
-}
+export { isSupersededPin }

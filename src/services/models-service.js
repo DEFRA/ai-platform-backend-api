@@ -37,7 +37,8 @@ function invalidateModelsCache () {
  * hiding them (Phase 5 item 2). Reads are cached in-process for 5 minutes,
  * keyed by the filters used.
  * @param {import('mongodb').Db} db
- * @param {{provider?: string, tier?: string, includeIneligible?: boolean}} [filters]
+ * @param {{provider?: string, tier?: string, includeIneligible?: boolean}}
+ *   [filters]
  */
 async function listModels (
   db,
@@ -92,8 +93,4 @@ async function findModelBySlug (db, slug) {
   return model
 }
 
-export {
-  invalidateModelsCache,
-  listModels,
-  findModelBySlug
-}
+export { invalidateModelsCache, listModels, findModelBySlug }

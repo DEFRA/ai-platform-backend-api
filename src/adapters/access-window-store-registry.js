@@ -9,7 +9,8 @@ const APIM_ACCESS_WINDOW_STORE = 'apim'
  * Picks the `AccessWindowStore` for an access window mode. Refuses the mock in
  * the prod environment, where a Platform Admin's block would be recorded but
  * never reach the gateway.
- * @param {Record<string, import('./access-window-store.js').AccessWindowStore>} storesByMode
+ * @param {Record<string, import('./access-window-store.js').AccessWindowStore>}
+ *   storesByMode
  * @param {string} mode - `mock` or `apim`
  * @param {string} cdpEnvironment
  * @returns {import('./access-window-store.js').AccessWindowStore}

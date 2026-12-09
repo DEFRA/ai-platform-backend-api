@@ -1,9 +1,6 @@
 import { validateEvent } from '../contracts/message-validators.js'
 import { appliedUnreadOn, recordAppliedPin } from './applied-pin.js'
-import {
-  FAILURE_CODES,
-  projectOperation
-} from './operation-projection.js'
+import { FAILURE_CODES, projectOperation } from './operation-projection.js'
 import { findOperation } from './operation-repository.js'
 import {
   CHECKS_FAILED,
@@ -17,10 +14,7 @@ import {
   heldDeadline,
   nextResubmitAt
 } from './operation-state-machine.js'
-import {
-  writeOperation,
-  writeWithRetry
-} from './operation-writer.js'
+import { writeOperation, writeWithRetry } from './operation-writer.js'
 import { isSupersededPin } from './superseded-pin.js'
 
 const MAX_TRIES = 4
@@ -43,21 +37,30 @@ class TransientError extends Error {}
  * failure, so the message is redelivered (and can reach the dead-letter
  * queue, like any other).
  * @param {object} deps
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps.ctx
  * @param {object} deps.operations - the operations service
- * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader - reads the pin an apply ran, to tell a failed pin it did not run
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader
+ *   - reads the pin an apply ran, to tell a failed pin it did not run
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  * @param {{corroborateFailure: Function}} deps.corroborator
  * @param {{apply: Function, get: Function}} deps.controls
  * @param {{record: Function, recordBreakGlass: Function}} deps.external
- * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader - read for the pin a portal pin's apply put in the environment (`applied`)
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader}
+ *   deps.teamFileReader - read for the pin a portal pin's apply put in the
+ *   environment (`applied`)
  */
 function createEventsHandler (deps) {
   return {
     /**
      * Handles one message from the events queue.
      * @param {unknown} raw - the parsed message body
-     * @returns {Promise<{outcome: string, reason?: string, operationId?: string}>}
+     * @returns {Promise<
+     *   {outcome: string, reason?: string, operationId?: string}
+     * >}
      */
     handle: (raw) => handleEvent(deps, raw)
   }
@@ -429,7 +432,8 @@ async function afterDeployed (deps, written, decision) {
     if (revert === 'committed') {
       ctx.logger?.error(
         { operationId: written._id, alert: true },
-        'The apply recovered after its revert was committed; an engineer should check the file'
+        'The apply recovered after its revert was committed; an ' +
+          'engineer should check the file'
       )
     }
   }
@@ -567,7 +571,9 @@ function handleCancelledRevert ({ ctx }, event, operation) {
         status: event.status,
         alert: true
       },
-      'A cancelled revert was committed after all: the failed change was rolled back over the recovered apply, and an engineer should check the file'
+      'A cancelled revert was committed after all: the failed change ' +
+        'was rolled back over the recovered apply, and an engineer should ' +
+        'check the file'
     )
   }
 
@@ -634,6 +640,4 @@ async function handleForOperation (deps, event, operation) {
   return handleOperationEvent(deps, event, operation)
 }
 
-export {
-  createEventsHandler
-}
+export { createEventsHandler }

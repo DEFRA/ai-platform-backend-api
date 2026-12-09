@@ -60,16 +60,19 @@ describe('models caching', () => {
     expect(items.map((model) => model.slug)).toEqual(['a'])
   })
 
-  test('listModels with includeIneligible returns ineligible models too', async () => {
-    const db = fakeDb([
-      { slug: 'a', eligible: true },
-      { slug: 'b', eligible: false }
-    ])
+  test(
+    'listModels with ' + 'includeIneligible returns ' + 'ineligible models too',
+    async () => {
+      const db = fakeDb([
+        { slug: 'a', eligible: true },
+        { slug: 'b', eligible: false }
+      ])
 
-    const items = await listModels(db, { includeIneligible: true })
+      const items = await listModels(db, { includeIneligible: true })
 
-    expect(items.map((model) => model.slug).sort()).toEqual(['a', 'b'])
-  })
+      expect(items.map((model) => model.slug).sort()).toEqual(['a', 'b'])
+    }
+  )
 
   test('findModelBySlug caches results, including misses', async () => {
     const db = fakeDb([{ slug: 'a', eligible: true }])

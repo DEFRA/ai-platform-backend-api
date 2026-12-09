@@ -319,8 +319,29 @@ async function deploymentRows (db, environment) {
  * rows are built in memory: they are bounded by the number of teams, and
  * every read is by index.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, environment?: string, search?: string, model?: string, status?: string, credential?: string, page?: number}} params - `actor` is the token's credentials; `environment` is the first configured one when not given
- * @returns {Promise<{deployments: object[], page: number, pageSize: number, total: number, environment: string, options: {environments: string[], models: Array<{slug: string, name: string}>}}>}
+ * @param {{
+ *   actor: object,
+ *   environment?: string,
+ *   search?: string,
+ *   model?: string,
+ *   status?: string,
+ *   credential?: string,
+ *   page?: number
+ * }} params - `actor` is the token's credentials; `environment` is the first
+ *   configured one when not given
+ * @returns {Promise<
+ *   {
+ *     deployments: object[],
+ *     page: number,
+ *     pageSize: number,
+ *     total: number,
+ *     environment: string,
+ *     options: {
+ *       environments: string[],
+ *       models: Array<{slug: string, name: string}>
+ *     }
+ *   }
+ * >}
  */
 async function listTeamDeployments (
   db,
@@ -482,7 +503,8 @@ async function findTeamDeployment (db, { teamId, environment }) {
  * federated applications, each model with whether a retry would be accepted,
  * and the credential state in each of the team's environments.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, teamId: string, environment: string}} params - `actor` is the token's credentials
+ * @param {{actor: object, teamId: string, environment: string}} params -
+ *   `actor` is the token's credentials
  * @returns {Promise<object>}
  */
 async function getTeamDeployment (db, { actor, teamId, environment }) {

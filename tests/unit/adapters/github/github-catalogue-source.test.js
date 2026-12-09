@@ -79,74 +79,93 @@ describe('the GitHub catalogue source', () => {
     nock.cleanAll()
   })
 
-  test('reads through the shared GitHub client by default, with the pinned API version', async () => {
-    let sentApiVersion
+  test(
+    'reads through the shared GitHub client by default, with the pinned ' +
+      'API version',
+    async () => {
+      let sentApiVersion
 
-    nock(GITHUB_API)
-      .get(`/repos/${REPO}/git/ref/tags%2Fv0.1.0`)
-      .reply(async (request) => {
-        sentApiVersion = (await readRequest(request)).headers[
-          'x-github-api-version'
+      nock(GITHUB_API)
+        .get(`/repos/${REPO}/git/ref/tags%2Fv0.1.0`)
+        .reply(async (request) => {
+          sentApiVersion = (await readRequest(request)).headers[
+            'x-github-api-version'
+          ]
+          return [404, { message: 'not found' }]
+        })
+
+      const source = createGithubCatalogueSource({ repo: REPO })
+
+      await expect(source.fetchCatalogue({ ref: 'v0.1.0' })).rejects.toThrow()
+      expect(sentApiVersion).toBe('2026-03-10')
+    }
+  )
+
+  test(
+    'asks for a token scoped to the catalogue repository with read ' +
+      'permissions only',
+    () => {
+      const createClient = vi.fn(() => new Octokit({ auth: 'fake-token' }))
+
+      createGithubCatalogueSource({ repo: REPO, createClient })
+
+      expect(createClient.mock.calls).toEqual([
+        [
+          {
+            repositoryNames: ['ai-platform-infra'],
+            permissions: { contents: 'read' }
+          }
         ]
-        return [404, { message: 'not found' }]
+      ])
+    }
+  )
+
+  test(
+    'fetches models and providers from catalogue/**.json, excluding ' +
+      'catalogue/schema',
+    async () => {
+      mockSuccessfulFetch()
+
+      const result = await createSource().fetchCatalogue({ ref: 'v0.1.0' })
+
+      expect(result).toEqual({
+        models: [{ slug: 'gpt-4o' }],
+        providers: [{ id: 'openai' }],
+        catalogueSha: 'tree-sha-1',
+        release: 'v0.1.0'
       })
+    }
+  )
 
-    const source = createGithubCatalogueSource({ repo: REPO })
+  test(
+    'falls back to the last good ' + 'mirror when a later fetch ' + 'fails',
+    async () => {
+      const source = createSource()
 
-    await expect(source.fetchCatalogue({ ref: 'v0.1.0' })).rejects.toThrow()
-    expect(sentApiVersion).toBe('2026-03-10')
-  })
+      mockSuccessfulFetch()
+      const first = await source.fetchCatalogue({ ref: 'v0.1.0' })
 
-  test('asks for a token scoped to the catalogue repository with read permissions only', () => {
-    const createClient = vi.fn(() => new Octokit({ auth: 'fake-token' }))
+      nock(GITHUB_API)
+        .get('/repos/DEFRA/ai-platform-infra/git/ref/tags%2Fv0.1.0')
+        .reply(500, { message: 'outage' })
 
-    createGithubCatalogueSource({ repo: REPO, createClient })
+      const second = await source.fetchCatalogue({ ref: 'v0.1.0' })
 
-    expect(createClient.mock.calls).toEqual([
-      [
-        {
-          repositoryNames: ['ai-platform-infra'],
-          permissions: { contents: 'read' }
-        }
-      ]
-    ])
-  })
+      expect(second).toEqual(first)
+    }
+  )
 
-  test('fetches models and providers from catalogue/**.json, excluding catalogue/schema', async () => {
-    mockSuccessfulFetch()
+  test(
+    'throws on the first-ever fetch failure, with no mirror to fall back ' +
+      'to',
+    async () => {
+      const source = createSource()
 
-    const result = await createSource().fetchCatalogue({ ref: 'v0.1.0' })
+      nock(GITHUB_API)
+        .get('/repos/DEFRA/ai-platform-infra/git/ref/tags%2Fv0.1.0')
+        .reply(404, { message: 'not found' })
 
-    expect(result).toEqual({
-      models: [{ slug: 'gpt-4o' }],
-      providers: [{ id: 'openai' }],
-      catalogueSha: 'tree-sha-1',
-      release: 'v0.1.0'
-    })
-  })
-
-  test('falls back to the last good mirror when a later fetch fails', async () => {
-    const source = createSource()
-
-    mockSuccessfulFetch()
-    const first = await source.fetchCatalogue({ ref: 'v0.1.0' })
-
-    nock(GITHUB_API)
-      .get('/repos/DEFRA/ai-platform-infra/git/ref/tags%2Fv0.1.0')
-      .reply(500, { message: 'outage' })
-
-    const second = await source.fetchCatalogue({ ref: 'v0.1.0' })
-
-    expect(second).toEqual(first)
-  })
-
-  test('throws on the first-ever fetch failure, with no mirror to fall back to', async () => {
-    const source = createSource()
-
-    nock(GITHUB_API)
-      .get('/repos/DEFRA/ai-platform-infra/git/ref/tags%2Fv0.1.0')
-      .reply(404, { message: 'not found' })
-
-    await expect(source.fetchCatalogue({ ref: 'v0.1.0' })).rejects.toThrow()
-  })
+      await expect(source.fetchCatalogue({ ref: 'v0.1.0' })).rejects.toThrow()
+    }
+  )
 })

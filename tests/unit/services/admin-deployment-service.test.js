@@ -110,147 +110,173 @@ describe('the admin deployment service', () => {
     service.listTeamDeployments(db, { actor: ADMIN, ...params })
 
   describe('listTeamDeployments', () => {
-    test('lists one row per team in the environment, by team name, with models, status, credential and last change', async () => {
-      const beta = await team('Beta Team')
-      const alpha = await team('Alpha Team')
+    test(
+      'lists one row per team in the environment, by team name, with ' +
+        'models, status, credential and last change',
+      async () => {
+        const beta = await team('Beta Team')
+        const alpha = await team('Alpha Team')
 
-      await deployment(beta, DEV, [entry()])
-      await deployment(alpha, DEV, [
-        entry({ modelSlug: 'dep-claude' }),
-        entry({
-          status: 'deploying',
-          statusTimes: { requested: '2026-11-01T09:00:00.000Z' }
-        })
-      ])
-      await deployment(alpha, TEST, [entry()])
-      await credentialOf(alpha, DEV)
-
-      const result = await list({ environment: DEV })
-
-      expect(result).toMatchObject({
-        page: 1,
-        pageSize: 10,
-        total: 2,
-        environment: DEV
-      })
-      expect(result.deployments).toEqual([
-        {
-          teamId: alpha,
-          teamName: 'Alpha Team',
-          environment: DEV,
-          models: [
-            { slug: 'dep-claude', name: 'Dep Claude' },
-            { slug: 'dep-gpt', name: 'Dep GPT' }
-          ],
-          status: 'setting-up',
-          credential: 'active',
-          lastChangedAt: '2026-11-01T09:00:00.000Z'
-        },
-        {
-          teamId: beta,
-          teamName: 'Beta Team',
-          environment: DEV,
-          models: [{ slug: 'dep-gpt', name: 'Dep GPT' }],
-          status: 'ready',
-          credential: 'none',
-          lastChangedAt: '2026-10-30T11:00:00.000Z'
-        }
-      ])
-    })
-
-    test('defaults to the first configured environment and offers every one, and the models in this one', async () => {
-      const first = await team('First Team')
-      const second = await team('Second Team')
-
-      await deployment(first, DEV, [entry({ modelSlug: 'dep-claude' })])
-      await deployment(second, TEST, [entry({ modelSlug: 'dep-gpt' })])
-
-      const result = await list()
-
-      expect(result.environment).toBe(DEV)
-      expect(result.deployments.map(({ teamId }) => teamId)).toEqual([first])
-      expect(result.options).toEqual({
-        environments: ENVIRONMENTS,
-        models: [{ slug: 'dep-claude', name: 'Dep Claude' }]
-      })
-    })
-
-    test('leaves out a team whose models are all removed, and a removed model from a row', async () => {
-      const gone = await team('Gone Team')
-      const mixed = await team('Mixed Team')
-
-      await deployment(gone, DEV, [entry({ status: 'removed' })])
-      await deployment(mixed, DEV, [
-        entry({ status: 'removed', modelSlug: 'dep-claude' }),
-        entry()
-      ])
-
-      const result = await list({ environment: DEV })
-
-      expect(result.deployments).toHaveLength(1)
-      expect(result.deployments[0].models).toEqual([
-        { slug: 'dep-gpt', name: 'Dep GPT' }
-      ])
-    })
-
-    test('names a model by its slug when the catalogue no longer holds it', async () => {
-      const id = await team('Orphan Model Team')
-
-      await deployment(id, DEV, [entry({ modelSlug: 'dep-retired' })])
-
-      const result = await list({ environment: DEV })
-
-      expect(result.deployments[0].models).toEqual([
-        { slug: 'dep-retired', name: 'dep-retired' }
-      ])
-    })
-
-    test('a model that records no times is dated by its activation, else its request, else not at all', async () => {
-      const dated = await team('Dated Team')
-      const requested = await team('Requested Team')
-      const undated = await team('Undated Team')
-
-      await deployment(dated, DEV, [
-        entry({
-          statusTimes: undefined,
-          activatedAt: '2026-09-01T00:00:00.000Z'
-        })
-      ])
-      await deployment(requested, DEV, [
-        entry({ statusTimes: undefined, createdAt: '2026-08-01T00:00:00.000Z' })
-      ])
-      await deployment(undated, DEV, [
-        entry({ statusTimes: undefined, createdAt: undefined })
-      ])
-
-      const rows = Object.fromEntries(
-        (await list({ environment: DEV })).deployments.map((row) => [
-          row.teamName,
-          row.lastChangedAt
+        await deployment(beta, DEV, [entry()])
+        await deployment(alpha, DEV, [
+          entry({ modelSlug: 'dep-claude' }),
+          entry({
+            status: 'deploying',
+            statusTimes: { requested: '2026-11-01T09:00:00.000Z' }
+          })
         ])
-      )
+        await deployment(alpha, TEST, [entry()])
+        await credentialOf(alpha, DEV)
 
-      expect(rows).toEqual({
-        'Dated Team': '2026-09-01T00:00:00.000Z',
-        'Requested Team': '2026-08-01T00:00:00.000Z',
-        'Undated Team': null
-      })
-    })
+        const result = await list({ environment: DEV })
 
-    test('reads a status it does not know as a model still being set up, and a document with no deployments as no row', async () => {
-      const odd = await team('Odd Status Team')
-      const empty = await team('Empty Team')
+        expect(result).toMatchObject({
+          page: 1,
+          pageSize: 10,
+          total: 2,
+          environment: DEV
+        })
+        expect(result.deployments).toEqual([
+          {
+            teamId: alpha,
+            teamName: 'Alpha Team',
+            environment: DEV,
+            models: [
+              { slug: 'dep-claude', name: 'Dep Claude' },
+              { slug: 'dep-gpt', name: 'Dep GPT' }
+            ],
+            status: 'setting-up',
+            credential: 'active',
+            lastChangedAt: '2026-11-01T09:00:00.000Z'
+          },
+          {
+            teamId: beta,
+            teamName: 'Beta Team',
+            environment: DEV,
+            models: [{ slug: 'dep-gpt', name: 'Dep GPT' }],
+            status: 'ready',
+            credential: 'none',
+            lastChangedAt: '2026-10-30T11:00:00.000Z'
+          }
+        ])
+      }
+    )
 
-      await deployment(odd, DEV, [entry({ status: 'something-new' })])
-      await db
-        .collection('teamDeployments')
-        .insertOne({ teamId: empty, environment: DEV })
+    test(
+      'defaults to the first configured environment and offers every one, ' +
+        'and the models in this one',
+      async () => {
+        const first = await team('First Team')
+        const second = await team('Second Team')
 
-      const { deployments } = await list({ environment: DEV })
+        await deployment(first, DEV, [entry({ modelSlug: 'dep-claude' })])
+        await deployment(second, TEST, [entry({ modelSlug: 'dep-gpt' })])
 
-      expect(deployments).toHaveLength(1)
-      expect(deployments[0].status).toBe('setting-up')
-    })
+        const result = await list()
+
+        expect(result.environment).toBe(DEV)
+        expect(result.deployments.map(({ teamId }) => teamId)).toEqual([first])
+        expect(result.options).toEqual({
+          environments: ENVIRONMENTS,
+          models: [{ slug: 'dep-claude', name: 'Dep Claude' }]
+        })
+      }
+    )
+
+    test(
+      'leaves out a team whose models are all removed, and a removed ' +
+        'model from a row',
+      async () => {
+        const gone = await team('Gone Team')
+        const mixed = await team('Mixed Team')
+
+        await deployment(gone, DEV, [entry({ status: 'removed' })])
+        await deployment(mixed, DEV, [
+          entry({ status: 'removed', modelSlug: 'dep-claude' }),
+          entry()
+        ])
+
+        const result = await list({ environment: DEV })
+
+        expect(result.deployments).toHaveLength(1)
+        expect(result.deployments[0].models).toEqual([
+          { slug: 'dep-gpt', name: 'Dep GPT' }
+        ])
+      }
+    )
+
+    test(
+      'names a model by its slug when ' + 'the catalogue no longer holds it',
+      async () => {
+        const id = await team('Orphan Model Team')
+
+        await deployment(id, DEV, [entry({ modelSlug: 'dep-retired' })])
+
+        const result = await list({ environment: DEV })
+
+        expect(result.deployments[0].models).toEqual([
+          { slug: 'dep-retired', name: 'dep-retired' }
+        ])
+      }
+    )
+
+    test(
+      'a model that records no times is dated by its activation, else its ' +
+        'request, else not at all',
+      async () => {
+        const dated = await team('Dated Team')
+        const requested = await team('Requested Team')
+        const undated = await team('Undated Team')
+
+        await deployment(dated, DEV, [
+          entry({
+            statusTimes: undefined,
+            activatedAt: '2026-09-01T00:00:00.000Z'
+          })
+        ])
+        await deployment(requested, DEV, [
+          entry({
+            statusTimes: undefined,
+            createdAt: '2026-08-01T00:00:00.000Z'
+          })
+        ])
+        await deployment(undated, DEV, [
+          entry({ statusTimes: undefined, createdAt: undefined })
+        ])
+
+        const rows = Object.fromEntries(
+          (await list({ environment: DEV })).deployments.map((row) => [
+            row.teamName,
+            row.lastChangedAt
+          ])
+        )
+
+        expect(rows).toEqual({
+          'Dated Team': '2026-09-01T00:00:00.000Z',
+          'Requested Team': '2026-08-01T00:00:00.000Z',
+          'Undated Team': null
+        })
+      }
+    )
+
+    test(
+      'reads a status it does not know as a model still being set up, and ' +
+        'a document with no deployments as no row',
+      async () => {
+        const odd = await team('Odd Status Team')
+        const empty = await team('Empty Team')
+
+        await deployment(odd, DEV, [entry({ status: 'something-new' })])
+        await db
+          .collection('teamDeployments')
+          .insertOne({ teamId: empty, environment: DEV })
+
+        const { deployments } = await list({ environment: DEV })
+
+        expect(deployments).toHaveLength(1)
+        expect(deployments[0].status).toBe('setting-up')
+      }
+    )
 
     test('puts models with the same name in slug order', async () => {
       const first = await team('Twin Team')
@@ -272,15 +298,18 @@ describe('the admin deployment service', () => {
       ])
     })
 
-    test('names a deployment by its team id when the team record is gone', async () => {
-      const missing = new ObjectId().toString()
+    test(
+      'names a deployment by its team ' + 'id when the team record is gone',
+      async () => {
+        const missing = new ObjectId().toString()
 
-      await deployment(missing, DEV, [entry()])
+        await deployment(missing, DEV, [entry()])
 
-      const result = await list({ environment: DEV })
+        const result = await list({ environment: DEV })
 
-      expect(result.deployments[0].teamName).toBe(missing)
-    })
+        expect(result.deployments[0].teamName).toBe(missing)
+      }
+    )
 
     test.each([
       [0, 1, 0],
@@ -300,22 +329,25 @@ describe('the admin deployment service', () => {
       expect(result.deployments).toHaveLength(onPage)
     })
 
-    test('pages in team name order, and a page past the end is empty', async () => {
-      for (const name of ['Zulu', 'Alpha', 'Mike']) {
-        await deployment(await team(`${name} Page Team`), DEV, [entry()])
+    test(
+      'pages in team name order, ' + 'and a page past the end is ' + 'empty',
+      async () => {
+        for (const name of ['Zulu', 'Alpha', 'Mike']) {
+          await deployment(await team(`${name} Page Team`), DEV, [entry()])
+        }
+
+        const { deployments } = await list({ environment: DEV })
+        const past = await list({ environment: DEV, page: 2 })
+
+        expect(deployments.map(({ teamName }) => teamName)).toEqual([
+          'Alpha Page Team',
+          'Mike Page Team',
+          'Zulu Page Team'
+        ])
+        expect(past.deployments).toEqual([])
+        expect(past.total).toBe(3)
       }
-
-      const { deployments } = await list({ environment: DEV })
-      const past = await list({ environment: DEV, page: 2 })
-
-      expect(deployments.map(({ teamName }) => teamName)).toEqual([
-        'Alpha Page Team',
-        'Mike Page Team',
-        'Zulu Page Team'
-      ])
-      expect(past.deployments).toEqual([])
-      expect(past.total).toBe(3)
-    })
+    )
 
     describe('filters', () => {
       let flood
@@ -355,19 +387,23 @@ describe('the admin deployment service', () => {
         ).toEqual([flood])
       })
 
-      test('by team name literally: a pattern matches nothing and nothing is a pattern', async () => {
-        for (const search of [
-          '.*',
-          'fl.od',
-          '^Flood',
-          'Flood|Farm',
-          '[a-z]+'
-        ]) {
-          expect(
-            (await list({ environment: DEV, search })).deployments
-          ).toEqual([])
+      test(
+        'by team name literally: a pattern matches nothing and nothing is ' +
+          'a pattern',
+        async () => {
+          for (const search of [
+            '.*',
+            'fl.od',
+            '^Flood',
+            'Flood|Farm',
+            '[a-z]+'
+          ]) {
+            expect(
+              (await list({ environment: DEV, search })).deployments
+            ).toEqual([])
+          }
         }
-      })
+      )
 
       test('by model', async () => {
         expect(
@@ -500,20 +536,24 @@ describe('the admin deployment service', () => {
         ).toBe(expected)
       })
 
-      test('ignores another environment’s credential, a research key and another team’s credential', async () => {
-        const id = await team('Credential Scope')
-        const other = await team('Credential Other')
+      test(
+        'ignores another environment’s credential, a research key and ' +
+          'another team’s credential',
+        async () => {
+          const id = await team('Credential Scope')
+          const other = await team('Credential Other')
 
-        await deployment(id, DEV, [entry()])
-        await credentialOf(id, TEST)
-        await credentialOf(id, DEV, { tier: 'research' })
-        await credentialOf(other, DEV)
+          await deployment(id, DEV, [entry()])
+          await credentialOf(id, TEST)
+          await credentialOf(id, DEV, { tier: 'research' })
+          await credentialOf(other, DEV)
 
-        expect(
-          (await list({ environment: DEV, search: 'Credential Scope' }))
-            .deployments[0].credential
-        ).toBe('none')
-      })
+          expect(
+            (await list({ environment: DEV, search: 'Credential Scope' }))
+              .deployments[0].credential
+          ).toBe('none')
+        }
+      )
     })
 
     test('never carries a secret, key hint or external ID', async () => {
@@ -529,20 +569,24 @@ describe('the admin deployment service', () => {
     })
 
     describe('is refused', () => {
-      test('for a person who is not a Platform Admin: 403 platform-admin-required, audited, nothing read', async () => {
-        await expect(
-          service.listTeamDeployments(db, { actor: TEAM_ADMIN })
-        ).rejects.toMatchObject({
-          output: { statusCode: 403 },
-          data: { code: 'platform-admin-required' }
-        })
+      test(
+        'for a person who is not a Platform Admin: 403 ' +
+          'platform-admin-required, audited, nothing read',
+        async () => {
+          await expect(
+            service.listTeamDeployments(db, { actor: TEAM_ADMIN })
+          ).rejects.toMatchObject({
+            output: { statusCode: 403 },
+            data: { code: 'platform-admin-required' }
+          })
 
-        expect(
-          await db
-            .collection('auditEvents')
-            .countDocuments({ action: 'access.denied' })
-        ).toBe(1)
-      })
+          expect(
+            await db
+              .collection('auditEvents')
+              .countDocuments({ action: 'access.denied' })
+          ).toBe(1)
+        }
+      )
 
       test.each([
         [{ environment: 'not-configured' }],
@@ -578,63 +622,79 @@ describe('the admin deployment service', () => {
       expect(await db.collection('auditEvents').countDocuments()).toBe(0)
     })
 
-    test('reads a page of 200 teams in under a second, with and without filters', async () => {
-      const teamDocs = []
-      const deploymentDocs = []
+    test(
+      'reads a page of 200 teams in under a second, with and without ' +
+        'filters',
+      async () => {
+        const teamDocs = []
+        const deploymentDocs = []
 
-      for (let index = 0; index < 200; index += 1) {
-        const _id = new ObjectId()
-        const name = `Bulk Team ${String(index).padStart(3, '0')}`
+        for (let index = 0; index < 200; index += 1) {
+          const _id = new ObjectId()
+          const name = `Bulk Team ${String(index).padStart(3, '0')}`
 
-        teamDocs.push({
-          _id,
-          name,
-          normalisedName: name.toLowerCase().replaceAll(' ', '-'),
-          slug: name.toLowerCase().replaceAll(' ', '-')
-        })
-        deploymentDocs.push({
-          teamId: _id.toString(),
-          environment: DEV,
-          deployments: [entry(), entry({ modelSlug: 'dep-claude' })]
-        })
+          teamDocs.push({
+            _id,
+            name,
+            normalisedName: name.toLowerCase().replaceAll(' ', '-'),
+            slug: name.toLowerCase().replaceAll(' ', '-')
+          })
+          deploymentDocs.push({
+            teamId: _id.toString(),
+            environment: DEV,
+            deployments: [entry(), entry({ modelSlug: 'dep-claude' })]
+          })
+        }
+
+        await db.collection('teams').insertMany(teamDocs)
+        await db.collection('teamDeployments').insertMany(deploymentDocs)
+
+        for (const params of [
+          {},
+          { search: 'bulk team 19' },
+          { model: 'dep-claude', status: 'ready', credential: 'none', page: 8 }
+        ]) {
+          const started = performance.now()
+          const result = await list({ environment: DEV, ...params })
+
+          expect(result.deployments.length).toBeGreaterThan(0)
+          expect(performance.now() - started).toBeLessThan(1000)
+        }
       }
-
-      await db.collection('teams').insertMany(teamDocs)
-      await db.collection('teamDeployments').insertMany(deploymentDocs)
-
-      for (const params of [
-        {},
-        { search: 'bulk team 19' },
-        { model: 'dep-claude', status: 'ready', credential: 'none', page: 8 }
-      ]) {
-        const started = performance.now()
-        const result = await list({ environment: DEV, ...params })
-
-        expect(result.deployments.length).toBeGreaterThan(0)
-        expect(performance.now() - started).toBeLessThan(1000)
-      }
-    })
+    )
 
     describe('reads through the indexes', () => {
-      test('one environment’s deployment documents by the environment index', async () => {
-        const plan = await service
-          .deploymentDocumentsCursor(db, DEV)
-          .explain('queryPlanner')
+      test(
+        'one environment’s deployment ' +
+          'documents by the environment ' +
+          'index',
+        async () => {
+          const plan = await service
+            .deploymentDocumentsCursor(db, DEV)
+            .explain('queryPlanner')
 
-        expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain(
-          'environment_1_teamId_1'
-        )
-      })
+          expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain(
+            'environment_1_teamId_1'
+          )
+        }
+      )
 
-      test('a page of teams’ credentials by the team, environment and tier index', async () => {
-        const plan = await service
-          .teamCredentialsCursor(db, { teamIds: ['a', 'b'], environment: DEV })
-          .explain('queryPlanner')
+      test(
+        'a page of teams’ credentials by the team, environment and tier ' +
+          'index',
+        async () => {
+          const plan = await service
+            .teamCredentialsCursor(db, {
+              teamIds: ['a', 'b'],
+              environment: DEV
+            })
+            .explain('queryPlanner')
 
-        expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain(
-          'teamId_1_environment_1_tier_1'
-        )
-      })
+          expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain(
+            'teamId_1_environment_1_tier_1'
+          )
+        }
+      )
     })
   })
 
@@ -654,254 +714,288 @@ describe('the admin deployment service', () => {
       return id
     }
 
-    test('returns the team, the environment, the worst status, the credential, the client secrets, the federated applications, each model and the team’s environments', async () => {
-      const id = await seedDetail()
-      const good = entry({ id: 'op-1' })
-      const failed = entry({
-        id: 'op-2',
-        modelSlug: 'dep-claude',
-        status: 'deploy-failed',
-        failureReason: 'The deployment failed',
-        statusTimes: {
-          deploying: '2026-11-01T08:00:00.000Z',
-          'deploy-failed': '2026-11-01T09:00:00.000Z'
-        }
-      })
+    test(
+      'returns the team, the environment, the worst status, the ' +
+        'credential, the client secrets, the federated applications, each ' +
+        'model and the team’s environments',
+      async () => {
+        const id = await seedDetail()
+        const good = entry({ id: 'op-1' })
+        const failed = entry({
+          id: 'op-2',
+          modelSlug: 'dep-claude',
+          status: 'deploy-failed',
+          failureReason: 'The deployment failed',
+          statusTimes: {
+            deploying: '2026-11-01T08:00:00.000Z',
+            'deploy-failed': '2026-11-01T09:00:00.000Z'
+          }
+        })
 
-      await deployment(id, DEV, [good, failed], {
-        federations: [
-          {
-            id: 'fed-1',
-            name: 'beta-api',
-            host: 'cdp',
-            service: 'beta-api',
-            status: 'ready'
-          },
-          { id: 'fed-2', name: 'gone', host: 'cdp', status: 'removed' }
-        ]
-      })
-      await deployment(id, TEST, [entry()], {
-        adminBlocked: true,
-        adminBlockedAt: '2026-11-02T10:00:00.000Z'
-      })
-      await credentialOf(id, DEV)
-
-      const result = await detail({ teamId: id, environment: DEV })
-      const { _id: secretId } = await db
-        .collection('credentials')
-        .findOne({ teamId: id })
-
-      expect(result).toEqual({
-        team: {
-          id,
-          name: 'Detail Team',
-          status: 'disabled',
-          memberCount: 2
-        },
-        environment: DEV,
-        environmentDisabled: false,
-        status: 'needs-attention',
-        credential: { status: 'active' },
-        servicePrincipalDisabledAt: null,
-        clientSecrets: {
-          allowed: expect.any(Boolean),
-          used: 1,
-          limit: 3,
-          items: [
+        await deployment(id, DEV, [good, failed], {
+          federations: [
             {
-              id: secretId.toString(),
-              keyHint: 'ABCD',
-              name: null,
-              expiresAt: null,
-              status: 'active'
+              id: 'fed-1',
+              name: 'beta-api',
+              host: 'cdp',
+              service: 'beta-api',
+              status: 'ready'
+            },
+            { id: 'fed-2', name: 'gone', host: 'cdp', status: 'removed' }
+          ]
+        })
+        await deployment(id, TEST, [entry()], {
+          adminBlocked: true,
+          adminBlockedAt: '2026-11-02T10:00:00.000Z'
+        })
+        await credentialOf(id, DEV)
+
+        const result = await detail({ teamId: id, environment: DEV })
+        const { _id: secretId } = await db
+          .collection('credentials')
+          .findOne({ teamId: id })
+
+        expect(result).toEqual({
+          team: {
+            id,
+            name: 'Detail Team',
+            status: 'disabled',
+            memberCount: 2
+          },
+          environment: DEV,
+          environmentDisabled: false,
+          status: 'needs-attention',
+          credential: { status: 'active' },
+          servicePrincipalDisabledAt: null,
+          clientSecrets: {
+            allowed: expect.any(Boolean),
+            used: 1,
+            limit: 3,
+            items: [
+              {
+                id: secretId.toString(),
+                keyHint: 'ABCD',
+                name: null,
+                expiresAt: null,
+                status: 'active'
+              }
+            ]
+          },
+          federations: [
+            {
+              id: 'fed-1',
+              name: 'beta-api',
+              host: 'cdp',
+              service: 'beta-api',
+              status: 'ready',
+              operationId: null,
+              failureReason: null,
+              retryable: false
+            }
+          ],
+          deployments: [
+            {
+              id: 'op-1',
+              modelSlug: 'dep-gpt',
+              modelName: 'Dep GPT',
+              status: 'active',
+              detail: null,
+              updatedAt: '2026-10-30T11:00:00.000Z',
+              retryable: false
+            },
+            {
+              id: 'op-2',
+              modelSlug: 'dep-claude',
+              modelName: 'Dep Claude',
+              status: 'deploy-failed',
+              detail: 'The deployment failed',
+              updatedAt: '2026-11-01T09:00:00.000Z',
+              retryable: false
+            }
+          ],
+          environments: [
+            {
+              environment: DEV,
+              credential: { status: 'active' },
+              servicePrincipalDisabledAt: null
+            },
+            {
+              environment: TEST,
+              credential: {
+                status: 'disabled',
+                blockedAt: '2026-11-02T10:00:00.000Z',
+                held: 'none'
+              },
+              servicePrincipalDisabledAt: null
             }
           ]
-        },
-        federations: [
-          {
-            id: 'fed-1',
-            name: 'beta-api',
-            host: 'cdp',
-            service: 'beta-api',
-            status: 'ready',
-            operationId: null,
-            failureReason: null,
-            retryable: false
-          }
-        ],
-        deployments: [
-          {
-            id: 'op-1',
-            modelSlug: 'dep-gpt',
-            modelName: 'Dep GPT',
-            status: 'active',
-            detail: null,
-            updatedAt: '2026-10-30T11:00:00.000Z',
-            retryable: false
-          },
-          {
-            id: 'op-2',
-            modelSlug: 'dep-claude',
-            modelName: 'Dep Claude',
-            status: 'deploy-failed',
-            detail: 'The deployment failed',
-            updatedAt: '2026-11-01T09:00:00.000Z',
-            retryable: false
-          }
-        ],
-        environments: [
-          {
-            environment: DEV,
-            credential: { status: 'active' },
-            servicePrincipalDisabledAt: null
-          },
-          {
-            environment: TEST,
-            credential: {
-              status: 'disabled',
-              blockedAt: '2026-11-02T10:00:00.000Z',
-              held: 'none'
-            },
-            servicePrincipalDisabledAt: null
-          }
-        ]
-      })
-    })
+        })
+      }
+    )
 
-    test('lists no secrets or applications for a team that has none, and never a secret value or external id', async () => {
-      const id = await team('Bare Team')
+    test(
+      'lists no secrets or applications for a team that has none, and ' +
+        'never a secret value or external id',
+      async () => {
+        const id = await team('Bare Team')
 
-      await deployment(id, DEV, [entry()])
-      await credentialOf(id, DEV, { status: 'revoked' })
-      await credentialOf(id, DEV, {
-        keyHint: 'WXYZ',
-        expiresAt: '2020-01-01T00:00:00.000Z'
-      })
+        await deployment(id, DEV, [entry()])
+        await credentialOf(id, DEV, { status: 'revoked' })
+        await credentialOf(id, DEV, {
+          keyHint: 'WXYZ',
+          expiresAt: '2020-01-01T00:00:00.000Z'
+        })
 
-      const result = await detail({ teamId: id, environment: DEV })
+        const result = await detail({ teamId: id, environment: DEV })
 
-      expect(result.federations).toEqual([])
-      expect(result.clientSecrets).toMatchObject({ used: 0, limit: 3 })
-      expect(result.clientSecrets.items).toEqual([
-        expect.objectContaining({ keyHint: 'WXYZ', status: 'expired' })
-      ])
-      expect(JSON.stringify(result)).not.toContain('secret-external-id')
-    })
+        expect(result.federations).toEqual([])
+        expect(result.clientSecrets).toMatchObject({ used: 0, limit: 3 })
+        expect(result.clientSecrets.items).toEqual([
+          expect.objectContaining({ keyHint: 'WXYZ', status: 'expired' })
+        ])
+        expect(JSON.stringify(result)).not.toContain('secret-external-id')
+      }
+    )
 
-    test('gives the time Graph confirmed the service principal disabled, and null where it never was', async () => {
-      const id = await team('Disabled Principal Team')
-      const confirmed = '2026-11-18T09:30:00.000Z'
+    test(
+      'gives the time Graph confirmed the service principal disabled, and ' +
+        'null where it never was',
+      async () => {
+        const id = await team('Disabled Principal Team')
+        const confirmed = '2026-11-18T09:30:00.000Z'
 
-      await deployment(id, DEV, [entry()], {
-        servicePrincipalDisabledAt: confirmed
-      })
-      await deployment(id, TEST, [entry()])
-
-      expect(
-        (await detail({ teamId: id, environment: DEV }))
-          .servicePrincipalDisabledAt
-      ).toBe(confirmed)
-      expect(
-        (await detail({ teamId: id, environment: TEST }))
-          .servicePrincipalDisabledAt
-      ).toBeNull()
-    })
-
-    test('each environment of the read gives its own service principal confirmation time, null where it never was', async () => {
-      const id = await team('Per Environment Team')
-      const confirmed = '2026-11-18T09:30:00.000Z'
-
-      await deployment(id, DEV, [entry()])
-      await deployment(id, TEST, [entry()], {
-        servicePrincipalDisabledAt: confirmed
-      })
-
-      const { environments } = await detail({ teamId: id, environment: DEV })
-
-      expect(environments).toEqual([
-        expect.objectContaining({
-          environment: DEV,
-          servicePrincipalDisabledAt: null
-        }),
-        expect.objectContaining({
-          environment: TEST,
+        await deployment(id, DEV, [entry()], {
           servicePrincipalDisabledAt: confirmed
         })
-      ])
-    })
+        await deployment(id, TEST, [entry()])
 
-    test('environmentDisabled is true only for an environment the team is disabled in, whatever its status, and there is no teamDisabled', async () => {
-      const id = await team('Locked Team', {
-        status: 'active',
-        disabledEnvironments: [DEV]
-      })
+        expect(
+          (await detail({ teamId: id, environment: DEV }))
+            .servicePrincipalDisabledAt
+        ).toBe(confirmed)
+        expect(
+          (await detail({ teamId: id, environment: TEST }))
+            .servicePrincipalDisabledAt
+        ).toBeNull()
+      }
+    )
 
-      await deployment(id, DEV, [entry()])
-      await deployment(id, TEST, [entry()])
+    test(
+      'each environment of the read gives its own service principal ' +
+        'confirmation time, null where it never was',
+      async () => {
+        const id = await team('Per Environment Team')
+        const confirmed = '2026-11-18T09:30:00.000Z'
 
-      const locked = await detail({ teamId: id, environment: DEV })
+        await deployment(id, DEV, [entry()])
+        await deployment(id, TEST, [entry()], {
+          servicePrincipalDisabledAt: confirmed
+        })
 
-      expect(locked.environmentDisabled).toBe(true)
-      expect(locked).not.toHaveProperty('teamDisabled')
-      expect(
-        (await detail({ teamId: id, environment: TEST })).environmentDisabled
-      ).toBe(false)
-    })
+        const { environments } = await detail({ teamId: id, environment: DEV })
 
-    test('a team with no status reads as active, and a removed model is not listed', async () => {
-      const id = await team('Plain Team')
+        expect(environments).toEqual([
+          expect.objectContaining({
+            environment: DEV,
+            servicePrincipalDisabledAt: null
+          }),
+          expect.objectContaining({
+            environment: TEST,
+            servicePrincipalDisabledAt: confirmed
+          })
+        ])
+      }
+    )
 
-      await deployment(id, DEV, [entry(), entry({ status: 'removed' })])
+    test(
+      'environmentDisabled is true only for an environment the team is ' +
+        'disabled in, whatever its status, and there is no teamDisabled',
+      async () => {
+        const id = await team('Locked Team', {
+          status: 'active',
+          disabledEnvironments: [DEV]
+        })
 
-      const result = await detail({ teamId: id, environment: DEV })
+        await deployment(id, DEV, [entry()])
+        await deployment(id, TEST, [entry()])
 
-      expect(result.team).toMatchObject({ status: 'active', memberCount: 0 })
-      expect(result.deployments).toHaveLength(1)
-    })
+        const locked = await detail({ teamId: id, environment: DEV })
 
-    test('a team with no models left reads ready with no rows, and an environment the instance no longer lists comes after the listed ones', async () => {
-      const id = await team('Environments Team')
+        expect(locked.environmentDisabled).toBe(true)
+        expect(locked).not.toHaveProperty('teamDisabled')
+        expect(
+          (await detail({ teamId: id, environment: TEST })).environmentDisabled
+        ).toBe(false)
+      }
+    )
 
-      await db.collection('teamDeployments').insertMany([
-        { teamId: id, environment: DEV },
-        { teamId: id, environment: 'zeta-env', deployments: [] },
-        { teamId: id, environment: 'alpha-env', deployments: [] }
-      ])
+    test(
+      'a team with no status reads as active, and a removed model is not ' +
+        'listed',
+      async () => {
+        const id = await team('Plain Team')
 
-      const result = await detail({ teamId: id, environment: DEV })
+        await deployment(id, DEV, [entry(), entry({ status: 'removed' })])
 
-      expect(result).toMatchObject({ status: 'ready', deployments: [] })
-      expect(result.environments.map((e) => e.environment)).toEqual([
-        DEV,
-        'alpha-env',
-        'zeta-env'
-      ])
-    })
+        const result = await detail({ teamId: id, environment: DEV })
 
-    test('a disabled environment shows disabled, and a revoked one that is enabled again shows revoked', async () => {
-      const id = await team('Block Team')
+        expect(result.team).toMatchObject({ status: 'active', memberCount: 0 })
+        expect(result.deployments).toHaveLength(1)
+      }
+    )
 
-      await deployment(id, DEV, [entry()])
-      await credentialOf(id, DEV, { status: 'revoked' })
+    test(
+      'a team with no models left reads ready with no rows, and an ' +
+        'environment the instance no longer lists comes after the listed ' +
+        'ones',
+      async () => {
+        const id = await team('Environments Team')
 
-      expect(
-        (await detail({ teamId: id, environment: DEV })).credential
-      ).toEqual({ status: 'revoked' })
+        await db.collection('teamDeployments').insertMany([
+          { teamId: id, environment: DEV },
+          { teamId: id, environment: 'zeta-env', deployments: [] },
+          { teamId: id, environment: 'alpha-env', deployments: [] }
+        ])
 
-      await block.blockCredentials(db, {
-        teamId: id,
-        environment: DEV,
-        actor: ADMIN
-      })
+        const result = await detail({ teamId: id, environment: DEV })
 
-      expect(
-        (await detail({ teamId: id, environment: DEV })).credential
-      ).toMatchObject({
-        status: 'disabled',
-        blockedAt: expect.any(String),
-        held: 'revoked'
-      })
-    })
+        expect(result).toMatchObject({ status: 'ready', deployments: [] })
+        expect(result.environments.map((e) => e.environment)).toEqual([
+          DEV,
+          'alpha-env',
+          'zeta-env'
+        ])
+      }
+    )
+
+    test(
+      'a disabled environment shows disabled, and a revoked one that is ' +
+        'enabled again shows revoked',
+      async () => {
+        const id = await team('Block Team')
+
+        await deployment(id, DEV, [entry()])
+        await credentialOf(id, DEV, { status: 'revoked' })
+
+        expect(
+          (await detail({ teamId: id, environment: DEV })).credential
+        ).toEqual({ status: 'revoked' })
+
+        await block.blockCredentials(db, {
+          teamId: id,
+          environment: DEV,
+          actor: ADMIN
+        })
+
+        expect(
+          (await detail({ teamId: id, environment: DEV })).credential
+        ).toMatchObject({
+          status: 'disabled',
+          blockedAt: expect.any(String),
+          held: 'revoked'
+        })
+      }
+    )
 
     describe('retryable comes from the model’s operation', () => {
       async function withOperation (entryFields, operation) {
@@ -1005,51 +1099,64 @@ describe('the admin deployment service', () => {
       })
     })
 
-    test('is 404 when the team record is gone though its document is not', async () => {
-      const missing = new ObjectId().toString()
+    test(
+      'is 404 when the team record is ' + 'gone though its document is not',
+      async () => {
+        const missing = new ObjectId().toString()
 
-      await deployment(missing, DEV, [entry()])
+        await deployment(missing, DEV, [entry()])
 
-      await expect(
-        detail({ teamId: missing, environment: DEV })
-      ).rejects.toMatchObject({ data: { code: 'deployment-not-found' } })
-    })
+        await expect(
+          detail({ teamId: missing, environment: DEV })
+        ).rejects.toMatchObject({ data: { code: 'deployment-not-found' } })
+      }
+    )
 
-    test('is refused for a person who is not a Platform Admin, before anything is read, audited', async () => {
-      const id = await seedDetail()
+    test(
+      'is refused for a person who is not a Platform Admin, before ' +
+        'anything is read, audited',
+      async () => {
+        const id = await seedDetail()
 
-      await deployment(id, DEV, [entry()])
+        await deployment(id, DEV, [entry()])
 
-      await expect(
-        service.getTeamDeployment(db, {
-          actor: TEAM_ADMIN,
-          teamId: id,
-          environment: DEV
+        await expect(
+          service.getTeamDeployment(db, {
+            actor: TEAM_ADMIN,
+            teamId: id,
+            environment: DEV
+          })
+        ).rejects.toMatchObject({
+          output: { statusCode: 403 },
+          data: { code: 'platform-admin-required' }
         })
-      ).rejects.toMatchObject({
-        output: { statusCode: 403 },
-        data: { code: 'platform-admin-required' }
-      })
-      expect(
-        await db.collection('auditEvents').findOne({ action: 'access.denied' })
-      ).toMatchObject({ resource: 'teamDeployment', resourceId: id })
-    })
+        expect(
+          await db
+            .collection('auditEvents')
+            .findOne({ action: 'access.denied' })
+        ).toMatchObject({ resource: 'teamDeployment', resourceId: id })
+      }
+    )
 
-    test('shows a secret only by the end of its key, never a value or external ID, and writes no event', async () => {
-      const id = await seedDetail()
+    test(
+      'shows a secret only by the end of its key, never a value or ' +
+        'external ID, and writes no event',
+      async () => {
+        const id = await seedDetail()
 
-      await deployment(id, DEV, [entry()])
-      await credentialOf(id, DEV, { secret: 'shh-value', value: 'shh-value' })
+        await deployment(id, DEV, [entry()])
+        await credentialOf(id, DEV, { secret: 'shh-value', value: 'shh-value' })
 
-      const result = await detail({ teamId: id, environment: DEV })
-      const text = JSON.stringify(result)
+        const result = await detail({ teamId: id, environment: DEV })
+        const text = JSON.stringify(result)
 
-      expect(result.clientSecrets.items).toEqual([
-        expect.objectContaining({ keyHint: 'ABCD' })
-      ])
-      expect(text).not.toContain('shh-value')
-      expect(text).not.toContain('secret-external-id')
-      expect(await db.collection('auditEvents').countDocuments()).toBe(0)
-    })
+        expect(result.clientSecrets.items).toEqual([
+          expect.objectContaining({ keyHint: 'ABCD' })
+        ])
+        expect(text).not.toContain('shh-value')
+        expect(text).not.toContain('secret-external-id')
+        expect(await db.collection('auditEvents').countDocuments()).toBe(0)
+      }
+    )
   })
 })

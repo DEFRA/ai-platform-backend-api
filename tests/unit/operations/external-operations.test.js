@@ -3,11 +3,7 @@ import { MongoClient } from 'mongodb'
 import { createExternalOperations } from '../../../src/operations/external-operations.js'
 import { gitopsSettings } from '../../../src/operations/gitops-settings.js'
 import { createOperationIndexes } from '../../../src/operations/operation-repository.js'
-import {
-  exampleEvent,
-  OID,
-  SHA
-} from '../../fixtures/gitops-messages.js'
+import { exampleEvent, OID, SHA } from '../../fixtures/gitops-messages.js'
 
 const DATABASE = 'external-operations-test'
 const REPOSITORY = 'DEFRA/ai-platform-tenants'
@@ -71,49 +67,53 @@ describe('external-operations', () => {
   })
 
   describe('record', () => {
-    test('records a run the portal did not start as one external operation of its own', async () => {
-      const event = externalEvent('requested')
+    test(
+      'records a run the portal did not start as one external operation ' +
+        'of its own',
+      async () => {
+        const event = externalEvent('requested')
 
-      const result = await external.record(event)
-      const [stored] = await operations()
+        const result = await external.record(event)
+        const [stored] = await operations()
 
-      expect(result.outcome).toBe('recorded')
-      expect(await operations()).toHaveLength(1)
-      expect(stored).toMatchObject({
-        _id: result.operation._id,
-        type: 'external.write',
-        externalKey: `${REPOSITORY}:${event.runId}`,
-        teamId: 'alpha',
-        environment: 'infradev',
-        target: {
-          repository: REPOSITORY,
-          team: 'alpha',
-          path: 'environments/infradev/alpha.json'
-        },
-        items: [],
-        requestedBy: `entra:${OID}`,
-        source: 'submit',
-        state: 'requested',
-        stateVersion: 0,
-        attempt: 1,
-        reconcileCount: 0,
-        gitops: {
-          submitRunId: event.runId,
-          submitRunUrl: event.runUrl
-        },
-        outbox: [],
-        outboxPending: false
-      })
-      expect(stored.history).toEqual([
-        {
-          state: 'requested',
-          at: event.timestamp,
-          receivedAt: expect.any(String),
+        expect(result.outcome).toBe('recorded')
+        expect(await operations()).toHaveLength(1)
+        expect(stored).toMatchObject({
+          _id: result.operation._id,
+          type: 'external.write',
+          externalKey: `${REPOSITORY}:${event.runId}`,
+          teamId: 'alpha',
+          environment: 'infradev',
+          target: {
+            repository: REPOSITORY,
+            team: 'alpha',
+            path: 'environments/infradev/alpha.json'
+          },
+          items: [],
+          requestedBy: `entra:${OID}`,
           source: 'submit',
-          eventId: event.eventId
-        }
-      ])
-    })
+          state: 'requested',
+          stateVersion: 0,
+          attempt: 1,
+          reconcileCount: 0,
+          gitops: {
+            submitRunId: event.runId,
+            submitRunUrl: event.runUrl
+          },
+          outbox: [],
+          outboxPending: false
+        })
+        expect(stored.history).toEqual([
+          {
+            state: 'requested',
+            at: event.timestamp,
+            receivedAt: expect.any(String),
+            source: 'submit',
+            eventId: event.eventId
+          }
+        ])
+      }
+    )
 
     test('holds no slot, so it never blocks the team file', async () => {
       await external.record(externalEvent('requested'))
@@ -224,64 +224,76 @@ describe('external-operations', () => {
         }
       }
 
-      test('reads the operation again and applies the event when another writer moved it first', async () => {
-        const requested = externalEvent('requested')
-        const committed = externalEvent('committed', {
-          runId: requested.runId
-        })
+      test(
+        'reads the operation again and applies the event when another ' +
+          'writer moved it first',
+        async () => {
+          const requested = externalEvent('requested')
+          const committed = externalEvent('committed', {
+            runId: requested.runId
+          })
 
-        await external.record(requested)
+          await external.record(requested)
 
-        const result = await build({ db: racingDb() }).record(committed)
-        const [stored] = await operations()
+          const result = await build({ db: racingDb() }).record(committed)
+          const [stored] = await operations()
 
-        expect(result.outcome).toBe('advanced')
-        expect(result.operation.state).toBe('committed')
-        expect(stored).toMatchObject({ state: 'committed', stateVersion: 2 })
-        expect(stored.history.map(({ eventId }) => eventId)).toContain(
-          committed.eventId
-        )
-      })
-
-      test('reports a duplicate when the competing writer recorded the very event', async () => {
-        const requested = externalEvent('requested')
-        const committed = externalEvent('committed', {
-          runId: requested.runId
-        })
-
-        await external.record(requested)
-
-        const result = await build({
-          db: racingDb(committed.eventId)
-        }).record(committed)
-
-        expect(result.outcome).toBe('duplicate')
-      })
-
-      test('does not report an event advanced when its write kept losing, so the message is redelivered', async () => {
-        const requested = externalEvent('requested')
-
-        await external.record(requested)
-
-        const always = {
-          collection (name) {
-            const collection = db.collection(name)
-
-            if (name === 'operations') {
-              collection.findOneAndUpdate = async () => null
-            }
-
-            return collection
-          }
-        }
-
-        await expect(
-          build({ db: always }).record(
-            externalEvent('committed', { runId: requested.runId })
+          expect(result.outcome).toBe('advanced')
+          expect(result.operation.state).toBe('committed')
+          expect(stored).toMatchObject({ state: 'committed', stateVersion: 2 })
+          expect(stored.history.map(({ eventId }) => eventId)).toContain(
+            committed.eventId
           )
-        ).rejects.toThrow('kept moving')
-        expect((await operations())[0].state).toBe('requested')
-      })
+        }
+      )
+
+      test(
+        'reports a duplicate when the competing writer recorded the very ' +
+          'event',
+        async () => {
+          const requested = externalEvent('requested')
+          const committed = externalEvent('committed', {
+            runId: requested.runId
+          })
+
+          await external.record(requested)
+
+          const result = await build({
+            db: racingDb(committed.eventId)
+          }).record(committed)
+
+          expect(result.outcome).toBe('duplicate')
+        }
+      )
+
+      test(
+        'does not report an event advanced when its write kept losing, so ' +
+          'the message is redelivered',
+        async () => {
+          const requested = externalEvent('requested')
+
+          await external.record(requested)
+
+          const always = {
+            collection (name) {
+              const collection = db.collection(name)
+
+              if (name === 'operations') {
+                collection.findOneAndUpdate = async () => null
+              }
+
+              return collection
+            }
+          }
+
+          await expect(
+            build({ db: always }).record(
+              externalEvent('committed', { runId: requested.runId })
+            )
+          ).rejects.toThrow('kept moving')
+          expect((await operations())[0].state).toBe('requested')
+        }
+      )
 
       test('advances the operation by rank', async () => {
         const requested = externalEvent('requested')
@@ -325,20 +337,23 @@ describe('external-operations', () => {
         expect(corroborator.corroborateRun).toHaveBeenCalledTimes(1)
       })
 
-      test('does nothing for a repeat of an event it has recorded', async () => {
-        const event = externalEvent('requested')
-        const first = await external.record(event)
-        const before = await db
-          .collection('operations')
-          .findOne({ _id: first.operation._id })
+      test(
+        'does nothing for a repeat ' + 'of an event it has recorded',
+        async () => {
+          const event = externalEvent('requested')
+          const first = await external.record(event)
+          const before = await db
+            .collection('operations')
+            .findOne({ _id: first.operation._id })
 
-        const result = await external.record(event)
+          const result = await external.record(event)
 
-        expect(result.outcome).toBe('duplicate')
-        expect(
-          await db.collection('operations').findOne({ _id: before._id })
-        ).toEqual(before)
-      })
+          expect(result.outcome).toBe('duplicate')
+          expect(
+            await db.collection('operations').findOne({ _id: before._id })
+          ).toEqual(before)
+        }
+      )
 
       test('does nothing for a repeat of a later event', async () => {
         const requested = externalEvent('requested')
@@ -372,21 +387,25 @@ describe('external-operations', () => {
         expect((await operations())[0].state).toBe('deploy-failed')
       })
 
-      test('fills a missing fact from an event of a lower rank without moving the state', async () => {
-        const committed = externalEvent('committed')
+      test(
+        'fills a missing fact from an event of a lower rank without ' +
+          'moving the state',
+        async () => {
+          const committed = externalEvent('committed')
 
-        await external.record(committed)
+          await external.record(committed)
 
-        const result = await external.record(
-          externalEvent('requested', { runId: committed.runId })
-        )
-        const [stored] = await operations()
+          const result = await external.record(
+            externalEvent('requested', { runId: committed.runId })
+          )
+          const [stored] = await operations()
 
-        expect(result.outcome).toBe('advanced')
-        expect(stored.state).toBe('committed')
-        expect(stored.history).toHaveLength(1)
-        expect(stored.gitops.submitRunId).toBe(committed.runId)
-      })
+          expect(result.outcome).toBe('advanced')
+          expect(stored.state).toBe('committed')
+          expect(stored.history).toHaveLength(1)
+          expect(stored.gitops.submitRunId).toBe(committed.runId)
+        }
+      )
 
       test('does not record another audit event', async () => {
         const requested = externalEvent('requested')
@@ -423,7 +442,8 @@ describe('external-operations', () => {
 
         expect(logger.warn).toHaveBeenCalledWith(
           { eventId: event.eventId, reason: 'not-on-main' },
-          'An event for a run the portal has no operation for was not corroborated, dropped'
+          'An event for a run the portal has no operation for was not ' +
+            'corroborated, dropped'
         )
       })
 
@@ -435,118 +455,145 @@ describe('external-operations', () => {
     })
 
     describe('when another instance records the same run first', () => {
-      test('returns the existing operation and advances it, recording once', async () => {
-        const requested = externalEvent('requested')
-        const committed = externalEvent('committed', {
-          runId: requested.runId
-        })
-        const other = build()
+      test(
+        'returns the existing operation ' + 'and advances it, recording once',
+        async () => {
+          const requested = externalEvent('requested')
+          const committed = externalEvent('committed', {
+            runId: requested.runId
+          })
+          const other = build()
 
-        corroborator.corroborateRun.mockImplementationOnce(async () => {
-          await other.record(requested)
+          corroborator.corroborateRun.mockImplementationOnce(async () => {
+            await other.record(requested)
 
-          return { ok: true }
-        })
+            return { ok: true }
+          })
 
-        const result = await external.record(committed)
+          const result = await external.record(committed)
 
-        expect(result.outcome).toBe('advanced')
-        expect(result.operation.state).toBe('committed')
-        expect(await operations()).toHaveLength(1)
-        expect(await auditEvents()).toHaveLength(1)
-      })
-
-      test('reports a duplicate when the other instance recorded the very same event', async () => {
-        const event = externalEvent('requested')
-        const other = build()
-
-        corroborator.corroborateRun.mockImplementationOnce(async () => {
-          await other.record(event)
-
-          return { ok: true }
-        })
-
-        const result = await external.record(event)
-
-        expect(result.outcome).toBe('duplicate')
-        expect(await operations()).toHaveLength(1)
-      })
-    })
-
-    test('propagates a failure that is not a duplicate key, recording nothing', async () => {
-      const failing = {
-        collection (name) {
-          const collection = db.collection(name)
-
-          return name === 'operations'
-            ? {
-                findOne: (...args) => collection.findOne(...args),
-                insertOne: () => Promise.reject(new Error('disk is full'))
-              }
-            : collection
+          expect(result.outcome).toBe('advanced')
+          expect(result.operation.state).toBe('committed')
+          expect(await operations()).toHaveLength(1)
+          expect(await auditEvents()).toHaveLength(1)
         }
-      }
-
-      await expect(
-        build({ db: failing }).record(externalEvent('requested'))
-      ).rejects.toThrow('disk is full')
-      expect(await auditEvents()).toEqual([])
-    })
-
-    test('propagates a failure of the corroborator so the event is retried', async () => {
-      corroborator.corroborateRun.mockRejectedValue(new Error('GitHub down'))
-
-      await expect(external.record(externalEvent('requested'))).rejects.toThrow(
-        'GitHub down'
       )
-      expect(await operations()).toEqual([])
+
+      test(
+        'reports a duplicate when the other instance recorded the very ' +
+          'same event',
+        async () => {
+          const event = externalEvent('requested')
+          const other = build()
+
+          corroborator.corroborateRun.mockImplementationOnce(async () => {
+            await other.record(event)
+
+            return { ok: true }
+          })
+
+          const result = await external.record(event)
+
+          expect(result.outcome).toBe('duplicate')
+          expect(await operations()).toHaveLength(1)
+        }
+      )
     })
+
+    test(
+      'propagates a failure that is not ' +
+        'a duplicate key, recording nothing',
+      async () => {
+        const failing = {
+          collection (name) {
+            const collection = db.collection(name)
+
+            return name === 'operations'
+              ? {
+                  findOne: (...args) => collection.findOne(...args),
+                  insertOne: () => Promise.reject(new Error('disk is full'))
+                }
+              : collection
+          }
+        }
+
+        await expect(
+          build({ db: failing }).record(externalEvent('requested'))
+        ).rejects.toThrow('disk is full')
+        expect(await auditEvents()).toEqual([])
+      }
+    )
+
+    test(
+      'propagates a failure of the ' +
+        'corroborator so the event is ' +
+        'retried',
+      async () => {
+        corroborator.corroborateRun.mockRejectedValue(new Error('GitHub down'))
+
+        await expect(
+          external.record(externalEvent('requested'))
+        ).rejects.toThrow('GitHub down')
+        expect(await operations()).toEqual([])
+      }
+    )
 
     describe('the audit event', () => {
-      test('is written once, as operation.external by the requester', async () => {
-        const event = externalEvent('requested')
+      test(
+        'is written once, as ' + 'operation.external by the ' + 'requester',
+        async () => {
+          const event = externalEvent('requested')
 
-        const { operation } = await external.record(event)
-        await external.record(event)
+          const { operation } = await external.record(event)
+          await external.record(event)
 
-        const events = await auditEvents()
+          const events = await auditEvents()
 
-        expect(events).toHaveLength(1)
-        expect(events[0]).toMatchObject({
-          actorUserId: event.requestedBy,
-          action: 'operation.external',
-          resource: 'operation',
-          resourceId: operation._id,
-          outcome: 'success',
-          code: 'external.write',
-          reason: 'submit requested'
-        })
-      })
+          expect(events).toHaveLength(1)
+          expect(events[0]).toMatchObject({
+            actorUserId: event.requestedBy,
+            action: 'operation.external',
+            resource: 'operation',
+            resourceId: operation._id,
+            outcome: 'success',
+            code: 'external.write',
+            reason: 'submit requested'
+          })
+        }
+      )
 
-      test('names the team the run is for by its id, never its slug, and the environment', async () => {
-        const { insertedId } = await db
-          .collection('teams')
-          .insertOne({ name: 'Alpha', slug: 'alpha' })
+      test(
+        'names the team the run is for by its id, never its slug, and the ' +
+          'environment',
+        async () => {
+          const { insertedId } = await db
+            .collection('teams')
+            .insertOne({ name: 'Alpha', slug: 'alpha' })
 
-        await external.record(externalEvent('requested'))
+          await external.record(externalEvent('requested'))
 
-        const [event] = await auditEvents()
+          const [event] = await auditEvents()
 
-        expect(event).toMatchObject({
-          teamId: insertedId.toString(),
-          environment: 'infradev'
-        })
-        expect(event.teamId).not.toBe('alpha')
-      })
+          expect(event).toMatchObject({
+            teamId: insertedId.toString(),
+            environment: 'infradev'
+          })
+          expect(event.teamId).not.toBe('alpha')
+        }
+      )
 
-      test('names no team when no team holds the slug, but still the environment', async () => {
-        await external.record(externalEvent('requested'))
+      test(
+        'names no team when no team holds the slug, but still the ' +
+          'environment',
+        async () => {
+          await external.record(externalEvent('requested'))
 
-        const [event] = await auditEvents()
+          const [event] = await auditEvents()
 
-        expect(event).toMatchObject({ environment: 'infradev' })
-        expect(event).not.toHaveProperty('teamId')
-      })
+          expect(event).toMatchObject({ environment: 'infradev' })
+          expect(event).not.toHaveProperty('teamId')
+        }
+      )
     })
   })
 
@@ -562,42 +609,51 @@ describe('external-operations', () => {
       })
     }
 
-    test('records an engineer commit as one break-glass operation keyed by its commit', async () => {
-      const event = breakGlass()
+    test(
+      'records an engineer commit as one break-glass operation keyed by ' +
+        'its commit',
+      async () => {
+        const event = breakGlass()
 
-      const result = await external.recordBreakGlass(event)
-      const [stored] = await operations()
+        const result = await external.recordBreakGlass(event)
+        const [stored] = await operations()
 
-      expect(result.outcome).toBe('recorded')
-      expect(stored).toMatchObject({
-        type: 'break-glass',
-        externalKey: `${REPOSITORY}:${SHA}`,
-        teamId: 'infradev',
-        environment: 'infradev',
-        requestedBy: `entra:${OID}`,
-        items: [],
-        state: 'committed'
-      })
-      expect(stored).not.toHaveProperty('slot')
-      expect(corroborator.corroborateCommit).toHaveBeenCalledWith(event)
-      expect(corroborator.corroborateRun).not.toHaveBeenCalled()
-    })
-
-    test('audits it once as operation.external with the type break-glass', async () => {
-      const { operation } = await external.recordBreakGlass(breakGlass())
-
-      const events = await auditEvents()
-
-      expect(events).toEqual([
-        expect.objectContaining({
-          action: 'operation.external',
-          resourceId: operation._id,
-          code: 'break-glass',
-          environment: 'infradev'
+        expect(result.outcome).toBe('recorded')
+        expect(stored).toMatchObject({
+          type: 'break-glass',
+          externalKey: `${REPOSITORY}:${SHA}`,
+          teamId: 'infradev',
+          environment: 'infradev',
+          requestedBy: `entra:${OID}`,
+          items: [],
+          state: 'committed'
         })
-      ])
-      expect(events[0]).not.toHaveProperty('teamId')
-    })
+        expect(stored).not.toHaveProperty('slot')
+        expect(corroborator.corroborateCommit).toHaveBeenCalledWith(event)
+        expect(corroborator.corroborateRun).not.toHaveBeenCalled()
+      }
+    )
+
+    test(
+      'audits it once as ' +
+        'operation.external with the ' +
+        'type break-glass',
+      async () => {
+        const { operation } = await external.recordBreakGlass(breakGlass())
+
+        const events = await auditEvents()
+
+        expect(events).toEqual([
+          expect.objectContaining({
+            action: 'operation.external',
+            resourceId: operation._id,
+            code: 'break-glass',
+            environment: 'infradev'
+          })
+        ])
+        expect(events[0]).not.toHaveProperty('teamId')
+      }
+    )
 
     test('records a commit once, however often it is reported', async () => {
       await external.recordBreakGlass(breakGlass())

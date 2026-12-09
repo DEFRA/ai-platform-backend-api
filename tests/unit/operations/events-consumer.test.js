@@ -40,7 +40,8 @@ describe('createMessageHandler', () => {
 
     const message = { MessageId: 'm-1', Body: JSON.stringify(event) }
 
-    // With `alwaysAcknowledge` the library deletes the message once this resolves.
+    // With `alwaysAcknowledge` the library deletes the message once this
+    // resolves.
     await expect(
       createMessageHandler(handler, logger)(message)
     ).resolves.toBeUndefined()
@@ -67,7 +68,8 @@ describe('createMessageHandler', () => {
     ['an empty body', ''],
     ['no body at all', undefined]
   ])(
-    'logs %s with the message ID only and acknowledges it without calling the handler',
+    'logs %s with the message ID only and acknowledges it without ' +
+      'calling the handler',
     async (name, body) => {
       const dropped = { MessageId: 'm-2', Body: body }
 
@@ -93,16 +95,19 @@ describe('createMessageHandler', () => {
     expect(handler.handle).not.toHaveBeenCalled()
   })
 
-  test('lets a handler error propagate so the message is redelivered', async () => {
-    const failure = new Error('database is down')
+  test(
+    'lets a handler error ' + 'propagate so the message is ' + 'redelivered',
+    async () => {
+      const failure = new Error('database is down')
 
-    handler.handle.mockRejectedValue(failure)
+      handler.handle.mockRejectedValue(failure)
 
-    await expect(
-      createMessageHandler(handler, logger)({ MessageId: 'm-4', Body: '{}' })
-    ).rejects.toBe(failure)
-    expect(logger.warn).not.toHaveBeenCalled()
-  })
+      await expect(
+        createMessageHandler(handler, logger)({ MessageId: 'm-4', Body: '{}' })
+      ).rejects.toBe(failure)
+      expect(logger.warn).not.toHaveBeenCalled()
+    }
+  )
 })
 
 describe('createEventsConsumer', () => {
@@ -206,102 +211,121 @@ describe('createEventsConsumer', () => {
 
     beforeEach(() => serveReceives([200, { Messages: [message(event)] }]))
 
-    test('hands the parsed event to the handler and then deletes the message', async () => {
-      create().start()
+    test(
+      'hands the parsed event to the ' +
+        'handler and then deletes the ' +
+        'message',
+      async () => {
+        create().start()
 
-      await until(() => expect(deleted).toHaveLength(1))
+        await until(() => expect(deleted).toHaveLength(1))
 
-      expect(handler.handle).toHaveBeenCalledTimes(1)
-      expect(handler.handle).toHaveBeenCalledWith(event)
-      expect(deleted[0]).toEqual({
-        QueueUrl: QUEUE_URL,
-        ReceiptHandle: 'receipt-m-1'
-      })
-      expect(handler.handle.mock.invocationCallOrder[0]).toBeLessThan(
-        Date.now()
-      )
-      expect(logger.warn).not.toHaveBeenCalled()
-      expect(logger.error).not.toHaveBeenCalled()
-    })
+        expect(handler.handle).toHaveBeenCalledTimes(1)
+        expect(handler.handle).toHaveBeenCalledWith(event)
+        expect(deleted[0]).toEqual({
+          QueueUrl: QUEUE_URL,
+          ReceiptHandle: 'receipt-m-1'
+        })
+        expect(handler.handle.mock.invocationCallOrder[0]).toBeLessThan(
+          Date.now()
+        )
+        expect(logger.warn).not.toHaveBeenCalled()
+        expect(logger.error).not.toHaveBeenCalled()
+      }
+    )
 
-    test('polls for one message at a time with the configured wait', async () => {
-      create().start()
+    test(
+      'polls for one message at a ' + 'time with the configured ' + 'wait',
+      async () => {
+        create().start()
 
-      await until(() => expect(received.length).toBeGreaterThan(0))
+        await until(() => expect(received.length).toBeGreaterThan(0))
 
-      expect(received[0]).toMatchObject({
-        QueueUrl: QUEUE_URL,
-        MaxNumberOfMessages: 1,
-        WaitTimeSeconds: 1,
-        VisibilityTimeout: 60
-      })
-    })
+        expect(received[0]).toMatchObject({
+          QueueUrl: QUEUE_URL,
+          MaxNumberOfMessages: 1,
+          WaitTimeSeconds: 1,
+          VisibilityTimeout: 60
+        })
+      }
+    )
 
-    test('does not delete the message before the handler has finished', async () => {
-      let release
-      const gate = new Promise((resolve) => {
-        release = resolve
-      })
-
-      handler.handle.mockReturnValue(gate)
-      create().start()
-
-      await until(() => expect(handler.handle).toHaveBeenCalled())
-      await new Promise((resolve) => setTimeout(resolve, 100))
-
-      expect(deleted).toEqual([])
-
-      release()
-      await until(() => expect(deleted).toHaveLength(1))
-    })
-
-    test('stop waits for a handler that is already running, so its write is not cut off', async () => {
-      const events = create()
-      let release
-      let wrote = false
-
-      handler.handle.mockImplementation(async () => {
-        await new Promise((resolve) => {
+    test(
+      'does not delete the message ' + 'before the handler has ' + 'finished',
+      async () => {
+        let release
+        const gate = new Promise((resolve) => {
           release = resolve
         })
-        wrote = true
-      })
-      events.start()
-      await until(() => expect(handler.handle).toHaveBeenCalled())
 
-      let stopped = false
-      const stopping = events.stop({ abort: true }).then(() => {
-        stopped = true
-      })
+        handler.handle.mockReturnValue(gate)
+        create().start()
 
-      await new Promise((resolve) => setTimeout(resolve, 100))
+        await until(() => expect(handler.handle).toHaveBeenCalled())
+        await new Promise((resolve) => setTimeout(resolve, 100))
 
-      expect(events.isRunning).toBe(false)
-      expect(stopped).toBe(false)
+        expect(deleted).toEqual([])
 
-      release()
-      await stopping
+        release()
+        await until(() => expect(deleted).toHaveLength(1))
+      }
+    )
 
-      expect(wrote).toBe(true)
-      expect(stopped).toBe(true)
-    })
+    test(
+      'stop waits for a handler that is already running, so its write is ' +
+        'not cut off',
+      async () => {
+        const events = create()
+        let release
+        let wrote = false
 
-    test('stop does not wait past its bound for a handler that never finishes', async () => {
-      const events = create({
-        settings: { ...SETTINGS, drainTimeoutMs: 100 }
-      })
+        handler.handle.mockImplementation(async () => {
+          await new Promise((resolve) => {
+            release = resolve
+          })
+          wrote = true
+        })
+        events.start()
+        await until(() => expect(handler.handle).toHaveBeenCalled())
 
-      handler.handle.mockReturnValue(new Promise(() => {}))
-      events.start()
-      await until(() => expect(handler.handle).toHaveBeenCalled())
+        let stopped = false
+        const stopping = events.stop({ abort: true }).then(() => {
+          stopped = true
+        })
 
-      const started = Date.now()
+        await new Promise((resolve) => setTimeout(resolve, 100))
 
-      await events.stop({ abort: true })
+        expect(events.isRunning).toBe(false)
+        expect(stopped).toBe(false)
 
-      expect(Date.now() - started).toBeGreaterThanOrEqual(90)
-      expect(Date.now() - started).toBeLessThan(2000)
-    })
+        release()
+        await stopping
+
+        expect(wrote).toBe(true)
+        expect(stopped).toBe(true)
+      }
+    )
+
+    test(
+      'stop does not wait past its bound ' +
+        'for a handler that never finishes',
+      async () => {
+        const events = create({
+          settings: { ...SETTINGS, drainTimeoutMs: 100 }
+        })
+
+        handler.handle.mockReturnValue(new Promise(() => {}))
+        events.start()
+        await until(() => expect(handler.handle).toHaveBeenCalled())
+
+        const started = Date.now()
+
+        await events.stop({ abort: true })
+
+        expect(Date.now() - started).toBeGreaterThanOrEqual(90)
+        expect(Date.now() - started).toBeLessThan(2000)
+      }
+    )
   })
 
   describe('start and stop', () => {
@@ -318,7 +342,8 @@ describe('createEventsConsumer', () => {
     })
 
     // A poll already in flight when a consumer is stopped and started again
-    // finishes against the empty reply; waiting lets it end before the next test.
+    // finishes against the empty reply; waiting lets it end before the next
+    // test.
     async function settle () {
       await new Promise((resolve) => setTimeout(resolve, 150))
     }
@@ -378,35 +403,43 @@ describe('createEventsConsumer', () => {
 
     beforeEach(() => serveReceives([200, { Messages: [message(event)] }]))
 
-    test('logs the message ID and the failure without the body, and leaves the message on the queue', async () => {
-      handler.handle.mockRejectedValue(new Error('database is down'))
-      create().start()
+    test(
+      'logs the message ID and the failure without the body, and leaves ' +
+        'the message on the queue',
+      async () => {
+        handler.handle.mockRejectedValue(new Error('database is down'))
+        create().start()
 
-      await until(() => expect(logger.warn).toHaveBeenCalledTimes(1))
-      await new Promise((resolve) => setTimeout(resolve, 100))
+        await until(() => expect(logger.warn).toHaveBeenCalledTimes(1))
+        await new Promise((resolve) => setTimeout(resolve, 100))
 
-      expect(logger.warn).toHaveBeenCalledWith(
-        { messageId: 'm-1', message: 'database is down' },
-        'An event could not be handled and will be redelivered'
-      )
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(
-        event.requestedBy
-      )
-      expect(deleted).toEqual([])
-    })
+        expect(logger.warn).toHaveBeenCalledWith(
+          { messageId: 'm-1', message: 'database is down' },
+          'An event could not be handled and will be redelivered'
+        )
+        expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(
+          event.requestedBy
+        )
+        expect(deleted).toEqual([])
+      }
+    )
 
-    test('logs a handler that runs out of time and leaves the message on the queue', async () => {
-      handler.handle.mockReturnValue(new Promise(() => {}))
-      create({ settings: { ...SETTINGS, handlerTimeoutMs: 50 } }).start()
+    test(
+      'logs a handler that runs out of time and leaves the message on the ' +
+        'queue',
+      async () => {
+        handler.handle.mockReturnValue(new Promise(() => {}))
+        create({ settings: { ...SETTINGS, handlerTimeoutMs: 50 } }).start()
 
-      await until(() => expect(logger.warn).toHaveBeenCalledTimes(1))
+        await until(() => expect(logger.warn).toHaveBeenCalledTimes(1))
 
-      expect(logger.warn).toHaveBeenCalledWith(
-        { messageId: 'm-1', message: expect.stringContaining('50') },
-        'An event timed out and will be redelivered'
-      )
-      expect(deleted).toEqual([])
-    })
+        expect(logger.warn).toHaveBeenCalledWith(
+          { messageId: 'm-1', message: expect.stringContaining('50') },
+          'An event timed out and will be redelivered'
+        )
+        expect(deleted).toEqual([])
+      }
+    )
 
     test('works without a logger', async () => {
       handler.handle.mockRejectedValue(new Error('database is down'))

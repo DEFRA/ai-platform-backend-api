@@ -16,8 +16,10 @@ const ORDER = Object.freeze({
  * (screen 12b); `orderOf` reuses it, so the two cannot disagree.
  * @param {object} input
  * @param {string} input.release - a `vX.Y.Z` tag
- * @param {string|null} input.promotesFrom - the environment this one promotes from, or null
- * @param {string|null} input.sourceRunning - the release `promotesFrom` runs now, or null when unknown
+ * @param {string|null} input.promotesFrom - the environment this one promotes
+ *   from, or null
+ * @param {string|null} input.sourceRunning - the release `promotesFrom` runs
+ *   now, or null when unknown
  * @returns {boolean}
  */
 function isOutOfOrder ({ release, promotesFrom, sourceRunning }) {
@@ -44,9 +46,12 @@ function isOutOfOrder ({ release, promotesFrom, sourceRunning }) {
  * running a commit is never rolled back by a tag.
  * @param {object} input
  * @param {string} input.release - a `vX.Y.Z` tag
- * @param {string|null} input.running - the release the environment runs now, or null when unknown
- * @param {string|null} input.promotesFrom - the environment this one promotes from, or null
- * @param {string|null} input.sourceRunning - the release `promotesFrom` runs now, or null when unknown
+ * @param {string|null} input.running - the release the environment runs now, or
+ *   null when unknown
+ * @param {string|null} input.promotesFrom - the environment this one promotes
+ *   from, or null
+ * @param {string|null} input.sourceRunning - the release `promotesFrom` runs
+ *   now, or null when unknown
  * @returns {'in-order'|'rollback'|'out-of-order'}
  */
 function orderOf ({ release, running, promotesFrom, sourceRunning }) {
@@ -67,7 +72,8 @@ function orderOf ({ release, running, promotesFrom, sourceRunning }) {
  * nothing to be earlier than.
  * @param {object} input
  * @param {string} input.settings - a `vX.Y.Z` settings release tag
- * @param {string|null|undefined} input.pinned - the settings the pin names, or null
+ * @param {string|null|undefined} input.pinned - the settings the pin names, or
+ *   null
  * @returns {'in-order'|'rollback'}
  */
 function settingsOrderOf ({ settings, pinned }) {
@@ -94,10 +100,4 @@ function settingsOrderOfChange ({ settings, previousSettings }) {
     : null
 }
 
-export {
-  ORDER,
-  isOutOfOrder,
-  orderOf,
-  settingsOrderOf,
-  settingsOrderOfChange
-}
+export { ORDER, isOutOfOrder, orderOf, settingsOrderOf, settingsOrderOfChange }

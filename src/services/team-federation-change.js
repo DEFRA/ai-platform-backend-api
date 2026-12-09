@@ -3,10 +3,7 @@ import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
 import { projectOperation } from '../operations/operation-projection.js'
 import { findByIdempotencyKey } from '../operations/operation-repository.js'
 import { withCredentialsBlockLock } from './credential-block.js'
-import {
-  readRegistrations,
-  refusalFor
-} from './team-federation-checks.js'
+import { readRegistrations, refusalFor } from './team-federation-checks.js'
 import {
   FEDERATION_HOSTS,
   FEDERATION_STATUS,
@@ -45,7 +42,8 @@ function changedDefinition (entry, request) {
   if (!sameHost) {
     throw boomWithCode(
       Boom.badRequest,
-      'An application keeps its host: a CDP one takes a service, an Azure one a principal ID and a name',
+      'An application keeps its host: a CDP one takes a service, an ' +
+        'Azure one a principal ID and a name',
       'federation-host-mismatch'
     )
   }
@@ -223,7 +221,8 @@ async function changeUnderLock (db, context, { entry, request, federationId }) {
   // name, as removing it would remove it.
   if (await hasBeenReplaced(db, { teamId, environment }, entry)) {
     throw conflict(
-      'The application has been replaced by another of the same name; it can only be removed',
+      'The application has been replaced by another of the same name; ' +
+        'it can only be removed',
       'federation-replaced'
     )
   }
@@ -263,9 +262,29 @@ async function changeUnderLock (db, context, { entry, request, federationId }) {
  * `409 federation-in-progress` while it is being set up or removed.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, federationId: string, request: {service?: string, principalId?: string, name?: string}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('../operations/operations-service.js').createOperationsService>, registry?: import('../adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
- * @returns {Promise<{federation: object, operationId: string, replay: boolean}>}
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   federationId: string,
+ *   request: {service?: string, principalId?: string, name?: string},
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
+ * @returns {Promise<
+ *   {federation: object, operationId: string, replay: boolean}
+ * >}
  */
 async function changeFederation (
   db,
@@ -306,6 +325,4 @@ async function changeFederation (
   )
 }
 
-export {
-  changeFederation
-}
+export { changeFederation }

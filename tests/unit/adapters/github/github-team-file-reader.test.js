@@ -103,17 +103,26 @@ describeTeamFileReaderContract('github (nocked GitHub)', () => createReader(), {
 
 describe('the GitHub team file reader', () => {
   describe('getCurrentDocument', () => {
-    test('parses the team file on main from the tenants repository and returns its blob sha', async () => {
-      const document = { environment: 'infradev', revision: 4 }
-      const scope = replyWithFile(TENANTS, TEAM_PATH, { ref: 'main' }, document)
+    test(
+      'parses the team file on main from the tenants repository and ' +
+        'returns its blob sha',
+      async () => {
+        const document = { environment: 'infradev', revision: 4 }
+        const scope = replyWithFile(
+          TENANTS,
+          TEAM_PATH,
+          { ref: 'main' },
+          document
+        )
 
-      const current = await createReader().getCurrentDocument({
-        path: TEAM_PATH
-      })
+        const current = await createReader().getCurrentDocument({
+          path: TEAM_PATH
+        })
 
-      expect(current).toEqual({ document, sha: BLOB_SHA })
-      expect(scope.isDone()).toBe(true)
-    })
+        expect(current).toEqual({ document, sha: BLOB_SHA })
+        expect(scope.isDone()).toBe(true)
+      }
+    )
 
     test('reads the pin file from the deployments repository', async () => {
       const document = { environment: 'infradev', pins: {} }
@@ -132,13 +141,18 @@ describe('the GitHub team file reader', () => {
       expect(scope.isDone()).toBe(true)
     })
 
-    test('returns a null document and sha for a file that does not exist', async () => {
-      replyNotFound(TENANTS, TEAM_PATH, { ref: 'main' })
+    test(
+      'returns a null document and ' +
+        'sha for a file that does not ' +
+        'exist',
+      async () => {
+        replyNotFound(TENANTS, TEAM_PATH, { ref: 'main' })
 
-      await expect(
-        createReader().getCurrentDocument({ path: TEAM_PATH })
-      ).resolves.toEqual({ document: null, sha: null })
-    })
+        await expect(
+          createReader().getCurrentDocument({ path: TEAM_PATH })
+        ).resolves.toEqual({ document: null, sha: null })
+      }
+    )
 
     test('propagates a server error', async () => {
       nock(GITHUB_API)
@@ -176,17 +190,20 @@ describe('the GitHub team file reader', () => {
       expect(fileScope.isDone()).toBe(true)
     })
 
-    test('returns a null document when the file did not exist at the parent', async () => {
-      replyWithCommit(TENANTS, github.commit())
-      replyNotFound(TENANTS, TEAM_PATH, { ref: PARENT_SHA })
+    test(
+      'returns a null document when the ' + 'file did not exist at the parent',
+      async () => {
+        replyWithCommit(TENANTS, github.commit())
+        replyNotFound(TENANTS, TEAM_PATH, { ref: PARENT_SHA })
 
-      await expect(
-        createReader().getPreviousDocument({
-          path: TEAM_PATH,
-          commitSha: COMMIT_SHA
-        })
-      ).resolves.toEqual({ document: null })
-    })
+        await expect(
+          createReader().getPreviousDocument({
+            path: TEAM_PATH,
+            commitSha: COMMIT_SHA
+          })
+        ).resolves.toEqual({ document: null })
+      }
+    )
 
     test('returns a null document when the commit has no parent', async () => {
       replyWithCommit(TENANTS, github.commit({ parents: [] }))
@@ -214,28 +231,44 @@ describe('the GitHub team file reader', () => {
   })
 
   describe('getDocumentAt', () => {
-    test('reads the pin file at the commit, from the deployments repository', async () => {
-      const document = { environment: 'infradev', release: 'v0.14.0' }
-      const scope = replyWithFile(
-        DEPLOYMENTS,
-        PIN_PATH,
-        { ref: COMMIT_SHA },
-        document
-      )
+    test(
+      'reads the pin file at the ' +
+        'commit, from the deployments ' +
+        'repository',
+      async () => {
+        const document = { environment: 'infradev', release: 'v0.14.0' }
+        const scope = replyWithFile(
+          DEPLOYMENTS,
+          PIN_PATH,
+          { ref: COMMIT_SHA },
+          document
+        )
 
-      await expect(
-        createReader().getDocumentAt({ path: PIN_PATH, commitSha: COMMIT_SHA })
-      ).resolves.toEqual({ document })
-      expect(scope.isDone()).toBe(true)
-    })
+        await expect(
+          createReader().getDocumentAt({
+            path: PIN_PATH,
+            commitSha: COMMIT_SHA
+          })
+        ).resolves.toEqual({ document })
+        expect(scope.isDone()).toBe(true)
+      }
+    )
 
-    test('returns a null document when the file is not there at the commit', async () => {
-      replyNotFound(DEPLOYMENTS, PIN_PATH, { ref: COMMIT_SHA })
+    test(
+      'returns a null document when ' +
+        'the file is not there at the ' +
+        'commit',
+      async () => {
+        replyNotFound(DEPLOYMENTS, PIN_PATH, { ref: COMMIT_SHA })
 
-      await expect(
-        createReader().getDocumentAt({ path: PIN_PATH, commitSha: COMMIT_SHA })
-      ).resolves.toEqual({ document: null })
-    })
+        await expect(
+          createReader().getDocumentAt({
+            path: PIN_PATH,
+            commitSha: COMMIT_SHA
+          })
+        ).resolves.toEqual({ document: null })
+      }
+    )
 
     test('propagates a server error', async () => {
       nock(GITHUB_API)

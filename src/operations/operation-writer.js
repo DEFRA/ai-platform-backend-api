@@ -2,24 +2,15 @@ import { systemActor } from '../common/helpers/auth/system-actor.js'
 import { recordAuditEvent } from '../services/audit-service.js'
 import { auditDeployment } from '../services/team-deployment-entries.js'
 import { isModelItem } from './operation-items.js'
-import {
-  FAILURE_CODES,
-  projectOperation
-} from './operation-projection.js'
-import {
-  compareAndSet,
-  findOperation
-} from './operation-repository.js'
+import { FAILURE_CODES, projectOperation } from './operation-projection.js'
+import { compareAndSet, findOperation } from './operation-repository.js'
 import {
   DEPLOYED,
   deadlineFor,
   OPERATION_TYPES,
   TIMED_OUT
 } from './operation-state-machine.js'
-import {
-  failureLogFields,
-  supportReferenceOf
-} from './support-reference.js'
+import { failureLogFields, supportReferenceOf } from './support-reference.js'
 
 // The one way an operation changes after it is created: compare-and-set on
 // `stateVersion`, then the projection onto the entries and one audit event
@@ -82,10 +73,28 @@ function followUpOf (change) {
  * `gitops` fields; `set` and `unset` change anything else; `finishes` marks a
  * transition that ends the operation and leaves its file to be freed, which
  * `finish` completes and a redelivery or the sweep completes if it did not.
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} ctx
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} ctx
  * @param {object} operation - as read
- * @param {{state?: string, facts?: object, set?: object, unset?: string[], push?: object, addToSet?: object, source?: string, eventId?: string|null, eventAt?: string, deadlineAt?: string|null, finishes?: boolean, audit?: {action: string, outcome?: string, code?: string, reason?: string}}} change
- * @returns {Promise<object|null>} The operation as written, or null when it had moved.
+ * @param {{
+ *   state?: string,
+ *   facts?: object,
+ *   set?: object,
+ *   unset?: string[],
+ *   push?: object,
+ *   addToSet?: object,
+ *   source?: string,
+ *   eventId?: string|null,
+ *   eventAt?: string,
+ *   deadlineAt?: string|null,
+ *   finishes?: boolean,
+ *   audit?: {action: string, outcome?: string, code?: string, reason?: string}
+ * }} change
+ * @returns {Promise<object|null>} The operation as written, or null when it had
+ *   moved.
  */
 async function writeOperation (ctx, operation, change) {
   const { db, settings } = ctx
@@ -244,9 +253,11 @@ async function auditItemTransitions ({ db, logger }, before, written, change) {
  * the operation first, up to `attempts` times.
  * @param {{db: import('mongodb').Db}} ctx
  * @param {string} operationId
- * @param {(operation: object) => object|null} changeOf - null to stop (nothing left to do)
+ * @param {(operation: object) => object|null} changeOf - null to stop (nothing
+ *   left to do)
  * @param {number} [attempts]
- * @returns {Promise<object|null>} The operation as written, or null when there was nothing to write.
+ * @returns {Promise<object|null>} The operation as written, or null when there
+ *   was nothing to write.
  */
 async function writeWithRetry (ctx, operationId, changeOf, attempts = 4) {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -267,7 +278,4 @@ async function writeWithRetry (ctx, operationId, changeOf, attempts = 4) {
   throw new Error(`Operation ${operationId} kept moving; try again`)
 }
 
-export {
-  writeOperation,
-  writeWithRetry
-}
+export { writeOperation, writeWithRetry }

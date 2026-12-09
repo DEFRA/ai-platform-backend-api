@@ -20,8 +20,19 @@ const CHANGE_OF_ACTION = new Map([
  * can reach a team. A non-member is refused `404`, audited. `environment`
  * keeps the changes that name it.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, actor: {userId: string}, environment?: string, limit?: number}} params - `teamId` is the team's id or slug
- * @returns {Promise<{items: Array<{change: 'disabled'|'enabled', environments: string[], at: string}>}>}
+ * @param {{
+ *   teamId: string,
+ *   actor: {userId: string},
+ *   environment?: string,
+ *   limit?: number
+ * }} params - `teamId` is the team's id or slug
+ * @returns {Promise<
+ *   {
+ *     items: Array<
+ *       {change: 'disabled'|'enabled', environments: string[], at: string}
+ *     >
+ *   }
+ * >}
  */
 async function listStatusChanges (
   db,

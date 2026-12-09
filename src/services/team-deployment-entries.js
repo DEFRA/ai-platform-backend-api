@@ -98,7 +98,18 @@ async function locateEntry (db, entryId) {
  * the entry.
  * @param {import('mongodb').Db} db
  * @param {{id: string}} entry
- * @param {{action: string, outcome?: string, actor?: object, role?: string, actorUserId?: string, code?: string, reason?: string, eventId?: string, teamId?: string, environment?: string}} event
+ * @param {{
+ *   action: string,
+ *   outcome?: string,
+ *   actor?: object,
+ *   role?: string,
+ *   actorUserId?: string,
+ *   code?: string,
+ *   reason?: string,
+ *   eventId?: string,
+ *   teamId?: string,
+ *   environment?: string
+ * }} event
  */
 async function auditDeployment (
   db,

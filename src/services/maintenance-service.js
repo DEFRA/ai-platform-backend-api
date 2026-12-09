@@ -23,9 +23,13 @@ const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
  * Expires past-due active credentials and suspends their APIM subscriptions.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('pino').Logger} [logger]
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  */
 async function expireCredentials (
   db,
@@ -100,7 +104,9 @@ async function expireCredential (
  * A failed check is logged and counts as none found, so it never blocks the
  * rest of the sweep.
  * @param {import('pino').Logger} [logger]
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @returns {Promise<number>} how many stray subscriptions were found
  */
 async function flagStraySubscriptions (
@@ -144,8 +150,12 @@ async function flagStraySubscriptions (
  * already-created subscription and reads back the same key, rather than
  * minting a new one, so no secret has to be parked anywhere in the meantime.
  * @param {import('mongodb').Db} db
- * @param {import('mongo-locks').LockManager} locker - a credential being issued, rotated or revoked holds `credential:{id}`, and is left to its next run
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import('mongo-locks').LockManager} locker - a credential being
+ *   issued, rotated or revoked holds `credential:{id}`, and is left to its next
+ *   run
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 async function reconcilePendingCredentials (
@@ -186,7 +196,9 @@ const RECONCILABLE_STATUSES = ['active', 'expired']
  * reissued over a write that is about to succeed.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {import('../adapters/credential-issuer-registry.js').CredentialIssuerRegistry} registry
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} registry
  * @param {import('../adapters/credential-vault.js').CredentialVault} vault
  */
 async function reconcileUnwrittenVaultSecrets (db, locker, registry, vault) {

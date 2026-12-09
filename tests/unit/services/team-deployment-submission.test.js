@@ -1,4 +1,7 @@
-import { Boom, boomWithCode } from '../../../src/common/helpers/boom-with-code.js'
+import {
+  Boom,
+  boomWithCode
+} from '../../../src/common/helpers/boom-with-code.js'
 import {
   createDocumentBuilder,
   refusalOf,
@@ -9,11 +12,15 @@ const TRACEPARENT = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
 
 describe('team-deployment-submission', () => {
   describe('traceOf', () => {
-    test('passes on a W3C traceparent and a request ID the command contract allows', () => {
-      expect(
-        traceOf({ traceParent: TRACEPARENT, cdpRequestId: 'req-1.a:b_c' })
-      ).toEqual({ traceparent: TRACEPARENT, cdpRequestId: 'req-1.a:b_c' })
-    })
+    test(
+      'passes on a W3C traceparent and a request ID the command contract ' +
+        'allows',
+      () => {
+        expect(
+          traceOf({ traceParent: TRACEPARENT, cdpRequestId: 'req-1.a:b_c' })
+        ).toEqual({ traceparent: TRACEPARENT, cdpRequestId: 'req-1.a:b_c' })
+      }
+    )
 
     test.each([
       [undefined, undefined],
@@ -37,28 +44,32 @@ describe('team-deployment-submission', () => {
     }
     const db = {}
 
-    test('builds the operation’s items into the whole document, as the requester', async () => {
-      const buildDesiredState = vi.fn().mockResolvedValue({
-        document: { team: { slug: 'alpha' }, revision: 5 },
-        expectedRevision: 4
-      })
-      const build = createDocumentBuilder(db, { buildDesiredState })
+    test(
+      'builds the operation’s items into the whole document, as the ' +
+        'requester',
+      async () => {
+        const buildDesiredState = vi.fn().mockResolvedValue({
+          document: { team: { slug: 'alpha' }, revision: 5 },
+          expectedRevision: 4
+        })
+        const build = createDocumentBuilder(db, { buildDesiredState })
 
-      expect(await build(operation)).toEqual({
-        document: {
-          team: { slug: 'alpha' },
-          revision: 5,
-          updatedBy: operation.requestedBy
-        },
-        expectedRevision: 4
-      })
-      expect(buildDesiredState).toHaveBeenCalledWith(db, {
-        teamId: 'team-1',
-        environment: 'infradev',
-        items: operation.items,
-        operationId: 'op-1'
-      })
-    })
+        expect(await build(operation)).toEqual({
+          document: {
+            team: { slug: 'alpha' },
+            revision: 5,
+            updatedBy: operation.requestedBy
+          },
+          expectedRevision: 4
+        })
+        expect(buildDesiredState).toHaveBeenCalledWith(db, {
+          teamId: 'team-1',
+          environment: 'infradev',
+          items: operation.items,
+          operationId: 'op-1'
+        })
+      }
+    )
 
     test('builds from revision 0 when the builder names none', async () => {
       const build = createDocumentBuilder(db, {
@@ -99,14 +110,18 @@ describe('team-deployment-submission', () => {
       })
     })
 
-    test('reports anything else as 502 upstream-unavailable with the message given', () => {
-      expect(
-        refusalOf(new Error('GitHub is down'), 'Failed to do it')
-      ).toMatchObject({
-        output: { statusCode: 502 },
-        message: 'Failed to do it',
-        data: { code: 'upstream-unavailable' }
-      })
-    })
+    test(
+      'reports anything else as 502 upstream-unavailable with the message ' +
+        'given',
+      () => {
+        expect(
+          refusalOf(new Error('GitHub is down'), 'Failed to do it')
+        ).toMatchObject({
+          output: { statusCode: 502 },
+          message: 'Failed to do it',
+          data: { code: 'upstream-unavailable' }
+        })
+      }
+    )
   })
 })

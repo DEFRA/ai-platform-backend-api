@@ -4,7 +4,8 @@ const NO_ENTRIES = 'none'
 const UNTIL_REVOKED = 'untilRevoked'
 const ACCESS_STATUSES = ['active', 'suspended']
 
-// A named value holds 4,096 characters; 40 entries of at most 97 fit (design E, "Gateway data").
+// A named value holds 4,096 characters; 40 entries of at most 97 fit (design E,
+// "Gateway data").
 const MAX_ENTRIES = 40
 const MAX_VALUE_LENGTH = 4096
 
@@ -16,7 +17,8 @@ const UTC_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 const SECONDS_PRECISION = 19
 
 /**
- * One client's access window as the gateway's `aip-team-grant` fragment reads it.
+ * One client's access window as the gateway's `aip-team-grant` fragment reads
+ * it.
  * @typedef {object} AccessWindowEntry
  * @property {string} clientId - the calling registration's client ID (a GUID)
  * @property {'active'|'suspended'} status
@@ -46,7 +48,8 @@ function accessWindowNamedValueName (teamSlug) {
   return `aip-${teamSlug}-access`
 }
 
-// A real calendar time: the round trip rejects 30 February and 24:00, which Date rolls over.
+// A real calendar time: the round trip rejects 30 February and 24:00, which
+// Date rolls over.
 function isUtcTime (value) {
   if (typeof value !== 'string' || !UTC_TIME_PATTERN.test(value)) {
     return false

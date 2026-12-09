@@ -97,99 +97,127 @@ describe('admin team deployments routes', () => {
     })
   }
 
-  test('POST /v1/admin/team-deployments/{id}/retry publishes a fresh apply and resumes the deployment', async () => {
-    const failed = await failedDeployment()
+  test(
+    'POST /v1/admin/team-deployments/{id}/retry publishes a fresh apply ' +
+      'and resumes the deployment',
+    async () => {
+      const failed = await failedDeployment()
 
-    const { result, statusCode } = await admin(failed._id, 'retry')
+      const { result, statusCode } = await admin(failed._id, 'retry')
 
-    expect(statusCode).toBe(202)
-    expect(result.deployment.status).toBe('deploying')
-    expect(result.deployment.failureReason).toBeNull()
-    expect(result.deployment.operation).toMatchObject({
-      id: failed.operationId,
-      state: 'deploying',
-      attempt: 2
-    })
-
-    // The retry's apply goes through in the mock, so the deployment ends active.
-    await settled()
-
-    const stored = await server.db
-      .collection('operations')
-      .findOne({ _id: failed.operationId })
-
-    expect(stored).toMatchObject({ state: 'active', attempt: 2 })
-  })
-
-  test('POST /v1/admin/team-deployments/{id}/retry refuses a deployment that has not failed', async () => {
-    const active = await deployment()
-
-    expect(active.status).toBe('active')
-
-    const { result, statusCode } = await admin(active._id, 'retry')
-
-    expect(statusCode).toBe(409)
-    expect(result.code).toBe('deployment-not-retryable')
-  })
-
-  test('POST /v1/admin/team-deployments/{id}/reconcile is recorded as a reconcile and publishes one', async () => {
-    const failed = await failedDeployment()
-
-    const { statusCode } = await admin(failed._id, 'reconcile')
-
-    expect(statusCode).toBe(202)
-    expect(
-      await server.db.collection('auditEvents').findOne({
-        resourceId: failed._id,
-        action: 'teamDeployment.reconcile'
+      expect(statusCode).toBe(202)
+      expect(result.deployment.status).toBe('deploying')
+      expect(result.deployment.failureReason).toBeNull()
+      expect(result.deployment.operation).toMatchObject({
+        id: failed.operationId,
+        state: 'deploying',
+        attempt: 2
       })
-    ).toMatchObject({ actorUserId: adminId, outcome: 'success' })
 
-    const stored = await server.db
-      .collection('operations')
-      .findOne({ _id: failed.operationId })
+      // The retry's apply goes through in the mock, so the deployment ends
+      // active.
+      await settled()
 
-    expect(stored.outbox.map(({ type }) => type)).toContain('reconcile')
-  })
+      const stored = await server.db
+        .collection('operations')
+        .findOne({ _id: failed.operationId })
 
-  test('POST /v1/admin/team-deployments/{id}/retry refuses anyone who is not a Platform Admin', async () => {
-    const failed = await failedDeployment()
+      expect(stored).toMatchObject({ state: 'active', attempt: 2 })
+    }
+  )
 
-    const { result, statusCode } = await server.inject({
-      method: 'POST',
-      url: `/v1/admin/team-deployments/${failed._id}/retry`,
-      headers: { 'x-user-id': failed.requestedBy }
-    })
+  test(
+    'POST /v1/admin/team-deployments/{id}/retry refuses a deployment that ' +
+      'has not failed',
+    async () => {
+      const active = await deployment()
 
-    expect(statusCode).toBe(403)
-    expect(result.code).toBe('platform-admin-required')
-  })
+      expect(active.status).toBe('active')
 
-  test('POST /v1/admin/team-deployments/{id}/reconcile refuses anyone who is not a Platform Admin', async () => {
-    const failed = await failedDeployment()
+      const { result, statusCode } = await admin(active._id, 'retry')
 
-    const { statusCode } = await server.inject({
-      method: 'POST',
-      url: `/v1/admin/team-deployments/${failed._id}/reconcile`,
-      headers: { 'x-user-id': failed.requestedBy }
-    })
+      expect(statusCode).toBe(409)
+      expect(result.code).toBe('deployment-not-retryable')
+    }
+  )
 
-    expect(statusCode).toBe(403)
-  })
+  test(
+    'POST /v1/admin/team-deployments/{id}/reconcile is recorded as a ' +
+      'reconcile and publishes one',
+    async () => {
+      const failed = await failedDeployment()
 
-  test('POST /v1/admin/team-deployments/{id}/retry returns 404 for an unknown deployment', async () => {
-    const { statusCode } = await admin('no-such-deployment', 'retry')
+      const { statusCode } = await admin(failed._id, 'reconcile')
 
-    expect(statusCode).toBe(404)
-  })
+      expect(statusCode).toBe(202)
+      expect(
+        await server.db.collection('auditEvents').findOne({
+          resourceId: failed._id,
+          action: 'teamDeployment.reconcile'
+        })
+      ).toMatchObject({ actorUserId: adminId, outcome: 'success' })
 
-  test('POST /v1/admin/team-deployments/{id}/retry requires a token', async () => {
-    const { result, statusCode } = await server.inject({
-      method: 'POST',
-      url: '/v1/admin/team-deployments/any/retry'
-    })
+      const stored = await server.db
+        .collection('operations')
+        .findOne({ _id: failed.operationId })
 
-    expect(statusCode).toBe(401)
-    expect(result.code).toBe('invalid-token')
-  })
+      expect(stored.outbox.map(({ type }) => type)).toContain('reconcile')
+    }
+  )
+
+  test(
+    'POST /v1/admin/team-deployments/{id}/retry refuses anyone who is not ' +
+      'a Platform Admin',
+    async () => {
+      const failed = await failedDeployment()
+
+      const { result, statusCode } = await server.inject({
+        method: 'POST',
+        url: `/v1/admin/team-deployments/${failed._id}/retry`,
+        headers: { 'x-user-id': failed.requestedBy }
+      })
+
+      expect(statusCode).toBe(403)
+      expect(result.code).toBe('platform-admin-required')
+    }
+  )
+
+  test(
+    'POST /v1/admin/team-deployments/{id}/reconcile refuses anyone who is ' +
+      'not a Platform Admin',
+    async () => {
+      const failed = await failedDeployment()
+
+      const { statusCode } = await server.inject({
+        method: 'POST',
+        url: `/v1/admin/team-deployments/${failed._id}/reconcile`,
+        headers: { 'x-user-id': failed.requestedBy }
+      })
+
+      expect(statusCode).toBe(403)
+    }
+  )
+
+  test(
+    'POST /v1/admin/team-deployments/{id}/retry returns 404 for an ' +
+      'unknown deployment',
+    async () => {
+      const { statusCode } = await admin('no-such-deployment', 'retry')
+
+      expect(statusCode).toBe(404)
+    }
+  )
+
+  test(
+    'POST ' + '/v1/admin/team-deployments/{id}/retry ' + 'requires a token',
+    async () => {
+      const { result, statusCode } = await server.inject({
+        method: 'POST',
+        url: '/v1/admin/team-deployments/any/retry'
+      })
+
+      expect(statusCode).toBe(401)
+      expect(result.code).toBe('invalid-token')
+    }
+  )
 })

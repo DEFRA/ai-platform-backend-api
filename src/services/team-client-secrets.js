@@ -34,11 +34,7 @@ function isExpired (secret, now) {
  * @param {Date} [now]
  * @returns {Promise<number>}
  */
-function countUnexpiredSecrets (
-  db,
-  { teamId, environment },
-  now = new Date()
-) {
+function countUnexpiredSecrets (db, { teamId, environment }, now = new Date()) {
   return credentialsCollection(db).countDocuments({
     teamId,
     environment,
@@ -93,7 +89,13 @@ function clientSecretsSummaryOf (environment, secrets, now = new Date()) {
  * One secret as a member sees it: no value, only what identifies it.
  * @param {object} secret
  * @param {Date} [now]
- * @returns {{id: string, keyHint: string, expiresAt: string|null, status: 'active'|'expired', name: string|null}}
+ * @returns {{
+ *   id: string,
+ *   keyHint: string,
+ *   expiresAt: string|null,
+ *   status: 'active'|'expired',
+ *   name: string|null
+ * }}
  */
 function clientSecretViewOf (secret, now = new Date()) {
   return {

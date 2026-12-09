@@ -1,4 +1,7 @@
-import { usagePeriod, summariseUsage } from '../../../src/services/usage-summary.js'
+import {
+  usagePeriod,
+  summariseUsage
+} from '../../../src/services/usage-summary.js'
 
 const PRICES = {
   'gpt-4o': { inputPerMillion: 2, outputPerMillion: 8 }
@@ -7,13 +10,18 @@ const PRICES = {
 describe('the usage period', () => {
   const now = new Date('2026-11-26T15:30:00Z')
 
-  test('ends tomorrow so today is counted, and starts that many days back', () => {
-    expect(usagePeriod(now, 7)).toEqual({
-      from: '2026-11-20',
-      to: '2026-11-27',
-      days: 7
-    })
-  })
+  test(
+    'ends tomorrow so today is ' +
+      'counted, and starts that many ' +
+      'days back',
+    () => {
+      expect(usagePeriod(now, 7)).toEqual({
+        from: '2026-11-20',
+        to: '2026-11-27',
+        days: 7
+      })
+    }
+  )
 
   test('crosses a month and a year', () => {
     expect(usagePeriod(new Date('2027-01-02T00:00:00Z'), 30)).toEqual({
@@ -70,52 +78,60 @@ describe('summarising usage', () => {
     ])
   })
 
-  test('adds the same day and model across rows, and names the model without the team', () => {
-    const summary = summariseUsage(
-      [
-        row('2026-11-02', 'team-a-gpt-4o', 1, 100, 10),
-        row('2026-11-02', 'team-a-gpt-4o', 2, 200, 20),
-        row('2026-11-03', 'team-a-gpt-4o', 1, 50, 5)
-      ],
-      { period, teamSlug: 'team-a', prices: PRICES }
-    )
+  test(
+    'adds the same day and model across rows, and names the model without ' +
+      'the team',
+    () => {
+      const summary = summariseUsage(
+        [
+          row('2026-11-02', 'team-a-gpt-4o', 1, 100, 10),
+          row('2026-11-02', 'team-a-gpt-4o', 2, 200, 20),
+          row('2026-11-03', 'team-a-gpt-4o', 1, 50, 5)
+        ],
+        { period, teamSlug: 'team-a', prices: PRICES }
+      )
 
-    expect(summary.byModel).toEqual([
-      {
-        modelSlug: 'gpt-4o',
+      expect(summary.byModel).toEqual([
+        {
+          modelSlug: 'gpt-4o',
+          requests: 4,
+          promptTokens: 350,
+          completionTokens: 35,
+          totalTokens: 385,
+          estimatedCost: (350 / 1e6) * 2 + (35 / 1e6) * 8
+        }
+      ])
+      expect(summary.totals).toMatchObject({
         requests: 4,
         promptTokens: 350,
         completionTokens: 35,
-        totalTokens: 385,
-        estimatedCost: (350 / 1e6) * 2 + (35 / 1e6) * 8
-      }
-    ])
-    expect(summary.totals).toMatchObject({
-      requests: 4,
-      promptTokens: 350,
-      completionTokens: 35,
-      totalTokens: 385
-    })
-  })
+        totalTokens: 385
+      })
+    }
+  )
 
-  test('gives a model with no price no cost, and the total none either, never a partial sum', () => {
-    const summary = summariseUsage(
-      [
-        row('2026-11-02', 'team-a-gpt-4o', 1, 1_000_000, 0),
-        row('2026-11-02', 'team-a-mystery', 1, 1000, 0)
-      ],
-      { period, teamSlug: 'team-a', prices: PRICES }
-    )
+  test(
+    'gives a model with no price no cost, and the total none either, ' +
+      'never a partial sum',
+    () => {
+      const summary = summariseUsage(
+        [
+          row('2026-11-02', 'team-a-gpt-4o', 1, 1_000_000, 0),
+          row('2026-11-02', 'team-a-mystery', 1, 1000, 0)
+        ],
+        { period, teamSlug: 'team-a', prices: PRICES }
+      )
 
-    expect(
-      summary.byModel.find((m) => m.modelSlug === 'mystery').estimatedCost
-    ).toBeNull()
-    expect(summary.totals.estimatedCost).toBeNull()
-    expect(
-      summary.byModel.find((m) => m.modelSlug === 'gpt-4o').estimatedCost
-    ).toBe(2)
-    expect(summary.unpricedModels).toEqual(['mystery'])
-  })
+      expect(
+        summary.byModel.find((m) => m.modelSlug === 'mystery').estimatedCost
+      ).toBeNull()
+      expect(summary.totals.estimatedCost).toBeNull()
+      expect(
+        summary.byModel.find((m) => m.modelSlug === 'gpt-4o').estimatedCost
+      ).toBe(2)
+      expect(summary.unpricedModels).toEqual(['mystery'])
+    }
+  )
 
   test('has no cost at all when nothing is priced, rather than zero', () => {
     const summary = summariseUsage(

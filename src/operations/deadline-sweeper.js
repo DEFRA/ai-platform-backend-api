@@ -19,14 +19,19 @@ const LOCK_NAME = 'gitops-deadline-sweeper'
  * The deadline sweeper (plan 5, "Deadlines, reconcile and verification"):
  * every `GITOPS_SWEEP_INTERVAL_MS`, under a MongoDB lock so one instance
  * sweeps at a time, reading only its own database. An operation past its
- * deadline is reconciled once (the worker finds what GitHub holds), then, with no
+ * deadline is reconciled once (the worker finds what GitHub holds), then, with
+ * no
  * progress, `timed-out` (it keeps its file until a later event or a retry).
  * It also retries ARM verification when due, finishes verified operations and
  * ended operations whose follow-up (freeing the file) was left undone,
  * resubmits held writes, runs
  * deferred retries and reverts, and raises an alarm for work held too long.
  * @param {object} deps
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps.ctx
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {object} deps.operations - the operations service
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
@@ -35,7 +40,9 @@ function createDeadlineSweeper (deps) {
   return {
     /**
      * One sweep.
-     * @returns {Promise<{overdue: number, verified: number, alarms: number}|null>} null when another instance holds the lock.
+     * @returns {Promise<
+     *   {overdue: number, verified: number, alarms: number}|null
+     * >} null when another instance holds the lock.
      */
     sweep: () => sweepOnce(deps)
   }
@@ -196,6 +203,4 @@ async function sweepOnce (deps) {
   }
 }
 
-export {
-  createDeadlineSweeper
-}
+export { createDeadlineSweeper }

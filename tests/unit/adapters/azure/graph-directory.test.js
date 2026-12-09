@@ -109,53 +109,60 @@ describeDirectoryContract('graph (nock)', ({ people }) => {
 })
 
 describe('the Graph directory on-behalf-of exchange', () => {
-  test('sends the user assertion and the client assertion to the tenant token endpoint', async () => {
-    let form
-    replyToken({ onBody: (body) => (form = body) })
-    nock(GRAPH).get('/v1.0/users').query(true).reply(200, { value: [] })
+  test(
+    'sends the user assertion and the client assertion to the tenant ' +
+      'token endpoint',
+    async () => {
+      let form
+      replyToken({ onBody: (body) => (form = body) })
+      nock(GRAPH).get('/v1.0/users').query(true).reply(200, { value: [] })
 
-    await createDirectory().searchPeople({
-      userAssertion: USER_TOKEN,
-      query: 'ada'
-    })
-
-    expect(form).toMatchObject({
-      client_id: CLIENT_ID,
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      requested_token_use: 'on_behalf_of',
-      assertion: USER_TOKEN,
-      client_assertion: CLIENT_ASSERTION,
-      client_assertion_type:
-        'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
-    })
-    expect(form.scope).toContain('https://graph.microsoft.com/.default')
-  })
-
-  test('calls Graph with the exchanged token, never the Admin’s own', async () => {
-    replyToken()
-    let received
-    nock(GRAPH, {
-      reqheaders: { authorization: 'Bearer graph-token' }
-    })
-      .get('/v1.0/users')
-      .query(true)
-      .reply(async (request) => {
-        received = (await readRequest(request)).headers.authorization
-
-        return [200, { value: [graphUser(ada)] }]
+      await createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
       })
 
-    // Graph answers only a request that carries the exchanged token, so the
-    // people come back only if that is what was sent.
-    const people = await createDirectory().searchPeople({
-      userAssertion: USER_TOKEN,
-      query: 'ada'
-    })
+      expect(form).toMatchObject({
+        client_id: CLIENT_ID,
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        requested_token_use: 'on_behalf_of',
+        assertion: USER_TOKEN,
+        client_assertion: CLIENT_ASSERTION,
+        client_assertion_type:
+          'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
+      })
+      expect(form.scope).toContain('https://graph.microsoft.com/.default')
+    }
+  )
 
-    expect(people).toEqual([ada])
-    expect(received).not.toContain(USER_TOKEN)
-    expect(received).not.toContain(CLIENT_ASSERTION)
-  })
+  test(
+    'calls Graph with the ' + 'exchanged token, never the ' + 'Admin’s own',
+    async () => {
+      replyToken()
+      let received
+      nock(GRAPH, {
+        reqheaders: { authorization: 'Bearer graph-token' }
+      })
+        .get('/v1.0/users')
+        .query(true)
+        .reply(async (request) => {
+          received = (await readRequest(request)).headers.authorization
+
+          return [200, { value: [graphUser(ada)] }]
+        })
+
+      // Graph answers only a request that carries the exchanged token, so the
+      // people come back only if that is what was sent.
+      const people = await createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
+      })
+
+      expect(people).toEqual([ada])
+      expect(received).not.toContain(USER_TOKEN)
+      expect(received).not.toContain(CLIENT_ASSERTION)
+    }
+  )
 })
 
 describe('Graph directory search pages', () => {
@@ -216,28 +223,40 @@ describe('Graph directory search pages', () => {
     expect(error.data.code).toBe('directory-unavailable')
   }
 
-  test('follows @odata.nextLink to the pages after the first, with the same headers', async () => {
-    replyToken()
-    const seen = graphPages(3)
+  test(
+    'follows @odata.nextLink to the pages after the first, with the same ' +
+      'headers',
+    async () => {
+      replyToken()
+      const seen = graphPages(3)
 
-    const people = await search(createDirectory())
+      const people = await search(createDirectory())
 
-    expect(seen.pages).toEqual([0, 1, 2])
-    expect(seen.consistencyLevels).toEqual(['eventual', 'eventual', 'eventual'])
-    expect(people.map((person) => person.oid)).toEqual(
-      peopleOnPages.slice(0, 3).map((person) => person.oid)
-    )
-  })
+      expect(seen.pages).toEqual([0, 1, 2])
+      expect(seen.consistencyLevels).toEqual([
+        'eventual',
+        'eventual',
+        'eventual'
+      ])
+      expect(people.map((person) => person.oid)).toEqual(
+        peopleOnPages.slice(0, 3).map((person) => person.oid)
+      )
+    }
+  )
 
-  test('stops at the page budget when Graph still has more pages, and answers with what it read', async () => {
-    replyToken()
-    const seen = graphPages(8)
+  test(
+    'stops at the page budget when Graph still has more pages, and ' +
+      'answers with what it read',
+    async () => {
+      replyToken()
+      const seen = graphPages(8)
 
-    const people = await search(createDirectory({ searchMaxPages: 3 }))
+      const people = await search(createDirectory({ searchMaxPages: 3 }))
 
-    expect(seen.pages).toEqual([0, 1, 2])
-    expect(people).toHaveLength(3)
-  })
+      expect(seen.pages).toEqual([0, 1, 2])
+      expect(people).toHaveLength(3)
+    }
+  )
 
   test('reads at most 5 pages by default', async () => {
     replyToken()
@@ -249,44 +268,52 @@ describe('Graph directory search pages', () => {
     expect(people).toHaveLength(5)
   })
 
-  test('gives directory-unavailable when the whole search outlasts its timeout, however fast each page is allowed to be', async () => {
-    replyToken()
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query(true)
-      .reply(200, {
-        value: [graphUser(peopleOnPages[0])],
-        '@odata.nextLink': nextLinkTo(1)
-      })
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query((query) => query.$skiptoken === '1')
-      .reply(() => new Promise(() => {}))
-    const started = Date.now()
+  test(
+    'gives directory-unavailable when the whole search outlasts its ' +
+      'timeout, however fast each page is allowed to be',
+    async () => {
+      replyToken()
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query(true)
+        .reply(200, {
+          value: [graphUser(peopleOnPages[0])],
+          '@odata.nextLink': nextLinkTo(1)
+        })
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query((query) => query.$skiptoken === '1')
+        .reply(() => new Promise(() => {}))
+      const started = Date.now()
 
-    await expectUnavailable(
-      search(createDirectory({ timeoutMs: 5000, searchTimeoutMs: 150 }))
-    )
+      await expectUnavailable(
+        search(createDirectory({ timeoutMs: 5000, searchTimeoutMs: 150 }))
+      )
 
-    expect(Date.now() - started).toBeLessThan(800)
-  })
+      expect(Date.now() - started).toBeLessThan(800)
+    }
+  )
 
-  test('gives directory-unavailable, not a part of the people, when a later page fails', async () => {
-    replyToken()
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query(true)
-      .reply(200, {
-        value: [graphUser(peopleOnPages[0])],
-        '@odata.nextLink': nextLinkTo(1)
-      })
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query((query) => query.$skiptoken === '1')
-      .reply(503, {})
+  test(
+    'gives directory-unavailable, not a part of the people, when a later ' +
+      'page fails',
+    async () => {
+      replyToken()
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query(true)
+        .reply(200, {
+          value: [graphUser(peopleOnPages[0])],
+          '@odata.nextLink': nextLinkTo(1)
+        })
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query((query) => query.$skiptoken === '1')
+        .reply(503, {})
 
-    await expectUnavailable(search(createDirectory()))
-  })
+      await expectUnavailable(search(createDirectory()))
+    }
+  )
 
   test.each([
     ['another host', nextLinkTo(1, 'https://evil.example.com')],
@@ -327,71 +354,86 @@ describe('Graph directory search pages', () => {
 })
 
 describe('the Graph directory search request', () => {
-  test('searches name and mail with $select, $top and the eventual-consistency header', async () => {
-    replyToken()
-    let search
-    const graph = nock(GRAPH, { reqheaders: { consistencylevel: 'eventual' } })
-      .get('/v1.0/users')
-      .query((query) => {
-        search = query
-        return true
+  test(
+    'searches name and mail with $select, $top and the ' +
+      'eventual-consistency header',
+    async () => {
+      replyToken()
+      let search
+      const graph = nock(GRAPH, {
+        reqheaders: { consistencylevel: 'eventual' }
       })
-      .reply(200, { value: [graphUser(ada)] })
+        .get('/v1.0/users')
+        .query((query) => {
+          search = query
+          return true
+        })
+        .reply(200, { value: [graphUser(ada)] })
 
-    const people = await createDirectory().searchPeople({
-      userAssertion: USER_TOKEN,
-      query: 'Ada Love'
-    })
-
-    expect(graph.isDone()).toBe(true)
-    expect(search).toEqual({
-      $search: '"displayName:Ada Love" OR "mail:Ada Love"',
-      $select: SELECT,
-      $top: '50'
-    })
-    expect(people).toEqual([ada])
-  })
-
-  test('escapes quotes and backslashes in the query so it cannot break out of the phrase', async () => {
-    replyToken()
-    let search
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query((query) => {
-        search = query.$search
-        return true
+      const people = await createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'Ada Love'
       })
-      .reply(200, { value: [] })
 
-    await createDirectory().searchPeople({
-      userAssertion: USER_TOKEN,
-      query: 'Ann "The" O\\Brien" OR "x'
-    })
+      expect(graph.isDone()).toBe(true)
+      expect(search).toEqual({
+        $search: '"displayName:Ada Love" OR "mail:Ada Love"',
+        $select: SELECT,
+        $top: '50'
+      })
+      expect(people).toEqual([ada])
+    }
+  )
 
-    expect(search).toBe(
-      '"displayName:Ann \\"The\\" O\\\\Brien\\" OR \\"x" OR "mail:Ann \\"The\\" O\\\\Brien\\" OR \\"x"'
-    )
-  })
+  test(
+    'escapes quotes and backslashes in the query so it cannot break out ' +
+      'of the phrase',
+    async () => {
+      replyToken()
+      let search
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query((query) => {
+          search = query.$search
+          return true
+        })
+        .reply(200, { value: [] })
 
-  test('reads a user Graph sends with only an id as empty text, so eligibility refuses them', async () => {
-    replyToken()
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query(true)
-      .reply(200, { value: [{ id: ada.oid }] })
+      await createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'Ann "The" O\\Brien" OR "x'
+      })
 
-    const [person] = await createDirectory().searchPeople({
-      userAssertion: USER_TOKEN,
-      query: 'ada'
-    })
+      expect(search).toBe(
+        '"displayName:Ann \\"The\\" O\\\\Brien\\" OR \\"x" OR "mail:Ann ' +
+          '\\"The\\" O\\\\Brien\\" OR \\"x"'
+      )
+    }
+  )
 
-    expect(person).toEqual({
-      oid: ada.oid,
-      displayName: '',
-      mail: null,
-      userPrincipalName: ''
-    })
-  })
+  test(
+    'reads a user Graph sends with only an id as empty text, so ' +
+      'eligibility refuses them',
+    async () => {
+      replyToken()
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query(true)
+        .reply(200, { value: [{ id: ada.oid }] })
+
+      const [person] = await createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
+      })
+
+      expect(person).toEqual({
+        oid: ada.oid,
+        displayName: '',
+        mail: null,
+        userPrincipalName: ''
+      })
+    }
+  )
 
   test('reads a missing mail as null', async () => {
     replyToken()
@@ -410,25 +452,28 @@ describe('the Graph directory search request', () => {
     expect(person.mail).toBeNull()
   })
 
-  test('getPerson reads one user by object ID with the same $select', async () => {
-    replyToken()
-    let select
-    nock(GRAPH)
-      .get(`/v1.0/users/${ada.oid}`)
-      .query((query) => {
-        select = query.$select
-        return true
+  test(
+    'getPerson reads one user by ' + 'object ID with the same ' + '$select',
+    async () => {
+      replyToken()
+      let select
+      nock(GRAPH)
+        .get(`/v1.0/users/${ada.oid}`)
+        .query((query) => {
+          select = query.$select
+          return true
+        })
+        .reply(200, graphUser(ada))
+
+      const person = await createDirectory().getPerson({
+        userAssertion: USER_TOKEN,
+        oid: ada.oid
       })
-      .reply(200, graphUser(ada))
 
-    const person = await createDirectory().getPerson({
-      userAssertion: USER_TOKEN,
-      oid: ada.oid
-    })
-
-    expect(select).toBe(SELECT)
-    expect(person).toEqual(ada)
-  })
+      expect(select).toBe(SELECT)
+      expect(person).toEqual(ada)
+    }
+  )
 })
 
 describe('Graph directory failures', () => {
@@ -472,115 +517,142 @@ describe('Graph directory failures', () => {
     }
   )
 
-  test('getPerson gives directory-unavailable for a 500, and null only for a 404', async () => {
-    replyToken()
-    nock(GRAPH).get(`/v1.0/users/${ada.oid}`).query(true).reply(500, {})
+  test(
+    'getPerson gives directory-unavailable for a 500, and null only for a ' +
+      '404',
+    async () => {
+      replyToken()
+      nock(GRAPH).get(`/v1.0/users/${ada.oid}`).query(true).reply(500, {})
 
-    await expectUnavailable(
-      createDirectory().getPerson({ userAssertion: USER_TOKEN, oid: ada.oid })
-    )
-  })
+      await expectUnavailable(
+        createDirectory().getPerson({ userAssertion: USER_TOKEN, oid: ada.oid })
+      )
+    }
+  )
 
-  test('a refused token exchange gives directory-unavailable and logs only the AADSTS code', async () => {
-    nockTokenEndpoint().reply(400, {
-      error: 'invalid_grant',
-      error_description:
-        'AADSTS65001: The user or administrator has not consented to use the application with ID. Trace ID: secret-trace',
-      error_codes: [65001]
-    })
-    const logger = { warn: vi.fn() }
-
-    await expectUnavailable(
-      createDirectory({ logger }).searchPeople({
-        userAssertion: USER_TOKEN,
-        query: 'ada'
+  test(
+    'a refused token exchange gives directory-unavailable and logs only ' +
+      'the AADSTS code',
+    async () => {
+      nockTokenEndpoint().reply(400, {
+        error: 'invalid_grant',
+        error_description:
+          'AADSTS65001: The user or administrator has not consented to ' +
+          'use the application with ID. Trace ID: secret-trace',
+        error_codes: [65001]
       })
-    )
+      const logger = { warn: vi.fn() }
 
-    expect(logger.warn).toHaveBeenCalledWith(
-      {
-        directory: expect.objectContaining({
-          operation: 'search',
-          aadstsCode: 'AADSTS65001'
+      await expectUnavailable(
+        createDirectory({ logger }).searchPeople({
+          userAssertion: USER_TOKEN,
+          query: 'ada'
         })
-      },
-      expect.any(String)
-    )
-    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('secret-trace')
-  })
+      )
 
-  test('a slow token exchange is told to stop at the timeout, not left running (F10)', async () => {
-    let abortSignal
-    // The credential is the adapter's port to the token exchange: this one
-    // never answers, and records the signal the adapter gave it.
-    const createCredential = () => ({
-      getToken: (_scope, options) => {
-        abortSignal = options.abortSignal
+      expect(logger.warn).toHaveBeenCalledWith(
+        {
+          directory: expect.objectContaining({
+            operation: 'search',
+            aadstsCode: 'AADSTS65001'
+          })
+        },
+        expect.any(String)
+      )
+      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(
+        'secret-trace'
+      )
+    }
+  )
 
-        return new Promise(() => {})
-      }
-    })
+  test(
+    'a slow token exchange is told to stop at the timeout, not left ' +
+      'running (F10)',
+    async () => {
+      let abortSignal
+      // The credential is the adapter's port to the token exchange: this one
+      // never answers, and records the signal the adapter gave it.
+      const createCredential = () => ({
+        getToken: (_scope, options) => {
+          abortSignal = options.abortSignal
 
-    await expectUnavailable(
-      createDirectory({ timeoutMs: 50, createCredential }).searchPeople({
-        userAssertion: USER_TOKEN,
-        query: 'ada'
+          return new Promise(() => {})
+        }
       })
-    )
 
-    expect(abortSignal).toBeInstanceOf(AbortSignal)
-    await vi.waitFor(() => expect(abortSignal.aborted).toBe(true))
-  })
+      await expectUnavailable(
+        createDirectory({ timeoutMs: 50, createCredential }).searchPeople({
+          userAssertion: USER_TOKEN,
+          query: 'ada'
+        })
+      )
 
-  test('a search that runs out of time during the token exchange cancels the exchange', async () => {
-    let abortSignal
-    const createCredential = () => ({
-      getToken: (_scope, options) => {
-        abortSignal = options.abortSignal
+      expect(abortSignal).toBeInstanceOf(AbortSignal)
+      await vi.waitFor(() => expect(abortSignal.aborted).toBe(true))
+    }
+  )
 
-        return new Promise(() => {})
-      }
-    })
+  test(
+    'a search that runs out of time during the token exchange cancels the ' +
+      'exchange',
+    async () => {
+      let abortSignal
+      const createCredential = () => ({
+        getToken: (_scope, options) => {
+          abortSignal = options.abortSignal
 
-    await expectUnavailable(
-      createDirectory({
-        timeoutMs: 60_000,
-        searchTimeoutMs: 50,
-        createCredential
-      }).searchPeople({ userAssertion: USER_TOKEN, query: 'ada' })
-    )
-
-    expect(abortSignal).toBeInstanceOf(AbortSignal)
-    await vi.waitFor(() => expect(abortSignal.aborted).toBe(true), {
-      timeout: 1000
-    })
-  })
-
-  test('a slow token exchange gives directory-unavailable at the timeout', async () => {
-    nockTokenEndpoint().reply(() => new Promise(() => {}))
-
-    await expectUnavailable(
-      createDirectory({ timeoutMs: 50 }).searchPeople({
-        userAssertion: USER_TOKEN,
-        query: 'ada'
+          return new Promise(() => {})
+        }
       })
-    )
-  })
 
-  test('a slow Graph call gives directory-unavailable at the timeout', async () => {
-    replyToken()
-    nock(GRAPH)
-      .get('/v1.0/users')
-      .query(true)
-      .reply(() => new Promise(() => {}))
+      await expectUnavailable(
+        createDirectory({
+          timeoutMs: 60_000,
+          searchTimeoutMs: 50,
+          createCredential
+        }).searchPeople({ userAssertion: USER_TOKEN, query: 'ada' })
+      )
 
-    await expectUnavailable(
-      createDirectory({ timeoutMs: 50 }).searchPeople({
-        userAssertion: USER_TOKEN,
-        query: 'ada'
+      expect(abortSignal).toBeInstanceOf(AbortSignal)
+      await vi.waitFor(() => expect(abortSignal.aborted).toBe(true), {
+        timeout: 1000
       })
-    )
-  })
+    }
+  )
+
+  test(
+    'a slow token exchange gives ' +
+      'directory-unavailable at the ' +
+      'timeout',
+    async () => {
+      nockTokenEndpoint().reply(() => new Promise(() => {}))
+
+      await expectUnavailable(
+        createDirectory({ timeoutMs: 50 }).searchPeople({
+          userAssertion: USER_TOKEN,
+          query: 'ada'
+        })
+      )
+    }
+  )
+
+  test(
+    'a slow Graph call gives ' + 'directory-unavailable at the ' + 'timeout',
+    async () => {
+      replyToken()
+      nock(GRAPH)
+        .get('/v1.0/users')
+        .query(true)
+        .reply(() => new Promise(() => {}))
+
+      await expectUnavailable(
+        createDirectory({ timeoutMs: 50 }).searchPeople({
+          userAssertion: USER_TOKEN,
+          query: 'ada'
+        })
+      )
+    }
+  )
 
   test('a network error gives directory-unavailable', async () => {
     replyToken()
@@ -610,7 +682,8 @@ describe('Graph directory failures', () => {
   })
 
   test.each([undefined, '', null])(
-    'a missing user assertion (%j) gives directory-unavailable without calling out',
+    'a missing user assertion (%j) gives directory-unavailable without ' +
+      'calling out',
     async (userAssertion) => {
       const login = replyToken()
       const graph = nock(GRAPH).get('/v1.0/users').query(true).reply(200, {})
@@ -627,29 +700,33 @@ describe('Graph directory failures', () => {
     }
   )
 
-  test('never logs the query, the user assertion, the client assertion or the token', async () => {
-    replyToken()
-    nock(GRAPH).get('/v1.0/users').query(true).reply(503, {})
-    const logger = { warn: vi.fn() }
+  test(
+    'never logs the query, the user assertion, the client assertion or ' +
+      'the token',
+    async () => {
+      replyToken()
+      nock(GRAPH).get('/v1.0/users').query(true).reply(503, {})
+      const logger = { warn: vi.fn() }
 
-    await expectUnavailable(
-      createDirectory({ logger }).searchPeople({
-        userAssertion: USER_TOKEN,
-        query: 'lovelace-secret-query'
-      })
-    )
+      await expectUnavailable(
+        createDirectory({ logger }).searchPeople({
+          userAssertion: USER_TOKEN,
+          query: 'lovelace-secret-query'
+        })
+      )
 
-    const logged = JSON.stringify(logger.warn.mock.calls)
+      const logged = JSON.stringify(logger.warn.mock.calls)
 
-    for (const secret of [
-      'lovelace-secret-query',
-      USER_TOKEN,
-      CLIENT_ASSERTION,
-      'graph-token'
-    ]) {
-      expect(logged).not.toContain(secret)
+      for (const secret of [
+        'lovelace-secret-query',
+        USER_TOKEN,
+        CLIENT_ASSERTION,
+        'graph-token'
+      ]) {
+        expect(logged).not.toContain(secret)
+      }
     }
-  })
+  )
 })
 
 describe('Graph directory person lookup', () => {
@@ -699,21 +776,26 @@ describe('the Graph directory token cache', () => {
     expect(counter.calls).toBe(2)
   })
 
-  test('exchanges again once the token is within two minutes of expiring', async () => {
-    const counter = countTokenCalls()
-    const start = Date.now()
-    let offsetMs = 0
-    const directory = createDirectory({ now: () => start + offsetMs })
+  test(
+    'exchanges again once the token ' +
+      'is within two minutes of ' +
+      'expiring',
+    async () => {
+      const counter = countTokenCalls()
+      const start = Date.now()
+      let offsetMs = 0
+      const directory = createDirectory({ now: () => start + offsetMs })
 
-    await searchTwice(directory, [USER_TOKEN])
-    offsetMs = 57 * 60 * 1000
-    await searchTwice(directory, [USER_TOKEN])
-    expect(counter.calls).toBe(1)
+      await searchTwice(directory, [USER_TOKEN])
+      offsetMs = 57 * 60 * 1000
+      await searchTwice(directory, [USER_TOKEN])
+      expect(counter.calls).toBe(1)
 
-    offsetMs = 59 * 60 * 1000
-    await searchTwice(directory, [USER_TOKEN])
-    expect(counter.calls).toBe(2)
-  })
+      offsetMs = 59 * 60 * 1000
+      await searchTwice(directory, [USER_TOKEN])
+      expect(counter.calls).toBe(2)
+    }
+  )
 
   test('keeps a bounded number of tokens, dropping the oldest', async () => {
     const counter = countTokenCalls()

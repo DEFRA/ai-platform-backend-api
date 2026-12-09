@@ -140,66 +140,78 @@ describe('the GitHub release source', () => {
     nock.cleanAll()
   })
 
-  test('asks for a token scoped to the releases repository with contents read only, once, when first used', async () => {
-    const createClient = vi.fn(
-      () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
-    )
-    const source = createGithubReleaseSource({ repo: REPO, createClient })
+  test(
+    'asks for a token scoped to the releases repository with contents ' +
+      'read only, once, when first used',
+    async () => {
+      const createClient = vi.fn(
+        () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
+      )
+      const source = createGithubReleaseSource({ repo: REPO, createClient })
 
-    expect(createClient).not.toHaveBeenCalled()
+      expect(createClient).not.toHaveBeenCalled()
 
-    mockLists()
-    await source.listReleases()
-    mockLists()
-    await source.listReleases()
+      mockLists()
+      await source.listReleases()
+      mockLists()
+      await source.listReleases()
 
-    expect(createClient.mock.calls).toEqual([
-      [
-        {
-          repositoryNames: ['ai-platform-infra'],
-          permissions: { contents: 'read' }
-        }
-      ]
-    ])
-  })
+      expect(createClient.mock.calls).toEqual([
+        [
+          {
+            repositoryNames: ['ai-platform-infra'],
+            permissions: { contents: 'read' }
+          }
+        ]
+      ])
+    }
+  )
 
-  test('returns each published release with the commit its tag points at, newest first', async () => {
-    mockLists({
-      releases: [PUBLISHED[2], PUBLISHED[0], PUBLISHED[1]]
-    })
+  test(
+    'returns each published release with the commit its tag points at, ' +
+      'newest first',
+    async () => {
+      mockLists({
+        releases: [PUBLISHED[2], PUBLISHED[0], PUBLISHED[1]]
+      })
 
-    await expect(createSource().listReleases()).resolves.toEqual([
-      { tag: 'v0.3.0', sha: sha(3), publishedAt: '2026-11-03T10:00:00.000Z' },
-      { tag: 'v0.2.0', sha: sha(2), publishedAt: '2026-11-02T10:00:00.000Z' },
-      { tag: 'v0.1.0', sha: sha(1), publishedAt: '2026-11-01T10:00:00.000Z' }
-    ])
-  })
+      await expect(createSource().listReleases()).resolves.toEqual([
+        { tag: 'v0.3.0', sha: sha(3), publishedAt: '2026-11-03T10:00:00.000Z' },
+        { tag: 'v0.2.0', sha: sha(2), publishedAt: '2026-11-02T10:00:00.000Z' },
+        { tag: 'v0.1.0', sha: sha(1), publishedAt: '2026-11-01T10:00:00.000Z' }
+      ])
+    }
+  )
 
-  test('leaves out drafts, pre-releases, tags that are not vX.Y.Z, unpublished releases and releases whose tag is missing', async () => {
-    mockLists({
-      releases: [
-        release('v0.9.0', '2026-11-09T10:00:00Z', { draft: true }),
-        release('v0.8.0', '2026-11-08T10:00:00Z', { prerelease: true }),
-        release('v0.7.0-rc.1', '2026-11-07T10:00:00Z'),
-        release('latest', '2026-11-06T10:00:00Z'),
-        release('v0.6.0', null),
-        release('v0.5.0', '2026-11-05T10:00:00Z'),
-        ...PUBLISHED
-      ],
-      tags: [
-        tag('v0.9.0', 9),
-        tag('v0.8.0', 8),
-        tag('v0.7.0-rc.1', 7),
-        tag('latest', 6),
-        tag('v0.6.0', 6),
-        ...TAGS
-      ]
-    })
+  test(
+    'leaves out drafts, pre-releases, tags that are not vX.Y.Z, ' +
+      'unpublished releases and releases whose tag is missing',
+    async () => {
+      mockLists({
+        releases: [
+          release('v0.9.0', '2026-11-09T10:00:00Z', { draft: true }),
+          release('v0.8.0', '2026-11-08T10:00:00Z', { prerelease: true }),
+          release('v0.7.0-rc.1', '2026-11-07T10:00:00Z'),
+          release('latest', '2026-11-06T10:00:00Z'),
+          release('v0.6.0', null),
+          release('v0.5.0', '2026-11-05T10:00:00Z'),
+          ...PUBLISHED
+        ],
+        tags: [
+          tag('v0.9.0', 9),
+          tag('v0.8.0', 8),
+          tag('v0.7.0-rc.1', 7),
+          tag('latest', 6),
+          tag('v0.6.0', 6),
+          ...TAGS
+        ]
+      })
 
-    const tags = (await createSource().listReleases()).map(({ tag }) => tag)
+      const tags = (await createSource().listReleases()).map(({ tag }) => tag)
 
-    expect(tags).toEqual(['v0.3.0', 'v0.2.0', 'v0.1.0'])
-  })
+      expect(tags).toEqual(['v0.3.0', 'v0.2.0', 'v0.1.0'])
+    }
+  )
 
   test('returns every page of a paginated list, with no cap', async () => {
     const many = Array.from({ length: 150 }, (_, index) => {
@@ -241,40 +253,45 @@ describe('the GitHub release source', () => {
     expect(releases[149].tag).toBe('v0.1.0')
   })
 
-  test('revalidates with the last ETag and reuses the cached lists on a 304', async () => {
-    const reader = createConditionalReader()
-    const source = createSource({ reader })
+  test(
+    'revalidates with the last ETag ' +
+      'and reuses the cached lists on a ' +
+      '304',
+    async () => {
+      const reader = createConditionalReader()
+      const source = createSource({ reader })
 
-    nock(GITHUB_API)
-      .get(RELEASES_PATH)
-      .query({ per_page: '100', page: '1' })
-      .reply(200, PUBLISHED, { etag: '"releases-1"' })
-    nock(GITHUB_API)
-      .get(TAGS_PATH)
-      .query({ per_page: '100', page: '1' })
-      .reply(200, TAGS, { etag: '"tags-1"' })
-
-    const first = await source.listReleases()
-
-    const revalidated = []
-
-    for (const [path, etag] of [
-      [RELEASES_PATH, '"releases-1"'],
-      [TAGS_PATH, '"tags-1"']
-    ]) {
       nock(GITHUB_API)
-        .get(path)
+        .get(RELEASES_PATH)
         .query({ per_page: '100', page: '1' })
-        .matchHeader('if-none-match', (value) => {
-          revalidated.push(value)
-          return value === etag
-        })
-        .reply(304)
-    }
+        .reply(200, PUBLISHED, { etag: '"releases-1"' })
+      nock(GITHUB_API)
+        .get(TAGS_PATH)
+        .query({ per_page: '100', page: '1' })
+        .reply(200, TAGS, { etag: '"tags-1"' })
 
-    await expect(source.listReleases()).resolves.toEqual(first)
-    expect(revalidated.sort()).toEqual(['"releases-1"', '"tags-1"'])
-  })
+      const first = await source.listReleases()
+
+      const revalidated = []
+
+      for (const [path, etag] of [
+        [RELEASES_PATH, '"releases-1"'],
+        [TAGS_PATH, '"tags-1"']
+      ]) {
+        nock(GITHUB_API)
+          .get(path)
+          .query({ per_page: '100', page: '1' })
+          .matchHeader('if-none-match', (value) => {
+            revalidated.push(value)
+            return value === etag
+          })
+          .reply(304)
+      }
+
+      await expect(source.listReleases()).resolves.toEqual(first)
+      expect(revalidated.sort()).toEqual(['"releases-1"', '"tags-1"'])
+    }
+  )
 
   test.each([
     ['a 5xx on the releases list', { releases: (it) => it.reply(503, {}) }],
@@ -303,15 +320,19 @@ describe('the GitHub release source', () => {
       })
     }
   )
-  test('is refused as 502 upstream-unavailable when GitHub never answers within the timeout', async () => {
-    await expect(
-      createSourceOfSilentGithub(10).listReleases()
-    ).rejects.toMatchObject({
-      isBoom: true,
-      output: { statusCode: 502 },
-      data: { code: 'upstream-unavailable' }
-    })
-  })
+  test(
+    'is refused as 502 upstream-unavailable when GitHub never answers ' +
+      'within the timeout',
+    async () => {
+      await expect(
+        createSourceOfSilentGithub(10).listReleases()
+      ).rejects.toMatchObject({
+        isBoom: true,
+        output: { statusCode: 502 },
+        data: { code: 'upstream-unavailable' }
+      })
+    }
+  )
 })
 
 describe('the GitHub release source accepting a pin schema', () => {
@@ -335,38 +356,46 @@ describe('the GitHub release source accepting a pin schema', () => {
     }
   )
 
-  test('asks for the file at the release tag, with the same repository-scoped read-only token as the list', async () => {
-    const createClient = vi.fn(
-      () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
-    )
+  test(
+    'asks for the file at the release tag, with the same ' +
+      'repository-scoped read-only token as the list',
+    async () => {
+      const createClient = vi.fn(
+        () => new Octokit({ auth: 'fake-token', request: { retries: 0 } })
+      )
 
-    mockSchema('v0.2.0', { enum: [1, 2] })
+      mockSchema('v0.2.0', { enum: [1, 2] })
 
-    await createGithubReleaseSource({
-      repo: REPO,
-      createClient
-    }).acceptsPinSchema('v0.2.0', 2)
+      await createGithubReleaseSource({
+        repo: REPO,
+        createClient
+      }).acceptsPinSchema('v0.2.0', 2)
 
-    expect(createClient.mock.calls).toEqual([
-      [
-        {
-          repositoryNames: ['ai-platform-infra'],
-          permissions: { contents: 'read' }
-        }
-      ]
-    ])
-  })
+      expect(createClient.mock.calls).toEqual([
+        [
+          {
+            repositoryNames: ['ai-platform-infra'],
+            permissions: { contents: 'read' }
+          }
+        ]
+      ])
+    }
+  )
 
-  test('says no, not an error, for a release that has no pin schema file (it predates schema 2 and every pin schema)', async () => {
-    nock(GITHUB_API)
-      .get(SCHEMA_URL_PATH)
-      .query({ ref: 'v0.1.0' })
-      .reply(404, { message: 'Not Found' })
+  test(
+    'says no, not an error, for a release that has no pin schema file (it ' +
+      'predates schema 2 and every pin schema)',
+    async () => {
+      nock(GITHUB_API)
+        .get(SCHEMA_URL_PATH)
+        .query({ ref: 'v0.1.0' })
+        .reply(404, { message: 'Not Found' })
 
-    await expect(createSource().acceptsPinSchema('v0.1.0', 2)).resolves.toBe(
-      false
-    )
-  })
+      await expect(createSource().acceptsPinSchema('v0.1.0', 2)).resolves.toBe(
+        false
+      )
+    }
+  )
 
   test.each([
     ['a file that is not JSON', schemaFile('{ not json')],
@@ -383,26 +412,31 @@ describe('the GitHub release source accepting a pin schema', () => {
     )
   })
 
-  test('revalidates with the last ETag and reuses the cached schema on a 304', async () => {
-    const source = createSource({ reader: createConditionalReader() })
+  test(
+    'revalidates with the last ETag ' +
+      'and reuses the cached schema on a ' +
+      '304',
+    async () => {
+      const source = createSource({ reader: createConditionalReader() })
 
-    mockSchema('v0.3.0', { enum: [1, 2] }, { etag: '"schema-1"' })
-    await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
+      mockSchema('v0.3.0', { enum: [1, 2] }, { etag: '"schema-1"' })
+      await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
 
-    const revalidated = []
+      const revalidated = []
 
-    nock(GITHUB_API)
-      .get(SCHEMA_URL_PATH)
-      .query({ ref: 'v0.3.0' })
-      .matchHeader('if-none-match', (value) => {
-        revalidated.push(value)
-        return true
-      })
-      .reply(304)
+      nock(GITHUB_API)
+        .get(SCHEMA_URL_PATH)
+        .query({ ref: 'v0.3.0' })
+        .matchHeader('if-none-match', (value) => {
+          revalidated.push(value)
+          return true
+        })
+        .reply(304)
 
-    await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
-    expect(revalidated).toEqual(['"schema-1"'])
-  })
+      await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
+      expect(revalidated).toEqual(['"schema-1"'])
+    }
+  )
 
   test.each([
     ['a 5xx', (it) => it.reply(503, {})],
@@ -423,15 +457,19 @@ describe('the GitHub release source accepting a pin schema', () => {
     }
   )
 
-  test('is refused as 502 upstream-unavailable, never a guess, when GitHub never answers within the timeout', async () => {
-    await expect(
-      createSourceOfSilentGithub(10).acceptsPinSchema('v0.3.0', 2)
-    ).rejects.toMatchObject({
-      isBoom: true,
-      output: { statusCode: 502 },
-      data: { code: 'upstream-unavailable' }
-    })
-  })
+  test(
+    'is refused as 502 upstream-unavailable, never a guess, when GitHub ' +
+      'never answers within the timeout',
+    async () => {
+      await expect(
+        createSourceOfSilentGithub(10).acceptsPinSchema('v0.3.0', 2)
+      ).rejects.toMatchObject({
+        isBoom: true,
+        output: { statusCode: 502 },
+        data: { code: 'upstream-unavailable' }
+      })
+    }
+  )
 
   test.each(['main', 'v1.2', '../x', 'v0.1.0 ', undefined])(
     'refuses %s as a release before any request is made',

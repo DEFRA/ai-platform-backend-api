@@ -14,7 +14,9 @@ const teamEnvironments = [
     options: {
       app: { access: ACCESS.teamMember },
       description:
-        "Every environment this instance offers, with the team's models, limits and latest change in each, in order. Any member; a non-member gets 404.",
+        "Every environment this instance offers, with the team's " +
+        'models, limits and latest change in each, in order. Any ' +
+        'member; a non-member gets 404.',
       validate: {
         params: Joi.object({ teamId: Joi.string().required() }).unknown(false)
       }
@@ -37,7 +39,10 @@ const teamEnvironments = [
     options: {
       app: { access: ACCESS.teamMember },
       description:
-        'One environment in full: models, limits and the bounds to change them within, and the changes in progress. Any member; a non-member gets 404, an environment this instance does not offer 404 `environment-not-available`.',
+        'One environment in full: models, limits and the bounds to ' +
+        'change them within, and the changes in progress. Any member; a ' +
+        'non-member gets 404, an environment this instance does not ' +
+        'offer 404 `environment-not-available`.',
       validate: {
         params: Joi.object({
           teamId: Joi.string().required(),
@@ -60,6 +65,4 @@ const teamEnvironments = [
   }
 ]
 
-export {
-  teamEnvironments
-}
+export { teamEnvironments }

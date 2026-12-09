@@ -62,6 +62,4 @@ const operations = {
   }
 }
 
-export {
-  operations
-}
+export { operations }

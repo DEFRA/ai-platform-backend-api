@@ -6,7 +6,9 @@ import { mockServiceCodeVerifier } from './mock-service-code-verifier.js'
  * authoritative source is unagreed; a real adapter is registered here and
  * selected with `SERVICE_CODE_VERIFIER` once there is one to call, and the
  * prod guard every other port has belongs here then too.
- * @param {Record<string, import('./service-code-verifier.js').ServiceCodeVerifier>} verifiersByMode
+ * @param
+ *   {Record<string, import('./service-code-verifier.js').ServiceCodeVerifier>}
+ *   verifiersByMode
  * @param {string} mode
  * @returns {import('./service-code-verifier.js').ServiceCodeVerifier}
  */
@@ -29,7 +31,4 @@ const serviceCodeVerifier = selectServiceCodeVerifier(
   config.get('serviceCode.verifier')
 )
 
-export {
-  selectServiceCodeVerifier,
-  serviceCodeVerifier
-}
+export { selectServiceCodeVerifier, serviceCodeVerifier }

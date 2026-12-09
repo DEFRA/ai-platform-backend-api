@@ -27,7 +27,12 @@ function isNotFound (error) {
  * built lazily on first use of each vault, same as `arm-client.js`'s credential
  * resolution, so this adapter is safe to construct even when
  * `PROVISIONING_MODE` is "mock" and no environment is configured.
- * @param {{createClient?: (vaultUrl: string) => import('@azure/keyvault-secrets').SecretClient, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
+ * @param {{
+ *   createClient?: (
+ *     vaultUrl: string
+ *   ) => import('@azure/keyvault-secrets').SecretClient,
+ *   resolveEnvironment?: typeof resolveAipEnvironment
+ * }} [deps]
  * @returns {import('../credential-vault.js').CredentialVault}
  */
 function createKeyVaultCredentialVault ({
@@ -106,6 +111,4 @@ function createKeyVaultCredentialVault ({
   }
 }
 
-export {
-  createKeyVaultCredentialVault
-}
+export { createKeyVaultCredentialVault }

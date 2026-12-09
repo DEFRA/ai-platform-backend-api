@@ -88,26 +88,32 @@ describe('contracts sync', () => {
     })
   })
 
-  test('check fails on any difference, even one byte, or a missing file', async () => {
-    const { fetchFn } = fetchOf(UPSTREAM)
+  test(
+    'check fails on any difference, ' + 'even one byte, or a missing file',
+    async () => {
+      const { fetchFn } = fetchOf(UPSTREAM)
 
-    await syncContracts({ ref: 'abc123', dir, fetchFn })
-    await writeFile(`${dir}event.schema.json`, '{"title":"event"} \n')
-    await rm(`${dir}command.schema.json`)
+      await syncContracts({ ref: 'abc123', dir, fetchFn })
+      await writeFile(`${dir}event.schema.json`, '{"title":"event"} \n')
+      await rm(`${dir}command.schema.json`)
 
-    expect(await checkContracts({ dir, fetchFn })).toEqual({
-      ref: 'abc123',
-      differing: ['command.schema.json', 'event.schema.json']
-    })
-  })
-
-  test('the vendored directory holds the schemas and the ref they came from', async () => {
-    expect(await readVersion(CONTRACT_DIR)).toMatch(/\S/)
-
-    for (const file of CONTRACT_FILES) {
-      expect(
-        JSON.parse(await readFile(`${CONTRACT_DIR}${file}`, 'utf8')).$id
-      ).toBe(file)
+      expect(await checkContracts({ dir, fetchFn })).toEqual({
+        ref: 'abc123',
+        differing: ['command.schema.json', 'event.schema.json']
+      })
     }
-  })
+  )
+
+  test(
+    'the vendored directory holds the ' + 'schemas and the ref they came from',
+    async () => {
+      expect(await readVersion(CONTRACT_DIR)).toMatch(/\S/)
+
+      for (const file of CONTRACT_FILES) {
+        expect(
+          JSON.parse(await readFile(`${CONTRACT_DIR}${file}`, 'utf8')).$id
+        ).toBe(file)
+      }
+    }
+  )
 })

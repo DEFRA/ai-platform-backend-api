@@ -78,7 +78,10 @@ function matches (person, query) {
  * the default in every environment but prod until Graph is switched on (B08's
  * "Mocked" row). It needs no user assertion. If a `db` is passed, it will
  * search and fetch users from the database in addition to seeded people.
- * @param {{people?: import('./directory.js').DirectoryPerson[], db?: import('mongodb').Db}} [options]
+ * @param {{
+ *   people?: import('./directory.js').DirectoryPerson[],
+ *   db?: import('mongodb').Db
+ * }} [options]
  * @returns {import('./directory.js').Directory}
  */
 function createMockDirectory ({ people = seededPeople, db } = {}) {
@@ -115,7 +118,8 @@ function createMockDirectory ({ people = seededPeople, db } = {}) {
         const dbPeople = users.map(userDocToDirectoryPerson)
         const filtered = dbPeople.filter((person) => matches(person, query))
 
-        // Avoid duplicates: if a person's oid already exists in results, skip it
+        // Avoid duplicates: if a person's oid already exists in results, skip
+        // it
         const existingOids = new Set(results.map((p) => p.oid))
 
         for (const person of filtered) {
@@ -156,8 +160,4 @@ function createMockDirectory ({ people = seededPeople, db } = {}) {
 
 const mockDirectory = createMockDirectory()
 
-export {
-  MOCK_DIRECTORY_OID_PREFIX,
-  createMockDirectory,
-  mockDirectory
-}
+export { MOCK_DIRECTORY_OID_PREFIX, createMockDirectory, mockDirectory }

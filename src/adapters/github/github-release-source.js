@@ -89,7 +89,8 @@ async function readAllPages (read, route) {
  * ETag of the last response (a 304 costs no rate limit), and a read that
  * fails or runs past the timeout is `502 upstream-unavailable`, never a
  * shorter list. `acceptsPinSchema` reads one release's
- * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked. The client is built lazily, so this is safe to construct with
+ * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked. The client
+ * is built lazily, so this is safe to construct with
  * GitHub config unset.
  * @param {object} [deps]
  * @param {string} [deps.repo] - `owner/name`

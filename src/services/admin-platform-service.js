@@ -61,7 +61,8 @@ function reasonTooLong () {
 // The release, settings and reason a request asks for, checked before
 // anything else is read: a release and the settings release are `vX.Y.Z` tags
 // (a commit SHA is not accepted for either), and a reason, when given, is text
-// of at most REASON_MAX characters once trimmed (nothing given, or only spaces, is
+// of at most REASON_MAX characters once trimmed (nothing given, or only spaces,
+// is
 // none). The reason is taken when it is valid, so a refusal can record it.
 function parsePayload (payload) {
   const { error, value } = deployPayload.validate(payload, {
@@ -148,9 +149,16 @@ function environmentView (environment, openByEnvironment) {
  * not start holds none, and does not stop a deployment).
  * @param {import('mongodb').Db} db
  * @param {{actor: object}} params - `actor` is the token's credentials
- * @param {{platform: ReturnType<typeof import('./platform-service.js').createPlatformService>}} deps
- * @returns {Promise<{environments: object[], inProgress: object[], recent: object[]}>}
- * @throws {Error} 403 for a person who is not a Platform Admin; 502 `upstream-unavailable`
+ * @param {{
+ *   platform: ReturnType<
+ *     typeof import('./platform-service.js').createPlatformService
+ *   >
+ * }} deps
+ * @returns {Promise<
+ *   {environments: object[], inProgress: object[], recent: object[]}
+ * >}
+ * @throws {Error} 403 for a person who is not a Platform Admin; 502
+ *   `upstream-unavailable`
  */
 async function getPlatform (db, { actor }, { platform }) {
   await requirePlatformAdmin(db, actor)
@@ -184,9 +192,14 @@ async function getPlatform (db, { actor }, { platform }) {
  * and the pinned one, each with its `order` and `outOfOrder`, and `hasMore`.
  * @param {import('mongodb').Db} db
  * @param {{actor: object, environment: string, limit?: number}} params
- * @param {{platform: ReturnType<typeof import('./platform-service.js').createPlatformService>}} deps
+ * @param {{
+ *   platform: ReturnType<
+ *     typeof import('./platform-service.js').createPlatformService
+ *   >
+ * }} deps
  * @returns {Promise<object>}
- * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
+ * @throws {Error} 403 for a person who is not a Platform Admin; 400
+ *   `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
 async function getPlatformReleases (
   db,
@@ -208,10 +221,20 @@ async function getPlatformReleases (
  * the pinned release, the one that runs and an optional `include` that is
  * published, and `hasMore`. No release notes, no author.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, environment: string, limit?: number, include?: string}} params - `include` a `vX.Y.Z` settings release tag
- * @param {{platform: ReturnType<typeof import('./platform-service.js').createPlatformService>}} deps
+ * @param {{
+ *   actor: object,
+ *   environment: string,
+ *   limit?: number,
+ *   include?: string
+ * }} params - `include` a `vX.Y.Z` settings release tag
+ * @param {{
+ *   platform: ReturnType<
+ *     typeof import('./platform-service.js').createPlatformService
+ *   >
+ * }} deps
  * @returns {Promise<object>}
- * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
+ * @throws {Error} 403 for a person who is not a Platform Admin; 400
+ *   `invalid-request`; 404 `environment-not-found`; 502 `upstream-unavailable`
  */
 async function getPlatformSettings (
   db,
@@ -403,9 +426,12 @@ async function deploy (
  * Deploys a release and settings to an environment (`POST
  * /v1/admin/platform/environments/{environment}/deployments`): one `pin.write`
  * operation that commits the environment's platform pin (D1), always schema 2
- * with the settings release chosen (a `vX.Y.Z` tag) and its commit (D6, D23). A rollback or a release the
- * environment before has not applied needs a reason, and so do settings earlier than the
- * pin's; newer or unchanged settings do not (D7, design F). A repeat of the Idempotency-Key and request returns the same
+ * with the settings release chosen (a `vX.Y.Z` tag) and its commit (D6, D23). A
+ * rollback or a release the
+ * environment before has not applied needs a reason, and so do settings earlier
+ * than the
+ * pin's; newer or unchanged settings do not (D7, design F). A repeat of the
+ * Idempotency-Key and request returns the same
  * operation, without reading GitHub, and records no second audit event; a
  * change of neither release nor settings, a deployment already open and a
  * release before the settings floor are each `409`, with nothing written.
@@ -416,10 +442,38 @@ async function deploy (
  * operation: a repeat of a request whose row was not written (the audit
  * failed) writes it then.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, environment: string, payload: unknown, idempotencyKey: string, traceparent?: string, cdpRequestId?: string}} params - `payload` is the body as sent: `{release, settings, reason?}`, both tags
- * @param {{platform: object, operations: object}} deps - the platform service and the operations service
- * @returns {Promise<{operation: {id: string, state: string, environment: string, release: string, previousRelease: string|null, settings: string|null, settingsSha: string|null, previousSettings: string|null, order: string}}>}
- * @throws {Error} 403 for a person who is not a Platform Admin; 400 `invalid-request`, `reason-required`, `reason-too-long`; 404 `environment-not-found`, `release-not-found`, `settings-not-found`; 409 `platform-deploy-in-progress`, `pin-unchanged`, `release-before-settings-pin`, `idempotency-key-reused`; 502 `upstream-unavailable`
+ * @param {{
+ *   actor: object,
+ *   environment: string,
+ *   payload: unknown,
+ *   idempotencyKey: string,
+ *   traceparent?: string,
+ *   cdpRequestId?: string
+ * }} params - `payload` is the body as sent: `{release, settings, reason?}`,
+ *   both tags
+ * @param {{platform: object, operations: object}} deps - the platform service
+ *   and the operations service
+ * @returns {Promise<
+ *   {
+ *     operation: {
+ *       id: string,
+ *       state: string,
+ *       environment: string,
+ *       release: string,
+ *       previousRelease: string|null,
+ *       settings: string|null,
+ *       settingsSha: string|null,
+ *       previousSettings: string|null,
+ *       order: string
+ *     }
+ *   }
+ * >}
+ * @throws {Error} 403 for a person who is not a Platform Admin; 400
+ *   `invalid-request`, `reason-required`, `reason-too-long`; 404
+ *   `environment-not-found`, `release-not-found`, `settings-not-found`; 409
+ *   `platform-deploy-in-progress`, `pin-unchanged`,
+ *   `release-before-settings-pin`, `idempotency-key-reused`; 502
+ *   `upstream-unavailable`
  */
 async function deployPlatformRelease (db, params, deps) {
   const { actor, environment } = params
@@ -447,9 +501,12 @@ async function deployPlatformRelease (db, params, deps) {
 
 /**
  * Records a deployment request refused before the service ran, as a malformed
- * header or environment (`admin.platform.deploy`, `failure`, `invalid-request`).
+ * header or environment (`admin.platform.deploy`, `failure`,
+ * `invalid-request`).
  * @param {import('mongodb').Db} db
- * @param {{actor: object, environment: unknown}} params - `environment` is the request's text; it is named in the audit log only when it is shaped like one
+ * @param {{actor: object, environment: unknown}} params - `environment` is the
+ *   request's text; it is named in the audit log only when it is shaped like
+ *   one
  */
 function recordInvalidDeployRequest (db, { actor, environment }) {
   return auditor(db, { actor, environment }).recordFailure(invalidRequest())

@@ -74,52 +74,70 @@ describe('buildProgressSteps', () => {
     )
   })
 
-  test('reads a step the entry skipped as instant, starting when the next did', () => {
-    const steps = buildProgressSteps(
-      {
-        status: 'deployed',
-        statusTimes: { requested: T0, committed: T1, deployed: T3 }
-      },
-      'GPT-4o'
-    )
-
-    expect(steps.map(({ at }) => at)).toEqual([T1, T3, T3, T3, null])
-  })
-
-  test('keeps completed steps in order across a retry that records deploying after deployed', () => {
-    const seen = { requested: T0, deployed: T4 }
-    const ats = (status, times) =>
-      buildProgressSteps({ status, statusTimes: times }, 'GPT-4o').map(
-        ({ at }) => at
+  test(
+    'reads a step the entry skipped as ' +
+      'instant, starting when the next did',
+    () => {
+      const steps = buildProgressSteps(
+        {
+          status: 'deployed',
+          statusTimes: { requested: T0, committed: T1, deployed: T3 }
+        },
+        'GPT-4o'
       )
 
-    const before = ats('deployed', seen)
+      expect(steps.map(({ at }) => at)).toEqual([T1, T3, T3, T3, null])
+    }
+  )
 
-    expect(before).toEqual([T4, T4, T4, T4, null])
-    // The retry resumes at deploying, later.
-    expect(ats('deploying', { ...seen, deploying: T6 })).toEqual([
-      T4,
-      T4,
-      T4,
-      null,
-      null
-    ])
-    expect(ats('deployed', { ...seen, deploying: T6 })).toEqual(before)
-  })
+  test(
+    'keeps completed steps in order across a retry that records deploying ' +
+      'after deployed',
+    () => {
+      const seen = { requested: T0, deployed: T4 }
+      const ats = (status, times) =>
+        buildProgressSteps({ status, statusTimes: times }, 'GPT-4o').map(
+          ({ at }) => at
+        )
 
-  test('falls back to when the entry was created and activated for one from before times were recorded', () => {
-    const active = buildProgressSteps(
-      { status: 'active', createdAt: T0, activatedAt: T4 },
-      'GPT-4o'
-    )
-    const requested = buildProgressSteps(
-      { status: 'requested', createdAt: T0 },
-      'GPT-4o'
-    )
+      const before = ats('deployed', seen)
 
-    expect(active.map(({ at }) => at)).toEqual([T4, T4, T4, T4, T4])
-    expect(requested.map(({ at }) => at)).toEqual([T0, null, null, null, null])
-  })
+      expect(before).toEqual([T4, T4, T4, T4, null])
+      // The retry resumes at deploying, later.
+      expect(ats('deploying', { ...seen, deploying: T6 })).toEqual([
+        T4,
+        T4,
+        T4,
+        null,
+        null
+      ])
+      expect(ats('deployed', { ...seen, deploying: T6 })).toEqual(before)
+    }
+  )
+
+  test(
+    'falls back to when the entry was created and activated for one from ' +
+      'before times were recorded',
+    () => {
+      const active = buildProgressSteps(
+        { status: 'active', createdAt: T0, activatedAt: T4 },
+        'GPT-4o'
+      )
+      const requested = buildProgressSteps(
+        { status: 'requested', createdAt: T0 },
+        'GPT-4o'
+      )
+
+      expect(active.map(({ at }) => at)).toEqual([T4, T4, T4, T4, T4])
+      expect(requested.map(({ at }) => at)).toEqual([
+        T0,
+        null,
+        null,
+        null,
+        null
+      ])
+    }
+  )
 
   test.each([
     'checks-failed',
@@ -133,39 +151,57 @@ describe('buildProgressSteps', () => {
 })
 
 describe('toDeploymentView', () => {
-  test('names the model by its display name in the step label, the slug when there is none', () => {
-    const named = toDeploymentView(
-      doc,
-      entry({ status: 'requested' }),
-      undefined,
-      'GPT-4o'
-    )
-    const unnamed = toDeploymentView(doc, entry({ status: 'requested' }))
+  test(
+    'names the model by its display name in the step label, the slug when ' +
+      'there is none',
+    () => {
+      const named = toDeploymentView(
+        doc,
+        entry({ status: 'requested' }),
+        undefined,
+        'GPT-4o'
+      )
+      const unnamed = toDeploymentView(doc, entry({ status: 'requested' }))
 
-    expect(named.progressSteps[2].label).toBe('Setting up GPT-4o')
-    expect(unnamed.progressSteps[2].label).toBe('Setting up gpt-4o')
-  })
+      expect(named.progressSteps[2].label).toBe('Setting up GPT-4o')
+      expect(unnamed.progressSteps[2].label).toBe('Setting up gpt-4o')
+    }
+  )
 
-  test('shows what the projection wrote: the operation, links, resources and registration', () => {
-    const operation = {
-      id: 'op-1',
-      state: 'deployed',
-      attempt: 1,
-      runUrl: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/2',
-      commitSha: 'a'.repeat(40),
-      failureReason: null
-    }
-    const links = {
-      submitRun: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/1',
-      applyRun: operation.runUrl
-    }
-    const resources = [
-      { name: 'aip-alpha', kind: 'Foundry project', verified: false }
-    ]
-    const view = toDeploymentView(
-      doc,
-      entry({
-        status: 'deployed',
+  test(
+    'shows what the projection wrote: the operation, links, resources and ' +
+      'registration',
+    () => {
+      const operation = {
+        id: 'op-1',
+        state: 'deployed',
+        attempt: 1,
+        runUrl: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/2',
+        commitSha: 'a'.repeat(40),
+        failureReason: null
+      }
+      const links = {
+        submitRun:
+          'https://github.com/DEFRA/ai-platform-tenants/actions/runs/1',
+        applyRun: operation.runUrl
+      }
+      const resources = [
+        { name: 'aip-alpha', kind: 'Foundry project', verified: false }
+      ]
+      const view = toDeploymentView(
+        doc,
+        entry({
+          status: 'deployed',
+          operationId: 'op-1',
+          operation,
+          links,
+          resources,
+          appRegistration: 'skipped',
+          verificationFailure: { reason: 'resource-unavailable', attempts: 2 }
+        })
+      )
+
+      expect(view).toMatchObject({
         operationId: 'op-1',
         operation,
         links,
@@ -173,18 +209,9 @@ describe('toDeploymentView', () => {
         appRegistration: 'skipped',
         verificationFailure: { reason: 'resource-unavailable', attempts: 2 }
       })
-    )
-
-    expect(view).toMatchObject({
-      operationId: 'op-1',
-      operation,
-      links,
-      resources,
-      appRegistration: 'skipped',
-      verificationFailure: { reason: 'resource-unavailable', attempts: 2 }
-    })
-    expect(view.links).not.toHaveProperty('pullRequest')
-  })
+      expect(view.links).not.toHaveProperty('pullRequest')
+    }
+  )
 
   test('shows the operation of an entry written by the projection', () => {
     const operation = {
@@ -218,18 +245,22 @@ describe('toDeploymentView', () => {
     })
   })
 
-  test('has no operation, links, resources or registration for an entry the projection has not reached', () => {
-    const view = toDeploymentView(doc, entry({ status: 'queued' }))
+  test(
+    'has no operation, links, resources or registration for an entry the ' +
+      'projection has not reached',
+    () => {
+      const view = toDeploymentView(doc, entry({ status: 'queued' }))
 
-    expect(view).toMatchObject({
-      operation: null,
-      links: {},
-      resources: [],
-      appRegistration: null,
-      verificationFailure: null,
-      removedAt: null
-    })
-  })
+      expect(view).toMatchObject({
+        operation: null,
+        links: {},
+        resources: [],
+        appRegistration: null,
+        verificationFailure: null,
+        removedAt: null
+      })
+    }
+  )
 
   describe('credentialPlaceholder', () => {
     test.each([

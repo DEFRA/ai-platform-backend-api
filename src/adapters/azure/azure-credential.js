@@ -23,8 +23,15 @@ let cachedCredential = null
  * CDP environment - no client secret involved), "client-secret" is the local
  * dev fallback, since local has no AWS STS to federate from.
  * @param {Object} [deps]
- * @param {{ getCredentials: (logger: object) => Promise<string> }} [deps.tokenProvider] - injectable for tests, defaults to `WebIdentityTokenProvider`
- * @param {(opts: { audience: string[] }) => { getCredentials: (logger: object) => Promise<string> }} [deps.createWebIdentityTokenProvider] - factory seam so tests can assert the constructor args without faking the third-party type; defaults to the real `WebIdentityTokenProvider`
+ * @param {{ getCredentials: (logger: object) => Promise<string> }}
+ *   [deps.tokenProvider] - injectable for tests, defaults to
+ *   `WebIdentityTokenProvider`
+ * @param {(
+ *   opts: { audience: string[] }
+ * ) => { getCredentials: (logger: object) => Promise<string> }}
+ *   [deps.createWebIdentityTokenProvider] - factory seam so tests can assert
+ *   the constructor args without faking the third-party type; defaults to the
+ *   real `WebIdentityTokenProvider`
  * @returns {import('@azure/identity').TokenCredential}
  */
 function getArmCredential ({
@@ -43,7 +50,8 @@ function getArmCredential ({
         tokenProvider ??
         createWebIdentityTokenProvider({
           // AWS STS requires Audience as a list; a bare string is sent as an
-          // empty/invalid member and rejected server-side ("Value null at 'audience'").
+          // empty/invalid member and rejected server-side ("Value null at
+          // 'audience'").
           audience: [config.get('armAuth.federatedAudience')]
         })
 
@@ -64,6 +72,4 @@ function getArmCredential ({
   return cachedCredential
 }
 
-export {
-  getArmCredential
-}
+export { getArmCredential }

@@ -12,11 +12,7 @@ import {
   externalGatewaySubscriptionIdOf
 } from './credential-common.js'
 import { MODEL_CARBON } from './model-carbon.js'
-import {
-  MODEL_PRICES,
-  PRICE_CURRENCY,
-  PRICE_VERSION
-} from './model-prices.js'
+import { MODEL_PRICES, PRICE_CURRENCY, PRICE_VERSION } from './model-prices.js'
 import { teamEnvironments } from './team-deployment-service.js'
 import {
   findMemberTeam,
@@ -69,8 +65,17 @@ async function readUsage (reader, query) {
  * member of the team; a non-member gets `404` and another team's usage is
  * never asked for, because the query names the actor's own team.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, days: number, actor: {userId: string}}} params
- * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   days: number,
+ *   actor: {userId: string}
+ * }} params
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
 async function getTeamUsage (
   db,
@@ -119,8 +124,16 @@ async function getTeamUsage (
  * gateway APIs no team owns, such as the Research tier's. Anyone else is
  * refused and audited before anything is read.
  * @param {import('mongodb').Db} db
- * @param {{environment: string, days: number, actor: {isPlatformAdmin?: boolean}}} params
- * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   environment: string,
+ *   days: number,
+ *   actor: {isPlatformAdmin?: boolean}
+ * }} params
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
 async function getAdminUsage (
   db,
@@ -353,7 +366,11 @@ function usageOverviewCacheSize () {
  * the query names the actor's own team only.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string}}} params
- * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
 async function getTeamUsageOverview (
   db,
@@ -386,7 +403,11 @@ async function getTeamUsageOverview (
  * usage cannot be read is listed with the reason, not left out.
  * @param {import('mongodb').Db} db
  * @param {{actor: {userId: string}}} params
- * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
 async function getUserUsageSummary (
   db,
@@ -461,7 +482,11 @@ async function getUserUsageSummary (
  * refused 404, audited.
  * @param {import('mongodb').Db} db
  * @param {{id: string, days: number, actor: {userId: string}}} params
- * @param {{reader?: import('../adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
 async function getKeyUsage (
   db,

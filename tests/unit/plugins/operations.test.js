@@ -3,14 +3,17 @@ import { operations } from '../../../src/plugins/operations.js'
 
 // The real runtime, spied on so a test can reach the document builder the
 // plugin wires into it.
-vi.mock('../../../src/operations/server-operations.js', async (importOriginal) => {
-  const actual = await importOriginal()
+vi.mock(
+  '../../../src/operations/server-operations.js',
+  async (importOriginal) => {
+    const actual = await importOriginal()
 
-  return {
-    ...actual,
-    createServerOperations: vi.fn(actual.createServerOperations)
+    return {
+      ...actual,
+      createServerOperations: vi.fn(actual.createServerOperations)
+    }
   }
-})
+)
 
 describe('the operations plugin', () => {
   let server
@@ -58,24 +61,28 @@ describe('the operations plugin', () => {
     expect(operations.plugin.dependencies).toEqual(['mongodb'])
   })
 
-  test('exposes the runtime as server.app.operations and the operations service to requests', () => {
-    register()
+  test(
+    'exposes the runtime as server.app.operations and the operations ' +
+      'service to requests',
+    () => {
+      register()
 
-    expect(server.app.operations.operations.request).toEqual(
-      expect.any(Function)
-    )
-    expect(server.app.operations.transport).toBe(transport)
-    expect(registry.createTransport).toHaveBeenCalledWith(
-      expect.objectContaining({ db: server.db, logger: server.logger })
-    )
+      expect(server.app.operations.operations.request).toEqual(
+        expect.any(Function)
+      )
+      expect(server.app.operations.transport).toBe(transport)
+      expect(registry.createTransport).toHaveBeenCalledWith(
+        expect.objectContaining({ db: server.db, logger: server.logger })
+      )
 
-    const [type, name, method, options] = server.decorate.mock.calls[0]
+      const [type, name, method, options] = server.decorate.mock.calls[0]
 
-    expect(type).toBe('request')
-    expect(name).toBe('operations')
-    expect(options).toEqual({ apply: true })
-    expect(method()).toBe(server.app.operations.operations)
-  })
+      expect(type).toBe('request')
+      expect(name).toBe('operations')
+      expect(options).toEqual({ apply: true })
+      expect(method()).toBe(server.app.operations.operations)
+    }
+  )
 
   test('exposes the platform service to requests as request.platform', () => {
     register()
@@ -88,13 +95,17 @@ describe('the operations plugin', () => {
     expect(method()).toBe(server.app.operations.platform)
   })
 
-  test('hands the runtime the registry it is given, whose release source and environment registry feed the platform', () => {
-    registry.releaseSource = { listReleases: vi.fn() }
-    registry.environmentRegistry = { getEnvironments: vi.fn() }
-    register()
+  test(
+    'hands the runtime the registry it is given, whose release source and ' +
+      'environment registry feed the platform',
+    () => {
+      registry.releaseSource = { listReleases: vi.fn() }
+      registry.environmentRegistry = { getEnvironments: vi.fn() }
+      register()
 
-    expect(createServerOperations.mock.lastCall[0].registry).toBe(registry)
-  })
+      expect(createServerOperations.mock.lastCall[0].registry).toBe(registry)
+    }
+  )
 
   test('starts the runtime when the server starts', () => {
     register()
@@ -117,50 +128,57 @@ describe('the operations plugin', () => {
     expect(transport.stop).toHaveBeenCalledTimes(1)
   })
 
-  test('builds documents from the registry it is given, not the configured one', async () => {
-    const teamId = '651f2c0f5c1b4a0012ab34cd'
-    const getCurrentDocument = vi.fn().mockResolvedValue({
-      document: {
-        revision: 7,
-        gateway: { limits: { requestsPerMinute: 1, tokensPerMinute: 2 } }
-      }
-    })
-
-    registry.reader = { getCurrentDocument }
-    server.db.collection = vi.fn().mockReturnValue({
-      findOne: vi.fn().mockResolvedValue({
-        slug: 'alpha',
-        serviceCode: 'ABC'
+  test(
+    'builds documents from the registry it is given, not the configured ' +
+      'one',
+    async () => {
+      const teamId = '651f2c0f5c1b4a0012ab34cd'
+      const getCurrentDocument = vi.fn().mockResolvedValue({
+        document: {
+          revision: 7,
+          gateway: { limits: { requestsPerMinute: 1, tokensPerMinute: 2 } }
+        }
       })
-    })
-    register()
 
-    const { buildDocument } = createServerOperations.mock.lastCall[0]
-    const built = await buildDocument({
-      _id: 'operation-1',
-      teamId,
-      environment: 'infradev',
-      items: [{ modelSlug: 'gpt-4o', change: 'remove' }],
-      requestedBy: 'entra:1'
-    })
+      registry.reader = { getCurrentDocument }
+      server.db.collection = vi.fn().mockReturnValue({
+        findOne: vi.fn().mockResolvedValue({
+          slug: 'alpha',
+          serviceCode: 'ABC'
+        })
+      })
+      register()
 
-    expect(getCurrentDocument).toHaveBeenCalledWith({
-      path: 'environments/infradev/alpha.json'
-    })
-    expect(built.expectedRevision).toBe(7)
-    expect(built.document.revision).toBe(8)
-    expect(built.document.team).toEqual({ slug: 'alpha', serviceCode: 'ABC' })
+      const { buildDocument } = createServerOperations.mock.lastCall[0]
+      const built = await buildDocument({
+        _id: 'operation-1',
+        teamId,
+        environment: 'infradev',
+        items: [{ modelSlug: 'gpt-4o', change: 'remove' }],
+        requestedBy: 'entra:1'
+      })
 
-    await server.app.operations.stop()
-  })
+      expect(getCurrentDocument).toHaveBeenCalledWith({
+        path: 'environments/infradev/alpha.json'
+      })
+      expect(built.expectedRevision).toBe(7)
+      expect(built.document.revision).toBe(8)
+      expect(built.document.team).toEqual({ slug: 'alpha', serviceCode: 'ABC' })
 
-  test('uses the configured orchestrator and verifier when none are given', async () => {
-    operations.plugin.register(server)
+      await server.app.operations.stop()
+    }
+  )
 
-    expect(server.app.operations.operations.reconcile).toEqual(
-      expect.any(Function)
-    )
+  test(
+    'uses the configured orchestrator ' + 'and verifier when none are given',
+    async () => {
+      operations.plugin.register(server)
 
-    await server.app.operations.stop()
-  })
+      expect(server.app.operations.operations.reconcile).toEqual(
+        expect.any(Function)
+      )
+
+      await server.app.operations.stop()
+    }
+  )
 })

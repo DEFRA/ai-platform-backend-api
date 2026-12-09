@@ -35,8 +35,20 @@ function traceOf ({ traceParent, cdpRequestId }) {
  * `requested_by`. A team the builder cannot build for fails with
  * `501 desired-state-unavailable`.
  * @param {import('mongodb').Db} db
- * @param {{buildDesiredState?: (db: import('mongodb').Db, params: {teamId: string, environment: string, items: object[], operationId: string}) => Promise<{document: object, expectedRevision: number}|null>}} [deps]
- * @returns {(operation: object) => Promise<{document: object, expectedRevision: number}>}
+ * @param {{
+ *   buildDesiredState?: (
+ *     db: import('mongodb').Db,
+ *     params: {
+ *       teamId: string,
+ *       environment: string,
+ *       items: object[],
+ *       operationId: string
+ *     }
+ *   ) => Promise<{document: object, expectedRevision: number}|null>
+ * }} [deps]
+ * @returns {(
+ *   operation: object
+ * ) => Promise<{document: object, expectedRevision: number}>}
  */
 function createDocumentBuilder (
   db,
@@ -87,8 +99,4 @@ function refusalOf (error, message) {
     : boomWithCode(Boom.badGateway, message, UPSTREAM_UNAVAILABLE)
 }
 
-export {
-  traceOf,
-  createDocumentBuilder,
-  refusalOf
-}
+export { traceOf, createDocumentBuilder, refusalOf }

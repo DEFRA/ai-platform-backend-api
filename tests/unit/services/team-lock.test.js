@@ -36,12 +36,15 @@ describe('the team lock', () => {
   })
 
   describe('isEnvironmentDisabled', () => {
-    test('is true only for an environment in the list, whatever the status', () => {
-      const team = { status: 'active', disabledEnvironments: ['dev'] }
+    test(
+      'is true only for an environment ' + 'in the list, whatever the status',
+      () => {
+        const team = { status: 'active', disabledEnvironments: ['dev'] }
 
-      expect(isEnvironmentDisabled(team, 'dev')).toBe(true)
-      expect(isEnvironmentDisabled(team, 'test')).toBe(false)
-    })
+        expect(isEnvironmentDisabled(team, 'dev')).toBe(true)
+        expect(isEnvironmentDisabled(team, 'test')).toBe(false)
+      }
+    )
 
     test('is false for a team with no list, and for no team', () => {
       expect(isEnvironmentDisabled({ status: 'disabled' }, 'dev')).toBe(false)
@@ -108,116 +111,146 @@ describe('the team lock', () => {
       expect(await denials(teamId)).toEqual([])
     })
 
-    test('refuses a team change for a disabled team, with or without environments', async () => {
-      const bare = await teamWith({ status: 'disabled' })
-      const listed = await teamWith({
-        status: 'disabled',
-        disabledEnvironments: ['dev']
-      })
+    test(
+      'refuses a team change for a disabled team, with or without ' +
+        'environments',
+      async () => {
+        const bare = await teamWith({ status: 'disabled' })
+        const listed = await teamWith({
+          status: 'disabled',
+          disabledEnvironments: ['dev']
+        })
 
-      for (const teamId of [bare, listed]) {
+        for (const teamId of [bare, listed]) {
+          await expect(attempt(teamId, LOCK_SCOPE.team)).rejects.toMatchObject({
+            output: { statusCode: 409 },
+            data: { code: TEAM_DISABLED }
+          })
+        }
+      }
+    )
+
+    test(
+      'refuses an environment change ' + 'only in a disabled environment',
+      async () => {
+        const teamId = await teamWith({
+          status: 'disabled',
+          disabledEnvironments: ['dev']
+        })
+
+        await expect(
+          attempt(teamId, LOCK_SCOPE.environment, 'dev')
+        ).rejects.toMatchObject({ data: { code: TEAM_DISABLED } })
+        await expect(
+          attempt(teamId, LOCK_SCOPE.environment, 'test')
+        ).resolves.toBeUndefined()
+      }
+    )
+
+    test(
+      'refuses an environment change after a partial enable left the ' +
+        'environment disabled',
+      async () => {
+        const teamId = await teamWith({
+          status: 'active',
+          disabledEnvironments: ['dev']
+        })
+
+        await expect(
+          attempt(teamId, LOCK_SCOPE.environment, 'dev')
+        ).rejects.toMatchObject({ data: { code: TEAM_DISABLED } })
+        await expect(attempt(teamId, LOCK_SCOPE.team)).resolves.toBeUndefined()
+      }
+    )
+
+    test(
+      'allows an environment change for a team disabled with no ' +
+        'environment',
+      async () => {
+        const teamId = await teamWith({ status: 'disabled' })
+
+        await expect(
+          attempt(teamId, LOCK_SCOPE.environment, 'dev')
+        ).resolves.toBeUndefined()
+      }
+    )
+
+    test(
+      'says the team can be viewed ' + 'but not changed, and never ' + 'why',
+      async () => {
+        const teamId = await teamWith({
+          status: 'disabled',
+          disabledEnvironments: ['dev']
+        })
+        const error = await attempt(teamId, LOCK_SCOPE.team).catch((e) => e)
+
+        expect(error.message).toBe(
+          'This team is disabled. You can view it but not change it.'
+        )
+        expect(error.output.payload).not.toHaveProperty('reason')
+        expect(error.data).toEqual({ code: TEAM_DISABLED })
+      }
+    )
+
+    test(
+      'audits the refusal as an access.denied of the team and the ' +
+        'environment',
+      async () => {
+        const teamId = await teamWith({
+          status: 'disabled',
+          disabledEnvironments: ['dev']
+        })
+
+        await attempt(teamId, LOCK_SCOPE.environment, 'dev').catch(() => null)
+
+        expect(await denials(teamId)).toEqual([
+          expect.objectContaining({
+            resource: 'team',
+            resourceId: teamId,
+            teamId,
+            environment: 'dev',
+            role: 'admin',
+            outcome: 'failure',
+            code: TEAM_DISABLED,
+            actorUserId: actor.userId,
+            reason: null
+          })
+        ])
+      }
+    )
+
+    test(
+      'reads the team when it is called, so a disable that landed since ' +
+        'the caller looked is seen, and a check that passed does not hold a ' +
+        'later disable off (best effort, not a lock)',
+      async () => {
+        const teamId = await teamWith({ status: 'active' })
+
+        await expect(attempt(teamId, LOCK_SCOPE.team)).resolves.toBeUndefined()
+
+        await db
+          .collection('teams')
+          .updateOne(
+            { _id: new ObjectId(teamId) },
+            { $set: { status: 'disabled' } }
+          )
+
         await expect(attempt(teamId, LOCK_SCOPE.team)).rejects.toMatchObject({
-          output: { statusCode: 409 },
           data: { code: TEAM_DISABLED }
         })
       }
-    })
+    )
 
-    test('refuses an environment change only in a disabled environment', async () => {
-      const teamId = await teamWith({
-        status: 'disabled',
-        disabledEnvironments: ['dev']
-      })
-
-      await expect(
-        attempt(teamId, LOCK_SCOPE.environment, 'dev')
-      ).rejects.toMatchObject({ data: { code: TEAM_DISABLED } })
-      await expect(
-        attempt(teamId, LOCK_SCOPE.environment, 'test')
-      ).resolves.toBeUndefined()
-    })
-
-    test('refuses an environment change after a partial enable left the environment disabled', async () => {
-      const teamId = await teamWith({
-        status: 'active',
-        disabledEnvironments: ['dev']
-      })
-
-      await expect(
-        attempt(teamId, LOCK_SCOPE.environment, 'dev')
-      ).rejects.toMatchObject({ data: { code: TEAM_DISABLED } })
-      await expect(attempt(teamId, LOCK_SCOPE.team)).resolves.toBeUndefined()
-    })
-
-    test('allows an environment change for a team disabled with no environment', async () => {
-      const teamId = await teamWith({ status: 'disabled' })
-
-      await expect(
-        attempt(teamId, LOCK_SCOPE.environment, 'dev')
-      ).resolves.toBeUndefined()
-    })
-
-    test('says the team can be viewed but not changed, and never why', async () => {
-      const teamId = await teamWith({
-        status: 'disabled',
-        disabledEnvironments: ['dev']
-      })
-      const error = await attempt(teamId, LOCK_SCOPE.team).catch((e) => e)
-
-      expect(error.message).toBe(
-        'This team is disabled. You can view it but not change it.'
-      )
-      expect(error.output.payload).not.toHaveProperty('reason')
-      expect(error.data).toEqual({ code: TEAM_DISABLED })
-    })
-
-    test('audits the refusal as an access.denied of the team and the environment', async () => {
-      const teamId = await teamWith({
-        status: 'disabled',
-        disabledEnvironments: ['dev']
-      })
-
-      await attempt(teamId, LOCK_SCOPE.environment, 'dev').catch(() => null)
-
-      expect(await denials(teamId)).toEqual([
-        expect.objectContaining({
-          resource: 'team',
-          resourceId: teamId,
-          teamId,
-          environment: 'dev',
-          role: 'admin',
-          outcome: 'failure',
-          code: TEAM_DISABLED,
-          actorUserId: actor.userId,
-          reason: null
-        })
-      ])
-    })
-
-    test('reads the team when it is called, so a disable that landed since the caller looked is seen, and a check that passed does not hold a later disable off (best effort, not a lock)', async () => {
-      const teamId = await teamWith({ status: 'active' })
-
-      await expect(attempt(teamId, LOCK_SCOPE.team)).resolves.toBeUndefined()
-
-      await db
-        .collection('teams')
-        .updateOne(
-          { _id: new ObjectId(teamId) },
-          { $set: { status: 'disabled' } }
-        )
-
-      await expect(attempt(teamId, LOCK_SCOPE.team)).rejects.toMatchObject({
-        data: { code: TEAM_DISABLED }
-      })
-    })
-
-    test('allows the change when the team has gone, or the id names no team', async () => {
-      await expect(
-        attempt(new ObjectId().toString(), LOCK_SCOPE.team)
-      ).resolves.toBeUndefined()
-      await expect(
-        attempt('not-an-object-id', LOCK_SCOPE.team)
-      ).resolves.toBeUndefined()
-    })
+    test(
+      'allows the change when the team ' + 'has gone, or the id names no team',
+      async () => {
+        await expect(
+          attempt(new ObjectId().toString(), LOCK_SCOPE.team)
+        ).resolves.toBeUndefined()
+        await expect(
+          attempt('not-an-object-id', LOCK_SCOPE.team)
+        ).resolves.toBeUndefined()
+      }
+    )
   })
 })

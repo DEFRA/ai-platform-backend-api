@@ -54,29 +54,34 @@ describe('the directory plugin', () => {
     await expect(server.directory.getPerson({ oid })).resolves.toEqual(found[0])
   })
 
-  test('directory finds newly created Mongo user with word order reversed', async () => {
-    const oid = randomUUID()
-    const email = `directory-reverse-${oid}@defra.gov.uk`
-    await server.db.collection('users').insertOne({
-      oid,
-      tid: '6f504113-6b64-43f2-ade9-242e05780007',
-      email,
-      userPrincipalName: email,
-      displayName: 'Ada Lovelace'
-    })
-
-    // Search by reversed word order should still find the user
-    const found = await server.directory.searchPeople({
-      query: 'lovelace ada'
-    })
-
-    expect(found).toEqual([
-      expect.objectContaining({
+  test(
+    'directory finds newly created ' +
+      'Mongo user with word order ' +
+      'reversed',
+    async () => {
+      const oid = randomUUID()
+      const email = `directory-reverse-${oid}@defra.gov.uk`
+      await server.db.collection('users').insertOne({
         oid,
-        displayName: 'Ada Lovelace',
-        mail: email,
-        userPrincipalName: email
+        tid: '6f504113-6b64-43f2-ade9-242e05780007',
+        email,
+        userPrincipalName: email,
+        displayName: 'Ada Lovelace'
       })
-    ])
-  })
+
+      // Search by reversed word order should still find the user
+      const found = await server.directory.searchPeople({
+        query: 'lovelace ada'
+      })
+
+      expect(found).toEqual([
+        expect.objectContaining({
+          oid,
+          displayName: 'Ada Lovelace',
+          mail: email,
+          userPrincipalName: email
+        })
+      ])
+    }
+  )
 })

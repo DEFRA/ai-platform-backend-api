@@ -137,7 +137,18 @@ function requireFilters ({ teamSlug, subscriptionId }) {
  * gateway log's API (the team's path). One query through the ARM endpoint, so
  * it uses the same identity and egress as every other Azure call. It selects
  * counts only and never a message, caller address or user.
- * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string, apimName: string, logAnalyticsWorkspace?: string}>}} [deps]
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   environments?: Record<
+ *     string,
+ *     {
+ *       subscriptionId: string,
+ *       resourceGroup: string,
+ *       apimName: string,
+ *       logAnalyticsWorkspace?: string
+ *     }
+ *   >
+ * }} [deps]
  * @returns {import('../usage-reader.js').UsageReader}
  */
 function createLogAnalyticsUsageReader ({
@@ -227,6 +238,4 @@ function createLogAnalyticsUsageReader ({
   }
 }
 
-export {
-  createLogAnalyticsUsageReader
-}
+export { createLogAnalyticsUsageReader }

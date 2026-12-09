@@ -6,7 +6,10 @@ const OBJECT_ID = '5eed0000-0000-4000-8000-000000000001'
  * answer echoes the request, a repeat is a no-op, a switch goes both ways, and
  * anything but a GUID and a boolean is refused.
  * @param {string} name
- * @param {() => import('../../src/adapters/service-principal-switch.js').ServicePrincipalSwitch} createSwitch
+ * @param {(
+ * ) => import(
+ *   '../../src/adapters/service-principal-switch.js'
+ * ).ServicePrincipalSwitch} createSwitch
  * @param {{environment?: string}} [options]
  */
 export function describeServicePrincipalSwitchContract (
@@ -28,16 +31,21 @@ export function describeServicePrincipalSwitchContract (
       }
     )
 
-    test('a repeat of the same request answers the same and does not fail', async () => {
-      const switchBoard = createSwitch()
-      const request = { environment, objectId: OBJECT_ID, enabled: false }
+    test(
+      'a repeat of the same request ' +
+        'answers the same and does not ' +
+        'fail',
+      async () => {
+        const switchBoard = createSwitch()
+        const request = { environment, objectId: OBJECT_ID, enabled: false }
 
-      const first = await switchBoard.setAccountEnabled(request)
+        const first = await switchBoard.setAccountEnabled(request)
 
-      await expect(switchBoard.setAccountEnabled(request)).resolves.toEqual(
-        first
-      )
-    })
+        await expect(switchBoard.setAccountEnabled(request)).resolves.toEqual(
+          first
+        )
+      }
+    )
 
     test('switches off and on again', async () => {
       const switchBoard = createSwitch()

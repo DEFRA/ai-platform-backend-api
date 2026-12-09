@@ -91,7 +91,10 @@ const teamFederations = [
     path: '/v1/teams/{teamId}/federations/check',
     options: {
       app: { access: ACCESS.teamMember },
-      description: 'A dry run of federating an application: for each environment asked for, null or the code it would be refused with. Any member; changes nothing.',
+      description:
+        'A dry run of federating an application: for each environment ' +
+        'asked for, null or the code it would be refused with. Any ' +
+        'member; changes nothing.',
       validate: { params: teamParams, payload: federationRequest }
     },
     handler: async (request, h) =>
@@ -108,7 +111,13 @@ const teamFederations = [
     path: '/v1/teams/{teamId}/federations',
     options: {
       app: { access: ACCESS.teamMember },
-      description: `Federates a CDP service or an Azure managed identity in each environment asked for (any member): one operation per environment, at most ${MAX_FEDERATIONS} applications in each. 202 with the applications; 200 when the Idempotency-Key was used already; 409 federation-refused names each environment refused, and then nothing is queued.`,
+      description:
+        'Federates a CDP service or an Azure managed identity in each ' +
+        'environment asked for (any member): one operation per ' +
+        `environment, at most ${MAX_FEDERATIONS} applications in each. ` +
+        '202 with the applications; 200 when the Idempotency-Key was used ' +
+        'already; 409 federation-refused names each environment refused, ' +
+        'and then nothing is queued.',
       validate: {
         headers: keyHeaders,
         params: teamParams,
@@ -140,7 +149,10 @@ const teamFederations = [
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        "Changes an application (team admin): a CDP application's service, or an Azure one's principal ID and name. 202 with the application and its operation; 200 for a replayed Idempotency-Key.",
+        "Changes an application (team admin): a CDP application's " +
+        "service, or an Azure one's principal ID and name. 202 with the " +
+        'application and its operation; 200 for a replayed ' +
+        'Idempotency-Key.',
       validate: {
         headers: keyHeaders,
         params: applicationParams,
@@ -172,7 +184,9 @@ const teamFederations = [
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        "Removes an application (team admin): the environment's team file is submitted without it. 202 while it is being removed, 200 once removed.",
+        "Removes an application (team admin): the environment's team " +
+        'file is submitted without it. 202 while it is being removed, ' +
+        '200 once removed.',
       validate: { params: applicationParams }
     },
     handler: async (request, h) => {
@@ -194,6 +208,4 @@ const teamFederations = [
   }
 ]
 
-export {
-  teamFederations
-}
+export { teamFederations }

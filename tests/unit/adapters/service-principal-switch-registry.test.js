@@ -26,13 +26,17 @@ describe('selecting the service principal switch', () => {
     }
   )
 
-  test('refuses the mock in the prod environment, where a block would never reach Entra', () => {
-    expect(() =>
-      selectServicePrincipalSwitch({ mock }, 'mock', 'prod')
-    ).toThrow(
-      'SERVICE_PRINCIPAL_SWITCH must not be "mock" in the prod environment'
-    )
-  })
+  test(
+    'refuses the mock in the prod environment, where a block would never ' +
+      'reach Entra',
+    () => {
+      expect(() =>
+        selectServicePrincipalSwitch({ mock }, 'mock', 'prod')
+      ).toThrow(
+        'SERVICE_PRINCIPAL_SWITCH must not be "mock" in the prod environment'
+      )
+    }
+  )
 
   test('refuses a mode it has no switch for', () => {
     expect(() =>
@@ -81,12 +85,15 @@ describe('the service principal switch at start-up', () => {
     ).rejects.toThrow('must not be "mock"')
   })
 
-  test('refuses a mode other than mock until the Graph adapter exists', async () => {
-    vi.resetModules()
-    vi.stubEnv('SERVICE_PRINCIPAL_SWITCH', 'graph')
+  test(
+    'refuses a mode other than mock ' + 'until the Graph adapter exists',
+    async () => {
+      vi.resetModules()
+      vi.stubEnv('SERVICE_PRINCIPAL_SWITCH', 'graph')
 
-    await expect(
-      import('../../../src/adapters/service-principal-switch-registry.js')
-    ).rejects.toThrow()
-  })
+      await expect(
+        import('../../../src/adapters/service-principal-switch-registry.js')
+      ).rejects.toThrow()
+    }
+  )
 })

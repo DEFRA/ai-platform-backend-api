@@ -392,8 +392,12 @@ function createExternalFinders ({ db, repository, logger, readers }) {
  * the apply. A read of GitHub that fails throws, never a shorter list, except
  * a pin that can never be read (it is not JSON, or its commit is gone): that
  * one change is left out.
- * @param {{db: import('mongodb').Db, finders: ReturnType<typeof createExternalFinders>}} deps
- * @param {{environments: string[], limit: number}} params - `limit` is the most ended changes returned
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   finders: ReturnType<typeof createExternalFinders>
+ * }} deps
+ * @param {{environments: string[], limit: number}} params - `limit` is the most
+ *   ended changes returned
  * @returns {Promise<{inProgress: object[], recent: object[]}>}
  */
 async function listChanges ({ db, finders }, { environments, limit }) {
@@ -420,7 +424,8 @@ async function listChanges ({ db, finders }, { environments, limit }) {
  * Creates the reader of the changes to the platform pins.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader}
+ *   deps.teamFileReader
  * @param {string} deps.repository - the deployments repository, `owner/name`
  * @param {{warn: Function}} [deps.logger]
  */
@@ -438,7 +443,4 @@ function createPlatformChanges ({
   }
 }
 
-export {
-  SOURCE,
-  createPlatformChanges
-}
+export { SOURCE, createPlatformChanges }

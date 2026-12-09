@@ -47,11 +47,13 @@ const ROUTES = [
   ['POST /v1/teams/{teamId}/federations/check', ACCESS.teamMember],
   ['POST /v1/teams/{teamId}/federations', ACCESS.teamMember],
   [
-    'PATCH /v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
+    'PATCH ' +
+      '/v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
     ACCESS.teamAdmin
   ],
   [
-    'DELETE /v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
+    'DELETE ' +
+      '/v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
     ACCESS.teamAdmin
   ],
   [
@@ -66,7 +68,8 @@ const ROUTES = [
     ACCESS.platformAdmin
   ],
   [
-    'POST /v1/admin/team-deployments/{teamId}/{environment}/credentials/disable',
+    'POST ' +
+      '/v1/admin/team-deployments/{teamId}/{environment}/credentials/disable',
     ACCESS.platformAdmin
   ],
   [
@@ -74,11 +77,13 @@ const ROUTES = [
     ACCESS.platformAdmin
   ],
   [
-    'POST /v1/admin/team-deployments/{teamId}/{environment}/credentials/{credentialId}/revoke',
+    'POST ' +
+      '/v1/admin/team-deployments/{teamId}/{environment}/credentials/{credentialId}/revoke',
     ACCESS.platformAdmin
   ],
   [
-    'POST /v1/admin/team-deployments/{teamId}/{environment}/federations/{federationId}/remove',
+    'POST ' +
+      '/v1/admin/team-deployments/{teamId}/{environment}/federations/{federationId}/remove',
     ACCESS.platformAdmin
   ],
   ['GET /v1/admin/operations/{operationId}', ACCESS.platformAdmin],

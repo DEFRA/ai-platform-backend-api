@@ -58,7 +58,8 @@ describe('admin audit log read', () => {
   const events = () => server.db.collection('auditEvents')
   const newTeamId = () => new ObjectId().toString()
 
-  // An event the way `recordAuditEvent` stores it; `minutes` after the base time.
+  // An event the way `recordAuditEvent` stores it; `minutes` after the base
+  // time.
   function event (overrides = {}) {
     const { minutes = 0, ...fields } = overrides
 
@@ -111,60 +112,64 @@ describe('admin audit log read', () => {
   }
 
   describe('the page of events', () => {
-    test('returns an event with who, what, when, the team and the environment, and the lists a filter form needs', async () => {
-      const suffix = randomUUID().slice(0, 8)
-      const teamId = await insertTeam(`Audit Alpha ${suffix}`)
-      const actorId = await insertPerson(`actor-${suffix}`, 'Jo Smith')
-      const subject = await insertPerson(`subject-${suffix}`, 'Sam Jones')
+    test(
+      'returns an event with who, what, when, the team and the ' +
+        'environment, and the lists a filter form needs',
+      async () => {
+        const suffix = randomUUID().slice(0, 8)
+        const teamId = await insertTeam(`Audit Alpha ${suffix}`)
+        const actorId = await insertPerson(`actor-${suffix}`, 'Jo Smith')
+        const subject = await insertPerson(`subject-${suffix}`, 'Sam Jones')
 
-      config.set('teamDeployment.environments', ['infradev', 'sandbox'])
-      config.set('audit.retentionDays', 14)
-      await seed({
-        _id: 'event-1',
-        actorUserId: actorId,
-        role: 'admin',
-        action: 'team.removeMember',
-        resource: 'team',
-        resourceId: teamId,
-        teamId,
-        environment: 'infradev',
-        subjectOid: oidFor(subject),
-        outcome: 'success',
-        code: 'removed',
-        reason: 'left the project'
-      })
+        config.set('teamDeployment.environments', ['infradev', 'sandbox'])
+        config.set('audit.retentionDays', 14)
+        await seed({
+          _id: 'event-1',
+          actorUserId: actorId,
+          role: 'admin',
+          action: 'team.removeMember',
+          resource: 'team',
+          resourceId: teamId,
+          teamId,
+          environment: 'infradev',
+          subjectOid: oidFor(subject),
+          outcome: 'success',
+          code: 'removed',
+          reason: 'left the project'
+        })
 
-      const { statusCode, result } = await get(`?team=${teamId}`)
+        const { statusCode, result } = await get(`?team=${teamId}`)
 
-      expect(statusCode).toBe(200)
-      expect(result).toEqual({
-        events: [
-          {
-            id: 'event-1',
-            at: new Date(BASE_TIME).toISOString(),
-            action: 'team.removeMember',
-            outcome: 'success',
-            code: 'removed',
-            reason: 'left the project',
-            resource: 'team',
-            actor: { type: 'team-admin', displayName: 'Jo Smith' },
-            subject: { displayName: 'Sam Jones' },
-            team: { id: teamId, name: `Audit Alpha ${suffix}` },
-            environment: 'infradev'
+        expect(statusCode).toBe(200)
+        expect(result).toEqual({
+          events: [
+            {
+              id: 'event-1',
+              at: new Date(BASE_TIME).toISOString(),
+              action: 'team.removeMember',
+              outcome: 'success',
+              code: 'removed',
+              reason: 'left the project',
+              resource: 'team',
+              actor: { type: 'team-admin', displayName: 'Jo Smith' },
+              subject: { displayName: 'Sam Jones' },
+              team: { id: teamId, name: `Audit Alpha ${suffix}` },
+              environment: 'infradev'
+            }
+          ],
+          page: 1,
+          pageSize: 10,
+          total: 1,
+          retentionDays: 14,
+          options: {
+            teams: expect.arrayContaining([
+              { id: teamId, name: `Audit Alpha ${suffix}` }
+            ]),
+            environments: ['infradev', 'sandbox']
           }
-        ],
-        page: 1,
-        pageSize: 10,
-        total: 1,
-        retentionDays: 14,
-        options: {
-          teams: expect.arrayContaining([
-            { id: teamId, name: `Audit Alpha ${suffix}` }
-          ]),
-          environments: ['infradev', 'sandbox']
-        }
-      })
-    })
+        })
+      }
+    )
 
     test('lists the teams in the filter options by name', async () => {
       const suffix = randomUUID().slice(0, 8)
@@ -178,159 +183,177 @@ describe('admin audit log read', () => {
       expect(ids.indexOf(first)).toBeLessThan(ids.indexOf(second))
     })
 
-    test('gives null for what an event does not hold: no subject, no team, no environment, no code and no reason', async () => {
-      await seed({ _id: 'bare', role: null, actorUserId: 'someone' })
+    test(
+      'gives null for what an event does not hold: no subject, no team, ' +
+        'no environment, no code and no reason',
+      async () => {
+        await seed({ _id: 'bare', role: null, actorUserId: 'someone' })
 
-      const { result } = await get()
+        const { result } = await get()
 
-      expect(result.events).toEqual([
-        {
-          id: 'bare',
-          at: new Date(BASE_TIME).toISOString(),
-          action: 'team.setDescription',
-          outcome: 'success',
-          code: null,
-          reason: null,
-          resource: 'team',
-          actor: { type: 'person', displayName: null },
-          subject: null,
-          team: null,
-          environment: null
-        }
-      ])
-    })
+        expect(result.events).toEqual([
+          {
+            id: 'bare',
+            at: new Date(BASE_TIME).toISOString(),
+            action: 'team.setDescription',
+            outcome: 'success',
+            code: null,
+            reason: null,
+            resource: 'team',
+            actor: { type: 'person', displayName: null },
+            subject: null,
+            team: null,
+            environment: null
+          }
+        ])
+      }
+    )
 
-    test('gives a platform deployment its platform block (release, previous release, settings tags, order; the settings commit is stored, not shown) and leaves it off every other event', async () => {
-      await seed(
-        {
-          _id: 'deploy',
-          role: 'platform-admin',
-          action: 'admin.platform.deploy',
-          resource: 'platform-pin',
-          resourceId: 'infradev',
-          environment: 'infradev',
+    test(
+      'gives a platform deployment its platform block (release, previous ' +
+        'release, settings tags, order; the settings commit is stored, not ' +
+        'shown) and leaves it off every other event',
+      async () => {
+        await seed(
+          {
+            _id: 'deploy',
+            role: 'platform-admin',
+            action: 'admin.platform.deploy',
+            resource: 'platform-pin',
+            resourceId: 'infradev',
+            environment: 'infradev',
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            settings: 'v0.3.0',
+            settingsSha: 'a'.repeat(40),
+            previousSettings: 'v0.2.0',
+            order: 'in-order',
+            minutes: 1
+          },
+          {
+            _id: 'refused',
+            role: 'platform-admin',
+            action: 'admin.platform.deploy',
+            resource: 'platform-pin',
+            resourceId: 'infradev',
+            environment: 'infradev',
+            outcome: 'failure',
+            code: 'settings-not-found',
+            settings: 'v0.9.0',
+            minutes: 2
+          },
+          { _id: 'other', role: null, actorUserId: 'someone', minutes: 3 }
+        )
+
+        const { result } = await get()
+        const byId = Object.fromEntries(
+          result.events.map((event) => [event.id, event])
+        )
+
+        expect(byId.deploy.platform).toEqual({
           release: 'v0.15.0',
           previousRelease: 'v0.14.0',
           settings: 'v0.3.0',
-          settingsSha: 'a'.repeat(40),
           previousSettings: 'v0.2.0',
-          order: 'in-order',
-          minutes: 1
-        },
-        {
-          _id: 'refused',
-          role: 'platform-admin',
-          action: 'admin.platform.deploy',
-          resource: 'platform-pin',
-          resourceId: 'infradev',
-          environment: 'infradev',
-          outcome: 'failure',
-          code: 'settings-not-found',
+          order: 'in-order'
+        })
+        expect(byId.refused.platform).toEqual({
+          release: null,
           settings: 'v0.9.0',
-          minutes: 2
-        },
-        { _id: 'other', role: null, actorUserId: 'someone', minutes: 3 }
-      )
+          order: null
+        })
+        expect(byId.other).not.toHaveProperty('platform')
+        expect(JSON.stringify(result)).not.toContain('a'.repeat(40))
+      }
+    )
 
-      const { result } = await get()
-      const byId = Object.fromEntries(
-        result.events.map((event) => [event.id, event])
-      )
+    test(
+      'leaves previousRelease and previousSettings out when the event ' +
+        'does not hold them, and keeps null only when null was stored ' +
+        '(BR4-1)',
+      async () => {
+        await seed(
+          {
+            _id: 'absent',
+            role: 'platform-admin',
+            action: 'admin.platform.deploy',
+            resource: 'platform-pin',
+            outcome: 'failure',
+            code: 'idempotency-key-reused',
+            release: 'v0.15.0',
+            settings: 'v0.3.0',
+            minutes: 1
+          },
+          {
+            _id: 'null',
+            role: 'platform-admin',
+            action: 'admin.platform.deploy',
+            resource: 'platform-pin',
+            release: 'v0.15.0',
+            previousRelease: null,
+            settings: 'v0.3.0',
+            previousSettings: null,
+            order: 'in-order',
+            minutes: 2
+          },
+          {
+            _id: 'value',
+            role: 'platform-admin',
+            action: 'admin.platform.deploy',
+            resource: 'platform-pin',
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            settings: 'v0.3.0',
+            previousSettings: 'v0.2.0',
+            order: 'in-order',
+            minutes: 3
+          }
+        )
 
-      expect(byId.deploy.platform).toEqual({
-        release: 'v0.15.0',
-        previousRelease: 'v0.14.0',
-        settings: 'v0.3.0',
-        previousSettings: 'v0.2.0',
-        order: 'in-order'
-      })
-      expect(byId.refused.platform).toEqual({
-        release: null,
-        settings: 'v0.9.0',
-        order: null
-      })
-      expect(byId.other).not.toHaveProperty('platform')
-      expect(JSON.stringify(result)).not.toContain('a'.repeat(40))
-    })
+        const { result } = await get()
+        const byId = Object.fromEntries(
+          result.events.map((event) => [event.id, event.platform])
+        )
 
-    test('leaves previousRelease and previousSettings out when the event does not hold them, and keeps null only when null was stored (BR4-1)', async () => {
-      await seed(
-        {
-          _id: 'absent',
-          role: 'platform-admin',
-          action: 'admin.platform.deploy',
-          resource: 'platform-pin',
-          outcome: 'failure',
-          code: 'idempotency-key-reused',
+        expect(byId.absent).toEqual({
           release: 'v0.15.0',
           settings: 'v0.3.0',
-          minutes: 1
-        },
-        {
-          _id: 'null',
-          role: 'platform-admin',
-          action: 'admin.platform.deploy',
-          resource: 'platform-pin',
-          release: 'v0.15.0',
+          order: null
+        })
+        expect(byId.absent).not.toHaveProperty('previousRelease')
+        expect(byId.absent).not.toHaveProperty('previousSettings')
+        expect(byId.null).toMatchObject({
           previousRelease: null,
-          settings: 'v0.3.0',
-          previousSettings: null,
-          order: 'in-order',
-          minutes: 2
-        },
-        {
-          _id: 'value',
-          role: 'platform-admin',
-          action: 'admin.platform.deploy',
-          resource: 'platform-pin',
-          release: 'v0.15.0',
+          previousSettings: null
+        })
+        expect(byId.value).toMatchObject({
           previousRelease: 'v0.14.0',
-          settings: 'v0.3.0',
-          previousSettings: 'v0.2.0',
-          order: 'in-order',
-          minutes: 3
-        }
-      )
+          previousSettings: 'v0.2.0'
+        })
+      }
+    )
 
-      const { result } = await get()
-      const byId = Object.fromEntries(
-        result.events.map((event) => [event.id, event.platform])
-      )
+    test(
+      'gives null names for a person who is no longer known and a team ' +
+        'that no longer exists',
+      async () => {
+        const teamId = newTeamId()
 
-      expect(byId.absent).toEqual({
-        release: 'v0.15.0',
-        settings: 'v0.3.0',
-        order: null
-      })
-      expect(byId.absent).not.toHaveProperty('previousRelease')
-      expect(byId.absent).not.toHaveProperty('previousSettings')
-      expect(byId.null).toMatchObject({
-        previousRelease: null,
-        previousSettings: null
-      })
-      expect(byId.value).toMatchObject({
-        previousRelease: 'v0.14.0',
-        previousSettings: 'v0.2.0'
-      })
-    })
+        await seed({
+          actorUserId: 'a-person-who-is-gone',
+          teamId,
+          subjectOid: oidFor('nobody')
+        })
 
-    test('gives null names for a person who is no longer known and a team that no longer exists', async () => {
-      const teamId = newTeamId()
+        const { result } = await get(`?team=${teamId}`)
 
-      await seed({
-        actorUserId: 'a-person-who-is-gone',
-        teamId,
-        subjectOid: oidFor('nobody')
-      })
-
-      const { result } = await get(`?team=${teamId}`)
-
-      expect(result.events[0]).toMatchObject({
-        actor: { displayName: null },
-        subject: { displayName: null },
-        team: { id: teamId, name: null }
-      })
-    })
+        expect(result.events[0]).toMatchObject({
+          actor: { displayName: null },
+          subject: { displayName: null },
+          team: { id: teamId, name: null }
+        })
+      }
+    )
 
     test('shows the backend itself as the system, with no name', async () => {
       const teamId = newTeamId()
@@ -361,82 +384,91 @@ describe('admin audit log read', () => {
       expect(result.events[0].reason).toBe(reason)
     })
 
-    test('holds no id, object id, tenant, token or request detail of the people, or any email, outside the reason', async () => {
-      const suffix = randomUUID().slice(0, 8)
-      const teamId = newTeamId()
-      const actorId = await insertPerson(`scan-actor-${suffix}`, 'Pat Actor')
-      const subject = await insertPerson(
-        `scan-subject-${suffix}`,
-        'Sue Subject'
-      )
+    test(
+      'holds no id, object id, tenant, token or request detail of the ' +
+        'people, or any email, outside the reason',
+      async () => {
+        const suffix = randomUUID().slice(0, 8)
+        const teamId = newTeamId()
+        const actorId = await insertPerson(`scan-actor-${suffix}`, 'Pat Actor')
+        const subject = await insertPerson(
+          `scan-subject-${suffix}`,
+          'Sue Subject'
+        )
 
-      await seed({
-        actorUserId: actorId,
-        oid: oidFor(actorId),
-        tid: 'tenant-of-test',
-        azp: 'client-of-test',
-        uti: 'uti-of-test',
-        requestId: 'trace-of-test',
-        subjectOid: oidFor(subject),
-        teamId,
-        resourceId: 'internal-resource-id',
-        reason: 'a@b.c'
-      })
+        await seed({
+          actorUserId: actorId,
+          oid: oidFor(actorId),
+          tid: 'tenant-of-test',
+          azp: 'client-of-test',
+          uti: 'uti-of-test',
+          requestId: 'trace-of-test',
+          subjectOid: oidFor(subject),
+          teamId,
+          resourceId: 'internal-resource-id',
+          reason: 'a@b.c'
+        })
 
-      const { result } = await get(`?team=${teamId}`)
-      const [found] = result.events
-      const { reason: _reason, id: _id, ...rest } = found
-      const body = JSON.stringify(rest)
+        const { result } = await get(`?team=${teamId}`)
+        const [found] = result.events
+        const { reason: _reason, id: _id, ...rest } = found
+        const body = JSON.stringify(rest)
 
-      for (const leaked of [
-        '@',
-        oidFor(actorId),
-        oidFor(subject),
-        'tenant-of-test',
-        'client-of-test',
-        'uti-of-test',
-        'trace-of-test',
-        'internal-resource-id',
-        actorId
-      ]) {
-        expect(body).not.toContain(leaked)
+        for (const leaked of [
+          '@',
+          oidFor(actorId),
+          oidFor(subject),
+          'tenant-of-test',
+          'client-of-test',
+          'uti-of-test',
+          'trace-of-test',
+          'internal-resource-id',
+          actorId
+        ]) {
+          expect(body).not.toContain(leaked)
+        }
+
+        for (const key of [
+          'oid',
+          'tid',
+          'azp',
+          'uti',
+          'actorUserId',
+          'requestId',
+          'resourceId',
+          'subjectOid'
+        ]) {
+          expect(result.events[0]).not.toHaveProperty(key)
+        }
       }
+    )
 
-      for (const key of [
-        'oid',
-        'tid',
-        'azp',
-        'uti',
-        'actorUserId',
-        'requestId',
-        'resourceId',
-        'subjectOid'
-      ]) {
-        expect(result.events[0]).not.toHaveProperty(key)
+    test(
+      'lists newest first, and events ' +
+        'at the same time in a stable ' +
+        'order',
+      async () => {
+        const teamId = newTeamId()
+
+        await seed(
+          { _id: 'a-old', teamId, minutes: 0 },
+          { _id: 'b-tie', teamId, minutes: 5 },
+          { _id: 'c-tie', teamId, minutes: 5 },
+          { _id: 'd-new', teamId, minutes: 9 }
+        )
+
+        const first = await get(`?team=${teamId}`)
+        const again = await get(`?team=${teamId}`)
+
+        expect(first.result.events.map(({ id }) => id)).toEqual([
+          'd-new',
+          'c-tie',
+          'b-tie',
+          'a-old'
+        ])
+        expect(again.result.events).toEqual(first.result.events)
       }
-    })
-
-    test('lists newest first, and events at the same time in a stable order', async () => {
-      const teamId = newTeamId()
-
-      await seed(
-        { _id: 'a-old', teamId, minutes: 0 },
-        { _id: 'b-tie', teamId, minutes: 5 },
-        { _id: 'c-tie', teamId, minutes: 5 },
-        { _id: 'd-new', teamId, minutes: 9 }
-      )
-
-      const first = await get(`?team=${teamId}`)
-      const again = await get(`?team=${teamId}`)
-
-      expect(first.result.events.map(({ id }) => id)).toEqual([
-        'd-new',
-        'c-tie',
-        'b-tie',
-        'a-old'
-      ])
-      expect(again.result.events).toEqual(first.result.events)
-    })
+    )
 
     test.each([
       [0, 1, 0, 0],
@@ -500,41 +532,50 @@ describe('admin audit log read', () => {
       expect(result.events.map(({ id }) => id)).toEqual(['box'])
     })
 
-    test('environment: a team lifecycle event that names the environments it changed is found by any of them', async () => {
-      const teamId = newTeamId()
+    test(
+      'environment: a team lifecycle event that names the environments it ' +
+        'changed is found by any of them',
+      async () => {
+        const teamId = newTeamId()
 
-      await seed(
-        {
-          _id: 'disabled',
-          teamId,
-          action: 'admin.team.disable',
-          environments: ['infradev', 'sandbox'],
-          minutes: 1
-        },
-        {
-          _id: 'enabled',
-          teamId,
-          action: 'admin.team.enable',
-          environments: ['infradev'],
-          minutes: 2
-        },
-        { _id: 'whole-team', teamId, action: 'admin.team.disable', minutes: 3 },
-        { _id: 'box', teamId, environment: 'sandbox', minutes: 4 }
-      )
+        await seed(
+          {
+            _id: 'disabled',
+            teamId,
+            action: 'admin.team.disable',
+            environments: ['infradev', 'sandbox'],
+            minutes: 1
+          },
+          {
+            _id: 'enabled',
+            teamId,
+            action: 'admin.team.enable',
+            environments: ['infradev'],
+            minutes: 2
+          },
+          {
+            _id: 'whole-team',
+            teamId,
+            action: 'admin.team.disable',
+            minutes: 3
+          },
+          { _id: 'box', teamId, environment: 'sandbox', minutes: 4 }
+        )
 
-      const sandbox = await get(`?team=${teamId}&environment=sandbox`)
-      const dev = await get(`?team=${teamId}&environment=infradev`)
+        const sandbox = await get(`?team=${teamId}&environment=sandbox`)
+        const dev = await get(`?team=${teamId}&environment=infradev`)
 
-      expect(sandbox.result.events.map(({ id }) => id)).toEqual([
-        'box',
-        'disabled'
-      ])
-      expect(sandbox.result.total).toBe(2)
-      expect(dev.result.events.map(({ id }) => id)).toEqual([
-        'enabled',
-        'disabled'
-      ])
-    })
+        expect(sandbox.result.events.map(({ id }) => id)).toEqual([
+          'box',
+          'disabled'
+        ])
+        expect(sandbox.result.total).toBe(2)
+        expect(dev.result.events.map(({ id }) => id)).toEqual([
+          'enabled',
+          'disabled'
+        ])
+      }
+    )
 
     test('action: only that action, exactly', async () => {
       const teamId = newTeamId()
@@ -550,44 +591,48 @@ describe('admin audit log read', () => {
       expect(result.events.map(({ id }) => id)).toEqual(['one'])
     })
 
-    test('the team lock actions are found by the action filter and shown with their reason, as a platform admin’s', async () => {
-      const teamId = newTeamId()
+    test(
+      'the team lock actions are found by the action filter and shown ' +
+        'with their reason, as a platform admin’s',
+      async () => {
+        const teamId = newTeamId()
 
-      await seed(
-        {
-          _id: 'disabled',
-          teamId,
-          role: 'platform-admin',
-          action: 'admin.team.disable',
-          reason: 'A leaked secret',
-          environments: ['sandbox'],
-          minutes: 1
-        },
-        {
-          _id: 'enabled',
-          teamId,
-          role: 'platform-admin',
-          action: 'admin.team.enable',
-          environments: [],
-          minutes: 2
-        },
-        { _id: 'other', teamId, action: 'admin.credentials.disable' }
-      )
+        await seed(
+          {
+            _id: 'disabled',
+            teamId,
+            role: 'platform-admin',
+            action: 'admin.team.disable',
+            reason: 'A leaked secret',
+            environments: ['sandbox'],
+            minutes: 1
+          },
+          {
+            _id: 'enabled',
+            teamId,
+            role: 'platform-admin',
+            action: 'admin.team.enable',
+            environments: [],
+            minutes: 2
+          },
+          { _id: 'other', teamId, action: 'admin.credentials.disable' }
+        )
 
-      const disable = await get(`?team=${teamId}&action=admin.team.disable`)
-      const enable = await get(`?team=${teamId}&action=admin.team.enable`)
+        const disable = await get(`?team=${teamId}&action=admin.team.disable`)
+        const enable = await get(`?team=${teamId}&action=admin.team.enable`)
 
-      expect(disable.result.events).toEqual([
-        expect.objectContaining({
-          id: 'disabled',
-          action: 'admin.team.disable',
-          reason: 'A leaked secret',
-          actor: expect.objectContaining({ type: 'platform-admin' })
-        })
-      ])
-      expect(enable.result.events.map(({ id }) => id)).toEqual(['enabled'])
-      expect(disable.result.events[0]).not.toHaveProperty('environments')
-    })
+        expect(disable.result.events).toEqual([
+          expect.objectContaining({
+            id: 'disabled',
+            action: 'admin.team.disable',
+            reason: 'A leaked secret',
+            actor: expect.objectContaining({ type: 'platform-admin' })
+          })
+        ])
+        expect(enable.result.events.map(({ id }) => id)).toEqual(['enabled'])
+        expect(disable.result.events[0]).not.toHaveProperty('environments')
+      }
+    )
 
     test.each([
       ['platform-admin', ['pa']],
@@ -751,47 +796,50 @@ describe('admin audit log read', () => {
       ])
     })
 
-    test('combined filters all apply, and the total counts what matches', async () => {
-      const teamId = newTeamId()
-      const actor = await insertPerson(
-        `combo-${randomUUID().slice(0, 8)}`,
-        'Combo Person'
-      )
+    test(
+      'combined filters all apply, ' + 'and the total counts what ' + 'matches',
+      async () => {
+        const teamId = newTeamId()
+        const actor = await insertPerson(
+          `combo-${randomUUID().slice(0, 8)}`,
+          'Combo Person'
+        )
 
-      await seed(
-        {
-          _id: 'match',
-          teamId,
-          environment: 'infradev',
-          action: 'team.removeMember',
-          role: 'admin',
-          actorUserId: actor
-        },
-        {
-          _id: 'wrong-role',
-          teamId,
-          environment: 'infradev',
-          action: 'team.removeMember',
-          role: 'user',
-          actorUserId: actor
-        },
-        {
-          _id: 'wrong-env',
-          teamId,
-          environment: 'sandbox',
-          action: 'team.removeMember',
-          role: 'admin',
-          actorUserId: actor
-        }
-      )
+        await seed(
+          {
+            _id: 'match',
+            teamId,
+            environment: 'infradev',
+            action: 'team.removeMember',
+            role: 'admin',
+            actorUserId: actor
+          },
+          {
+            _id: 'wrong-role',
+            teamId,
+            environment: 'infradev',
+            action: 'team.removeMember',
+            role: 'user',
+            actorUserId: actor
+          },
+          {
+            _id: 'wrong-env',
+            teamId,
+            environment: 'sandbox',
+            action: 'team.removeMember',
+            role: 'admin',
+            actorUserId: actor
+          }
+        )
 
-      const { result } = await get(
-        `?team=${teamId}&environment=infradev&action=team.removeMember&actorType=team-admin&person=combo`
-      )
+        const { result } = await get(
+          `?team=${teamId}&environment=infradev&action=team.removeMember&actorType=team-admin&person=combo`
+        )
 
-      expect(result.events.map(({ id }) => id)).toEqual(['match'])
-      expect(result.total).toBe(1)
-    })
+        expect(result.events.map(({ id }) => id)).toEqual(['match'])
+        expect(result.total).toBe(1)
+      }
+    )
 
     test('pages keep to the filter', async () => {
       const teamId = newTeamId()
@@ -856,34 +904,46 @@ describe('admin audit log read', () => {
       expect(JSON.stringify(result)).not.toContain(secret)
     })
 
-    test('refuses a person who is not a Platform Admin with 403, an access.denied event, and no events', async () => {
-      await seed({})
-      const before = await events().countDocuments({
-        action: 'access.denied',
-        code: 'platform-admin-required'
-      })
-
-      const { statusCode, result } = await get('', authFor('admin-audit-plain'))
-
-      expect(statusCode).toBe(403)
-      expect(result.code).toBe('platform-admin-required')
-      expect(result).not.toHaveProperty('events')
-      expect(
-        await events().countDocuments({
+    test(
+      'refuses a person who is not a Platform Admin with 403, an ' +
+        'access.denied event, and no events',
+      async () => {
+        await seed({})
+        const before = await events().countDocuments({
           action: 'access.denied',
           code: 'platform-admin-required'
         })
-      ).toBe(before + 1)
-    })
 
-    test('refuses the frontend’s own app-only token with 401 and no event', async () => {
-      const before = await events().countDocuments()
+        const { statusCode, result } = await get(
+          '',
+          authFor('admin-audit-plain')
+        )
 
-      const { statusCode } = await get('', appAuth())
+        expect(statusCode).toBe(403)
+        expect(result.code).toBe('platform-admin-required')
+        expect(result).not.toHaveProperty('events')
+        expect(
+          await events().countDocuments({
+            action: 'access.denied',
+            code: 'platform-admin-required'
+          })
+        ).toBe(before + 1)
+      }
+    )
 
-      expect(statusCode).toBe(401)
-      expect(await events().countDocuments()).toBe(before)
-    })
+    test(
+      'refuses the frontend’s own ' +
+        'app-only token with 401 and no ' +
+        'event',
+      async () => {
+        const before = await events().countDocuments()
+
+        const { statusCode } = await get('', appAuth())
+
+        expect(statusCode).toBe(401)
+        expect(await events().countDocuments()).toBe(before)
+      }
+    )
 
     test('refuses a request with no token with 401', async () => {
       const { statusCode } = await get('', {})
@@ -893,24 +953,28 @@ describe('admin audit log read', () => {
   })
 
   describe('speed', () => {
-    test('answers a page of 10,000 events in under a second, with or without a filter', async () => {
-      const teamId = newTeamId()
+    test(
+      'answers a page of 10,000 events in under a second, with or without ' +
+        'a filter',
+      async () => {
+        const teamId = newTeamId()
 
-      await events().insertMany(
-        Array.from({ length: 10000 }, (_, index) =>
-          event({ teamId: index % 2 ? teamId : newTeamId(), minutes: index })
+        await events().insertMany(
+          Array.from({ length: 10000 }, (_, index) =>
+            event({ teamId: index % 2 ? teamId : newTeamId(), minutes: index })
+          )
         )
-      )
 
-      for (const query of ['', `?team=${teamId}`]) {
-        const started = performance.now()
-        const { statusCode, result } = await get(query)
+        for (const query of ['', `?team=${teamId}`]) {
+          const started = performance.now()
+          const { statusCode, result } = await get(query)
 
-        expect(statusCode).toBe(200)
-        expect(result.events).toHaveLength(10)
-        expect(performance.now() - started).toBeLessThan(1000)
+          expect(statusCode).toBe(200)
+          expect(result.events).toHaveLength(10)
+          expect(performance.now() - started).toBeLessThan(1000)
+        }
       }
-    })
+    )
 
     test.each([
       ['no filter', () => ({})],

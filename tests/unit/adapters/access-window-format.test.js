@@ -60,12 +60,17 @@ describe('formatting an access window', () => {
     expect(formatAccessWindow([])).toBe('none')
   })
 
-  test('writes clientId|status|validFrom|expiresAt, entries separated by ;', () => {
-    expect(formatAccessWindow([active, suspended])).toBe(
-      `${CLIENT_A}|active|2026-11-01T00:00:00Z|2026-12-01T00:00:00Z;` +
-        `${CLIENT_B}|suspended|2026-11-01T08:30:15.250Z|untilRevoked`
-    )
-  })
+  test(
+    'writes ' +
+      'clientId|status|validFrom|expiresAt, ' +
+      'entries separated by ;',
+    () => {
+      expect(formatAccessWindow([active, suspended])).toBe(
+        `${CLIENT_A}|active|2026-11-01T00:00:00Z|2026-12-01T00:00:00Z;` +
+          `${CLIENT_B}|suspended|2026-11-01T08:30:15.250Z|untilRevoked`
+      )
+    }
+  )
 
   test('accepts the largest list a named value is capped at', () => {
     const entries = Array.from({ length: MAX_ENTRIES }, (_, index) => ({
