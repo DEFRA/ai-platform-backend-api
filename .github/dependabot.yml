@@ -6,28 +6,17 @@ updates:
     directory: /
     open-pull-requests-limit: 10
 
-    # Group packages into shared PR
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
+    # Group all npm package updates into one PR per run
     groups:
-      lint:
+      npm:
         patterns:
-          - 'prettier'
-          - 'stylelint'
-          - 'stylelint-*'
+          - '*'
 
-      logging:
-        patterns:
-          - '*-pino'
-          - '*-pino-format'
-          - 'pino'
-          - 'pino-*'
-
-      tools:
-        patterns:
-          - 'husky'
-          - 'vitest'
-          - '@vitest/*'
-          - 'nodemon'
-
+    # ESLint is kept on the version neostandard supports
     ignore:
       - dependency-name: 'eslint-*'
       - dependency-name: 'eslint'
@@ -35,7 +24,7 @@ updates:
     # Schedule run every Monday, local time
     schedule:
       interval: weekly
-      time: '10:30'
+      time: '10:00'
       timezone: 'Europe/London'
 
     versioning-strategy: increase
@@ -48,8 +37,58 @@ updates:
   - package-ecosystem: github-actions
     directory: /
 
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
+    # Group all GitHub Actions updates into one PR per run
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
     # Schedule run every Monday, local time
     schedule:
       interval: weekly
-      time: '10:30'
+      time: '10:00'
+      timezone: 'Europe/London'
+
+  # Update Dockerfile base images
+  - package-ecosystem: docker
+    directory: /
+
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
+    # Group all updates into one PR per run
+    groups:
+      docker:
+        patterns:
+          - '*'
+
+    # Schedule run every Monday, local time
+    schedule:
+      interval: weekly
+      time: '10:00'
+      timezone: 'Europe/London'
+
+  # Update Docker Compose images
+  - package-ecosystem: docker-compose
+    directory: /
+
+    # Wait 7 days after release before raising an update
+    cooldown:
+      default-days: 7
+
+    # Group all updates into one PR per run
+    groups:
+      docker-compose:
+        patterns:
+          - '*'
+
+    # Schedule run every Monday, local time
+    schedule:
+      interval: weekly
+      time: '10:00'
       timezone: 'Europe/London'
