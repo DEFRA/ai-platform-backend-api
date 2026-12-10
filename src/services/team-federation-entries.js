@@ -1,14 +1,8 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 import {
   FEDERATION_HOSTS,
   FEDERATION_STATUS
-} from '#/services/team-federation-constants.js'
-
-export {
-  FEDERATION_HOSTS,
-  FEDERATION_STATUS,
-  MAX_FEDERATIONS
-} from '#/services/team-federation-constants.js'
+} from './team-federation-constants.js'
 
 // A team's federated applications as the backend keeps them: one entry per
 // application per environment in the team's `teamDeployments` document,
@@ -30,7 +24,7 @@ const OCCUPYING = new Set([
  * @param {string} status
  * @returns {boolean}
  */
-export function isOccupying(status) {
+function isOccupying (status) {
   return OCCUPYING.has(status)
 }
 
@@ -39,7 +33,7 @@ export function isOccupying(status) {
  * the registration trusts (the infra checks refuse any other).
  * @returns {string}
  */
-export function defraIssuer() {
+function defraIssuer () {
   return `https://login.microsoftonline.com/${config.get('portalAuth.tenantId')}/v2.0`
 }
 
@@ -47,10 +41,20 @@ export function defraIssuer() {
  * What a person asked to federate, in the form the operation holds: a CDP
  * service is named by its service; an Azure workload by its name and the
  * principal ID of its managed identity (a GUID, kept lower case).
- * @param {{host: string, service?: string, principalId?: string, name?: string}} request
- * @returns {{host: string, name: string, service?: string, principalId?: string}}
+ * @param {{
+ *   host: string,
+ *   service?: string,
+ *   principalId?: string,
+ *   name?: string
+ * }} request
+ * @returns {{
+ *   host: string,
+ *   name: string,
+ *   service?: string,
+ *   principalId?: string
+ * }}
  */
-export function definitionOf({ host, service, principalId, name }) {
+function definitionOf ({ host, service, principalId, name }) {
   return host === FEDERATION_HOSTS.CDP
     ? { host, name: service, service }
     : { host, name, principalId: principalId.toLowerCase() }
@@ -60,10 +64,11 @@ export function definitionOf({ host, service, principalId, name }) {
  * The entry the team file holds for an application: a CDP one only its name,
  * host and service (Terraform derives the rest); an Azure one the Defra
  * tenant's issuer and the principal ID as subject.
- * @param {{host: string, name: string, service?: string, principalId?: string}} definition
+ * @param {{host: string, name: string, service?: string, principalId?: string}}
+ *   definition
  * @returns {object}
  */
-export function fileEntryOf({ host, name, service, principalId }) {
+function fileEntryOf ({ host, name, service, principalId }) {
   return host === FEDERATION_HOSTS.CDP
     ? { name, host, service }
     : { name, host, issuer: defraIssuer(), subject: principalId }
@@ -74,10 +79,16 @@ export function fileEntryOf({ host, name, service, principalId }) {
  * checks key it: a CDP service, or an issuer and a subject. Takes an
  * application as asked for, as the team file holds it, or as this document
  * records it.
- * @param {{host: string, service?: string, principalId?: string, issuer?: string, subject?: string}} application
+ * @param {{
+ *   host: string,
+ *   service?: string,
+ *   principalId?: string,
+ *   issuer?: string,
+ *   subject?: string
+ * }} application
  * @returns {string}
  */
-export function trustKeyOf({ host, service, principalId, issuer, subject }) {
+function trustKeyOf ({ host, service, principalId, issuer, subject }) {
   return host === FEDERATION_HOSTS.CDP
     ? `CDP service ${service}`
     : `${issuer ?? defraIssuer()} ${subject ?? principalId}`
@@ -91,16 +102,28 @@ export function trustKeyOf({ host, service, principalId, issuer, subject }) {
  * @param {{name: string}} definition
  * @returns {string}
  */
-export function federationFingerprintOf(change, scope, definition) {
-  return `federation:${change}:${scope}:${trustKeyOf(definition)}:${definition.name}`
+function federationFingerprintOf (change, scope, definition) {
+  return (
+    'federation:' +
+    `${change}:${scope}:${trustKeyOf(definition)}:${definition.name}`
+  )
 }
 
 /**
  * The application as the API shows it.
  * @param {object} entry - one of the document's `federations[]`
- * @returns {{id: string, name: string, host: string, service?: string, principalId?: string, status: string, operationId: string|null, failureReason: string|null}}
+ * @returns {{
+ *   id: string,
+ *   name: string,
+ *   host: string,
+ *   service?: string,
+ *   principalId?: string,
+ *   status: string,
+ *   operationId: string|null,
+ *   failureReason: string|null
+ * }}
  */
-export function federationViewOf(entry) {
+function federationViewOf (entry) {
   return {
     id: entry.id,
     name: entry.name,
@@ -117,7 +140,7 @@ export function federationViewOf(entry) {
 }
 
 // What an application is being changed to, as the person asked for it.
-function changingToOf({ name, service, principalId }) {
+function changingToOf ({ name, service, principalId }) {
   return {
     name,
     ...(service ? { service } : {}),
@@ -130,7 +153,7 @@ function changingToOf({ name, service, principalId }) {
  * @param {{federations?: object[]}|null|undefined} doc
  * @returns {object[]}
  */
-export function liveFederationsOf(doc) {
+function liveFederationsOf (doc) {
   return (doc?.federations ?? []).filter(
     ({ status }) => status !== FEDERATION_STATUS.REMOVED
   )
@@ -146,7 +169,7 @@ export function liveFederationsOf(doc) {
  * @param {{id?: string, name?: string}} [except]
  * @returns {Set<string>}
  */
-export function heldTrustKeys(doc, file, except = {}) {
+function heldTrustKeys (doc, file, except = {}) {
   return new Set(heldApplications(doc, file, except).map(trustKeyOf))
 }
 
@@ -160,7 +183,7 @@ export function heldTrustKeys(doc, file, except = {}) {
  * @param {{id?: string, name?: string}} [except]
  * @returns {{trustKeys: Set<string>, names: Set<string>}}
  */
-export function reservedBy(doc, file, except = {}) {
+function reservedBy (doc, file, except = {}) {
   const applications = [
     ...heldApplications(doc, file, except),
     ...(doc?.federations ?? [])
@@ -179,11 +202,28 @@ export function reservedBy(doc, file, except = {}) {
   }
 }
 
-function heldApplications(doc, file, { id, name }) {
+function heldApplications (doc, file, { id, name }) {
   return [
     ...(doc?.federations ?? []).filter(
       (entry) => isOccupying(entry.status) && entry.id !== id
     ),
     ...(file?.oauth?.federations ?? []).filter((entry) => entry.name !== name)
   ]
+}
+
+export { MAX_FEDERATIONS } from './team-federation-constants.js'
+
+export {
+  FEDERATION_HOSTS,
+  FEDERATION_STATUS,
+  isOccupying,
+  defraIssuer,
+  definitionOf,
+  fileEntryOf,
+  trustKeyOf,
+  federationFingerprintOf,
+  federationViewOf,
+  liveFederationsOf,
+  heldTrustKeys,
+  reservedBy
 }

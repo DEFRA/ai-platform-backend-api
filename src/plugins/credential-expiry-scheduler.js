@@ -1,10 +1,10 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 import {
   expireCredentials,
   reconcilePendingCredentials,
   flagStraySubscriptions
-} from '#/services/maintenance-service.js'
-import { recoverTeamCredentials } from '#/services/team-credential-grant.js'
+} from '../services/maintenance-service.js'
+import { recoverTeamCredentials } from '../services/team-credential-grant.js'
 
 /**
  * Runs the same sweep as `POST /maintenance/expire-credentials` on an
@@ -15,7 +15,7 @@ import { recoverTeamCredentials } from '#/services/team-credential-grant.js'
  * are only read inside the interval callback, so registration order relative
  * to the `mongodb` plugin doesn't matter.
  */
-export const credentialExpiryScheduler = {
+const credentialExpiryScheduler = {
   plugin: {
     name: 'credential-expiry-scheduler',
     version: '1.0.0',
@@ -51,7 +51,8 @@ export const credentialExpiryScheduler = {
             straySubscriptions
           }
 
-          // Always log at debug so a sweep's absence of work is still observable;
+          // Always log at debug so a sweep's absence of work is still
+          // observable;
           // escalate to info only when the sweep actually changed something.
           server.logger.debug(result, 'Credential expiry sweep ran')
 
@@ -79,3 +80,5 @@ export const credentialExpiryScheduler = {
     }
   }
 }
+
+export { credentialExpiryScheduler }

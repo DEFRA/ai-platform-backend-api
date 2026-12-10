@@ -1,14 +1,14 @@
-import { Octokit } from 'octokit'
 import { createAppAuth } from '@octokit/auth-app'
+import { Octokit } from 'octokit'
 
-import { config } from '#/config.js'
+import { config } from '../../config.js'
 
 /**
  * GitHub's REST API version, pinned on every request (D11) so a change of
  * GitHub's default can never alter a response shape - in this version the
  * workflow dispatch endpoint returns the run it created.
  */
-export const GITHUB_API_VERSION = '2026-03-10'
+const GITHUB_API_VERSION = '2026-03-10'
 
 /**
  * The only GitHub App permissions the backend may ever request, all at read
@@ -16,7 +16,7 @@ export const GITHUB_API_VERSION = '2026-03-10'
  * corroborating runs and their reports, metadata for actor permissions. A
  * `write` value or any other permission is refused.
  */
-export const GITHUB_READ_PERMISSIONS = Object.freeze({
+const GITHUB_READ_PERMISSIONS = Object.freeze({
   contents: 'read',
   actions: 'read',
   metadata: 'read'
@@ -24,7 +24,7 @@ export const GITHUB_READ_PERMISSIONS = Object.freeze({
 
 const READ_METHODS = new Set(['GET', 'HEAD'])
 
-function assertScope(repositoryNames, permissions) {
+function assertScope (repositoryNames, permissions) {
   if (
     !Array.isArray(repositoryNames) ||
     repositoryNames.length === 0 ||
@@ -42,7 +42,9 @@ function assertScope(repositoryNames, permissions) {
       GITHUB_READ_PERMISSIONS[name] !== level
     ) {
       throw new Error(
-        `The backend may only request read permissions on ${Object.keys(GITHUB_READ_PERMISSIONS).join(', ')}; refused ${name}: ${level}`
+        'The backend may only request read permissions on ' +
+          `${Object.keys(GITHUB_READ_PERMISSIONS).join(', ')}; refused ` +
+          `${name}: ${level}`
       )
     }
   }
@@ -56,7 +58,7 @@ function assertScope(repositoryNames, permissions) {
  * @param {string | null} base64PrivateKey
  * @returns {string | null}
  */
-export function toPemPrivateKey(base64PrivateKey) {
+function toPemPrivateKey (base64PrivateKey) {
   return base64PrivateKey
     ? Buffer.from(base64PrivateKey, 'base64').toString('utf8')
     : null
@@ -66,7 +68,7 @@ export function toPemPrivateKey(base64PrivateKey) {
 // good mirror, the readers back off on a rate limit), so octokit's bundled
 // retry and throttling plugins - which would sleep inside a request for
 // minutes on a rate limit - are both off.
-function createBaseOctokit(auth) {
+function createBaseOctokit (auth) {
   const octokit = new Octokit({
     auth,
     request: { retries: 0 },
@@ -84,11 +86,12 @@ function createBaseOctokit(auth) {
 // whatever token the client holds. Octokit runs the hook registered last
 // first, so this is registered after the others and refuses before a token
 // is minted.
-function refuseWrites(octokit) {
+function refuseWrites (octokit) {
   octokit.hook.before('request', (options) => {
     if (!READ_METHODS.has(options.method)) {
       const error = new Error(
-        `The backend's GitHub client is read-only; refused ${options.method} ${options.url}`
+        "The backend's GitHub client is read-only; refused " +
+          `${options.method} ${options.url}`
       )
       error.code = 'github-write-refused'
       throw error
@@ -107,10 +110,11 @@ function refuseWrites(octokit) {
  * only) or no auth. Tokens are minted lazily on first request and cached
  * until shortly before they expire. Any request other than a GET or HEAD is
  * refused.
- * @param {{repositoryNames: string[], permissions: Record<string, 'read'>}} scope
+ * @param {{repositoryNames: string[], permissions: Record<string, 'read'>}}
+ *   scope
  * @returns {Octokit}
  */
-export function createGithubAppClient({ repositoryNames, permissions } = {}) {
+function createGithubAppClient ({ repositoryNames, permissions } = {}) {
   assertScope(repositoryNames, permissions)
 
   // Client ID is GitHub's current recommendation over the numeric App ID -
@@ -145,4 +149,11 @@ export function createGithubAppClient({ repositoryNames, permissions } = {}) {
   })
 
   return refuseWrites(octokit)
+}
+
+export {
+  GITHUB_API_VERSION,
+  GITHUB_READ_PERMISSIONS,
+  toPemPrivateKey,
+  createGithubAppClient
 }

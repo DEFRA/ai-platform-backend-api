@@ -12,14 +12,12 @@ const SOURCE =
 /**
  * The schema files vendored from `ai-platform-infra`.
  */
-export const CONTRACT_FILES = ['command.schema.json', 'event.schema.json']
+const CONTRACT_FILES = ['command.schema.json', 'event.schema.json']
 
 /**
  * Where the vendored files and their `VERSION` live.
  */
-export const CONTRACT_DIR = fileURLToPath(
-  new URL('./aip-gitops/', import.meta.url)
-)
+const CONTRACT_DIR = fileURLToPath(new URL('./aip-gitops/', import.meta.url))
 
 const VERSION_FILE = 'VERSION'
 
@@ -29,7 +27,7 @@ const VERSION_FILE = 'VERSION'
  * @param {string} file
  * @returns {string}
  */
-export function contractUrl(ref, file) {
+function contractUrl (ref, file) {
   return SOURCE.replace('{ref}', ref).replace('{file}', file)
 }
 
@@ -38,7 +36,7 @@ export function contractUrl(ref, file) {
  * @param {string} [dir]
  * @returns {Promise<string>}
  */
-export async function readVersion(dir = CONTRACT_DIR) {
+async function readVersion (dir = CONTRACT_DIR) {
   const text = await readFile(`${dir}${VERSION_FILE}`, 'utf8')
 
   return text.trim()
@@ -46,7 +44,7 @@ export async function readVersion(dir = CONTRACT_DIR) {
 
 // Downloads every contract file at the ref, failing on any non-200 so a typo
 // in the ref can never write an error page over a schema.
-async function downloadContracts(ref, fetchFn) {
+async function downloadContracts (ref, fetchFn) {
   return Promise.all(
     CONTRACT_FILES.map(async (file) => {
       const response = await fetchFn(contractUrl(ref, file))
@@ -66,11 +64,7 @@ async function downloadContracts(ref, fetchFn) {
  * @param {{ref: string, dir?: string, fetchFn?: typeof fetch}} params
  * @returns {Promise<string[]>} The files written.
  */
-export async function syncContracts({
-  ref,
-  dir = CONTRACT_DIR,
-  fetchFn = fetch
-}) {
+async function syncContracts ({ ref, dir = CONTRACT_DIR, fetchFn = fetch }) {
   if (!ref) {
     throw new Error('Usage: npm run contracts:sync -- {ref}')
   }
@@ -92,12 +86,10 @@ export async function syncContracts({
  * Compares the vendored files with the ones at the ref in `VERSION`, byte for
  * byte.
  * @param {{dir?: string, fetchFn?: typeof fetch}} [params]
- * @returns {Promise<{ref: string, differing: string[]}>} The files that differ; none when in sync.
+ * @returns {Promise<{ref: string, differing: string[]}>} The files that differ;
+ *   none when in sync.
  */
-export async function checkContracts({
-  dir = CONTRACT_DIR,
-  fetchFn = fetch
-} = {}) {
+async function checkContracts ({ dir = CONTRACT_DIR, fetchFn = fetch } = {}) {
   const ref = await readVersion(dir)
   const downloaded = await downloadContracts(ref, fetchFn)
   const vendored = await Promise.all(
@@ -108,4 +100,13 @@ export async function checkContracts({
     .map(([file]) => file)
 
   return { ref, differing }
+}
+
+export {
+  CONTRACT_FILES,
+  CONTRACT_DIR,
+  contractUrl,
+  readVersion,
+  syncContracts,
+  checkContracts
 }

@@ -2,6 +2,10 @@
 
 **ai-platform-backend-api** — Core Delivery Platform (CDP) Node.js backend. Hapi JSON API with MongoDB persistence, AWS/Azure integration, and enterprise-grade observability.
 
+## Standards come first
+
+Always follow the Defra standards and the AICE skills kept in the [ai-platform-agents skills folder](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills) (`javascript-style-guide`, `javascript-testing-standards`, `javascript-review-standards`, `aip-defra-standards`). This file holds repo facts only (layout, commands, contracts); it adds no style, testing or review rules of its own. If anything here conflicts with a Defra standard or an AICE skill, the standard wins; raise the conflict as a divergence to fix.
+
 ## Architecture
 
 - **Layered structure**:
@@ -22,15 +26,13 @@
   - Watch mode: `npm test:watch`
   - Coverage thresholds are enforced in CI
 - **Linting**:
-  - ESLint (neostandard config): `npm run lint` (--fix available via `npm run lint:fix`)
-  - Prettier formatting: `npm run format` (with format:check for CI)
-  - Pre-commit hook: `npm run git:pre-commit-hook` runs security audit, format check, lint, and tests
+  - `npm run lint` (`npm run lint:fix` to fix); the lint rules follow the AICE style guide.
+  - Pre-commit hook: `npm run git:pre-commit-hook` runs security audit, lint, and tests
 - **Production**: `npm start` (NODE_ENV=production, loads `.env` if available)
 - **Security**: `npm run security-audit` — blocks on critical-level vulnerabilities
 
 ## Conventions
 
-- **JSDoc**: Every exported function has JSDoc comments.
 - **Routes are thin**: Validate input with Joi, reject unknown keys for payload/query/path schemas (`.unknown(false)`), allow unrelated transport headers where required (`.unknown(true)`), then call exactly one service method, then map and return the result.
 - **Services own business logic**: Services orchestrate data access, validation, and external integrations. They do not perform HTTP request/response handling.
 - **Dependency injection via server.app**: Services access MongoDB, config, and other dependencies through the injected `server.app` container, not via direct imports or global state.
@@ -52,12 +54,6 @@
 - **Backend GitHub tokens are read-only.** `createGithubAppClient` needs explicit `repositoryNames` and `permissions`, refuses any `write` permission and any request that is not a GET or HEAD. Do not add a write call or widen the allow-list; dispatch belongs to the GitOps worker.
 - **The schema source is `src/contracts/aip-gitops`**, vendored from `ai-platform-infra`. Change it only with `npm run contracts:sync -- {ref}`, never by hand; `npm run contracts:check` runs in CI. See [message-contracts.instructions.md](instructions/message-contracts.instructions.md).
 
-## Engineering standards (AICE)
-
-The Defra AICE team's Copilot CLI plugin `aice-javascript@defra-aice` (from the [DEFRA/aice-team](https://github.com/DEFRA/aice-team) marketplace) is installed and its skills are committed at project level under `.github/skills/` — `javascript-style-guide`, `javascript-testing-standards` and `javascript-review-standards` (no `javascript-design-language`; this is a JSON API with no UI). These are live, invokable skills — consult `.github/skills/<name>/SKILL.md` directly rather than re-deriving their rules from memory. This codebase must follow them, in addition to this repo's own conventions above. Key points: ES modules with named exports only (no default exports); function declarations over arrow functions except for callbacks; classes only when state/dependencies genuinely need encapsulating, otherwise factory or standalone functions; exact-pinned dependency versions (no `^`/`~`); `vi.mock()` only for modules this repo owns, `nock` for network calls, never a hand-rolled stand-in for a third-party type. Where this repo's existing convention differs from the AICE guide (for example JSDoc style, already aligned above), the more specific rule in this file wins; otherwise follow AICE.
-
-**Keeping AICE skills current**: the copies under `.github/skills/` are a point-in-time snapshot, not a live link — `DEFRA/aice-team` updates do not propagate automatically. To refresh: `copilot plugin update aice-javascript@defra-aice`, then re-copy the changed skill folder(s) from `~/.copilot/installed-plugins/defra-aice/aice-javascript/skills/` over `.github/skills/` in this repo, and open a PR. Do this periodically (e.g. quarterly) or when AICE announces a style guide change.
-
 ## Code Quality and Design Principles
 
 - Apply SOLID principles pragmatically to JS modules (not just classes):
@@ -74,7 +70,6 @@ The Defra AICE team's Copilot CLI plugin `aice-javascript@defra-aice` (from the 
 - **Routes (URL paths)**: lowercase, plural resource nouns with hyphens (e.g. `/v1/models`, `/v1/credentials`).
 - **Environment variables**: `UPPER_SNAKE_CASE`.
 - **Config keys**: `lowerCamelCase`, accessed via the `convict`-based config module for application configuration reads; test/setup/bootstrap code may set `process.env` directly when required.
-- **Test files**: `<name>.test.js` colocated next to the file under test.
 
 ## Branching and version control
 
@@ -86,7 +81,7 @@ The Defra AICE team's Copilot CLI plugin `aice-javascript@defra-aice` (from the 
 
 ## Quality gates
 
-CI (`.github/workflows/check-pull-request.yml`) currently runs on every PR: `npm run security-audit`, `npm ci`, `npm run format:check`, `npm run lint`, `npm test` (coverage), and a Docker image build test. All of these must pass before merging.
+CI (`.github/workflows/check-pull-request.yml`) currently runs on every PR: `npm run security-audit`, `npm ci`, `npm run lint`, `npm test` (coverage), and a Docker image build test. All of these must pass before merging.
 
 - SonarCloud scan is active in `check-pull-request.yml`, `publish.yml` and `publish-hotfix.yml` (`GITHUB_TOKEN` and `SONAR_TOKEN` secrets configured).
 - Follow the Defra tiered coverage targets as the aspiration for any code you touch: ≥90% global, ≥95% for core business logic, 100% for error handling and security-critical paths — and never let coverage decrease from the current baseline.
@@ -100,9 +95,6 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Standalone `joi`, not the deprecated `@hapi/joi`.
 - Native `mongodb` driver, not `mongoose`.
 - Native `fetch`/`undici`, not `request` or `axios`.
-- `neostandard`, not bare `eslint`/`prettier`/`standard` configs.
-- No TypeScript without an approved exception — vanilla JS with JSDoc.
-- No `lodash` or `moment` — use native JS methods instead.
 - New dependencies must be widely used, actively maintained, and compatible with the current Node.js LTS.
 
 ## Security
@@ -118,7 +110,6 @@ This repo already complies with Defra's dependency guidance — keep it that way
 
 ## Documentation
 
-- Write JSDoc comments for exported functions (already an established convention above).
 - Keep the README up to date with setup, run, and environment variable changes.
 - Keep every `.md` file you create or edit (plans, READMEs, instructions, notes) short, accurate and consolidated: no padding, no repeated detail, no long history. Link to the authoritative source instead of copying it, and update an existing section rather than appending a new one. Explain at length in chat if useful; the documents stay concise.
 - Document breaking changes in PR descriptions.
@@ -130,7 +121,7 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Provide minimal diffs touching only the necessary files; do not refactor unrelated code.
 - The site is not live: build to the current design only, treating the `ai-platform-discovery-docs` design as authoritative. Never add legacy support, backwards-compatible fallbacks or old-and-new code paths; remove superseded code outright. Ask if unsure.
 - Always include or update tests for changed behaviour.
-- Before every commit or pull request, run `npm run format` then confirm `npm run format:check`, `npm run lint` and `npm test` pass. CI runs `format:check` over JS, JSON and Markdown (plans and instructions included), so a new or edited `.md` file fails the PR unless it has been through Prettier. Never skip the hook with `--no-verify`. `.gitattributes` and `core.autocrlf=input` keep Windows checkouts LF so a local `format:check` matches CI.
+- Before every commit or pull request, run `npm run lint:fix`, then confirm `npm run lint` and `npm test` pass. Never skip the hook with `--no-verify`. `.gitattributes` and `core.autocrlf=input` keep Windows checkouts LF so a local lint matches CI.
 - Keep solutions DRY: before adding new utilities, search `src/common/` and existing services for similar code.
 - Any bug fix — from a code review comment, a deployed defect, or a failing test — must ship with a regression test (unit, integration, or journey, whichever fits) that fails without the fix and passes with it; a fix with no new/updated test is incomplete, not just unpolished.
 - After implementing any plan or feature, update `ai-platform-frontend/docs/plans/implemented/implemented-features.md` and then check `ai-platform-discovery-docs` `build-stories.md#status` for built state that is missing or stale, adding it in a separate pull request there. Follow [implemented-features.instructions.md](instructions/implemented-features.instructions.md); do not wait to be asked.

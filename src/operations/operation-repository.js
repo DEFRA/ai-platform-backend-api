@@ -3,13 +3,13 @@
 // never overwrites a newer one. Every function takes the `db`; none holds a
 // connection, so the handler, the relay and the sweeper share it freely.
 
-import { pinPathOf } from '#/common/helpers/pin-path.js'
+import { pinPathOf } from '../common/helpers/pin-path.js'
 import {
   COMMITTED,
   DEPLOYING,
   OPERATION_TYPES,
   REQUESTED
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 
 const COLLECTION = 'operations'
 const DUPLICATE_KEY = 11000
@@ -18,7 +18,7 @@ const DUPLICATE_KEY = 11000
  * The sort of a file's commits, newest commit first: a retried operation can
  * commit after a newer one, so creation order is only the tie-break.
  */
-export const NEWEST_COMMIT_FIRST = Object.freeze({
+const NEWEST_COMMIT_FIRST = Object.freeze({
   'gitops.committedAt': -1,
   createdAt: -1,
   _id: -1
@@ -27,7 +27,7 @@ export const NEWEST_COMMIT_FIRST = Object.freeze({
 /**
  * @param {import('mongodb').Db} db
  */
-export function operationsOf(db) {
+function operationsOf (db) {
   return db.collection(COLLECTION)
 }
 
@@ -36,7 +36,7 @@ export function operationsOf(db) {
  * @param {Error & {code?: number}} error
  * @returns {boolean}
  */
-export function isDuplicateKey(error) {
+function isDuplicateKey (error) {
   return error?.code === DUPLICATE_KEY
 }
 
@@ -44,7 +44,7 @@ export function isDuplicateKey(error) {
  * The indexes of the collection (plan 5, "operations collection").
  * @param {import('mongodb').Db} db
  */
-export async function createOperationIndexes(db) {
+async function createOperationIndexes (db) {
   const operations = operationsOf(db)
 
   // A replay of any merged request finds its operation. Partial: external
@@ -126,7 +126,7 @@ export async function createOperationIndexes(db) {
  * @param {object} operation
  * @returns {Promise<object>}
  */
-export async function insertOperation(db, operation) {
+async function insertOperation (db, operation) {
   await operationsOf(db).insertOne(operation)
 
   return operation
@@ -137,7 +137,7 @@ export async function insertOperation(db, operation) {
  * @param {string} id
  * @returns {Promise<object|null>}
  */
-export function findOperation(db, id) {
+function findOperation (db, id) {
   return operationsOf(db).findOne({ _id: id })
 }
 
@@ -147,17 +147,18 @@ export function findOperation(db, id) {
  * @param {{teamId: string, key: string}} params
  * @returns {Promise<object|null>}
  */
-export function findByIdempotencyKey(db, { teamId, key }) {
+function findByIdempotencyKey (db, { teamId, key }) {
   return operationsOf(db).findOne({ teamId, idempotencyKeys: key })
 }
 
 /**
  * The operation holding a file's `active` or `waiting` slot.
  * @param {import('mongodb').Db} db
- * @param {{environment: string, teamId: string, slot: 'active'|'waiting'}} params
+ * @param {{environment: string, teamId: string, slot: 'active'|'waiting'}}
+ *   params
  * @returns {Promise<object|null>}
  */
-export function findSlotHolder(db, { environment, teamId, slot }) {
+function findSlotHolder (db, { environment, teamId, slot }) {
   return operationsOf(db).findOne({ environment, teamId, slot })
 }
 
@@ -176,13 +177,15 @@ const ADMIN_REDISPATCH_TYPES = [...TEAM_FILE_TYPES, OPERATION_TYPES.PIN]
  * A team's changes to its files, newest first. Every read carries the team.
  * `open` ones hold the file (a slot); `recent` ones have ended.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment?: string, status?: 'open'|'recent', limit?: number}} params
+ * @param {{
+ *   teamId: string,
+ *   environment?: string,
+ *   status?: 'open'|'recent',
+ *   limit?: number
+ * }} params
  * @returns {Promise<object[]>}
  */
-export function findTeamOperations(
-  db,
-  { teamId, environment, status, limit = 10 }
-) {
+function findTeamOperations (db, { teamId, environment, status, limit = 10 }) {
   return operationsOf(db)
     .find({
       teamId,
@@ -201,10 +204,11 @@ export function findTeamOperations(
  * (`recent`). An external pin (an `autoPin`) records no `pin` and holds no
  * slot, so it is not one of these; `findExternalPinOperations` finds those.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], status: 'open'|'recent', limit?: number}} params
+ * @param {{environments: string[], status: 'open'|'recent', limit?: number}}
+ *   params
  * @returns {Promise<object[]>}
  */
-export function findPlatformPins(db, { environments, status, limit = 10 }) {
+function findPlatformPins (db, { environments, status, limit = 10 }) {
   return operationsOf(db)
     .find({
       type: OPERATION_TYPES.PIN,
@@ -223,7 +227,7 @@ const EXTERNAL_OPEN_STATES = [REQUESTED, COMMITTED, DEPLOYING]
 
 // The pin runs, by status. A run that has not committed has no release to
 // show, so is not one.
-function externalPinRuns(environments, status) {
+function externalPinRuns (environments, status) {
   return {
     'target.path': { $in: environments.map(pinPathOf) },
     externalKey: { $type: 'string' },
@@ -238,7 +242,7 @@ function externalPinRuns(environments, status) {
 // A submit stays `committed` for good: its apply is another run, recorded as
 // another operation of the same pin and commit, further along. So a committed
 // run is open only while no other run of its commit has started.
-function withoutCommittedSubmitsAlreadyApplied() {
+function withoutCommittedSubmitsAlreadyApplied () {
   return [
     {
       $lookup: {
@@ -273,7 +277,7 @@ function withoutCommittedSubmitsAlreadyApplied() {
 }
 
 // The cursors, so a test can ask the database how it reads them (`explain`).
-export function externalPinOperationsCursor(
+function externalPinOperationsCursor (
   db,
   { environments, status, limit = 10, skip = 0 }
 ) {
@@ -304,10 +308,15 @@ export function externalPinOperationsCursor(
  * path, so this finds them by it (the `target.path` index). `skip` pages
  * through them.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], status: 'open'|'recent', limit?: number, skip?: number}} params
+ * @param {{
+ *   environments: string[],
+ *   status: 'open'|'recent',
+ *   limit?: number,
+ *   skip?: number
+ * }} params
  * @returns {Promise<object[]>}
  */
-export function findExternalPinOperations(db, params) {
+function findExternalPinOperations (db, params) {
   return externalPinOperationsCursor(db, params).toArray()
 }
 
@@ -317,10 +326,7 @@ export function findExternalPinOperations(db, params) {
  * @param {import('mongodb').Db} db
  * @param {{paths: string[], commitShas: string[]}} params
  */
-export function externalPinOperationsAtCommitsCursor(
-  db,
-  { paths, commitShas }
-) {
+function externalPinOperationsAtCommitsCursor (db, { paths, commitShas }) {
   return operationsOf(db).find({
     'target.path': { $in: paths },
     externalKey: { $type: 'string' },
@@ -338,12 +344,12 @@ export function externalPinOperationsAtCommitsCursor(
  * @param {{paths: string[], commitShas: string[]}} params
  * @returns {Promise<object[]>}
  */
-export function findExternalPinOperationsAtCommits(db, params) {
+function findExternalPinOperationsAtCommits (db, params) {
   return externalPinOperationsAtCommitsCursor(db, params).toArray()
 }
 
 // The cursor, as above.
-export function breakGlassCommitsCursor(
+function breakGlassCommitsCursor (
   db,
   { environments, repository, limit = 20, skip = 0 }
 ) {
@@ -365,10 +371,15 @@ export function breakGlassCommitsCursor(
  * so whether one changed a platform pin is for the caller to read. `skip`
  * pages through them.
  * @param {import('mongodb').Db} db
- * @param {{environments: string[], repository: string, limit?: number, skip?: number}} params
+ * @param {{
+ *   environments: string[],
+ *   repository: string,
+ *   limit?: number,
+ *   skip?: number
+ * }} params
  * @returns {Promise<object[]>}
  */
-export function findBreakGlassCommits(db, params) {
+function findBreakGlassCommits (db, params) {
   return breakGlassCommitsCursor(db, params).toArray()
 }
 
@@ -380,7 +391,7 @@ export function findBreakGlassCommits(db, params) {
  * @param {string} id
  * @returns {Promise<object|null>}
  */
-export function findRedispatchableOperation(db, id) {
+function findRedispatchableOperation (db, id) {
   return operationsOf(db).findOne({
     _id: id,
     type: { $in: ADMIN_REDISPATCH_TYPES }
@@ -394,7 +405,7 @@ export function findRedispatchableOperation(db, id) {
  * @param {{teamId: string, id: string}} params
  * @returns {Promise<object|null>}
  */
-export function findTeamOperation(db, { teamId, id }) {
+function findTeamOperation (db, { teamId, id }) {
   return operationsOf(db).findOne({
     _id: id,
     teamId,
@@ -408,10 +419,12 @@ export function findTeamOperation(db, { teamId, id }) {
  * read, one wins and the other gets null and must re-read.
  * @param {import('mongodb').Db} db
  * @param {{_id: string, stateVersion: number}} operation
- * @param {{set?: object, unset?: string[], push?: object, addToSet?: object}} changes
- * @returns {Promise<object|null>} The operation as written, or null when it had moved.
+ * @param {{set?: object, unset?: string[], push?: object, addToSet?: object}}
+ *   changes
+ * @returns {Promise<object|null>} The operation as written, or null when it had
+ *   moved.
  */
-export async function compareAndSet(
+async function compareAndSet (
   db,
   operation,
   { set = {}, unset = [], push, addToSet }
@@ -442,10 +455,15 @@ export async function compareAndSet(
  * never publish the same entry together (plan 5, DD2). An entry already
  * published, or claimed and not yet expired, is not claimable.
  * @param {import('mongodb').Db} db
- * @param {{operationId: string, commandId: string, leaseMs: number, now?: number}} params
+ * @param {{
+ *   operationId: string,
+ *   commandId: string,
+ *   leaseMs: number,
+ *   now?: number
+ * }} params
  * @returns {Promise<boolean>} Whether this call holds the claim.
  */
-export async function claimOutboxEntry(
+async function claimOutboxEntry (
   db,
   { operationId, commandId, leaseMs, now = Date.now() }
 ) {
@@ -478,7 +496,7 @@ export async function claimOutboxEntry(
  * @param {import('mongodb').Db} db
  * @param {{operationId: string, commandId: string, at?: string}} params
  */
-export async function markOutboxPublished(
+async function markOutboxPublished (
   db,
   { operationId, commandId, at = new Date().toISOString() }
 ) {
@@ -503,7 +521,7 @@ export async function markOutboxPublished(
  * @param {number} [limit]
  * @returns {Promise<object[]>}
  */
-export function findPendingOutbox(db, limit = 100) {
+function findPendingOutbox (db, limit = 100) {
   return operationsOf(db)
     .find({ outboxPending: true })
     .sort({ _id: 1 })
@@ -517,7 +535,7 @@ export function findPendingOutbox(db, limit = 100) {
  * @param {{now?: number, limit?: number}} [params]
  * @returns {Promise<object[]>}
  */
-export function findOverdue(db, { now = Date.now(), limit = 100 } = {}) {
+function findOverdue (db, { now = Date.now(), limit = 100 } = {}) {
   const due = { $lte: new Date(now).toISOString() }
 
   return operationsOf(db)
@@ -538,10 +556,7 @@ export function findOverdue(db, { now = Date.now(), limit = 100 } = {}) {
  * @param {{now?: number, limit?: number}} [params]
  * @returns {Promise<object[]>}
  */
-export function findVerificationDue(
-  db,
-  { now = Date.now(), limit = 100 } = {}
-) {
+function findVerificationDue (db, { now = Date.now(), limit = 100 } = {}) {
   return operationsOf(db)
     .find({
       state: 'deployed',
@@ -549,4 +564,31 @@ export function findVerificationDue(
     })
     .limit(limit)
     .toArray()
+}
+
+export {
+  NEWEST_COMMIT_FIRST,
+  operationsOf,
+  isDuplicateKey,
+  createOperationIndexes,
+  insertOperation,
+  findOperation,
+  findByIdempotencyKey,
+  findSlotHolder,
+  findTeamOperations,
+  findPlatformPins,
+  externalPinOperationsCursor,
+  findExternalPinOperations,
+  externalPinOperationsAtCommitsCursor,
+  findExternalPinOperationsAtCommits,
+  breakGlassCommitsCursor,
+  findBreakGlassCommits,
+  findRedispatchableOperation,
+  findTeamOperation,
+  compareAndSet,
+  claimOutboxEntry,
+  markOutboxPublished,
+  findPendingOutbox,
+  findOverdue,
+  findVerificationDue
 }

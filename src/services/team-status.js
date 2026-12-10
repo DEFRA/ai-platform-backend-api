@@ -4,7 +4,7 @@
  * `pending-removal`. A team written before the field existed has none, and
  * reads as active (the `2026-11-12-teams-status-default` backfill sets it).
  */
-export const TEAM_STATUS = Object.freeze({
+const TEAM_STATUS = Object.freeze({
   active: 'active',
   disabled: 'disabled',
   pendingRemoval: 'pending-removal'
@@ -15,6 +15,11 @@ export const TEAM_STATUS = Object.freeze({
  * @param {{status?: string}|null|undefined} team
  * @returns {string}
  */
-export function statusOf(team) {
+function statusOf (team) {
   return team?.status ?? TEAM_STATUS.active
+}
+
+export {
+  TEAM_STATUS,
+  statusOf
 }

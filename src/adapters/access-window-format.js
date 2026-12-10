@@ -1,12 +1,13 @@
-import { TEAM_SLUG_PATTERN } from '#/common/helpers/team-slug.js'
+import { TEAM_SLUG_PATTERN } from '../common/helpers/team-slug.js'
 
-export const NO_ENTRIES = 'none'
-export const UNTIL_REVOKED = 'untilRevoked'
-export const ACCESS_STATUSES = ['active', 'suspended']
+const NO_ENTRIES = 'none'
+const UNTIL_REVOKED = 'untilRevoked'
+const ACCESS_STATUSES = ['active', 'suspended']
 
-// A named value holds 4,096 characters; 40 entries of at most 97 fit (design E, "Gateway data").
-export const MAX_ENTRIES = 40
-export const MAX_VALUE_LENGTH = 4096
+// A named value holds 4,096 characters; 40 entries of at most 97 fit (design E,
+// "Gateway data").
+const MAX_ENTRIES = 40
+const MAX_VALUE_LENGTH = 4096
 
 const ENTRY_SEPARATOR = ';'
 const FIELD_SEPARATOR = '|'
@@ -16,7 +17,8 @@ const UTC_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 const SECONDS_PRECISION = 19
 
 /**
- * One client's access window as the gateway's `aip-team-grant` fragment reads it.
+ * One client's access window as the gateway's `aip-team-grant` fragment reads
+ * it.
  * @typedef {object} AccessWindowEntry
  * @property {string} clientId - the calling registration's client ID (a GUID)
  * @property {'active'|'suspended'} status
@@ -24,7 +26,7 @@ const SECONDS_PRECISION = 19
  * @property {string} expiresAt - ISO 8601 UTC time, or `untilRevoked`
  */
 
-function invalidWindow(message) {
+function invalidWindow (message) {
   const error = new Error(message)
   error.code = 'invalid-access-window'
   return error
@@ -36,7 +38,7 @@ function invalidWindow(message) {
  * @param {unknown} teamSlug
  * @returns {string}
  */
-export function accessWindowNamedValueName(teamSlug) {
+function accessWindowNamedValueName (teamSlug) {
   if (typeof teamSlug !== 'string' || !TEAM_SLUG_PATTERN.test(teamSlug)) {
     const error = new Error('An access window needs a valid team slug')
     error.code = 'invalid-team-slug'
@@ -46,8 +48,9 @@ export function accessWindowNamedValueName(teamSlug) {
   return `aip-${teamSlug}-access`
 }
 
-// A real calendar time: the round trip rejects 30 February and 24:00, which Date rolls over.
-function isUtcTime(value) {
+// A real calendar time: the round trip rejects 30 February and 24:00, which
+// Date rolls over.
+function isUtcTime (value) {
   if (typeof value !== 'string' || !UTC_TIME_PATTERN.test(value)) {
     return false
   }
@@ -61,7 +64,7 @@ function isUtcTime(value) {
   )
 }
 
-function validateEntry(entry) {
+function validateEntry (entry) {
   if (!GUID_PATTERN.test(entry?.clientId)) {
     throw invalidWindow('clientId must be a GUID')
   }
@@ -88,7 +91,7 @@ function validateEntry(entry) {
   }
 }
 
-function validateEntries(entries) {
+function validateEntries (entries) {
   if (!Array.isArray(entries)) {
     throw invalidWindow('An access window is a list of entries')
   }
@@ -114,7 +117,7 @@ function validateEntries(entries) {
  * @param {AccessWindowEntry[]} entries
  * @returns {string}
  */
-export function formatAccessWindow(entries) {
+function formatAccessWindow (entries) {
   validateEntries(entries)
 
   if (entries.length === 0) {
@@ -134,7 +137,7 @@ export function formatAccessWindow(entries) {
  * @param {unknown} value
  * @returns {AccessWindowEntry[]}
  */
-export function parseAccessWindow(value) {
+function parseAccessWindow (value) {
   if (typeof value !== 'string' || value.length === 0) {
     throw invalidWindow('An access window value is text')
   }
@@ -158,4 +161,15 @@ export function parseAccessWindow(value) {
   validateEntries(entries)
 
   return entries
+}
+
+export {
+  NO_ENTRIES,
+  UNTIL_REVOKED,
+  ACCESS_STATUSES,
+  MAX_ENTRIES,
+  MAX_VALUE_LENGTH,
+  accessWindowNamedValueName,
+  formatAccessWindow,
+  parseAccessWindow
 }

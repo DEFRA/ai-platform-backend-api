@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const defaultModelsPath = path.join(dirname, '../common/seed/models.seed.json')
@@ -10,7 +10,7 @@ const defaultProvidersPath = path.join(
   '../common/seed/providers.seed.json'
 )
 
-function readJson(filePath) {
+function readJson (filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'))
 }
 
@@ -22,12 +22,12 @@ function readJson(filePath) {
  * @param {{modelsPath?: string, providersPath?: string}} [options]
  * @returns {import('./catalogue-source.js').CatalogueSource}
  */
-export function createFileCatalogueSource({
+function createFileCatalogueSource ({
   modelsPath = defaultModelsPath,
   providersPath = defaultProvidersPath
 } = {}) {
   return {
-    async fetchCatalogue() {
+    async fetchCatalogue () {
       const models = readJson(modelsPath)
       const providers = readJson(providersPath)
       const catalogueSha = createHash('sha256')
@@ -37,4 +37,8 @@ export function createFileCatalogueSource({
       return { models, providers, catalogueSha, release: 'local' }
     }
   }
+}
+
+export {
+  createFileCatalogueSource
 }

@@ -14,9 +14,7 @@
     "docker:dev": "npm run dev",
     "contracts:check": "node scripts/contracts.mjs check",
     "contracts:sync": "node scripts/contracts.mjs sync",
-    "format": "prettier --write \"**/*.{cjs,js,json,md}\"",
-    "format:check": "prettier --check \"**/*.{cjs,js,json,md}\"",
-    "git:pre-commit-hook": "npm run security-audit && npm run format:check && npm run lint && npm test",
+    "git:pre-commit-hook": "npm run security-audit && npm run lint && npm test",
     "lint": "eslint --cache --cache-strategy content \"**/*.{cjs,js}\"",
     "lint:fix": "npm run lint -- --fix",
     "security-audit": "npm audit --audit-level=critical",
@@ -26,9 +24,6 @@
     "start": "NODE_ENV=production node . --env-file-if-exists=.env",
     "test": "TZ=UTC vitest run --coverage",
     "test:watch": "TZ=UTC vitest"
-  },
-  "imports": {
-    "#/*": "./src/*"
   },
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
@@ -66,11 +61,11 @@
     "@vitest/coverage-v8": "5.1.2",
     "cross-env": "10.1.0",
     "eslint": "9.39.5",
+    "eslint-plugin-import-x": "4.18.1",
     "husky": "9.1.7",
     "neostandard": "0.14.1",
     "nock": "15.0.6",
     "pino-pretty": "13.2.0",
-    "prettier": "3.10.1",
     "vitest": "5.1.2",
     "vitest-fetch-mock": "0.4.5",
     "vitest-mongodb": "1.0.3"

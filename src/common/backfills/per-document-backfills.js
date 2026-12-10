@@ -1,5 +1,5 @@
-import { deriveTeamSlug, firstFreeSlug } from '#/common/helpers/team-slug.js'
-import { forEachSequentially } from '#/common/helpers/sequential.js'
+import { forEachSequentially } from '../helpers/sequential.js'
+import { deriveTeamSlug, firstFreeSlug } from '../helpers/team-slug.js'
 
 const AZURE = 'azure'
 const AZURE_APIM = 'azure-apim'
@@ -11,7 +11,7 @@ const AZURE_APIM = 'azure-apim'
  * @param {import('mongodb').Db} db
  * @returns {Promise<{modifiedCount: number}>}
  */
-export async function snapshotCredentialProviderCloudAdapter(db) {
+async function snapshotCredentialProviderCloudAdapter (db) {
   const models = new Map(
     (await db.collection('models').find({}).toArray()).map((model) => [
       model.slug,
@@ -51,7 +51,7 @@ export async function snapshotCredentialProviderCloudAdapter(db) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{modifiedCount: number}>}
  */
-export async function addTeamSlugs(db) {
+async function addTeamSlugs (db) {
   const teams = db.collection('teams')
   const missing = await teams.find({ slug: { $exists: false } }).toArray()
 
@@ -74,4 +74,9 @@ export async function addTeamSlugs(db) {
   })
 
   return { modifiedCount: missing.length }
+}
+
+export {
+  snapshotCredentialProviderCloudAdapter,
+  addTeamSlugs
 }

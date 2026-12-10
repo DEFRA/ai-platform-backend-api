@@ -1,30 +1,29 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
-import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import { requirePlatformAdmin } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { escapeRegex } from '../common/helpers/escape-regex.js'
+import { config } from '../config.js'
+import { disabledEnvironmentsOf, isEnvironmentDisabled } from './team-lock.js'
 import {
   normaliseName,
   readTeamFiles,
   resolveTeamId,
   withMemberDisplayNames
-} from '#/services/team-service.js'
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
-import {
-  disabledEnvironmentsOf,
-  isEnvironmentDisabled
-} from '#/services/team-lock.js'
+} from './team-service.js'
+import { TEAM_STATUS, statusOf } from './team-status.js'
 
 /** Teams on a page of the Platform Admin Teams list (design F). */
-export const ADMIN_TEAMS_PAGE_SIZE = 10
+const ADMIN_TEAMS_PAGE_SIZE = 10
 
 /**
  * The Platform Admin's view of a team that does not exist. The caller has
  * already been shown to hold the right, so there is nothing to hide.
  */
-function teamNotFound() {
+function teamNotFound () {
   return boomWithCode(
     Boom.notFound,
     'There is no team with this id',
@@ -41,7 +40,7 @@ function teamNotFound() {
  * @param {string} idOrSlug
  * @returns {Promise<object>} the `teams` document
  */
-export async function requireTeamForPlatformAdmin(db, actor, idOrSlug) {
+async function requireTeamForPlatformAdmin (db, actor, idOrSlug) {
   await requirePlatformAdmin(db, actor, {
     resource: 'team',
     resourceId: idOrSlug
@@ -60,13 +59,13 @@ export async function requireTeamForPlatformAdmin(db, actor, idOrSlug) {
 }
 
 // A team with no status is active, so the active filter also takes it.
-function statusFilter(status) {
+function statusFilter (status) {
   return status === TEAM_STATUS.active
     ? { $in: [TEAM_STATUS.active, null] }
     : status
 }
 
-function listFilter({ search, status }) {
+function listFilter ({ search, status }) {
   return {
     ...(search && {
       normalisedName: { $regex: escapeRegex(normaliseName(search)) }
@@ -81,7 +80,7 @@ function listFilter({ search, status }) {
  * @param {string} environment
  * @returns {number}
  */
-export function environmentRank(environment) {
+function environmentRank (environment) {
   const rank = config.get('teamDeployment.environments').indexOf(environment)
 
   return rank === -1 ? Number.MAX_SAFE_INTEGER : rank
@@ -89,7 +88,7 @@ export function environmentRank(environment) {
 
 // The environments each team has a deployment record in, in the configured
 // order, then by name for any the instance no longer lists.
-async function environmentsByTeam(db, teamIds) {
+async function environmentsByTeam (db, teamIds) {
   const rows = await db
     .collection('teamDeployments')
     .find(
@@ -112,7 +111,7 @@ async function environmentsByTeam(db, teamIds) {
   return byTeam
 }
 
-async function memberCounts(db, teamIds) {
+async function memberCounts (db, teamIds) {
   const counts = await db
     .collection('teamMembers')
     .aggregate([
@@ -130,10 +129,13 @@ async function memberCounts(db, teamIds) {
  * `search` matches part of the name as the team's name is normalised (case
  * and spaces do not matter) and is matched literally, never as a pattern.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, search?: string, status?: string, page?: number}} params - `actor` is the token's credentials
- * @returns {Promise<{teams: object[], page: number, pageSize: number, total: number}>}
+ * @param {{actor: object, search?: string, status?: string, page?: number}}
+ *   params - `actor` is the token's credentials
+ * @returns {Promise<
+ *   {teams: object[], page: number, pageSize: number, total: number}
+ * >}
  */
-export async function listAdminTeams(db, { actor, search, status, page = 1 }) {
+async function listAdminTeams (db, { actor, search, status, page = 1 }) {
   await requirePlatformAdmin(db, actor)
 
   const filter = listFilter({ search, status })
@@ -172,7 +174,7 @@ export async function listAdminTeams(db, { actor, search, status, page = 1 }) {
   }
 }
 
-function environmentOf({ environment, document }, team) {
+function environmentOf ({ environment, document }, team) {
   return {
     environment,
     fileStatus: document.status ?? null,
@@ -189,9 +191,13 @@ function environmentOf({ environment, document }, team) {
  * an empty list.
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: object}} params - `id` is the team's id or slug
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  */
-export async function findAdminTeam(
+async function findAdminTeam (
   db,
   { id, actor },
   { registry = tenantOrchestratorRegistry } = {}
@@ -215,4 +221,12 @@ export async function findAdminTeam(
     },
     members: await withMemberDisplayNames(db, members)
   }
+}
+
+export {
+  ADMIN_TEAMS_PAGE_SIZE,
+  requireTeamForPlatformAdmin,
+  environmentRank,
+  listAdminTeams,
+  findAdminTeam
 }

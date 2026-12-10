@@ -9,7 +9,7 @@ const SYSTEM_ACTOR = 'app:ai-platform-backend'
  * @param {object} filter
  * @returns {Promise<number>}
  */
-async function removeMemberships(members, filter) {
+async function removeMemberships (members, filter) {
   const { modifiedCount } = await members.updateMany(filter, {
     $set: {
       status: 'removed',
@@ -24,9 +24,11 @@ async function removeMemberships(members, filter) {
 /**
  * Among one person's duplicate active memberships of a team, the one to
  * keep: an Admin if there is one, else the earliest.
- * @param {{_id: import('mongodb').ObjectId, role: string, createdAt?: string}[]} rows
+ * @param
+ *   {{_id: import('mongodb').ObjectId, role: string, createdAt?: string}[]}
+ *   rows
  */
-function pickKeeper(rows) {
+function pickKeeper (rows) {
   const byAge = (a, b) =>
     (a.createdAt ?? '').localeCompare(b.createdAt ?? '') ||
     a._id.toString().localeCompare(b._id.toString())
@@ -35,7 +37,7 @@ function pickKeeper(rows) {
   return [...(admins.length > 0 ? admins : rows)].sort(byAge)[0]
 }
 
-async function removeDuplicateActiveMemberships(members) {
+async function removeDuplicateActiveMemberships (members) {
   const groups = await members
     .aggregate([
       { $match: { status: 'active', userId: { $type: 'string' } } },
@@ -63,7 +65,7 @@ async function removeDuplicateActiveMemberships(members) {
     : removeMemberships(members, { _id: { $in: losers } })
 }
 
-async function deletePeopleWithNoOid(db) {
+async function deletePeopleWithNoOid (db) {
   const people = await db
     .collection('users')
     .find({ oid: null }, { projection: { _id: 1 } })
@@ -100,7 +102,7 @@ async function deletePeopleWithNoOid(db) {
  * @param {import('mongodb').Collection} members
  * @returns {Promise<number>}
  */
-async function setRequestedRoles(members) {
+async function setRequestedRoles (members) {
   const { modifiedCount } = await members.updateMany(
     { idempotencyKey: { $type: 'string' }, requestedRole: { $exists: false } },
     [{ $set: { requestedRole: '$role' } }]
@@ -109,7 +111,7 @@ async function setRequestedRoles(members) {
   return modifiedCount
 }
 
-async function countTeamsWithoutActiveAdmin(db) {
+async function countTeamsWithoutActiveAdmin (db) {
   const teamIdsWithAdmin = await db
     .collection('teamMembers')
     .distinct('teamId', { role: 'admin', status: 'active' })
@@ -137,7 +139,7 @@ async function countTeamsWithoutActiveAdmin(db) {
  * number of teams left with no active Admin, to restore by hand.
  * @param {import('mongodb').Db} db
  */
-export async function makeTeamMembersDirectoryOnly(db) {
+async function makeTeamMembersDirectoryOnly (db) {
   const members = db.collection('teamMembers')
 
   const invitationsRemoved = await removeMemberships(members, {
@@ -163,3 +165,5 @@ export async function makeTeamMembersDirectoryOnly(db) {
     teamsWithoutAdmin: await countTeamsWithoutActiveAdmin(db)
   }
 }
+
+export { makeTeamMembersDirectoryOnly }

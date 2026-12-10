@@ -1,15 +1,15 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { PLATFORM_ADMIN_ROLE } from '#/common/helpers/auth/access.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
-import { requireTeamForPlatformAdmin } from '#/services/admin-team-service.js'
+import { PLATFORM_ADMIN_ROLE } from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { eventIdOf, isReplay } from './admin-idempotency.js'
 import {
   pendingMarker,
   settlePendingAudits,
   stageAudit
-} from '#/services/admin-pending-audit.js'
-import { disabledEnvironmentsOf, isTeamDisabled } from '#/services/team-lock.js'
-import { TEAM_STATUS, statusOf } from '#/services/team-status.js'
+} from './admin-pending-audit.js'
+import { requireTeamForPlatformAdmin } from './admin-team-service.js'
+import { disabledEnvironmentsOf, isTeamDisabled } from './team-lock.js'
+import { TEAM_STATUS, statusOf } from './team-status.js'
 
 // A Platform Admin's Disable team and Enable team (B31, design F). A team is
 // environment-agnostic, so these change the team alone: Disable makes its
@@ -25,7 +25,7 @@ const ENABLE_ACTION = 'admin.team.enable'
 // A team waiting to be removed keeps that status: Disable would replace it with
 // `disabled`, and a later Enable would make the team `active` while its removal
 // is pending. So Disable is refused and the status the removal set stays.
-function requireNotPendingRemoval(team) {
+function requireNotPendingRemoval (team) {
   if (statusOf(team) === TEAM_STATUS.pendingRemoval) {
     throw boomWithCode(
       Boom.conflict,
@@ -35,7 +35,7 @@ function requireNotPendingRemoval(team) {
   }
 }
 
-function viewOf(team) {
+function viewOf (team) {
   return {
     team: {
       id: team._id.toString(),
@@ -45,7 +45,7 @@ function viewOf(team) {
   }
 }
 
-async function withStatusLock(locker, teamId, work) {
+async function withStatusLock (locker, teamId, work) {
   const lock = await acquireLockWithRetry(locker, `team-status:${teamId}`)
 
   try {
@@ -55,17 +55,17 @@ async function withStatusLock(locker, teamId, work) {
   }
 }
 
-function readTeam(db, { _id }) {
+function readTeam (db, { _id }) {
   return db.collection('teams').findOne({ _id })
 }
 
-function updateTeam(db, { _id }, changes) {
+function updateTeam (db, { _id }, changes) {
   return db
     .collection('teams')
     .findOneAndUpdate({ _id }, { $set: changes }, { returnDocument: 'after' })
 }
 
-function auditRecord({ actor, teamId, ...event }) {
+function auditRecord ({ actor, teamId, ...event }) {
   return {
     actor,
     role: PLATFORM_ADMIN_ROLE,
@@ -79,14 +79,14 @@ function auditRecord({ actor, teamId, ...event }) {
 
 // Records an event a change under this lock staged and did not get to record
 // (the audit insert failed), before this request looks at the team.
-async function settleTeamAudits(db, found) {
+async function settleTeamAudits (db, found) {
   await settlePendingAudits(db, 'teams', { _id: found._id })
 }
 
 // Stages the event, updates the team (which marks it with the staged id) and
 // records the event, so a failure between the update and the record is
 // repaired by the next request for the team.
-async function updateAndAudit(db, found, { changes, event }) {
+async function updateAndAudit (db, found, { changes, event }) {
   const id = `team-status:${found._id}`
 
   await stageAudit(db, id, auditRecord(event))
@@ -112,14 +112,20 @@ async function updateAndAudit(db, found, { changes, event }) {
  * removed is `409 team-pending-removal`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, id: string, reason: string, idempotencyKey: string}} params - `id` is the team's id or slug; `actor` is the token's credentials; `reason` is kept in the audit event only
- * @returns {Promise<{team: {id: string, status: string, disabledEnvironments: string[]}}>}
+ * @param {{actor: object, id: string, reason: string, idempotencyKey: string}}
+ *   params - `id` is the team's id or slug; `actor` is the token's credentials;
+ *   `reason` is kept in the audit event only
+ * @returns {Promise<
+ *   {
+ *     team: {
+ *       id: string,
+ *       status: string,
+ *       disabledEnvironments: string[]
+ *     }
+ *   }
+ * >}
  */
-export async function disableTeam(
-  db,
-  locker,
-  { actor, id, reason, idempotencyKey }
-) {
+async function disableTeam (db, locker, { actor, id, reason, idempotencyKey }) {
   const found = await requireTeamForPlatformAdmin(db, actor, id)
   const teamId = found._id.toString()
   const eventId = eventIdOf(DISABLE_ACTION, { teamId, idempotencyKey })
@@ -155,10 +161,19 @@ export async function disableTeam(
  * event.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, id: string}} params - `id` is the team's id or slug; `actor` is the token's credentials
- * @returns {Promise<{team: {id: string, status: string, disabledEnvironments: string[]}}>}
+ * @param {{actor: object, id: string}} params - `id` is the team's id or slug;
+ *   `actor` is the token's credentials
+ * @returns {Promise<
+ *   {
+ *     team: {
+ *       id: string,
+ *       status: string,
+ *       disabledEnvironments: string[]
+ *     }
+ *   }
+ * >}
  */
-export async function enableTeam(db, locker, { actor, id }) {
+async function enableTeam (db, locker, { actor, id }) {
   const found = await requireTeamForPlatformAdmin(db, actor, id)
   const teamId = found._id.toString()
 
@@ -179,3 +194,5 @@ export async function enableTeam(db, locker, { actor, id }) {
     return viewOf(updated)
   })
 }
+
+export { disableTeam, enableTeam }

@@ -1,7 +1,7 @@
-import { config } from '#/config.js'
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
+import { config } from '../../config.js'
+import { createGithubAppClient } from './github-app-client.js'
 
-function isCatalogueJson(entry) {
+function isCatalogueJson (entry) {
   return (
     entry.type === 'blob' &&
     entry.path.startsWith('catalogue/') &&
@@ -19,10 +19,14 @@ function isCatalogueJson(entry) {
  * throwing - the catalogue must never go empty because GitHub was briefly
  * unreachable. Only the very first fetch, with no mirror yet, can throw.
  * Its App token can read contents of the catalogue repository only.
- * @param {{octokit?: import('octokit').Octokit, repo?: string, createClient?: typeof createGithubAppClient}} [deps]
+ * @param {{
+ *   octokit?: import('octokit').Octokit,
+ *   repo?: string,
+ *   createClient?: typeof createGithubAppClient
+ * }} [deps]
  * @returns {import('../catalogue-source.js').CatalogueSource}
  */
-export function createGithubCatalogueSource({
+function createGithubCatalogueSource ({
   repo = config.get('catalogue.repo'),
   createClient = createGithubAppClient,
   octokit = createClient({
@@ -34,7 +38,7 @@ export function createGithubCatalogueSource({
   let lastGood = null
   let lastEtag = null
 
-  async function fetchCatalogue({ ref = config.get('catalogue.ref') } = {}) {
+  async function fetchCatalogue ({ ref = config.get('catalogue.ref') } = {}) {
     try {
       const refResponse = await octokit.request(
         'GET /repos/{owner}/{repo}/git/ref/{ref}',
@@ -98,3 +102,5 @@ export function createGithubCatalogueSource({
 
   return { fetchCatalogue }
 }
+
+export { createGithubCatalogueSource }

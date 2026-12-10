@@ -7,7 +7,7 @@ const ajv = new Ajv2020({ strict: false })
  * changes, so a few distinct ones cover every release; past the limit the
  * cache is emptied, so memory stays bounded whatever GitHub serves.
  */
-export const MAX_COMPILED_RULES = 100
+const MAX_COMPILED_RULES = 100
 
 // Ajv keeps every schema it compiles, keyed by the schema object, and never
 // lets one go; every read of a release builds a new object. So a rule is
@@ -15,7 +15,7 @@ export const MAX_COMPILED_RULES = 100
 // emptied with this one.
 const validators = new Map()
 
-function validatorFor(rule) {
+function validatorFor (rule) {
   const key = JSON.stringify(rule)
 
   if (validators.has(key)) {
@@ -41,7 +41,7 @@ function validatorFor(rule) {
 }
 
 /** The pin schema that carries `settings` and `previousSettings`. */
-export const SETTINGS_PIN_SCHEMA = 2
+const SETTINGS_PIN_SCHEMA = 2
 
 /**
  * Whether a release's `schemas/pin.schema.json` accepts a `schemaVersion`:
@@ -53,7 +53,7 @@ export const SETTINGS_PIN_SCHEMA = 2
  * @param {number} version - a pin `schemaVersion`
  * @returns {boolean}
  */
-export function acceptsSchemaVersion(schema, version) {
+function acceptsSchemaVersion (schema, version) {
   const rule = schema?.properties?.schemaVersion
 
   if (typeof rule !== 'object' || rule === null) {
@@ -61,4 +61,10 @@ export function acceptsSchemaVersion(schema, version) {
   }
 
   return validatorFor(rule)?.(version) ?? false
+}
+
+export {
+  MAX_COMPILED_RULES,
+  SETTINGS_PIN_SCHEMA,
+  acceptsSchemaVersion
 }

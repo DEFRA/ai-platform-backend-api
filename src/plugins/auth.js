@@ -1,12 +1,12 @@
 import Jwt from '@hapi/jwt'
 
-import { config } from '#/config.js'
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { createIdentityValidator } from '#/common/helpers/auth/identity.js'
-import { fetchSigningKeys, keyFor } from '#/common/helpers/auth/jwks.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { createIdentityValidator } from '../common/helpers/auth/identity.js'
+import { fetchSigningKeys, keyFor } from '../common/helpers/auth/jwks.js'
+import { config } from '../config.js'
 
-export const STRATEGY = 'portal'
-export const INVALID_TOKEN = 'invalid-token'
+const STRATEGY = 'portal'
+const INVALID_TOKEN = 'invalid-token'
 
 const ENTRA_AUTHORITY = 'https://login.microsoftonline.com'
 const REALM = 'aip-portal'
@@ -28,7 +28,7 @@ const KEY_CACHE = {
   dropOnError: false
 }
 
-function withoutTrailingSlashes(url) {
+function withoutTrailingSlashes (url) {
   let end = url.length
 
   while (end > 0 && url[end - 1] === '/') {
@@ -43,7 +43,7 @@ function withoutTrailingSlashes(url) {
  * for local development only, the frontend's mock OpenID provider.
  * @param {{tenantId: string, mockIssuerUrl?: string|null}} settings
  */
-export function tokenSource({ tenantId, mockIssuerUrl }) {
+function tokenSource ({ tenantId, mockIssuerUrl }) {
   if (mockIssuerUrl) {
     const issuer = withoutTrailingSlashes(mockIssuerUrl)
 
@@ -58,13 +58,13 @@ export function tokenSource({ tenantId, mockIssuerUrl }) {
 
 // Any 401 on a protected route is `invalid-token`; the challenge says only
 // that a token is needed when none was sent, as RFC 6750 asks.
-function challengeFor(request) {
+function challengeFor (request) {
   return request.headers.authorization
     ? `Bearer realm="${REALM}", error="invalid_token"`
     : `Bearer realm="${REALM}"`
 }
 
-function describeUnauthorised(request, h) {
+function describeUnauthorised (request, h) {
   const { response } = request
 
   if (
@@ -87,7 +87,7 @@ function describeUnauthorised(request, h) {
  * the server starts, so a server that cannot reach them does not start.
  * `/health` and the maintenance route opt out with `auth: false`.
  */
-export const auth = {
+const auth = {
   plugin: {
     name: 'portal-auth',
     register: async (server) => {
@@ -128,4 +128,11 @@ export const auth = {
       server.ext('onPreResponse', describeUnauthorised)
     }
   }
+}
+
+export {
+  STRATEGY,
+  INVALID_TOKEN,
+  tokenSource,
+  auth
 }

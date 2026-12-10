@@ -1,6 +1,6 @@
-import { canonicalJson } from '#/common/helpers/canonical-json.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { REQUESTED } from '#/operations/operation-state-machine.js'
+import { canonicalJson } from '../common/helpers/canonical-json.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { REQUESTED } from './operation-state-machine.js'
 
 // What a document may weigh: a dispatch input holds at most 65,535
 // characters, so the contract keeps every machine-written file under 60 KB.
@@ -11,9 +11,10 @@ const MAX_DOCUMENT_BYTES = 60 * 1024
  * FIFO deduplication ID and is kept when the entry is republished (plan 5).
  * @param {'submit'|'apply'|'reconcile'} type
  * @param {{attempt: number}} operation
- * @param {{state?: string, now?: string}} [options] - `state` is the operation's state, for a reconcile
+ * @param {{state?: string, now?: string}} [options] - `state` is the
+ *   operation's state, for a reconcile
  */
-export function newOutboxEntry(
+function newOutboxEntry (
   type,
   { attempt },
   { state, now = new Date().toISOString() } = {}
@@ -35,7 +36,7 @@ export function newOutboxEntry(
  * @param {object} document
  * @returns {string}
  */
-export function canonicalDocument(document) {
+function canonicalDocument (document) {
   const text = canonicalJson(document)
 
   if (Buffer.byteLength(text) > MAX_DOCUMENT_BYTES) {
@@ -57,7 +58,7 @@ export function canonicalDocument(document) {
  * @param {object} params
  * @returns {object}
  */
-export function buildOperation({
+function buildOperation ({
   type,
   state,
   teamId,
@@ -144,10 +145,14 @@ export function buildOperation({
  * Adds a built submission to an operation: the whole document as canonical
  * JSON, the base it was built on, and a submit command to publish.
  * @param {object} operation
- * @param {{document: object, expectedRevision?: number, expectedBase?: string|null}} submission
+ * @param {{
+ *   document: object,
+ *   expectedRevision?: number,
+ *   expectedBase?: string|null
+ * }} submission
  * @returns {object} The fields to set.
  */
-export function submissionFields(submission) {
+function submissionFields (submission) {
   return {
     document: canonicalDocument(submission.document),
     ...(submission.expectedRevision !== undefined
@@ -160,7 +165,7 @@ export function submissionFields(submission) {
 }
 
 // What a submit, and a reconcile from `requested`, carry from the operation.
-function submitFields(operation) {
+function submitFields (operation) {
   const isPin = ['platform', 'tenants'].includes(operation.target.team)
 
   return {
@@ -176,7 +181,7 @@ function submitFields(operation) {
 
 // The creation time of the operation's latest submit entry: a resubmission
 // pushes a new one, so this is the current submission's time.
-function latestSubmitTime(operation) {
+function latestSubmitTime (operation) {
   return (operation.outbox ?? [])
     .filter(({ type }) => type === 'submit')
     .map(({ createdAt }) => createdAt)
@@ -185,7 +190,7 @@ function latestSubmitTime(operation) {
 
 // A reconcile from `requested` tells the worker when the current submission
 // was queued, so it can tell a refusal already handled from this one's.
-function submittedAtOf(operation, entry) {
+function submittedAtOf (operation, entry) {
   const at =
     entry.type === 'reconcile' && entry.state === REQUESTED
       ? latestSubmitTime(operation)
@@ -200,10 +205,16 @@ function submittedAtOf(operation, entry) {
  * more than the contract names. A reconcile from `requested` also carries
  * `submittedAt`, the creation time of the operation's latest submit entry.
  * @param {object} operation
- * @param {{commandId: string, type: string, attempt: number, state?: string, createdAt: string}} entry
+ * @param {{
+ *   commandId: string,
+ *   type: string,
+ *   attempt: number,
+ *   state?: string,
+ *   createdAt: string
+ * }} entry
  * @returns {object}
  */
-export function buildCommand(operation, entry) {
+function buildCommand (operation, entry) {
   const carriesSubmit =
     entry.type === 'submit' ||
     (entry.type === 'reconcile' && entry.state === REQUESTED)
@@ -226,4 +237,12 @@ export function buildCommand(operation, entry) {
     cdpRequestId: operation.cdpRequestId ?? null,
     createdAt: entry.createdAt
   }
+}
+
+export {
+  newOutboxEntry,
+  canonicalDocument,
+  buildOperation,
+  submissionFields,
+  buildCommand
 }

@@ -1,11 +1,11 @@
-import { requireTeamRole } from '#/common/helpers/auth/access.js'
-import { requireTeamId } from '#/services/team-service.js'
+import { requireTeamRole } from '../common/helpers/auth/access.js'
+import { requireTeamId } from './team-service.js'
 
 /** Changes on a read of a team's status changes when no limit is asked for. */
-export const DEFAULT_STATUS_CHANGES_LIMIT = 10
+const DEFAULT_STATUS_CHANGES_LIMIT = 10
 
 /** The most changes one read returns. */
-export const MAX_STATUS_CHANGES_LIMIT = 50
+const MAX_STATUS_CHANGES_LIMIT = 50
 
 // What the audit log calls each change, and what the team is told.
 const CHANGE_OF_ACTION = new Map([
@@ -20,10 +20,21 @@ const CHANGE_OF_ACTION = new Map([
  * can reach a team. A non-member is refused `404`, audited. `environment`
  * keeps the changes that name it.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, actor: {userId: string}, environment?: string, limit?: number}} params - `teamId` is the team's id or slug
- * @returns {Promise<{items: Array<{change: 'disabled'|'enabled', environments: string[], at: string}>}>}
+ * @param {{
+ *   teamId: string,
+ *   actor: {userId: string},
+ *   environment?: string,
+ *   limit?: number
+ * }} params - `teamId` is the team's id or slug
+ * @returns {Promise<
+ *   {
+ *     items: Array<
+ *       {change: 'disabled'|'enabled', environments: string[], at: string}
+ *     >
+ *   }
+ * >}
  */
-export async function listStatusChanges(
+async function listStatusChanges (
   db,
   { teamId: teamRef, actor, environment, limit = DEFAULT_STATUS_CHANGES_LIMIT }
 ) {
@@ -53,4 +64,10 @@ export async function listStatusChanges(
       at: at.toISOString()
     }))
   }
+}
+
+export {
+  DEFAULT_STATUS_CHANGES_LIMIT,
+  MAX_STATUS_CHANGES_LIMIT,
+  listStatusChanges
 }

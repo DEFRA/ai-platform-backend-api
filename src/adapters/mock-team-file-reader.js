@@ -1,17 +1,17 @@
 import { readFileSync } from 'node:fs'
 
-import { fixturePinOf } from '#/adapters/fixtures/platform-fixtures.js'
-import { environmentOfPinPath } from '#/common/helpers/pin-path.js'
+import { environmentOfPinPath } from '../common/helpers/pin-path.js'
 import {
   NEWEST_COMMIT_FIRST,
   operationsOf
-} from '#/operations/operation-repository.js'
+} from '../operations/operation-repository.js'
 import {
   CHECKS_FAILED,
   COMMITTED,
   RANK,
   TIMED_OUT
-} from '#/operations/operation-state-machine.js'
+} from '../operations/operation-state-machine.js'
+import { fixturePinOf } from './fixtures/platform-fixtures.js'
 
 // The platform-owned research team file, `environments/{env}/research.json`,
 // served for any environment; a copy of infradev's in the GitOps fixtures
@@ -21,7 +21,8 @@ const PLACEHOLDER_SHA = '0000000000000000000000000000000000000001'
 const researchFixture = JSON.parse(
   readFileSync(
     new URL(
-      '../common/fixtures/gitops/ai-platform-tenants/environments/infradev/research.json',
+      '../common/fixtures/gitops/ai-platform-tenants/environments/' +
+        'infradev/research.json',
       import.meta.url
     ),
     'utf8'
@@ -40,7 +41,7 @@ let attachedDatabase = null
 
 // The platform pin of an environment as a fresh local database holds it,
 // until the mock commits one.
-function fixturePinAt(path) {
+function fixturePinAt (path) {
   const environment = environmentOfPinPath(path)
 
   return environment ? fixturePinOf(environment) : null
@@ -52,11 +53,11 @@ function fixturePinAt(path) {
  * committed. The mock transport calls this when the server starts.
  * @param {import('mongodb').Db|null} db
  */
-export function attachMockTeamFileDatabase(db) {
+function attachMockTeamFileDatabase (db) {
   attachedDatabase = db
 }
 
-function committedOn(path, extra = {}) {
+function committedOn (path, extra = {}) {
   return {
     'target.path': path,
     $or: [
@@ -70,7 +71,7 @@ function committedOn(path, extra = {}) {
 // The file after the newest commit that matches: its document, or none when
 // that commit deleted the file (a revert of a new file has none) or there is
 // no commit.
-async function fileAfterNewest(db, filter) {
+async function fileAfterNewest (db, filter) {
   const operation = await operationsOf(db)
     .find(filter, { projection: { document: 1, 'gitops.commitSha': 1 } })
     .sort(NEWEST_COMMIT_FIRST)
@@ -87,7 +88,7 @@ async function fileAfterNewest(db, filter) {
 
 // The file as it was before the commit: after the newest change committed
 // before it. Null when the commit made the file, or is not one the mock made.
-async function fileBefore(db, path, commitSha) {
+async function fileBefore (db, path, commitSha) {
   const commit = await operationsOf(db).findOne(
     { 'target.path': path, 'gitops.commitSha': commitSha },
     { projection: { 'gitops.committedAt': 1 } }
@@ -119,11 +120,11 @@ async function fileBefore(db, path, commitSha) {
  * @param {{getDatabase?: () => import('mongodb').Db|null}} [options]
  * @returns {import('./team-file-reader.js').TeamFileReader}
  */
-export function createMockTeamFileReader({
+function createMockTeamFileReader ({
   getDatabase = () => attachedDatabase
 } = {}) {
   return {
-    async getCurrentDocument({ path } = {}) {
+    async getCurrentDocument ({ path } = {}) {
       const environment = RESEARCH_FILE_PATH.exec(path ?? '')?.[1]
 
       if (environment) {
@@ -142,7 +143,7 @@ export function createMockTeamFileReader({
       return committed.document ? committed : (fixturePinAt(path) ?? committed)
     },
 
-    async getDocumentAt({ path, commitSha } = {}) {
+    async getDocumentAt ({ path, commitSha } = {}) {
       const db = getDatabase()
 
       if (!path || !db) {
@@ -157,7 +158,7 @@ export function createMockTeamFileReader({
       return { document }
     },
 
-    async getPreviousDocument({ path, commitSha } = {}) {
+    async getPreviousDocument ({ path, commitSha } = {}) {
       const db = getDatabase()
 
       return path && db ? fileBefore(db, path, commitSha) : { document: null }
@@ -169,4 +170,10 @@ export function createMockTeamFileReader({
  * The shared mock reader, on the database the mock transport attached.
  * @type {import('./team-file-reader.js').TeamFileReader}
  */
-export const mockTeamFileReader = createMockTeamFileReader()
+const mockTeamFileReader = createMockTeamFileReader()
+
+export {
+  attachMockTeamFileDatabase,
+  createMockTeamFileReader,
+  mockTeamFileReader
+}

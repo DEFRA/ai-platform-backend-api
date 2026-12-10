@@ -1,17 +1,17 @@
-import Joi from 'joi'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
-import { config } from '#/config.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { config } from '../config.js'
 import {
   expireCredentials,
   reconcilePendingCredentials,
   flagStraySubscriptions
-} from '#/services/maintenance-service.js'
+} from '../services/maintenance-service.js'
 
 // No Entra token: the caller is a scheduler that holds the shared
 // `x-maintenance-token`, as B04 built it.
-export const maintenance = {
+const maintenance = {
   method: 'POST',
   path: '/maintenance/expire-credentials',
   options: {
@@ -50,4 +50,8 @@ export const maintenance = {
       straySubscriptions
     })
   }
+}
+
+export {
+  maintenance
 }

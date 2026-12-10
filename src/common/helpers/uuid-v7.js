@@ -14,7 +14,7 @@ const GROUP_12 = 12
 // Hex digits in each dash-separated group of a UUID.
 const UUID_GROUP_LENGTHS = [GROUP_8, GROUP_4, GROUP_4, GROUP_4, GROUP_12]
 
-function groupHex(hex) {
+function groupHex (hex) {
   let offset = 0
 
   return UUID_GROUP_LENGTHS.map((length) => {
@@ -33,7 +33,7 @@ function groupHex(hex) {
  * @param {number} [now] - milliseconds since the epoch
  * @returns {string}
  */
-export function uuidv7(now = Date.now()) {
+function uuidv7 (now = Date.now()) {
   const bytes = randomBytes(UUID_BYTES)
 
   bytes.writeUIntBE(now, 0, TIMESTAMP_BYTES)
@@ -42,4 +42,8 @@ export function uuidv7(now = Date.now()) {
     (bytes[VARIANT_BYTE] & LOW_SIX_BITS_MASK) | VARIANT_RFC_9562
 
   return groupHex(bytes.toString('hex'))
+}
+
+export {
+  uuidv7
 }

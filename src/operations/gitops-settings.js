@@ -1,12 +1,25 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 
 /**
  * The settings the operations modules share, read from configuration (plan 5,
  * "Configuration"). Pass `overrides` to change any in a test.
  * @param {object} [overrides]
- * @returns {{repositories: {tenants: string, deployments: string}, environments: string[], deadlines: Record<string, number>, reconcileGraceMs: number, resubmitMax: number, revertGraceMs: number, deadlineHeldMs: number, heldAlarmMs: number, verifyMaxAttempts: number, outboxSweepMs: number, sweepIntervalMs: number, outboxLeaseMs: number}}
+ * @returns {{
+ *   repositories: {tenants: string, deployments: string},
+ *   environments: string[],
+ *   deadlines: Record<string, number>,
+ *   reconcileGraceMs: number,
+ *   resubmitMax: number,
+ *   revertGraceMs: number,
+ *   deadlineHeldMs: number,
+ *   heldAlarmMs: number,
+ *   verifyMaxAttempts: number,
+ *   outboxSweepMs: number,
+ *   sweepIntervalMs: number,
+ *   outboxLeaseMs: number
+ * }}
  */
-export function gitopsSettings(overrides = {}) {
+function gitopsSettings (overrides = {}) {
   return {
     repositories: {
       tenants: config.get('gitops.tenantsRepo'),
@@ -32,3 +45,5 @@ export function gitopsSettings(overrides = {}) {
     ...overrides
   }
 }
+
+export { gitopsSettings }

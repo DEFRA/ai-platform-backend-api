@@ -1,7 +1,9 @@
-import { config } from '#/config.js'
-import { mockCredentialVault } from '#/adapters/mock-credential-vault.js'
-import { createKeyVaultCredentialVault } from '#/adapters/azure/key-vault-credential-vault.js'
-import { AZURE_APIM } from '#/adapters/gateway-keys.js'
+import { config } from '../config.js'
+import {
+  createKeyVaultCredentialVault
+} from './azure/key-vault-credential-vault.js'
+import { AZURE_APIM } from './gateway-keys.js'
+import { mockCredentialVault } from './mock-credential-vault.js'
 
 /**
  * Creates a `CredentialVault` that stores each secret in the vault that
@@ -9,11 +11,12 @@ import { AZURE_APIM } from '#/adapters/gateway-keys.js'
  * credential's `issuerKey` (mock, azure-apim, ...), so a mock-issued secret
  * stays in the mock vault even after switching to live. Every live secret
  * goes to Key Vault; adding a gateway is one entry in `vaultFactories` below.
- * @param {Record<string, import('#/adapters/credential-vault.js').CredentialVault>} vaultsByKey
- * @returns {import('#/adapters/credential-vault.js').CredentialVault}
+ * @param {Record<string, import('./credential-vault.js').CredentialVault>}
+ *   vaultsByKey
+ * @returns {import('./credential-vault.js').CredentialVault}
  */
-export function createCredentialVaultRegistry(vaultsByKey) {
-  function resolve(issuerKey = 'mock') {
+function createCredentialVaultRegistry (vaultsByKey) {
+  function resolve (issuerKey = 'mock') {
     const vault = vaultsByKey[issuerKey]
 
     if (!vault) {
@@ -54,6 +57,8 @@ configuredVaults.azure = configuredVaults[AZURE_APIM]
 
 /**
  * The live vault, routing by each credential's `issuerKey`.
- * @type {import('#/adapters/credential-vault.js').CredentialVault}
+ * @type {import('./credential-vault.js').CredentialVault}
  */
-export const credentialVault = createCredentialVaultRegistry(configuredVaults)
+const credentialVault = createCredentialVaultRegistry(configuredVaults)
+
+export { createCredentialVaultRegistry, credentialVault }

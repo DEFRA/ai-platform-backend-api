@@ -1,8 +1,8 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 import {
   mockDirectory as defaultMockDirectory,
   createMockDirectory
-} from '#/adapters/mock-directory.js'
+} from './mock-directory.js'
 
 /**
  * Picks the `Directory` for a directory mode, the same switch the tenant
@@ -10,12 +10,12 @@ import {
  * where fictional people must never be offered. Only `mock` is registered
  * until B27's token reaches the Graph adapter (hand-off H1), which registers
  * `graph` here and removes its refusal.
- * @param {Record<string, import('#/adapters/directory.js').Directory>} directoriesByMode
+ * @param {Record<string, import('./directory.js').Directory>} directoriesByMode
  * @param {string} mode - `mock` or `graph`
  * @param {string} cdpEnvironment
- * @returns {import('#/adapters/directory.js').Directory}
+ * @returns {import('./directory.js').Directory}
  */
-export function selectDirectory(directoriesByMode, mode, cdpEnvironment) {
+function selectDirectory (directoriesByMode, mode, cdpEnvironment) {
   if (cdpEnvironment === 'prod' && mode === 'mock') {
     throw new Error('DIRECTORY_MODE must not be "mock" in the prod environment')
   }
@@ -37,7 +37,7 @@ export function selectDirectory(directoriesByMode, mode, cdpEnvironment) {
  * Mutable registry holding the directory singleton. Starts with seeded people
  * only; the directoryPlugin upgrades to a database-aware version after MongoDB
  * is ready. Use `getDirectory()` to read; use `setDirectory()` to write.
- * @type {{current: import('#/adapters/directory.js').Directory}}
+ * @type {{current: import('./directory.js').Directory}}
  */
 const directoryRegistry = {
   current: selectDirectory(
@@ -48,10 +48,11 @@ const directoryRegistry = {
 }
 
 /**
- * Reads the current directory (seeded by default, database-aware after plugin init).
- * @returns {import('#/adapters/directory.js').Directory}
+ * Reads the current directory (seeded by default, database-aware after plugin
+ * init).
+ * @returns {import('./directory.js').Directory}
  */
-export function getDirectory() {
+function getDirectory () {
   return directoryRegistry.current
 }
 
@@ -59,9 +60,9 @@ export function getDirectory() {
  * Called by the directoryPlugin to set the enhanced directory after MongoDB
  * is available. This allows services to use the database-aware directory
  * while keeping tests compatible (they can mock the singleton).
- * @param {import('#/adapters/directory.js').Directory} newDirectory
+ * @param {import('./directory.js').Directory} newDirectory
  */
-export function setDirectory(newDirectory) {
+function setDirectory (newDirectory) {
   directoryRegistry.current = newDirectory
 }
 
@@ -70,8 +71,15 @@ export function setDirectory(newDirectory) {
  * Use this in the Hapi server setup after MongoDB is available (e.g., in a
  * server decorator or plugin).
  * @param {import('mongodb').Db} db - the MongoDB database instance
- * @returns {import('#/adapters/directory.js').Directory}
+ * @returns {import('./directory.js').Directory}
  */
-export function createMockDirectoryWithDb(db) {
+function createMockDirectoryWithDb (db) {
   return createMockDirectory({ db })
+}
+
+export {
+  selectDirectory,
+  getDirectory,
+  setDirectory,
+  createMockDirectoryWithDb
 }

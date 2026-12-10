@@ -1,24 +1,26 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
-import { SEARCH_MAX, SEARCH_MIN } from '#/common/limits.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
+import { SEARCH_MAX, SEARCH_MIN } from '../common/limits.js'
+import {
+  disableCredentials,
+  enableCredentials,
+  revokeCredential
+} from '../services/admin-credential-service.js'
 import {
   CREDENTIAL_FILTERS,
   DEPLOYMENT_STATUS_FILTERS,
   getTeamDeployment,
   listTeamDeployments
-} from '#/services/admin-deployment-service.js'
+} from '../services/admin-deployment-service.js'
 import {
-  disableCredentials,
-  enableCredentials,
-  revokeCredential
-} from '#/services/admin-credential-service.js'
-import { redispatchApply } from '#/services/team-deployment-service.js'
-import { removeFederationAsPlatformAdmin } from '#/services/admin-federation-service.js'
-import { idempotentHeaders } from '#/routes/member-schemas.js'
-import { reasonFailAction, reasonPayload } from '#/routes/admin-reason.js'
+  removeFederationAsPlatformAdmin
+} from '../services/admin-federation-service.js'
+import { redispatchApply } from '../services/team-deployment-service.js'
+import { reasonFailAction, reasonPayload } from './admin-reason.js'
+import { idempotentHeaders } from './member-schemas.js'
 
 const MAX_ID_LENGTH = 100
 const MAX_ENVIRONMENT_LENGTH = 50
@@ -65,7 +67,7 @@ const emptyPayload = Joi.object({}).unknown(false).allow(null)
 // Admins only: a retry by state (a fresh apply once committed, a submit
 // before), a reconcile asks the worker what GitHub holds (D6, D14). 202: the
 // command runs asynchronously and the deployment's status shows its progress.
-function redispatchRoute(kind) {
+function redispatchRoute (kind) {
   return {
     method: 'POST',
     path: `${BASE}/{id}/${kind}`,
@@ -91,7 +93,7 @@ function redispatchRoute(kind) {
 
 // An action on a team's credentials in one environment. A person who ticks
 // several environments makes one call for each (B31 "Several environments").
-function credentialRoute(action, { takesReason, perform }) {
+function credentialRoute (action, { takesReason, perform }) {
   return {
     method: 'POST',
     path: `${BASE}/{teamId}/{environment}/credentials/${action}`,
@@ -124,7 +126,7 @@ function credentialRoute(action, { takesReason, perform }) {
 // The Deployments tab of the Platform Admin area (design F, B31). Every route
 // here declares `ACCESS.platformAdmin`; the service refuses and audits anyone
 // else.
-export const adminTeamDeployments = [
+const adminTeamDeployments = [
   {
     method: 'GET',
     path: BASE,
@@ -172,7 +174,19 @@ export const adminTeamDeployments = [
     options: {
       app: { access: ACCESS.platformAdmin },
       description:
-        "Revokes one of a team's client secrets in an environment (Platform Admin): the gateway subscription is deleted, the secret is removed from the vault and the record is revoked; the team's other secrets and the environment's block are left as they are. Takes an Idempotency-Key and a `reason` of 1 to 500 characters, kept in the audit log only. 200 `{environment, credentialId, revoked}`; a secret already revoked, or a repeat of the key, changes and records nothing (`revoked: false`); the same key with another reason is 409 `idempotency-key-reused`; 400 `reason-required`, `reason-too-long`; 404 `credential-not-found`, `deployment-not-found`; 502 `upstream-unavailable`, and the secret stays active.",
+        "Revokes one of a team's client secrets in an environment " +
+        '(Platform Admin): the gateway subscription is deleted, the ' +
+        'secret is removed from the vault and the record is revoked; ' +
+        "the team's other secrets and the environment's block are left " +
+        'as they are. Takes an Idempotency-Key and a `reason` of 1 to ' +
+        '500 characters, kept in the audit log only. 200 `{environment, ' +
+        'credentialId, revoked}`; a secret already revoked, or a repeat ' +
+        'of the key, changes and records nothing (`revoked: false`); ' +
+        'the same key with another reason is 409 ' +
+        '`idempotency-key-reused`; 400 `reason-required`, ' +
+        '`reason-too-long`; 404 `credential-not-found`, ' +
+        '`deployment-not-found`; 502 `upstream-unavailable`, and the ' +
+        'secret stays active.',
       validate: {
         headers: idempotentHeaders,
         params: secretParams,
@@ -201,7 +215,17 @@ export const adminTeamDeployments = [
     options: {
       app: { access: ACCESS.platformAdmin },
       description:
-        "Removes one of a team's federated applications in an environment (Platform Admin), whatever the team's status: the environment's team file is submitted without it. Takes an Idempotency-Key and a `reason` of 1 to 500 characters, kept in the audit log only. 202 `{federation, operationId}` while it is being removed; 200 for an application already removed, or a repeat of the key and reason; the same key with another reason is 409 `idempotency-key-reused`; 400 `reason-required`, `reason-too-long`; 404 `deployment-not-found`, `federation-not-found`; 409 `federation-in-progress` while it is being set up.",
+        "Removes one of a team's federated applications in an " +
+        "environment (Platform Admin), whatever the team's status: the " +
+        "environment's team file is submitted without it. Takes an " +
+        'Idempotency-Key and a `reason` of 1 to 500 characters, kept in ' +
+        'the audit log only. 202 `{federation, operationId}` while it ' +
+        'is being removed; 200 for an application already removed, or a ' +
+        'repeat of the key and reason; the same key with another reason ' +
+        'is 409 `idempotency-key-reused`; 400 `reason-required`, ' +
+        '`reason-too-long`; 404 `deployment-not-found`, ' +
+        '`federation-not-found`; 409 `federation-in-progress` while it ' +
+        'is being set up.',
       validate: {
         headers: idempotentHeaders,
         params: federationParams,
@@ -233,3 +257,5 @@ export const adminTeamDeployments = [
   redispatchRoute('retry'),
   redispatchRoute('reconcile')
 ]
+
+export { adminTeamDeployments }

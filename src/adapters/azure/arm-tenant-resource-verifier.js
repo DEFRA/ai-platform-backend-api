@@ -1,5 +1,5 @@
-import { config } from '#/config.js'
-import { createArmClient } from '#/adapters/azure/arm-client.js'
+import { config } from '../../config.js'
+import { createArmClient } from './arm-client.js'
 
 const APIM_API_VERSION = '2024-05-01'
 const COGNITIVE_SERVICES_API_VERSION = '2025-06-01'
@@ -23,7 +23,7 @@ const ARM_RESOURCE_ID =
   /^\/subscriptions\/[^/]+\/resourcegroups\/[^/]+\/providers\//i
 
 // The values nested in an array or object; none for anything else.
-function childValuesOf(value) {
+function childValuesOf (value) {
   if (Array.isArray(value)) {
     return value
   }
@@ -38,10 +38,10 @@ function childValuesOf(value) {
  * @param {unknown} outputs
  * @returns {string[]}
  */
-export function collectResourceIds(outputs) {
+function collectResourceIds (outputs) {
   const ids = new Set()
 
-  function visit(value) {
+  function visit (value) {
     if (typeof value === 'string') {
       if (ARM_RESOURCE_ID.test(value)) {
         ids.add(value)
@@ -56,7 +56,7 @@ export function collectResourceIds(outputs) {
   return [...ids]
 }
 
-function resourceTypeOf(resourceId) {
+function resourceTypeOf (resourceId) {
   const segments = resourceId.split('/providers/').pop().split('/')
   const [namespace, ...rest] = segments
   const types = rest.filter((_, index) => index % 2 === 0)
@@ -64,11 +64,13 @@ function resourceTypeOf(resourceId) {
   return [namespace, ...types].join('/').toLowerCase()
 }
 
-function isInEnvironment(resourceId, { subscriptionId, resourceGroup }) {
+function isInEnvironment (resourceId, { subscriptionId, resourceGroup }) {
   return resourceId
     .toLowerCase()
     .startsWith(
-      `/subscriptions/${subscriptionId}/resourcegroups/${resourceGroup}/`.toLowerCase()
+      (
+        '/subscriptions/' + `${subscriptionId}/resourcegroups/${resourceGroup}/`
+      ).toLowerCase()
     )
 }
 
@@ -78,14 +80,20 @@ function isInEnvironment(resourceId, { subscriptionId, resourceGroup }) {
  * group (from `AIP_ENVIRONMENTS`), exist, and report `provisioningState`
  * `Succeeded` where the type reports one. Reads only; failures return a
  * stable `reason` code and never the ARM response body.
- * @param {{armClient?: ReturnType<typeof createArmClient>, environments?: Record<string, {subscriptionId: string, resourceGroup: string}>}} [deps]
- * @returns {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier}
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   environments?: Record<
+ *     string,
+ *     {subscriptionId: string, resourceGroup: string}
+ *   >
+ * }} [deps]
+ * @returns {import('../tenant-resource-verifier.js').TenantResourceVerifier}
  */
-export function createArmTenantResourceVerifier({
+function createArmTenantResourceVerifier ({
   armClient = createArmClient(),
   environments = config.get('aipEnvironments')
 } = {}) {
-  async function verifyResource(resourceId) {
+  async function verifyResource (resourceId) {
     const apiVersion = API_VERSION_BY_RESOURCE_TYPE[resourceTypeOf(resourceId)]
 
     if (!apiVersion) {
@@ -117,7 +125,7 @@ export function createArmTenantResourceVerifier({
   }
 
   return {
-    async verify({ environment, resources }) {
+    async verify ({ environment, resources }) {
       const settings = environments[environment]
 
       if (!settings) {
@@ -146,3 +154,5 @@ export function createArmTenantResourceVerifier({
     }
   }
 }
+
+export { collectResourceIds, createArmTenantResourceVerifier }

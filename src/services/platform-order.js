@@ -1,7 +1,7 @@
-import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
+import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
 
 /** How a release relates to what an environment runs (D7). */
-export const ORDER = Object.freeze({
+const ORDER = Object.freeze({
   IN_ORDER: 'in-order',
   ROLLBACK: 'rollback',
   OUT_OF_ORDER: 'out-of-order'
@@ -16,11 +16,13 @@ export const ORDER = Object.freeze({
  * (screen 12b); `orderOf` reuses it, so the two cannot disagree.
  * @param {object} input
  * @param {string} input.release - a `vX.Y.Z` tag
- * @param {string|null} input.promotesFrom - the environment this one promotes from, or null
- * @param {string|null} input.sourceRunning - the release `promotesFrom` runs now, or null when unknown
+ * @param {string|null} input.promotesFrom - the environment this one promotes
+ *   from, or null
+ * @param {string|null} input.sourceRunning - the release `promotesFrom` runs
+ *   now, or null when unknown
  * @returns {boolean}
  */
-export function isOutOfOrder({ release, promotesFrom, sourceRunning }) {
+function isOutOfOrder ({ release, promotesFrom, sourceRunning }) {
   if (!promotesFrom) {
     return false
   }
@@ -44,12 +46,15 @@ export function isOutOfOrder({ release, promotesFrom, sourceRunning }) {
  * running a commit is never rolled back by a tag.
  * @param {object} input
  * @param {string} input.release - a `vX.Y.Z` tag
- * @param {string|null} input.running - the release the environment runs now, or null when unknown
- * @param {string|null} input.promotesFrom - the environment this one promotes from, or null
- * @param {string|null} input.sourceRunning - the release `promotesFrom` runs now, or null when unknown
+ * @param {string|null} input.running - the release the environment runs now, or
+ *   null when unknown
+ * @param {string|null} input.promotesFrom - the environment this one promotes
+ *   from, or null
+ * @param {string|null} input.sourceRunning - the release `promotesFrom` runs
+ *   now, or null when unknown
  * @returns {'in-order'|'rollback'|'out-of-order'}
  */
-export function orderOf({ release, running, promotesFrom, sourceRunning }) {
+function orderOf ({ release, running, promotesFrom, sourceRunning }) {
   if (isReleaseTag(running) && compareReleases(release, running) < 0) {
     return ORDER.ROLLBACK
   }
@@ -67,10 +72,11 @@ export function orderOf({ release, running, promotesFrom, sourceRunning }) {
  * nothing to be earlier than.
  * @param {object} input
  * @param {string} input.settings - a `vX.Y.Z` settings release tag
- * @param {string|null|undefined} input.pinned - the settings the pin names, or null
+ * @param {string|null|undefined} input.pinned - the settings the pin names, or
+ *   null
  * @returns {'in-order'|'rollback'}
  */
-export function settingsOrderOf({ settings, pinned }) {
+function settingsOrderOf ({ settings, pinned }) {
   return isReleaseTag(settings) &&
     isReleaseTag(pinned) &&
     compareReleases(settings, pinned) < 0
@@ -88,8 +94,10 @@ export function settingsOrderOf({ settings, pinned }) {
  * @param {string|null|undefined} change.previousSettings
  * @returns {'in-order'|'rollback'|null}
  */
-export function settingsOrderOfChange({ settings, previousSettings }) {
+function settingsOrderOfChange ({ settings, previousSettings }) {
   return settings
     ? settingsOrderOf({ settings, pinned: previousSettings })
     : null
 }
+
+export { ORDER, isOutOfOrder, orderOf, settingsOrderOf, settingsOrderOfChange }

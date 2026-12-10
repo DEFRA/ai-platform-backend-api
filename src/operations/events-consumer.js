@@ -1,6 +1,6 @@
 import { Consumer } from 'sqs-consumer'
 
-import { drain } from '#/common/helpers/drain.js'
+import { drain } from '../common/helpers/drain.js'
 
 const DEFAULT_ERROR_PAUSE_MS = 10000
 
@@ -19,8 +19,8 @@ const DEFAULT_ERROR_PAUSE_MS = 10000
  * @param {import('pino').Logger} [logger]
  * @returns {(message: {Body?: string, MessageId?: string}) => Promise<void>}
  */
-export function createMessageHandler(handler, logger) {
-  return async function handleMessage(message) {
+function createMessageHandler (handler, logger) {
+  return async function handleMessage (message) {
     let event
 
     try {
@@ -44,17 +44,20 @@ export function createMessageHandler(handler, logger) {
  * @param {string} deps.queueUrl
  * @param {import('@aws-sdk/client-sqs').SQSClient} deps.sqs
  * @param {{handle: (event: unknown) => Promise<unknown>}} deps.handler
- * @param {{handlerTimeoutMs: number, waitTimeSeconds: number, errorPauseMs?: number, drainTimeoutMs?: number}} deps.settings
+ * @param {{
+ *   handlerTimeoutMs: number,
+ *   waitTimeSeconds: number,
+ *   errorPauseMs?: number,
+ *   drainTimeoutMs?: number
+ * }} deps.settings
  * @param {import('pino').Logger} [deps.logger]
- * @returns {{start: () => void, stop: (options?: {abort?: boolean}) => Promise<void>, isRunning: boolean}}
+ * @returns {{
+ *   start: () => void,
+ *   stop: (options?: {abort?: boolean}) => Promise<void>,
+ *   isRunning: boolean
+ * }}
  */
-export function createEventsConsumer({
-  queueUrl,
-  sqs,
-  handler,
-  settings,
-  logger
-}) {
+function createEventsConsumer ({ queueUrl, sqs, handler, settings, logger }) {
   const handleMessage = createMessageHandler(handler, logger)
   // The handlers running now, so a stop can wait for them before the
   // database they write to is closed.
@@ -70,7 +73,7 @@ export function createEventsConsumer({
     // After a failed receive the library waits this long before it polls again.
     authenticationErrorTimeout: settings.errorPauseMs ?? DEFAULT_ERROR_PAUSE_MS,
     handleMessageTimeout: settings.handlerTimeoutMs,
-    handleMessage(message) {
+    handleMessage (message) {
       const running = handleMessage(message)
 
       inFlight.add(running)
@@ -106,7 +109,7 @@ export function createEventsConsumer({
   })
 
   return {
-    start() {
+    start () {
       consumer.start()
     },
     /**
@@ -118,13 +121,15 @@ export function createEventsConsumer({
      * @param {{abort?: boolean}} [options]
      * @returns {Promise<void>}
      */
-    stop(options) {
+    stop (options) {
       consumer.stop(options)
 
       return drain(inFlight, settings.drainTimeoutMs)
     },
-    get isRunning() {
+    get isRunning () {
       return consumer.status.isRunning
     }
   }
 }
+
+export { createMessageHandler, createEventsConsumer }

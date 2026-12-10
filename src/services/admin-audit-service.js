@@ -1,16 +1,16 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
 import {
   PLATFORM_ADMIN_ROLE,
   TEAM_ADMIN,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { SYSTEM_ROLE } from '#/common/helpers/auth/system-actor.js'
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
+} from '../common/helpers/auth/access.js'
+import { SYSTEM_ROLE } from '../common/helpers/auth/system-actor.js'
+import { escapeRegex } from '../common/helpers/escape-regex.js'
+import { config } from '../config.js'
 
 /** Events on a page of the Platform Admin Audit log (design F). */
-export const AUDIT_PAGE_SIZE = 10
+const AUDIT_PAGE_SIZE = 10
 
 // The most people a Person filter considers: a name this common is too broad
 // to be a useful filter, and the cap keeps the lookup bounded.
@@ -22,7 +22,7 @@ const PERSON = 'person'
  * The actor types of the Audit log's Actor type filter, in the order the
  * filter lists them (design F, D5).
  */
-export const ACTOR_TYPES = Object.freeze([
+const ACTOR_TYPES = Object.freeze([
   PLATFORM_ADMIN_ROLE,
   'team-admin',
   'team-member',
@@ -41,11 +41,11 @@ const TYPE_OF_ROLE = new Map([
   [SYSTEM_ROLE, SYSTEM_ROLE]
 ])
 
-function actorTypeOf(role) {
+function actorTypeOf (role) {
   return TYPE_OF_ROLE.get(role) ?? PERSON
 }
 
-function roleFilterFor(actorType) {
+function roleFilterFor (actorType) {
   if (actorType === PERSON) {
     return { $nin: [...TYPE_OF_ROLE.keys()] }
   }
@@ -53,7 +53,7 @@ function roleFilterFor(actorType) {
   return { $eq: [...TYPE_OF_ROLE].find(([, type]) => type === actorType)[0] }
 }
 
-function timeFilter({ from, to }) {
+function timeFilter ({ from, to }) {
   return {
     ...(from && { $gte: from }),
     ...(to && { $lte: to })
@@ -62,7 +62,7 @@ function timeFilter({ from, to }) {
 
 // The ids of the people whose display name holds the text, literally and
 // ignoring case. `actorUserId` is the id of a person's `users` record.
-async function actorIdsNamed(db, person) {
+async function actorIdsNamed (db, person) {
   const people = await db
     .collection('users')
     .find(
@@ -76,7 +76,7 @@ async function actorIdsNamed(db, person) {
   return people.map(({ _id }) => _id.toString())
 }
 
-async function filterOf(db, query) {
+async function filterOf (db, query) {
   const { team, environment, action, actorType, person, from, to } = query
   const at = timeFilter({ from, to })
 
@@ -96,18 +96,18 @@ async function filterOf(db, query) {
 
 // Record ids are strings, but a person's or team's `_id` is an ObjectId in
 // the database, so a lookup asks for both forms of each id.
-function idForms(ids) {
+function idForms (ids) {
   return [
     ...ids,
     ...ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id))
   ]
 }
 
-function definedUnique(values) {
+function definedUnique (values) {
   return [...new Set(values.filter(Boolean))]
 }
 
-async function namesById(db, collection, ids, field) {
+async function namesById (db, collection, ids, field) {
   if (ids.length === 0) {
     return new Map()
   }
@@ -120,7 +120,7 @@ async function namesById(db, collection, ids, field) {
   return new Map(found.map((doc) => [doc._id.toString(), doc[field] ?? null]))
 }
 
-async function namesByOid(db, oids) {
+async function namesByOid (db, oids) {
   if (oids.length === 0) {
     return new Map()
   }
@@ -138,7 +138,7 @@ async function namesByOid(db, oids) {
 // The names a page shows, by what the events hold (design F "Shows": the
 // backend stores only ids, so names are looked up here, for display only).
 // The projections hold no email.
-async function namesFor(db, found) {
+async function namesFor (db, found) {
   const [people, subjects, teams] = await Promise.all([
     namesById(
       db,
@@ -173,17 +173,17 @@ const PLATFORM_FIELDS = [
 ]
 const PREVIOUS_FIELDS = new Set(['previousRelease', 'previousSettings'])
 
-function platformOf(doc) {
+function platformOf (doc) {
   return PLATFORM_FIELDS.some((field) => doc[field])
     ? Object.fromEntries(
-        PLATFORM_FIELDS.filter(
-          (field) => !PREVIOUS_FIELDS.has(field) || doc[field] !== undefined
-        ).map((field) => [field, doc[field] ?? null])
-      )
+      PLATFORM_FIELDS.filter(
+        (field) => !PREVIOUS_FIELDS.has(field) || doc[field] !== undefined
+      ).map((field) => [field, doc[field] ?? null])
+    )
     : undefined
 }
 
-function eventView(doc, { people, subjects, teams }) {
+function eventView (doc, { people, subjects, teams }) {
   const platform = platformOf(doc)
 
   return {
@@ -211,7 +211,7 @@ function eventView(doc, { people, subjects, teams }) {
 
 // What the filter form offers: every team by name, and the environments this
 // instance deploys to.
-async function filterOptions(db) {
+async function filterOptions (db) {
   const teams = await db
     .collection('teams')
     .find({}, { projection: { name: 1 } })
@@ -233,10 +233,29 @@ async function filterOptions(db) {
  * `person` matches part of an actor's display name, literally and ignoring
  * case.
  * @param {import('mongodb').Db} db
- * @param {{actor: object, team?: string, environment?: string, action?: string, actorType?: string, person?: string, from?: Date, to?: Date, page?: number}} params - `actor` is the token's credentials; `from` and `to` are inclusive
- * @returns {Promise<{events: object[], page: number, pageSize: number, total: number, retentionDays: number, options: {teams: object[], environments: string[]}}>}
+ * @param {{
+ *   actor: object,
+ *   team?: string,
+ *   environment?: string,
+ *   action?: string,
+ *   actorType?: string,
+ *   person?: string,
+ *   from?: Date,
+ *   to?: Date,
+ *   page?: number
+ * }} params - `actor` is the token's credentials; `from` and `to` are inclusive
+ * @returns {Promise<
+ *   {
+ *     events: object[],
+ *     page: number,
+ *     pageSize: number,
+ *     total: number,
+ *     retentionDays: number,
+ *     options: {teams: object[], environments: string[]}
+ *   }
+ * >}
  */
-export async function listAuditEvents(db, { actor, page = 1, ...query }) {
+async function listAuditEvents (db, { actor, page = 1, ...query }) {
   await requirePlatformAdmin(db, actor)
 
   const filter = await filterOf(db, query)
@@ -262,3 +281,5 @@ export async function listAuditEvents(db, { actor, page = 1, ...query }) {
     options
   }
 }
+
+export { AUDIT_PAGE_SIZE, ACTOR_TYPES, listAuditEvents }

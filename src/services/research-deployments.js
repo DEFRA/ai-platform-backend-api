@@ -1,7 +1,9 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { config } from '#/config.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { createLogger } from '../common/helpers/logging/logger.js'
+import { config } from '../config.js'
 
 // The research tier is one platform-owned team file in `ai-platform-tenants`,
 // `environments/{env}/research.json`: every deployment in it is a catalogue
@@ -13,11 +15,14 @@ const ACTIVE = 'active'
 // One read in flight or recently finished, so a burst of requests shares it.
 let cached = null
 
-function researchFilePath() {
-  return `environments/${config.get('research.environment')}/${RESEARCH_TEAM_SLUG}.json`
+function researchFilePath () {
+  return (
+    'environments/' +
+    `${config.get('research.environment')}/${RESEARCH_TEAM_SLUG}.json`
+  )
 }
 
-async function readDeployedSlugs(registry, path) {
+async function readDeployedSlugs (registry, path) {
   try {
     const { document } = await registry.reader.getCurrentDocument({
       path
@@ -48,7 +53,7 @@ async function readDeployedSlugs(registry, path) {
  * cache without an expiry while pending, and only once it succeeds does
  * `research.deploymentsCacheMs` start counting; a failed read leaves the cache.
  */
-function startRead(registry, path) {
+function startRead (registry, path) {
   const entry = { registry, path, expiresAt: Infinity }
 
   entry.slugs = readDeployedSlugs(registry, path).then(
@@ -74,11 +79,16 @@ function startRead(registry, path) {
  * deployment is `active` in its `research.json` on `ai-platform-tenants`. No
  * file means nothing is deployed, so an empty set. Cached for
  * `research.deploymentsCacheMs`; a failed read is never cached.
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  * @returns {Promise<ReadonlySet<string>>}
- * @throws {Error} `502 research-deployments-unavailable` when the file cannot be read
+ * @throws {Error} `502 research-deployments-unavailable` when the file cannot
+ *   be read
  */
-export async function readResearchDeployments({
+async function readResearchDeployments ({
   registry = tenantOrchestratorRegistry
 } = {}) {
   const path = researchFilePath()
@@ -98,6 +108,8 @@ export async function readResearchDeployments({
  * Forgets the cached research deployments, so the next read goes to the
  * team file reader. For tests.
  */
-export function clearResearchDeploymentsCache() {
+function clearResearchDeploymentsCache () {
   cached = null
 }
+
+export { readResearchDeployments, clearResearchDeploymentsCache }

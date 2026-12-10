@@ -1,4 +1,4 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 
 // What a Platform Admin's action that takes an Idempotency-Key and a reason
 // shares (B31): the id of the success event the key makes, and the check of a
@@ -9,10 +9,15 @@ import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
  * team, the environment and the one resource when the action is for them, and
  * the key.
  * @param {string} action
- * @param {{teamId: string, environment?: string, resourceId?: string, idempotencyKey: string}} parts
+ * @param {{
+ *   teamId: string,
+ *   environment?: string,
+ *   resourceId?: string,
+ *   idempotencyKey: string
+ * }} parts
  * @returns {string}
  */
-export function eventIdOf(
+function eventIdOf (
   action,
   { teamId, environment, resourceId, idempotencyKey }
 ) {
@@ -30,10 +35,11 @@ export function eventIdOf(
  * @param {import('mongodb').Db} db
  * @param {string} eventId
  * @param {string} reason
- * @param {string[]} [requested] - The environments the repeat asks for, in the order they were stored; leave out for an action that takes none
+ * @param {string[]} [requested] - The environments the repeat asks for, in the
+ *   order they were stored; leave out for an action that takes none
  * @returns {Promise<boolean>}
  */
-export async function isReplay(db, eventId, reason, requested) {
+async function isReplay (db, eventId, reason, requested) {
   const earlier = await db
     .collection('auditEvents')
     .findOne(
@@ -56,7 +62,7 @@ export async function isReplay(db, eventId, reason, requested) {
   return true
 }
 
-function differs(earlier, requested) {
+function differs (earlier, requested) {
   if (requested === undefined) {
     return false
   }
@@ -68,3 +74,5 @@ function differs(earlier, requested) {
     stored.some((environment, index) => environment !== requested[index])
   )
 }
+
+export { eventIdOf, isReplay }

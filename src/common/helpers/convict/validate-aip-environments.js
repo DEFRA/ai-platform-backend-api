@@ -23,12 +23,16 @@ const environmentsSchema = Joi.object().pattern(
  * name, giving each environment's Azure subscription, resource group, APIM
  * instance, Foundry accounts and tenants Key Vault.
  */
-export const convictValidateAipEnvironments = {
+const convictValidateAipEnvironments = {
   name: 'aip-environments',
-  validate: function validateAipEnvironments(value) {
+  validate: function validateAipEnvironments (value) {
     Joi.assert(value, environmentsSchema)
   },
-  coerce: function parseAipEnvironments(value) {
+  coerce: function parseAipEnvironments (value) {
     return JSON.parse(value)
   }
+}
+
+export {
+  convictValidateAipEnvironments
 }

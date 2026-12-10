@@ -1,11 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import {
-  credentialsCollection,
-  environmentOf
-} from '#/services/credential-common.js'
+import { credentialsCollection, environmentOf } from './credential-common.js'
 
-export const VAULT_UNWRITTEN = 'unwritten'
+const VAULT_UNWRITTEN = 'unwritten'
 
 /**
  * Tags attached to a credential's Key Vault secret, per the design's
@@ -15,9 +12,10 @@ export const VAULT_UNWRITTEN = 'unwritten'
  * is best-effort (omitted if the team has none recorded) rather than a
  * required field, since it is metadata for operators, not an access check.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string|null, tier?: string, environment: string|null}} credential
+ * @param {{teamId: string|null, tier?: string, environment: string|null}}
+ *   credential
  */
-async function buildVaultTags(db, credential) {
+async function buildVaultTags (db, credential) {
   const { teamId } = credential
   const environment = environmentOf(credential)
   const tags = {
@@ -47,7 +45,7 @@ async function buildVaultTags(db, credential) {
  * @param {import('mongodb').Db} db
  * @param {{_id: import('mongodb').ObjectId}} credential
  */
-export async function markVaultUnwritten(db, credential) {
+async function markVaultUnwritten (db, credential) {
   await credentialsCollection(db).updateOne(
     { _id: credential._id },
     { $set: { vaultState: VAULT_UNWRITTEN } }
@@ -59,7 +57,7 @@ export async function markVaultUnwritten(db, credential) {
  * @param {import('mongodb').Db} db
  * @param {{_id: import('mongodb').ObjectId, vaultState?: string}} credential
  */
-export async function clearVaultUnwritten(db, credential) {
+async function clearVaultUnwritten (db, credential) {
   if (credential.vaultState === VAULT_UNWRITTEN) {
     await credentialsCollection(db).updateOne(
       { _id: credential._id },
@@ -76,12 +74,12 @@ export async function clearVaultUnwritten(db, credential) {
  * that retry can reuse the exact same tagging/flag-clearing logic instead of
  * duplicating it.
  * @param {import('mongodb').Db} db
- * @param {import('#/adapters/credential-vault.js').CredentialVault} vault
+ * @param {import('../adapters/credential-vault.js').CredentialVault} vault
  * @param {object} credential
  * @param {string} secret
  * @returns {Promise<boolean>} whether the vault write succeeded
  */
-export async function writeSecretToVault(db, vault, credential, secret) {
+async function writeSecretToVault (db, vault, credential, secret) {
   try {
     const tags = await buildVaultTags(db, credential)
 
@@ -102,4 +100,11 @@ export async function writeSecretToVault(db, vault, credential, secret) {
 
     return false
   }
+}
+
+export {
+  VAULT_UNWRITTEN,
+  markVaultUnwritten,
+  clearVaultUnwritten,
+  writeSecretToVault
 }

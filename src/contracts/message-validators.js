@@ -1,13 +1,12 @@
-import { readFileSync } from 'node:fs'
-
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
+import { readFileSync } from 'node:fs'
 
 // Validates the vendored `aip.gitops.command/1` and `aip.gitops.event/1`
 // schemas (JSON Schema 2020-12, `additionalProperties: false`). The schemas
 // use `format: date-time`, hence `ajv-formats`.
 
-function loadSchema(file) {
+function loadSchema (file) {
   return JSON.parse(
     readFileSync(new URL(`./aip-gitops/${file}`, import.meta.url), 'utf8')
   )
@@ -28,7 +27,7 @@ const validateEventSchema = ajv.compile(loadSchema('event.schema.json'))
 
 // The errors as short paths and messages only: never the data, which can
 // hold a whole desired-state document.
-function summarise(errors) {
+function summarise (errors) {
   return errors.map(
     ({ instancePath, message }) => `${instancePath || '/'} ${message}`
   )
@@ -39,7 +38,7 @@ function summarise(errors) {
  * @param {unknown} command
  * @returns {{valid: boolean, errors: string[]}}
  */
-export function validateCommand(command) {
+function validateCommand (command) {
   const valid = validateCommandSchema(command)
 
   return { valid, errors: valid ? [] : summarise(validateCommandSchema.errors) }
@@ -50,8 +49,13 @@ export function validateCommand(command) {
  * @param {unknown} event
  * @returns {{valid: boolean, errors: string[]}}
  */
-export function validateEvent(event) {
+function validateEvent (event) {
   const valid = validateEventSchema(event)
 
   return { valid, errors: valid ? [] : summarise(validateEventSchema.errors) }
+}
+
+export {
+  validateCommand,
+  validateEvent
 }

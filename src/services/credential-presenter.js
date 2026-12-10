@@ -1,16 +1,17 @@
-import { config } from '#/config.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { grantedModelSlugs } from '#/services/team-deployment-gateway.js'
-import { credentialsCollection } from '#/services/credential-common.js'
-import { withoutPendingMarker } from '#/services/admin-pending-audit.js'
+import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { config } from '../config.js'
+import { withoutPendingMarker } from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { credentialsCollection } from './credential-common.js'
+import { grantedModelSlugs } from './team-deployment-gateway.js'
 
 /**
- * Marks a credential `expired` if its `expiresAt` has passed, auditing the transition.
+ * Marks a credential `expired` if its `expiresAt` has passed, auditing the
+ * transition.
  * @param {import('mongodb').Db} db
  * @param {object} credential
  */
-async function applyLazyExpiry(db, credential) {
+async function applyLazyExpiry (db, credential) {
   if (
     credential.status !== 'active' ||
     !credential.expiresAt ||
@@ -36,10 +37,11 @@ async function applyLazyExpiry(db, credential) {
 }
 
 /**
- * Adds the derived `renewalsRemaining` allowance field the frontend account page displays.
+ * Adds the derived `renewalsRemaining` allowance field the frontend account
+ * page displays.
  * @param {object} credential
  */
-export function withRenewalsRemaining(credential) {
+function withRenewalsRemaining (credential) {
   return {
     ...credential,
     renewalsRemaining: Math.max(
@@ -60,7 +62,7 @@ export function withRenewalsRemaining(credential) {
  * @param {object} credential
  * @returns {Promise<object>}
  */
-export async function withTeamGrants(db, credential) {
+async function withTeamGrants (db, credential) {
   if (credential.tier !== 'team' || credential.status !== 'active') {
     return credential
   }
@@ -77,7 +79,7 @@ export async function withTeamGrants(db, credential) {
  * backfill. A research credential has no such field and is returned as is.
  * @param {object} credential
  */
-export function withTeamName(credential) {
+function withTeamName (credential) {
   return credential.tier === 'team'
     ? { ...credential, name: credential.name ?? null }
     : credential
@@ -86,7 +88,7 @@ export function withTeamName(credential) {
 // How every credential leaves the service: lazily expired, with its
 // allowance and, for a team's, its name and coverage, and never the marker
 // of an unaudited admin change.
-export async function presentCredential(db, credential) {
+async function presentCredential (db, credential) {
   return withTeamGrants(
     db,
     withTeamName(
@@ -95,4 +97,11 @@ export async function presentCredential(db, credential) {
       )
     )
   )
+}
+
+export {
+  withRenewalsRemaining,
+  withTeamGrants,
+  withTeamName,
+  presentCredential
 }

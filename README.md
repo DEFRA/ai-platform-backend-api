@@ -16,7 +16,7 @@ Core delivery platform Node.js Backend Template.
   - [Npm scripts](#npm-scripts)
   - [Update dependencies](#update-dependencies)
   - [Formatting](#formatting)
-    - [Windows prettier issue](#windows-prettier-issue)
+    - [Windows line breaks](#windows-line-breaks)
 - [API endpoints](#api-endpoints)
   - [People and identity](#people-and-identity)
 - [Development helpers](#development-helpers)
@@ -218,6 +218,8 @@ To test the application run:
 npm run test
 ```
 
+All tests live under `tests/`, never beside the source: `tests/unit/` mirrors `src/` and covers a module that is imported and called, `tests/integration/` mirrors `src/` and covers an entry point (route, plugin or handler, anything using `server.inject`), and `tests/fixtures/` holds the shared helpers, fakes and adapter contract suites.
+
 ### Production
 
 To mimic the application running in `production` mode locally run:
@@ -248,9 +250,11 @@ ncu --interactive --format group
 
 ### Formatting
 
-#### Windows prettier issue
+neostandard enforces the code style: run `npm run lint:fix` to fix it. There is no separate formatter. Lines are at most 80 characters (`@stylistic/max-len`, URLs excepted), so wrap long code, strings and comments, and put long URLs or queries in named constants.
 
-If you are having issues with formatting of line breaks on Windows update your global git config by running:
+#### Windows line breaks
+
+If you are having issues with line breaks on Windows update your global git config by running:
 
 ```bash
 git config --global core.autocrlf false
@@ -283,7 +287,7 @@ needs `acct` 0 (not a guest), an `oid` and a `users` record (created by `PUT /v1
 | `PORTAL_AUTH_MOCK_ISSUER_URL` | Local development only, refused in production: the frontend's mock OpenID provider, whose `/jwks` serves the keys used |
 
 Each route declares what it needs in `options.app.access` (`src/common/helpers/auth/access.js`); a route
-that declares none refuses every token, and `src/routes/route-access.test.js` lists every route with its
+that declares none refuses every token, and `tests/integration/routes/route-access.test.js` lists every route with its
 access. Team and Platform Admin rights are checked only in `access.js`, which answers `404` to a non-member,
 `403 admin-required` or `403 platform-admin-required`, and audits each refusal. Audit records carry `oid`,
 `tid`, `azp`, `uti` and the role used, never a token. Background work with no request (the expiry sweep, a
@@ -291,7 +295,7 @@ lazy expiry, an operation's own steps) acts as the system actor (`src/common/hel
 `actorUserId` `app:ai-platform-backend`, role `system`, no `oid` or tenant, no team role and not a Platform
 Admin. Expiry audit records written before this change name the credential's owner as `actorUserId`; from
 this change they name `app:ai-platform-backend`, so query them by `resourceId`, not by actor (4 November 2026).
-In tests, `src/common/test-helpers/portal-token.js` signs tokens with a throwaway key and serves its JWKS
+In tests, `tests/fixtures/portal-token.js` signs tokens with a throwaway key and serves its JWKS
 through `nock`.
 
 ### Business limits
@@ -449,7 +453,7 @@ shipped entries in the registry permanently as a changelog of what has run.
 need it backfilled to `'legacy'`. Add an entry to `registry.js`:
 
 ```javascript
-export const backfillRegistry = [
+const backfillRegistry = [
   {
     id: '2026-10-01-credentials-issued-via-legacy',
     description: "Sets issuedVia: 'legacy' on credentials docs missing it",
@@ -465,6 +469,8 @@ export const backfillRegistry = [
     }
   }
 ]
+
+export { backfillRegistry }
 ```
 
 Notes on writing a new entry:
@@ -1140,7 +1146,7 @@ messaging settings into the container with Floci defaults, so only the GitHub Ap
 `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` and `GITHUB_APP_PRIVATE_KEY` (never put them in `compose.yml`). The defaults
 are `GITOPS_COMMANDS_TOPIC_ARN=arn:aws:sns:eu-west-2:000000000000:aip_gitops_commands.fifo`, `GITOPS_EVENTS_QUEUE_URL=http://floci:4566/000000000000/aip_gitops_events.fifo`,
 `AWS_SQS_ENDPOINT=http://floci:4566` and `AWS_SNS_ENDPOINT=http://floci:4566`; set any of them in your shell to override.
-With Floci up on the host, `FLOCI_ENDPOINT=http://localhost:4566 npx vitest run src/adapters/sns` also runs the opt-in
+With Floci up on the host, `FLOCI_ENDPOINT=http://localhost:4566 npx vitest run tests/unit/adapters/sns` also runs the opt-in
 test that publishes a command with the real SNS publisher and reads it, as the same JSON, from a subscribed queue (it
 is skipped when `FLOCI_ENDPOINT` is not set, and CI does not run it).
 MongoDB records can also be created when Mongo starts by editing the scripts in `./compose/mongo/`.

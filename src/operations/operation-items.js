@@ -2,7 +2,7 @@
 // operation held before a team's limits could change, so an item with no
 // `kind` is a model item: nothing is backfilled.
 
-export const ITEM_KINDS = Object.freeze({
+const ITEM_KINDS = Object.freeze({
   MODEL: 'model',
   LIMITS: 'limits',
   FEDERATION: 'federation'
@@ -13,7 +13,7 @@ export const ITEM_KINDS = Object.freeze({
  * @param {{kind?: string}} item
  * @returns {string}
  */
-export function itemKindOf(item) {
+function itemKindOf (item) {
   return item.kind ?? ITEM_KINDS.MODEL
 }
 
@@ -21,7 +21,7 @@ export function itemKindOf(item) {
  * @param {{kind?: string}} item
  * @returns {boolean}
  */
-export function isModelItem(item) {
+function isModelItem (item) {
   return itemKindOf(item) === ITEM_KINDS.MODEL
 }
 
@@ -29,7 +29,7 @@ export function isModelItem(item) {
  * @param {{kind?: string}} item
  * @returns {boolean}
  */
-export function isLimitsItem(item) {
+function isLimitsItem (item) {
   return itemKindOf(item) === ITEM_KINDS.LIMITS
 }
 
@@ -37,7 +37,7 @@ export function isLimitsItem(item) {
  * @param {{kind?: string}} item
  * @returns {boolean}
  */
-export function isFederationItem(item) {
+function isFederationItem (item) {
   return itemKindOf(item) === ITEM_KINDS.FEDERATION
 }
 
@@ -45,9 +45,23 @@ export function isFederationItem(item) {
  * The limits a list of items asks for: the last limits item's, as a later
  * request replaces an earlier one that is still waiting. Undefined when no
  * item changes the limits.
- * @param {Array<{kind?: string, limits?: {tokensPerMinute: number, requestsPerMinute: number}}>} items
+ * @param {Array<
+ *   {
+ *     kind?: string,
+ *     limits?: {tokensPerMinute: number, requestsPerMinute: number}
+ *   }
+ * >} items
  * @returns {{tokensPerMinute: number, requestsPerMinute: number}|undefined}
  */
-export function requestedLimitsOf(items) {
+function requestedLimitsOf (items) {
   return items.findLast(isLimitsItem)?.limits
+}
+
+export {
+  ITEM_KINDS,
+  itemKindOf,
+  isModelItem,
+  isLimitsItem,
+  isFederationItem,
+  requestedLimitsOf
 }

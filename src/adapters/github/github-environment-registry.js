@@ -1,14 +1,14 @@
-import { config } from '#/config.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { isEnvironmentName } from '#/common/helpers/environment-name.js'
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
+import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
+import { isEnvironmentName } from '../../common/helpers/environment-name.js'
+import { config } from '../../config.js'
+import { createGithubAppClient } from './github-app-client.js'
 import {
   createConditionalReader,
   DEFAULT_GITHUB_TIMEOUT_MS
-} from '#/adapters/github/github-conditional-reader.js'
+} from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: registry.json is contents.
-export const REGISTRY_READ_PERMISSIONS = { contents: 'read' }
+const REGISTRY_READ_PERMISSIONS = { contents: 'read' }
 
 const REGISTRY_PATH = 'registry.json'
 
@@ -17,7 +17,7 @@ const REGISTRY_PATH = 'registry.json'
 // artifact name: an entry whose name, or whose `promotesFrom`, is not an
 // environment name makes the whole registry unusable (thrown here, so
 // `502 upstream-unavailable`), never a guess at what it meant.
-function toEnvironment(entry) {
+function toEnvironment (entry) {
   const promotesFrom = entry?.promotesFrom ?? null
 
   if (
@@ -41,9 +41,9 @@ function toEnvironment(entry) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs]
- * @returns {import('#/adapters/environment-registry.js').EnvironmentRegistry}
+ * @returns {import('../environment-registry.js').EnvironmentRegistry}
  */
-export function createGithubEnvironmentRegistry({
+function createGithubEnvironmentRegistry ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -53,7 +53,7 @@ export function createGithubEnvironmentRegistry({
   let client = null
 
   return {
-    async getEnvironments() {
+    async getEnvironments () {
       try {
         client ??= createClient({
           repositoryNames: [name],
@@ -85,4 +85,9 @@ export function createGithubEnvironmentRegistry({
       }
     }
   }
+}
+
+export {
+  REGISTRY_READ_PERMISSIONS,
+  createGithubEnvironmentRegistry
 }

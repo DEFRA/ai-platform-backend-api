@@ -1,37 +1,38 @@
-import { config } from '#/config.js'
+import { config } from '../config.js'
 
 /** The longest team name. */
-export const TEAM_NAME_MAX = config.get('limits.team.nameMax')
+const TEAM_NAME_MAX = config.get('limits.team.nameMax')
 
 /** The longest team description. */
-export const TEAM_DESCRIPTION_MAX = config.get('limits.team.descriptionMax')
+const TEAM_DESCRIPTION_MAX = config.get('limits.team.descriptionMax')
 
 /**
  * A service code is three letters or numbers, in any case. Fixed rather than
  * configurable: the team file's schema requires `^[A-Z0-9]{3}$` once the code
  * is stored upper, so a different pattern could never be accepted.
  */
-export const SERVICE_CODE_PATTERN = '^[A-Za-z0-9]{3}$'
+const SERVICE_CODE_PATTERN = '^[A-Za-z0-9]{3}$'
 
 /** The longest reason an admin or a credential reveal records. */
-export const REASON_MAX = config.get('limits.reasonMax')
+const REASON_MAX = config.get('limits.reasonMax')
 
 /** The longest purpose given for a credential or a deployment request. */
-export const PURPOSE_MAX = config.get('limits.purposeMax')
+const PURPOSE_MAX = config.get('limits.purposeMax')
 
 /** The bounds of what a person types into a directory or admin search. */
-export const SEARCH_MIN = config.get('limits.searchMin')
-export const SEARCH_MAX = config.get('limits.searchMax')
+const SEARCH_MIN = config.get('limits.searchMin')
+const SEARCH_MAX = config.get('limits.searchMax')
 
 /** The most models one request can ask for. */
-export const MODELS_PER_REQUEST_MAX = config.get('limits.modelsPerRequest')
+const MODELS_PER_REQUEST_MAX = config.get('limits.modelsPerRequest')
 
 /**
  * Every business-rule limit the portal shows or enforces, so the backend is
  * their single source. Each value comes from the `limits` and `research`
  * configuration, the same values the routes enforce.
  * @returns {{
- *   team: { nameMax: number, descriptionMax: number, serviceCodePattern: string },
+ *   team:
+ * { nameMax: number, descriptionMax: number, serviceCodePattern: string },
  *   reasonMax: number,
  *   purposeMax: number,
  *   search: { min: number, max: number },
@@ -39,7 +40,7 @@ export const MODELS_PER_REQUEST_MAX = config.get('limits.modelsPerRequest')
  *   research: { credentialDays: number, renewalCap: number }
  * }}
  */
-export function getLimits() {
+function getLimits () {
   return {
     team: {
       nameMax: TEAM_NAME_MAX,
@@ -55,4 +56,16 @@ export function getLimits() {
       renewalCap: config.get('research.renewalCap')
     }
   }
+}
+
+export {
+  TEAM_NAME_MAX,
+  TEAM_DESCRIPTION_MAX,
+  SERVICE_CODE_PATTERN,
+  REASON_MAX,
+  PURPOSE_MAX,
+  SEARCH_MIN,
+  SEARCH_MAX,
+  MODELS_PER_REQUEST_MAX,
+  getLimits
 }

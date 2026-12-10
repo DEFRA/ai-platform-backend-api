@@ -1,20 +1,20 @@
-import { config } from '#/config.js'
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { acceptsSchemaVersion } from '#/common/helpers/pin-schema.js'
-import { isReleaseTag } from '#/common/helpers/release-tag.js'
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
+import { acceptsSchemaVersion } from '../../common/helpers/pin-schema.js'
+import { isReleaseTag } from '../../common/helpers/release-tag.js'
+import { config } from '../../config.js'
+import { createGithubAppClient } from './github-app-client.js'
 import {
   createConditionalReader,
   DEFAULT_GITHUB_TIMEOUT_MS
-} from '#/adapters/github/github-conditional-reader.js'
+} from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: published releases and tags
 // are contents.
-export const RELEASE_READ_PERMISSIONS = { contents: 'read' }
+const RELEASE_READ_PERMISSIONS = { contents: 'read' }
 
 const PAGE_SIZE = 100
-export const DEFAULT_TIMEOUT_MS = DEFAULT_GITHUB_TIMEOUT_MS
+const DEFAULT_TIMEOUT_MS = DEFAULT_GITHUB_TIMEOUT_MS
 const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
 
 /**
@@ -30,7 +30,7 @@ const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
  * @param {number} [deps.timeoutMs]
  * @returns {(route: string, params?: object) => Promise<any>}
  */
-export function createRepoRead({
+function createRepoRead ({
   repo,
   createClient,
   reader,
@@ -39,7 +39,7 @@ export function createRepoRead({
   const [owner, name] = repo.split('/')
   let client = null
 
-  return function read(route, params) {
+  return function read (route, params) {
     client ??= createClient({
       repositoryNames: [name],
       permissions: RELEASE_READ_PERMISSIONS
@@ -54,7 +54,7 @@ export function createRepoRead({
   }
 }
 
-function upstreamUnavailable() {
+function upstreamUnavailable () {
   return boomWithCode(
     Boom.badGateway,
     'The releases could not be read',
@@ -62,7 +62,7 @@ function upstreamUnavailable() {
   )
 }
 
-function parsePinSchema(file) {
+function parsePinSchema (file) {
   try {
     return JSON.parse(Buffer.from(file.content, file.encoding).toString('utf8'))
   } catch {
@@ -70,7 +70,7 @@ function parsePinSchema(file) {
   }
 }
 
-async function readAllPages(read, route) {
+async function readAllPages (read, route) {
   const items = []
 
   for (let page = 1; ; page++) {
@@ -92,16 +92,17 @@ async function readAllPages(read, route) {
  * ETag of the last response (a 304 costs no rate limit), and a read that
  * fails or runs past the timeout is `502 upstream-unavailable`, never a
  * shorter list. `acceptsPinSchema` reads one release's
- * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked. The client is built lazily, so this is safe to construct with
+ * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked. The client
+ * is built lazily, so this is safe to construct with
  * GitHub config unset.
  * @param {object} [deps]
  * @param {string} [deps.repo] - `owner/name`
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
- * @returns {import('#/adapters/release-source.js').ReleaseSource}
+ * @returns {import('../release-source.js').ReleaseSource}
  */
-export function createGithubReleaseSource({
+function createGithubReleaseSource ({
   repo = config.get('platform.releasesRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -110,7 +111,7 @@ export function createGithubReleaseSource({
   const read = createRepoRead({ repo, createClient, reader, timeoutMs })
 
   return {
-    async listReleases() {
+    async listReleases () {
       try {
         const [releases, tags] = await Promise.all([
           readAllPages(read, 'GET /repos/{owner}/{repo}/releases'),
@@ -138,7 +139,7 @@ export function createGithubReleaseSource({
       }
     },
 
-    async acceptsPinSchema(tag, schemaVersion) {
+    async acceptsPinSchema (tag, schemaVersion) {
       if (!isReleaseTag(tag)) {
         throw new TypeError(`Not a release tag: ${String(tag)}`)
       }
@@ -163,4 +164,11 @@ export function createGithubReleaseSource({
       return acceptsSchemaVersion(parsePinSchema(file), schemaVersion)
     }
   }
+}
+
+export {
+  RELEASE_READ_PERMISSIONS,
+  DEFAULT_TIMEOUT_MS,
+  createRepoRead,
+  createGithubReleaseSource
 }

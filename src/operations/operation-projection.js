@@ -1,8 +1,8 @@
-import { supportReferenceOf } from '#/operations/support-reference.js'
-import { isFederationItem } from '#/operations/operation-items.js'
-import { RANK as STATE_RANK } from '#/operations/operation-state-machine.js'
-import { REMOVED, withStatusTime } from '#/services/team-deployment-entries.js'
-import { FEDERATION_STATUS } from '#/services/team-federation-constants.js'
+import { REMOVED, withStatusTime } from '../services/team-deployment-entries.js'
+import { FEDERATION_STATUS } from '../services/team-federation-constants.js'
+import { isFederationItem } from './operation-items.js'
+import { RANK as STATE_RANK } from './operation-state-machine.js'
+import { supportReferenceOf } from './support-reference.js'
 
 // The projection of an operation onto the `teamDeployments` entries of its
 // items (plan 5, "Projection to teamDeployments entries"; contract C6): the
@@ -16,7 +16,7 @@ const FAILED_STATES = new Set(['checks-failed', DEPLOY_FAILED])
 /**
  * The stable failure codes an operation records (plan 5, C6).
  */
-export const FAILURE_CODES = Object.freeze({
+const FAILURE_CODES = Object.freeze({
   CHECKS_FAILED: 'operation-checks-failed',
   DEPLOY_FAILED: 'operation-deploy-failed',
   REVERTED: 'operation-reverted',
@@ -26,14 +26,16 @@ export const FAILURE_CODES = Object.freeze({
 })
 
 const REVERT_FAILED_TEXT =
-  'The deployment failed again after a fresh retry and reverting the change failed too'
+  'The deployment failed again after a fresh retry and reverting the ' +
+  'change failed too'
 
 // The text the view shows for a failure code; the event's own message (from
 // the workflows) is used for a refused change.
 const FAILURE_TEXT = {
   [FAILURE_CODES.DEPLOY_FAILED]: 'The deployment failed',
   [FAILURE_CODES.REVERTED]:
-    'The deployment failed again after a fresh retry, so the change was reverted',
+    'The deployment failed again after a fresh retry, so the change was ' +
+    'reverted',
   [FAILURE_CODES.TIMED_OUT]: 'The setup did not finish in time',
   [FAILURE_CODES.REVERT_CANCELLED]:
     'The deployment failed and the revert was cancelled'
@@ -55,13 +57,16 @@ const VERIFY_REASON_TEXT = {
  * @param {string} reason - the verifier's stable code
  * @returns {string}
  */
-export function verificationFailureText(reason) {
+function verificationFailureText (reason) {
   const text = VERIFY_REASON_TEXT[reason] ?? 'the cause is not known'
 
-  return `Your team's resources were created but could not be confirmed: ${text} (${reason}).`
+  return (
+    "Your team's resources were created but could not be confirmed: " +
+    `${text} (${reason}).`
+  )
 }
 
-function failureTextOf(operation) {
+function failureTextOf (operation) {
   const code = operation.error?.code
 
   if (code === FAILURE_CODES.CHECKS_FAILED) {
@@ -83,7 +88,7 @@ function failureTextOf(operation) {
  * @param {{change: string}} item
  * @returns {string}
  */
-export function entryStatusOf(operation, item) {
+function entryStatusOf (operation, item) {
   const { state } = operation
 
   if (state === 'timed-out' || item.change !== 'remove') {
@@ -99,8 +104,12 @@ export function entryStatusOf(operation, item) {
 
 // A removal that failed leaves the model deployed: the person is told who to
 // contact, and the reference to quote.
-function removeFailedText(operation) {
-  return `The model could not be removed, so it is still deployed. Contact AI Platform Support, quoting reference ${supportReferenceOf(operation._id)}`
+function removeFailedText (operation) {
+  return (
+    'The model could not be removed, so it is still deployed. Contact AI ' +
+    'Platform Support, quoting reference ' +
+    `${supportReferenceOf(operation._id)}`
+  )
 }
 
 /**
@@ -109,7 +118,7 @@ function removeFailedText(operation) {
  * @param {{change: string}} item
  * @returns {string|null}
  */
-export function entryFailureReasonOf(operation, item) {
+function entryFailureReasonOf (operation, item) {
   if (item.change === 'remove') {
     return FAILED_STATES.has(operation.state)
       ? removeFailedText(operation)
@@ -136,7 +145,7 @@ const RESOURCE_KINDS = [
  * @param {boolean} verified - the platform has confirmed them
  * @returns {Array<{name: string, kind: string, verified: boolean}>}
  */
-export function resourceListOf(resources, verified) {
+function resourceListOf (resources, verified) {
   return (resources ?? []).flatMap(({ type, name }) => {
     const kind = RESOURCE_KINDS.find(([pattern]) => pattern.test(type))?.[1]
 
@@ -148,9 +157,13 @@ export function resourceListOf(resources, verified) {
  * The team's Entra app registration identifiers from the apply's resources,
  * or null when Entra skipped it. Identifiers only, never a secret.
  * @param {Array<{type: string, id: string}>|undefined} resources
- * @returns {{clientId: null, objectId: string, servicePrincipalObjectId: string|null}|null}
+ * @returns {{
+ *   clientId: null,
+ *   objectId: string,
+ *   servicePrincipalObjectId: string|null
+ * }|null}
  */
-export function appRegistrationOf(resources) {
+function appRegistrationOf (resources) {
   const application = resources?.find(({ type }) =>
     /azuread_application/.test(type)
   )
@@ -175,11 +188,11 @@ const VERIFIED_STATES = new Set(['verified', 'active', 'removed'])
  * @param {{gitops?: {applyRunUrl?: string, submitRunUrl?: string}}} operation
  * @returns {string|null}
  */
-export function runUrlOf({ gitops = {} }) {
+function runUrlOf ({ gitops = {} }) {
   return gitops.applyRunUrl ?? gitops.submitRunUrl ?? null
 }
 
-function operationSummaryOf(operation, gitops) {
+function operationSummaryOf (operation, gitops) {
   return {
     id: operation._id,
     state: operation.state,
@@ -190,7 +203,7 @@ function operationSummaryOf(operation, gitops) {
   }
 }
 
-function linksOf(gitops) {
+function linksOf (gitops) {
   return Object.fromEntries(
     Object.entries({
       submitRun: gitops.submitRunUrl,
@@ -199,7 +212,7 @@ function linksOf(gitops) {
   )
 }
 
-function registrationStatusOf(resources) {
+function registrationStatusOf (resources) {
   if (!resources) {
     return null
   }
@@ -207,7 +220,7 @@ function registrationStatusOf(resources) {
   return appRegistrationOf(resources) ? 'created' : 'skipped'
 }
 
-function verificationFailureOf(operation, verify) {
+function verificationFailureOf (operation, verify) {
   return verify?.reason && operation.state === 'deployed'
     ? { reason: verify.reason, attempts: verify.attempts }
     : null
@@ -221,7 +234,7 @@ function verificationFailureOf(operation, verify) {
  * @param {string} at - ISO time of the projection
  * @returns {Record<string, unknown>}
  */
-export function entryFieldsOf(operation, item, entry, at) {
+function entryFieldsOf (operation, item, entry, at) {
   const status = entryStatusOf(operation, item)
   const { gitops = {}, verify } = operation
   const verified = VERIFIED_STATES.has(operation.state)
@@ -258,7 +271,7 @@ export function entryFieldsOf(operation, item, entry, at) {
  * @param {object} operation
  * @returns {Promise<void>}
  */
-export async function projectOperation(db, operation) {
+async function projectOperation (db, operation) {
   const doc = await db
     .collection('teamDeployments')
     .findOne({ teamId: operation.teamId, environment: operation.environment })
@@ -275,7 +288,7 @@ export async function projectOperation(db, operation) {
 // overwrites a newer one. An entry last projected from another operation (a
 // removal of an added model) takes this one at once, since state versions
 // only order the writes of one operation.
-function versionGuardOf(key, operation, entryId) {
+function versionGuardOf (key, operation, entryId) {
   return {
     [`${key}.id`]: entryId,
     $or: [
@@ -302,7 +315,7 @@ function versionGuardOf(key, operation, entryId) {
 // generation, in the same update: an operation older than the reservation is
 // superseded, and never consumes the pending definition that reservation
 // holds. An entry from before generations were kept has none, and takes any.
-function federationGuardOf(key, item, operation) {
+function federationGuardOf (key, item, operation) {
   const generation = generationOf(item)
   const recorded = `${key}.projectedGeneration`
   const version = `${key}.projectedVersion`
@@ -328,11 +341,11 @@ function federationGuardOf(key, item, operation) {
 
 // The generation an item was requested in: the one its request took under
 // the environment's lock (an item from before generations are kept is 0).
-function generationOf(item) {
+function generationOf (item) {
   return item.generation ?? 0
 }
 
-async function projectDeployments(db, doc, operation) {
+async function projectDeployments (db, doc, operation) {
   const at = new Date().toISOString()
   const set = {}
   const addToSet = []
@@ -401,12 +414,17 @@ const FEDERATION_FAILED_STATES = new Set([
  * is setting up until the operation is active, then ready, or failed; a
  * removal is removing until it is done, then removed, and ready again with a
  * reason if it failed (the application is still federated).
- * @param {{state: string, leftState?: string, error?: {code: string}, gitops?: {commitSha?: string}}} operation
+ * @param {{
+ *   state: string,
+ *   leftState?: string,
+ *   error?: {code: string},
+ *   gitops?: {commitSha?: string}
+ * }} operation
  * @param {{change: string}} item
  * @param {{statusBefore?: string}} [entry] - the application as stored
  * @returns {string}
  */
-export function federationStatusOf(operation, item, entry = {}) {
+function federationStatusOf (operation, item, entry = {}) {
   const done = ACTIVE_STATES.has(operation.state)
   const failed = FEDERATION_FAILED_STATES.has(operation.state)
 
@@ -441,16 +459,20 @@ export function federationStatusOf(operation, item, entry = {}) {
   return FEDERATION_STATUS.FAILED
 }
 
-function isReverted(operation) {
+function isReverted (operation) {
   return operation.error?.code === FAILURE_CODES.REVERTED
 }
 
 // What a person is told when an application could not be removed.
-function removeFederationFailedText(operation) {
-  return `The application could not be removed, so it is still federated. Contact AI Platform Support, quoting reference ${supportReferenceOf(operation._id)}`
+function removeFederationFailedText (operation) {
+  return (
+    'The application could not be removed, so it is still federated. ' +
+    'Contact AI Platform Support, quoting reference ' +
+    `${supportReferenceOf(operation._id)}`
+  )
 }
 
-function federationFailureReasonOf(operation, item) {
+function federationFailureReasonOf (operation, item) {
   if (item.change === 'remove') {
     return FEDERATION_FAILED_STATES.has(operation.state)
       ? removeFederationFailedText(operation)
@@ -468,7 +490,7 @@ function federationFailureReasonOf(operation, item) {
 // before it, in case it recovers).
 const COMMITTED_CHANGE_STATES = new Set(['active', DEPLOY_FAILED])
 
-function hasCommitted(operation) {
+function hasCommitted (operation) {
   if (COMMITTED_CHANGE_STATES.has(operation.state)) {
     return true
   }
@@ -480,7 +502,7 @@ function hasCommitted(operation) {
   )
 }
 
-function definitionFieldsOf({ name, service, principalId, trustKey }) {
+function definitionFieldsOf ({ name, service, principalId, trustKey }) {
   return {
     name,
     trustKey,
@@ -489,7 +511,7 @@ function definitionFieldsOf({ name, service, principalId, trustKey }) {
   }
 }
 
-function pendingAppliedOf(entry) {
+function pendingAppliedOf (entry) {
   return entry.pending
     ? { ...definitionFieldsOf(entry.pending), pending: null }
     : {}
@@ -497,13 +519,13 @@ function pendingAppliedOf(entry) {
 
 // The definition a revert brings back: the one the entry held before the
 // change that failed in its deploy was applied to it.
-function revertedFieldsOf(entry) {
+function revertedFieldsOf (entry) {
   return entry.previous
     ? { ...definitionFieldsOf(entry.previous), previous: null }
     : {}
 }
 
-function appliedFieldsOf(operation, item, entry) {
+function appliedFieldsOf (operation, item, entry) {
   if (item.change !== 'change') {
     return {}
   }
@@ -522,7 +544,7 @@ function appliedFieldsOf(operation, item, entry) {
     : {}
 }
 
-function federationFieldsOf(operation, item, entry, at) {
+function federationFieldsOf (operation, item, entry, at) {
   const status = federationStatusOf(operation, item, entry)
 
   return {
@@ -540,7 +562,7 @@ function federationFieldsOf(operation, item, entry, at) {
 // Writes an operation's state onto the applications its federation items
 // name, in the team's document. A removed application stays as a record, so a
 // removal repeated is answered, and holds no place in the registration.
-async function projectFederations(db, doc, operation) {
+async function projectFederations (db, doc, operation) {
   const at = new Date().toISOString()
   const set = {}
   const arrayFilters = []
@@ -572,4 +594,17 @@ async function projectFederations(db, doc, operation) {
         { arrayFilters }
       )
   }
+}
+
+export {
+  FAILURE_CODES,
+  verificationFailureText,
+  entryStatusOf,
+  entryFailureReasonOf,
+  resourceListOf,
+  appRegistrationOf,
+  runUrlOf,
+  entryFieldsOf,
+  projectOperation,
+  federationStatusOf
 }

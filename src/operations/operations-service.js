@@ -1,26 +1,22 @@
-import {
-  endRefused,
-  finish,
-  promoteWaiting,
-  requestOperation
-} from '#/operations/operations-slots.js'
-import { requestPin, findPinReplay } from '#/operations/operations-pins.js'
+import { requestPin, findPinReplay } from './operations-pins.js'
 import {
   completeFollowUp,
   publishApply,
   reconcile,
   resubmit,
   retry
-} from '#/operations/operations-retry.js'
+} from './operations-retry.js'
+import { settleRecoveredRevert, startRevert } from './operations-revert.js'
 import {
-  settleRecoveredRevert,
-  startRevert
-} from '#/operations/operations-revert.js'
+  endRefused,
+  finish,
+  promoteWaiting,
+  requestOperation
+} from './operations-slots.js'
 
 // The principal the backend's own operations (a revert) are attributed to.
-export { SYSTEM_ACTOR as SYSTEM_PRINCIPAL } from '#/services/team-deployment-entries.js'
 
-function bindTo(ctx, operationFn) {
+function bindTo (ctx, operationFn) {
   return (...args) => operationFn(ctx, ...args)
 }
 
@@ -36,14 +32,22 @@ function bindTo(ctx, operationFn) {
  * @param {import('mongodb').Db} deps.db
  * @param {object} deps.settings
  * @param {{publishOperation: (id: string) => Promise<number>}} deps.relay
- * @param {(operation: object) => Promise<{document: object, expectedRevision?: number, expectedBase?: string|null}>} deps.buildDocument - the whole document for an operation's items, from main now; throws a coded error for a request that cannot be built
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader
- * @param {import('#/adapters/release-source.js').ReleaseSource} [deps.releaseSource] - read by `requestPin` for the release floor (D14)
- * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null} [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; wired by the mock orchestrator only
+ * @param {(
+ *   operation: object
+ * ) => Promise<
+ *   {document: object, expectedRevision?: number, expectedBase?: string|null}
+ * >} deps.buildDocument - the whole document for an operation's items, from
+ *   main now; throws a coded error for a request that cannot be built
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader
+ * @param {import('../adapters/release-source.js').ReleaseSource}
+ *   [deps.releaseSource] - read by `requestPin` for the release floor (D14)
+ * @param {(text: string|undefined) => 'checks-failed'|'deploy-failed'|null}
+ *   [deps.mockOutcomeOf] - the outcome a marker in a pin's reason forces; wired
+ *   by the mock orchestrator only
  * @param {{isPaused: (environment: string) => Promise<boolean>}} deps.controls
  * @param {import('pino').Logger} [deps.logger]
  */
-export function createOperationsService(deps) {
+function createOperationsService (deps) {
   const ctx = { ...deps }
 
   return {
@@ -62,3 +66,8 @@ export function createOperationsService(deps) {
     endRefused: bindTo(ctx, endRefused)
   }
 }
+
+export { createOperationsService }
+export {
+  SYSTEM_ACTOR as SYSTEM_PRINCIPAL
+} from '../services/team-deployment-entries.js'

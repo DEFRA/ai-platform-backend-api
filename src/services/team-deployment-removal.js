@@ -1,24 +1,24 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { principalOf } from '#/services/user-service.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
+import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { projectOperation } from '../operations/operation-projection.js'
 import {
   findSlotHolder,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
-import { projectOperation } from '#/operations/operation-projection.js'
+} from '../operations/operation-repository.js'
 import {
   REMOVED,
   REMOVING,
   auditDeployment,
   findEntry
-} from '#/services/team-deployment-entries.js'
-import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { resolveTeamId } from '#/services/team-service.js'
-import { toDeploymentView } from '#/services/team-deployment-view.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+} from './team-deployment-entries.js'
+import { refusalOf, traceOf } from './team-deployment-submission.js'
+import { toDeploymentView } from './team-deployment-view.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { resolveTeamId } from './team-service.js'
+import { principalOf } from './user-service.js'
 
 const REMOVE_ACTION = 'teamDeployment.remove'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
@@ -37,11 +37,25 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
  * (`409 team-file-busy`), so no two operations race on one file.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, id: string, actor: {userId: string, oid: string}, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
- * @returns {Promise<object|null>} The deployment view, or null for an unknown team or entry; a team the actor is not a member of is a refused 404, audited.
+ * @param {{
+ *   teamId: string,
+ *   id: string,
+ *   actor: {userId: string, oid: string},
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >
+ * }} deps
+ * @returns {Promise<object|null>} The deployment view, or null for an unknown
+ *   team or entry; a team the actor is not a member of is a refused 404,
+ *   audited.
  */
-export async function removeDeployment(
+async function removeDeployment (
   db,
   locker,
   { teamId: teamRef, id, actor, traceParent, cdpRequestId },
@@ -103,7 +117,7 @@ export async function removeDeployment(
   }
 }
 
-function notRemovable() {
+function notRemovable () {
   return boomWithCode(
     Boom.conflict,
     'Only a model that has been set up and is ready can be removed',
@@ -111,7 +125,7 @@ function notRemovable() {
   )
 }
 
-function fileBusy() {
+function fileBusy () {
   return boomWithCode(
     Boom.conflict,
     'Another change to this team is in progress; try again shortly',
@@ -119,8 +133,9 @@ function fileBusy() {
   )
 }
 
-// The locked part of `removeDeployment`. `context` is who asks and how to trace it.
-async function removeEntry(db, doc, entry, context, operations) {
+// The locked part of `removeDeployment`. `context` is who asks and how to trace
+// it.
+async function removeEntry (db, doc, entry, context, operations) {
   if (entry.status === REMOVING || entry.status === REMOVED) {
     return toDeploymentView(doc, entry)
   }
@@ -144,7 +159,7 @@ async function removeEntry(db, doc, entry, context, operations) {
 // Asks for an operation whose document is the team file without the model; a
 // refusal is audited and reported, with nothing to unwind: the entry stays as
 // it was.
-async function requestRemoval(db, doc, entry, context, operations) {
+async function requestRemoval (db, doc, entry, context, operations) {
   const { requestedBy, principal, traceparent, cdpRequestId } = context
 
   try {
@@ -191,7 +206,7 @@ async function requestRemoval(db, doc, entry, context, operations) {
 // Builds the team file without the model and submits it as the requester,
 // as an operation of its own. The entry is `removing` once the operation is
 // recorded; a request that fails leaves it active with nothing to unwind.
-async function submitRemoval(db, doc, entry, context, operations) {
+async function submitRemoval (db, doc, entry, context, operations) {
   const operation = await requestRemoval(db, doc, entry, context, operations)
 
   await projectOperation(db, operation)
@@ -210,3 +225,5 @@ async function submitRemoval(db, doc, entry, context, operations) {
 
   return toDeploymentView(current, findEntry(current, entry.id))
 }
+
+export { removeDeployment }

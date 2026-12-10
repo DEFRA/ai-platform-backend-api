@@ -1,9 +1,9 @@
-import { config } from '#/config.js'
-import { createArmClient } from '#/adapters/azure/arm-client.js'
-import { keyHintFor } from '#/adapters/key-hint.js'
-import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
+import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
+import { config } from '../../config.js'
+import { keyHintFor } from '../key-hint.js'
+import { createArmClient } from './arm-client.js'
 
-export const API_VERSION = '2024-05-01'
+const API_VERSION = '2024-05-01'
 const ARM_ORIGIN = 'https://management.azure.com'
 
 // Created by API Management itself and not ours to judge.
@@ -15,18 +15,22 @@ const RESEARCH_SUBSCRIPTION_PREFIX = 'research-'
 // An ARM resource ID path (no https:// host) - used both to build request
 // URLs under ARM_BASE_URL and, unprefixed, as the `scope` value ARM
 // expects on the subscription resource itself.
-export function serviceBasePath({ subscriptionId, resourceGroup, apimName }) {
-  return `/subscriptions/${subscriptionId}/resourceGroups/${resourceGroup}/providers/Microsoft.ApiManagement/service/${apimName}`
+function serviceBasePath ({ subscriptionId, resourceGroup, apimName }) {
+  return (
+    '/subscriptions/' +
+    `${subscriptionId}/resourceGroups/${resourceGroup}/providers/` +
+    `Microsoft.ApiManagement/service/${apimName}`
+  )
 }
 
-function subscriptionPath(base, sid, suffix = '') {
+function subscriptionPath (base, sid, suffix = '') {
   return `${base}/subscriptions/${sid}${suffix}?api-version=${API_VERSION}`
 }
 
 // Deterministic so a retry after a timeout updates the same APIM
 // subscription instead of minting a second one. Only research credentials
 // are subscription keys; the team tier is OAuth only.
-function sidFor({ userId, modelSlug }) {
+function sidFor ({ userId, modelSlug }) {
   return `${RESEARCH_SUBSCRIPTION_PREFIX}${userId}-${modelSlug}`
 }
 
@@ -37,7 +41,7 @@ function sidFor({ userId, modelSlug }) {
  * @param {string} researchScope
  * @returns {string[]}
  */
-function strayReasons(subscription, researchScope) {
+function strayReasons (subscription, researchScope) {
   if (subscription.name === BUILT_IN_SUBSCRIPTION) {
     return []
   }
@@ -61,14 +65,14 @@ function strayReasons(subscription, researchScope) {
 // Follows a next link only while it stays on the ARM host: the origin must be
 // followed by `/`, so `management.azure.com.evil.example` and
 // `management.azure.com@evil.example` are refused.
-function nextArmPath(page) {
+function nextArmPath (page) {
   return page?.nextLink?.startsWith(`${ARM_ORIGIN}/`)
     ? page.nextLink.slice(ARM_ORIGIN.length)
     : null
 }
 
 // Pages are chained, so each request needs the previous page's next link.
-async function listStraySubscriptions(armClient, path, researchScope) {
+async function listStraySubscriptions (armClient, path, researchScope) {
   const page = await armClient.request('GET', path)
   const strays = (page?.value ?? [])
     .map((subscription) => ({
@@ -86,7 +90,7 @@ async function listStraySubscriptions(armClient, path, researchScope) {
     : strays
 }
 
-async function issueSubscription(armClient, base, { userId, modelSlug }) {
+async function issueSubscription (armClient, base, { userId, modelSlug }) {
   const sid = sidFor({ userId, modelSlug })
   const researchApiId = config.get('apim.researchApiId')
   const ttlDays = config.get('research.credentialTtlDays')
@@ -108,7 +112,8 @@ async function issueSubscription(armClient, base, { userId, modelSlug }) {
     }
   })
 
-  // The key is never returned by PUT or GET - listSecrets is the only way to read it.
+  // The key is never returned by PUT or GET - listSecrets is the only way to
+  // read it.
   const secrets = await armClient.request(
     'POST',
     subscriptionPath(base, sid, '/listSecrets')
@@ -125,7 +130,7 @@ async function issueSubscription(armClient, base, { userId, modelSlug }) {
 // Two PATCH calls, not one: ARM rejects {state: 'active', expirationDate} in
 // one request while the subscription is suspended (confirmed against real
 // APIM), and renewing a suspended, expired credential is the normal case.
-async function renewSubscription(armClient, base, externalId, expiresAt) {
+async function renewSubscription (armClient, base, externalId, expiresAt) {
   await armClient.request('PATCH', subscriptionPath(base, externalId), {
     body: { properties: { state: 'active' } },
     ifMatch: '*'
@@ -147,26 +152,29 @@ async function renewSubscription(armClient, base, externalId, expiresAt) {
  * the credential lives in; the subscription, resource group and API
  * Management instance are resolved from it per call, so one backend can
  * serve credentials issued into more than one environment.
- * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment}} [deps]
- * @returns {import('#/adapters/credential-issuer.js').CredentialIssuer}
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   resolveEnvironment?: typeof resolveAipEnvironment
+ * }} [deps]
+ * @returns {import('../credential-issuer.js').CredentialIssuer}
  */
-export function createApimCredentialIssuer({
+function createApimCredentialIssuer ({
   armClient = createArmClient(),
   resolveEnvironment = resolveAipEnvironment
 } = {}) {
-  function baseFor(environment) {
+  function baseFor (environment) {
     return serviceBasePath(resolveEnvironment(environment))
   }
 
   return {
-    async issue({ userId, modelSlug, environment }) {
+    async issue ({ userId, modelSlug, environment }) {
       return issueSubscription(armClient, baseFor(environment), {
         userId,
         modelSlug
       })
     },
 
-    async renew({ externalId, expiresAt, environment }) {
+    async renew ({ externalId, expiresAt, environment }) {
       await renewSubscription(
         armClient,
         baseFor(environment),
@@ -177,7 +185,7 @@ export function createApimCredentialIssuer({
       return { externalId }
     },
 
-    async rotate({ externalId, environment }) {
+    async rotate ({ externalId, environment }) {
       const base = baseFor(environment)
 
       // Let Azure mint the key rather than supplying our own. Returns 204
@@ -199,7 +207,7 @@ export function createApimCredentialIssuer({
       }
     },
 
-    async revoke({ externalId, environment }) {
+    async revoke ({ externalId, environment }) {
       await armClient.request(
         'DELETE',
         subscriptionPath(baseFor(environment), externalId),
@@ -209,7 +217,7 @@ export function createApimCredentialIssuer({
       return { externalId }
     },
 
-    async suspend({ externalId, environment }) {
+    async suspend ({ externalId, environment }) {
       await armClient.request(
         'PATCH',
         subscriptionPath(baseFor(environment), externalId),
@@ -225,7 +233,7 @@ export function createApimCredentialIssuer({
     // The portal's API Management role can write a subscription scoped to
     // any API, so this is the compensating control: anything on the instance
     // that is not a research key on the research API is reported.
-    async findStraySubscriptions({ environment }) {
+    async findStraySubscriptions ({ environment }) {
       const base = baseFor(environment)
 
       return listStraySubscriptions(
@@ -236,3 +244,5 @@ export function createApimCredentialIssuer({
     }
   }
 }
+
+export { API_VERSION, serviceBasePath, createApimCredentialIssuer }

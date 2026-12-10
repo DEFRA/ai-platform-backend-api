@@ -15,24 +15,23 @@
 // Never run in CI, never imported by src, and it refuses to run against
 // anything but Floci. It sends success events only: a failure is corroborated
 // against GitHub by the backend, so it cannot be made up here.
-import { createHash } from 'node:crypto'
-import { setTimeout as sleepFor } from 'node:timers/promises'
-import { pathToFileURL } from 'node:url'
-import { parseArgs } from 'node:util'
-
 import { PublishCommand } from '@aws-sdk/client-sns'
 import {
   DeleteMessageCommand,
   GetQueueAttributesCommand,
   ReceiveMessageCommand
 } from '@aws-sdk/client-sqs'
+import { createHash } from 'node:crypto'
+import { setTimeout as sleepFor } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
-import { createSnsClient } from '#/adapters/sns/sns-client.js'
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
+import { createSnsClient } from '../src/adapters/sns/sns-client.js'
+import { createSqsClient } from '../src/adapters/sqs/sqs-client.js'
 import {
   validateCommand,
   validateEvent
-} from '#/contracts/message-validators.js'
+} from '../src/contracts/message-validators.js'
 
 const DEFAULT_ENDPOINT = 'http://localhost:4566'
 const FLOCI_ACCOUNT = '000000000000'
@@ -56,7 +55,7 @@ const FLOCI_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'floci'])
  * @param {string} name - the setting, for the message
  * @param {string} value - the endpoint or queue URL
  */
-export function assertFlociEndpoint(name, value) {
+function assertFlociEndpoint (name, value) {
   let hostname
 
   try {
@@ -67,12 +66,13 @@ export function assertFlociEndpoint(name, value) {
 
   if (!FLOCI_HOSTS.has(hostname)) {
     throw new Error(
-      `Refusing to run: ${name} points at ${hostname}, not Floci (localhost or floci)`
+      `Refusing to run: ${name} points at ${hostname}, not Floci ` +
+        '(localhost or floci)'
     )
   }
 }
 
-function intervalMsOf(text) {
+function intervalMsOf (text) {
   const seconds = Number(text)
 
   if (!(seconds > 0 && seconds <= MAX_INTERVAL_SECONDS)) {
@@ -89,9 +89,15 @@ function intervalMsOf(text) {
  * anything that is not Floci. The names are the backend's own, so the same
  * shell serves both.
  * @param {{env?: Record<string, string|undefined>, argv?: string[]}} [input]
- * @returns {{sqsEndpoint: string, snsEndpoint: string, queueUrl: string, topicArn: string, intervalMs: number}}
+ * @returns {{
+ *   sqsEndpoint: string,
+ *   snsEndpoint: string,
+ *   queueUrl: string,
+ *   topicArn: string,
+ *   intervalMs: number
+ * }}
  */
-export function optionsOf({ env = process.env, argv = [] } = {}) {
+function optionsOf ({ env = process.env, argv = [] } = {}) {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -132,7 +138,7 @@ export function optionsOf({ env = process.env, argv = [] } = {}) {
  * @param {{type: string, state?: string, operationId: string|null}} command
  * @returns {string[]}
  */
-export function statusesOf(command) {
+function statusesOf (command) {
   if (command.operationId === null) {
     return []
   }
@@ -159,20 +165,20 @@ export function statusesOf(command) {
  * @param {{operationId: string}} event
  * @returns {string}
  */
-export function eventGroupId({ operationId }) {
+function eventGroupId ({ operationId }) {
   return operationId
 }
 
 // The same fake commit for every event of an operation. The commit does not
 // exist on GitHub: that is what the helper's README section says it limits.
-function fakeShaOf(operationId) {
+function fakeShaOf (operationId) {
   return createHash('sha256')
     .update(operationId)
     .digest('hex')
     .slice(0, SHA_HEX_LENGTH)
 }
 
-function factsOf(status, { sha, committedAt }) {
+function factsOf (status, { sha, committedAt }) {
   if (status === 'requested') {
     return {}
   }
@@ -192,7 +198,7 @@ function factsOf(status, { sha, committedAt }) {
  * @param {() => number} [now]
  * @returns {{statuses: string[], build: (status: string) => object}}
  */
-export function createEventBuilder(command, now = Date.now) {
+function createEventBuilder (command, now = Date.now) {
   const sha = fakeShaOf(command.operationId ?? '')
   const submitRunId = now()
   const runIds = { submit: submitRunId, apply: submitRunId + 1 }
@@ -200,7 +206,7 @@ export function createEventBuilder(command, now = Date.now) {
 
   return {
     statuses: statusesOf(command),
-    build(status) {
+    build (status) {
       const source = SUBMIT_STATUSES.has(status) ? 'submit' : 'apply'
       const runId = runIds[source]
 
@@ -243,7 +249,7 @@ export function createEventBuilder(command, now = Date.now) {
  * @param {(line: string) => void} params.log
  * @param {() => number} [params.now]
  */
-export async function playCommand({
+async function playCommand ({
   command,
   publish,
   sleep,
@@ -255,7 +261,8 @@ export async function playCommand({
 
   if (statuses.length === 0) {
     log(
-      `Nothing to send for ${command.type} (operation ${command.operationId ?? 'none'})`
+      `Nothing to send for ${command.type} (operation ` +
+        `${command.operationId ?? 'none'})`
     )
 
     return
@@ -287,7 +294,7 @@ export async function playCommand({
  * @param {(command: object) => void} params.start
  * @param {(line: string) => void} params.log
  */
-export async function takeMessage({ message, acknowledge, start, log }) {
+async function takeMessage ({ message, acknowledge, start, log }) {
   await acknowledge()
 
   let command
@@ -309,19 +316,23 @@ export async function takeMessage({ message, acknowledge, start, log }) {
   }
 
   log(
-    `Received ${command.type}${command.state ? ` from ${command.state}` : ''} for operation ${command.operationId ?? 'none'} (${command.environment}/${command.team ?? 'environment'})`
+    'Received ' +
+      `${command.type}${command.state ? ` from ${command.state}` : ''} ` +
+      `for operation ${command.operationId ?? 'none'} ` +
+      `(${command.environment}/${command.team ?? 'environment'})`
   )
   start(command)
 }
 
-async function failFastUnlessQueueExists(sqs, queueUrl) {
+async function failFastUnlessQueueExists (sqs, queueUrl) {
   try {
     await sqs.send(
       new GetQueueAttributesCommand({ QueueUrl: queueUrl, AttributeNames: [] })
     )
   } catch (error) {
     throw new Error(
-      `Cannot reach the worker queue (is Floci up with compose/floci/start.d/20-gitops-queues.sh run?): ${error.message}`
+      'Cannot reach the worker queue (is Floci up with ' +
+        `compose/floci/start.d/20-gitops-queues.sh run?): ${error.message}`
     )
   }
 }
@@ -331,7 +342,7 @@ async function failFastUnlessQueueExists(sqs, queueUrl) {
  * @param {ReturnType<typeof optionsOf>} options
  * @param {{signal: AbortSignal, log?: (line: string) => void}} run
  */
-export async function run(options, { signal, log = console.log }) {
+async function run (options, { signal, log = console.log }) {
   const sqs = createSqsClient({ endpoint: options.sqsEndpoint })
   const sns = createSnsClient({ endpoint: options.snsEndpoint })
   const sleep = (ms) => sleepFor(ms, undefined, { signal })
@@ -360,7 +371,9 @@ export async function run(options, { signal, log = console.log }) {
 
   await failFastUnlessQueueExists(sqs, options.queueUrl)
   log(
-    `Playing the worker's success events for commands on ${WORKER_QUEUE}, ${options.intervalMs / 1000} s apart. Ctrl+C stops.`
+    "Playing the worker's success events for commands on " +
+      `${WORKER_QUEUE}, ${options.intervalMs / 1000} s apart. Ctrl+C ` +
+      'stops.'
   )
 
   while (!signal.aborted) {
@@ -400,7 +413,7 @@ export async function run(options, { signal, log = console.log }) {
   }
 }
 
-async function main() {
+async function main () {
   const controller = new AbortController()
 
   process.once('SIGINT', () => controller.abort())
@@ -420,4 +433,15 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   await main()
+}
+
+export {
+  assertFlociEndpoint,
+  optionsOf,
+  statusesOf,
+  eventGroupId,
+  createEventBuilder,
+  playCommand,
+  takeMessage,
+  run
 }

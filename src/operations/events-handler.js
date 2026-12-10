@@ -1,10 +1,7 @@
-import { validateEvent } from '#/contracts/message-validators.js'
-import { appliedUnreadOn, recordAppliedPin } from '#/operations/applied-pin.js'
-import { findOperation } from '#/operations/operation-repository.js'
-import {
-  FAILURE_CODES,
-  projectOperation
-} from '#/operations/operation-projection.js'
+import { validateEvent } from '../contracts/message-validators.js'
+import { appliedUnreadOn, recordAppliedPin } from './applied-pin.js'
+import { FAILURE_CODES, projectOperation } from './operation-projection.js'
+import { findOperation } from './operation-repository.js'
 import {
   CHECKS_FAILED,
   DEPLOYED,
@@ -16,12 +13,9 @@ import {
   failurePolicy,
   heldDeadline,
   nextResubmitAt
-} from '#/operations/operation-state-machine.js'
-import {
-  writeOperation,
-  writeWithRetry
-} from '#/operations/operation-writer.js'
-import { isSupersededPin } from '#/operations/superseded-pin.js'
+} from './operation-state-machine.js'
+import { writeOperation, writeWithRetry } from './operation-writer.js'
+import { isSupersededPin } from './superseded-pin.js'
 
 const MAX_TRIES = 4
 
@@ -43,27 +37,36 @@ class TransientError extends Error {}
  * failure, so the message is redelivered (and can reach the dead-letter
  * queue, like any other).
  * @param {object} deps
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps.ctx
  * @param {object} deps.operations - the operations service
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.reader - reads the pin an apply ran, to tell a failed pin it did not run
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader} deps.reader
+ *   - reads the pin an apply ran, to tell a failed pin it did not run
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  * @param {{corroborateFailure: Function}} deps.corroborator
  * @param {{apply: Function, get: Function}} deps.controls
  * @param {{record: Function, recordBreakGlass: Function}} deps.external
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader - read for the pin a portal pin's apply put in the environment (`applied`)
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader}
+ *   deps.teamFileReader - read for the pin a portal pin's apply put in the
+ *   environment (`applied`)
  */
-export function createEventsHandler(deps) {
+function createEventsHandler (deps) {
   return {
     /**
      * Handles one message from the events queue.
      * @param {unknown} raw - the parsed message body
-     * @returns {Promise<{outcome: string, reason?: string, operationId?: string}>}
+     * @returns {Promise<
+     *   {outcome: string, reason?: string, operationId?: string}
+     * >}
      */
     handle: (raw) => handleEvent(deps, raw)
   }
 }
 
-function drop({ ctx }, event, reason) {
+function drop ({ ctx }, event, reason) {
   ctx.logger?.warn(
     { eventId: event?.eventId, operationId: event?.operationId, reason },
     'An event was dropped'
@@ -72,7 +75,7 @@ function drop({ ctx }, event, reason) {
   return { outcome: 'dropped', reason }
 }
 
-async function handlePause(deps, event) {
+async function handlePause (deps, event) {
   const result = await deps.controls.apply(event)
 
   if (result.outcome === 'applied' && event.status === 'resumed') {
@@ -83,7 +86,7 @@ async function handlePause(deps, event) {
 }
 
 // What an operation held or deferred does when the environment resumes.
-function resumeOne({ ctx, operations }, operation) {
+function resumeOne ({ ctx, operations }, operation) {
   if (operation.held) {
     return operations.resubmit(operation._id)
   }
@@ -95,7 +98,7 @@ function resumeOne({ ctx, operations }, operation) {
 
 // On resume, held writes are rebuilt from main and resubmitted, and
 // deferred work is re-armed (plan 5, "Pause").
-async function resumeHeld(deps, event) {
+async function resumeHeld (deps, event) {
   const held = await deps.ctx.db
     .collection('operations')
     .find({
@@ -114,17 +117,17 @@ async function resumeHeld(deps, event) {
 
 // A deferred revert is made due at once for the sweeper; the write is tried
 // again when another writer moved the operation first.
-function makeDue(ctx, operationId) {
+function makeDue (ctx, operationId) {
   return writeWithRetry(ctx, operationId, (current) =>
     current.deferred ? { deadlineAt: new Date().toISOString() } : null
   )
 }
 
-function needsCorroboration(event) {
+function needsCorroboration (event) {
   return event.status === CHECKS_FAILED || event.status === DEPLOY_FAILED
 }
 
-async function corroborate({ corroborator }, event, operation) {
+async function corroborate ({ corroborator }, event, operation) {
   const verdict = await corroborator.corroborateFailure(event, operation)
 
   if (verdict.ok) {
@@ -138,7 +141,7 @@ async function corroborate({ corroborator }, event, operation) {
   return verdict
 }
 
-function holdDueAt(settings, operation, paused) {
+function holdDueAt (settings, operation, paused) {
   if (paused) {
     return heldDeadline(settings.deadlineHeldMs, operation.heldPasses ?? 0)
   }
@@ -148,7 +151,7 @@ function holdDueAt(settings, operation, paused) {
 
 // A refusal from a run that started before the latest `resumed` is
 // resubmitted at once: the pause it saw has ended.
-async function isStaleRefusal({ controls }, operation, event, run, paused) {
+async function isStaleRefusal ({ controls }, operation, event, run, paused) {
   const control = await controls.get(operation.environment)
   const startedAt = run?.runStartedAt ?? event.timestamp
 
@@ -159,7 +162,7 @@ async function isStaleRefusal({ controls }, operation, event, run, paused) {
 // rollback it was built with, so the same refusal is certain again. It
 // alerts, and the failed parent keeps the file until an engineer acts
 // (plan 5, "Revert"). Only a pause holds a revert.
-async function endRevertRefused(deps, operation, decision, event) {
+async function endRevertRefused (deps, operation, decision, event) {
   const ended = await advanceWrite(
     deps,
     operation,
@@ -174,7 +177,7 @@ async function endRevertRefused(deps, operation, decision, event) {
   return ended
 }
 
-async function holdWrite(deps, operation, decision, event, run) {
+async function holdWrite (deps, operation, decision, event, run) {
   const { ctx, operations } = deps
   const code = decision.code
   const paused = code === 'paused'
@@ -213,7 +216,7 @@ async function holdWrite(deps, operation, decision, event, run) {
   return written
 }
 
-async function endAsTimedOut({ ctx }, operation, decision, event) {
+async function endAsTimedOut ({ ctx }, operation, decision, event) {
   const written = await writeOperation(ctx, operation, {
     state: 'timed-out',
     facts: decision.facts,
@@ -245,7 +248,7 @@ async function endAsTimedOut({ ctx }, operation, decision, event) {
   return written
 }
 
-async function deferWrite({ ctx }, operation, decision, event) {
+async function deferWrite ({ ctx }, operation, decision, event) {
   return writeOperation(ctx, operation, {
     facts: decision.facts,
     set: {
@@ -268,7 +271,7 @@ async function deferWrite({ ctx }, operation, decision, event) {
   })
 }
 
-function failureFields(state, event) {
+function failureFields (state, event) {
   if (state === CHECKS_FAILED) {
     return {
       error: {
@@ -296,7 +299,7 @@ function failureFields(state, event) {
   return {}
 }
 
-function advanceUnset(operation, decision, pending) {
+function advanceUnset (operation, decision, pending) {
   const failed = [CHECKS_FAILED, DEPLOY_FAILED].includes(decision.state)
   const unset = ['held', 'deferred', 'deferredAttempt', 'heldSince'].filter(
     (field) => !(field in pending.set)
@@ -320,7 +323,7 @@ function advanceUnset(operation, decision, pending) {
 // Whether an accepted event ends the operation for good, leaving its file to
 // be freed: a refusal that is not retried, or an apply failure that will not
 // be retried or reverted (a revert's own, or one that is not attributable).
-function endsTheFile(operation, decision, event) {
+function endsTheFile (operation, decision, event) {
   if (decision.state === CHECKS_FAILED) {
     return true
   }
@@ -336,7 +339,7 @@ function endsTheFile(operation, decision, event) {
 // redelivery or the sweep can do it if the handler stopped first: the retry's
 // attempt with `followUp: 'retry-apply'` (done at the next sweep), or the
 // revert deferred for its grace.
-function pendingAction(operation, decision, event, settings) {
+function pendingAction (operation, decision, event, settings) {
   const none = { set: {} }
 
   if (
@@ -362,7 +365,7 @@ function pendingAction(operation, decision, event, settings) {
   }
 }
 
-async function advanceWrite({ ctx }, operation, decision, event) {
+async function advanceWrite ({ ctx }, operation, decision, event) {
   const pending = pendingAction(operation, decision, event, ctx.settings)
 
   return writeOperation(ctx, operation, {
@@ -384,7 +387,7 @@ async function advanceWrite({ ctx }, operation, decision, event) {
 
 // What a counted `deploy-failed` leads to (plan 5, "Rules"); the retry and
 // the revert were persisted with the failure.
-async function afterDeployFailed(deps, operation, event) {
+async function afterDeployFailed (deps, operation, event) {
   const { ctx, operations } = deps
 
   if (operation.type === OPERATION_TYPES.REVERT) {
@@ -420,7 +423,7 @@ async function afterDeployFailed(deps, operation, event) {
 
 // A parent that recovers cancels a revert not yet committed; only one that
 // was committed needs an engineer to check the file.
-async function afterDeployed(deps, written, decision) {
+async function afterDeployed (deps, written, decision) {
   const { ctx, operations, verifier } = deps
 
   if (decision.recovered && written.revertId) {
@@ -429,7 +432,8 @@ async function afterDeployed(deps, written, decision) {
     if (revert === 'committed') {
       ctx.logger?.error(
         { operationId: written._id, alert: true },
-        'The apply recovered after its revert was committed; an engineer should check the file'
+        'The apply recovered after its revert was committed; an ' +
+          'engineer should check the file'
       )
     }
   }
@@ -438,7 +442,7 @@ async function afterDeployed(deps, written, decision) {
   await verifier.verify(written._id)
 }
 
-async function afterWrite(deps, written, decision, event) {
+async function afterWrite (deps, written, decision, event) {
   if (decision.kind !== 'advance') {
     return
   }
@@ -458,7 +462,7 @@ async function afterWrite(deps, written, decision, event) {
   }
 }
 
-async function applyDecision(deps, operation, decision, event, run) {
+async function applyDecision (deps, operation, decision, event, run) {
   switch (decision.kind) {
     case 'fill':
     case 'replace-run':
@@ -474,18 +478,18 @@ async function applyDecision(deps, operation, decision, event, run) {
   }
 }
 
-function isRepeat(decision) {
+function isRepeat (decision) {
   return decision.kind === 'duplicate' || decision.kind === 'ignore'
 }
 
-function requiresCorroboration(decision, event) {
+function requiresCorroboration (decision, event) {
   return (
     !['fill', 'replace-run'].includes(decision.kind) &&
     needsCorroboration(event)
   )
 }
 
-async function handleOperationEvent(deps, event, first) {
+async function handleOperationEvent (deps, event, first) {
   const { db } = deps.ctx
   let operation = first
   let verdict = null
@@ -499,7 +503,8 @@ async function handleOperationEvent(deps, event, first) {
       // A redelivery repairs what the first delivery did not finish: the
       // projection, and the follow-up persisted with the transition (the
       // freeing of the file, or the retry of an apply).
-      await projectOperation(db, operation) // NOSONAR: sequential compare-and-set retry
+      // Sequential compare-and-set retry.
+      await projectOperation(db, operation) // NOSONAR
 
       if (operation.followUp) {
         await deps.operations.completeFollowUp(operation)
@@ -530,13 +535,14 @@ async function handleOperationEvent(deps, event, first) {
       return { outcome: decision.kind, operationId: written._id }
     }
 
-    operation = await findOperation(db, operation._id) // NOSONAR: sequential compare-and-set retry
+    // Sequential compare-and-set retry.
+    operation = await findOperation(db, operation._id) // NOSONAR
   }
 
   throw new TransientError(`Operation ${operation._id} kept moving`)
 }
 
-function targetMatches(operation, event) {
+function targetMatches (operation, event) {
   return (
     operation.environment === event.environment &&
     operation.target.team === event.team &&
@@ -546,7 +552,7 @@ function targetMatches(operation, event) {
 }
 
 // A revert cancelled because its parent recovered (plan 5, "Revert").
-function isCancelledRevert(operation) {
+function isCancelledRevert (operation) {
   return (
     operation.type === OPERATION_TYPES.REVERT &&
     operation.error?.code === FAILURE_CODES.REVERT_CANCELLED
@@ -557,7 +563,7 @@ function isCancelledRevert(operation) {
 // An event that says it committed (or went on to apply) means the rollback
 // landed over the recovered change, which is the revert "already committed"
 // of AC22: an engineer is alerted, and the cancelled operation does not move.
-function handleCancelledRevert({ ctx }, event, operation) {
+function handleCancelledRevert ({ ctx }, event, operation) {
   if (COMMITTED_STATUSES.has(event.status)) {
     ctx.logger?.error(
       {
@@ -567,14 +573,16 @@ function handleCancelledRevert({ ctx }, event, operation) {
         status: event.status,
         alert: true
       },
-      'A cancelled revert was committed after all: the failed change was rolled back over the recovered apply, and an engineer should check the file'
+      'A cancelled revert was committed after all: the failed change ' +
+        'was rolled back over the recovered apply, and an engineer should ' +
+        'check the file'
     )
   }
 
   return { outcome: 'dropped', reason: 'revert-cancelled' }
 }
 
-async function handleEvent(deps, raw) {
+async function handleEvent (deps, raw) {
   const { valid, errors } = validateEvent(raw)
 
   if (!valid) {
@@ -591,7 +599,7 @@ async function handleEvent(deps, raw) {
 
 // Events that are not about one operation of the portal go to the module that
 // records them; the rest to the operation they name.
-async function routeEvent(deps, event) {
+async function routeEvent (deps, event) {
   const { ctx, external } = deps
 
   if (!ctx.settings.environments.includes(event.environment)) {
@@ -615,7 +623,7 @@ async function routeEvent(deps, event) {
     : handleForOperation(deps, event, operation)
 }
 
-async function handleForOperation(deps, event, operation) {
+async function handleForOperation (deps, event, operation) {
   if (!targetMatches(operation, event)) {
     return drop(deps, event, 'target-differs')
   }
@@ -633,3 +641,5 @@ async function handleForOperation(deps, event, operation) {
 
   return handleOperationEvent(deps, event, operation)
 }
+
+export { createEventsHandler }

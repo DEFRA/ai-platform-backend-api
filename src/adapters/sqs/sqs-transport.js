@@ -1,9 +1,9 @@
-import { config } from '#/config.js'
-import { createGithubRunReader } from '#/adapters/github/github-run-reader.js'
-import { createSqsClient } from '#/adapters/sqs/sqs-client.js'
-import { createSnsClient } from '#/adapters/sns/sns-client.js'
-import { createSnsCommandPublisher } from '#/adapters/sns/sns-command-publisher.js'
-import { createEventsConsumer } from '#/operations/events-consumer.js'
+import { config } from '../../config.js'
+import { createEventsConsumer } from '../../operations/events-consumer.js'
+import { createGithubRunReader } from '../github/github-run-reader.js'
+import { createSnsClient } from '../sns/sns-client.js'
+import { createSnsCommandPublisher } from '../sns/sns-command-publisher.js'
+import { createSqsClient } from './sqs-client.js'
 
 /**
  * The SQS transport (the `sqs` orchestrator): commands are published to the
@@ -12,10 +12,13 @@ import { createEventsConsumer } from '#/operations/events-consumer.js'
  * owns into the events handler, and a failure is corroborated against GitHub
  * with the run reader. Nothing is read from configuration until the transport
  * is created.
- * @param {{handle: (event: unknown) => Promise<unknown>, logger?: import('pino').Logger}} deps
+ * @param {{
+ *   handle: (event: unknown) => Promise<unknown>,
+ *   logger?: import('pino').Logger
+ * }} deps
  * @param {object} [overrides] - the parts to replace, for a test
  */
-export function createSqsTransport(
+function createSqsTransport (
   { handle, logger },
   {
     settings = {
@@ -59,13 +62,15 @@ export function createSqsTransport(
       topicArn: settings.commandsTopicArn
     }),
     runReader: createRunReader(),
-    start() {
+    start () {
       consumer.start()
     },
     // Stops polling and waits, within the shared bound, for a handler already
     // running; one that does not finish is redelivered.
-    async stop() {
+    async stop () {
       await consumer.stop({ abort: true })
     }
   }
 }
+
+export { createSqsTransport }

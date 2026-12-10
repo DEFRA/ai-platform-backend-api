@@ -1,26 +1,23 @@
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { SYSTEM_ACTOR } from '../services/team-deployment-entries.js'
 import {
   buildOperation,
   canonicalDocument,
   newOutboxEntry
-} from '#/operations/operation-factory.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+} from './operation-factory.js'
+import { FAILURE_CODES } from './operation-projection.js'
 import {
   findOperation,
   insertOperation,
   isDuplicateKey
-} from '#/operations/operation-repository.js'
+} from './operation-repository.js'
 import {
   DEPLOY_FAILED,
   OPERATION_TYPES,
   heldDeadline
-} from '#/operations/operation-state-machine.js'
-import {
-  writeOperation,
-  writeWithRetry
-} from '#/operations/operation-writer.js'
-import { publish } from '#/operations/operations-support.js'
-import { SYSTEM_ACTOR } from '#/services/team-deployment-entries.js'
+} from './operation-state-machine.js'
+import { writeOperation, writeWithRetry } from './operation-writer.js'
+import { publish } from './operations-support.js'
 
 const REVERT_CANCELLED_MESSAGE =
   'The revert was cancelled: the failed apply moved on'
@@ -31,7 +28,7 @@ const REVERT_CANCELLED_MESSAGE =
 // The revert's document: the file before the operation's commit, as the
 // next revision (plan 5, "Revert"); none when the file is new, so the
 // revert removes it.
-async function revertOf(reader, parent, id) {
+async function revertOf (reader, parent, id) {
   const { document: previous } = await reader.getPreviousDocument({
     path: parent.target.path,
     commitSha: parent.gitops.commitSha
@@ -53,7 +50,7 @@ async function revertOf(reader, parent, id) {
     : { action: 'remove', document: null }
 }
 
-function revertChildOf(parent, id, { action, document }, settings) {
+function revertChildOf (parent, id, { action, document }, settings) {
   const child = buildOperation({
     type: OPERATION_TYPES.REVERT,
     state: 'requested',
@@ -87,7 +84,7 @@ function revertChildOf(parent, id, { action, document }, settings) {
 
 // A revert is only worth starting while its parent still holds the failure
 // of the apply it reverts: not recovered, and no newer attempt running.
-function isStillFailed(parent) {
+function isStillFailed (parent) {
   const newerAttempt =
     parent.lastFailure?.runId != null &&
     parent.gitops.applyRunId !== parent.lastFailure.runId
@@ -95,7 +92,7 @@ function isStillFailed(parent) {
   return parent.state === DEPLOY_FAILED && !newerAttempt
 }
 
-async function cancelRevert(ctx, parentId) {
+async function cancelRevert (ctx, parentId) {
   await writeWithRetry(ctx, parentId, (current) =>
     current.deferred ? { unset: ['deferred', 'revertId'] } : null
   )
@@ -109,7 +106,7 @@ async function cancelRevert(ctx, parentId) {
 // long: re-armed at each held deadline, the pause re-checked, with the
 // held-work alarm (`GITOPS_HELD_ALARM_MS`) raising a pause or a lost `resumed`
 // event that outlasts its threshold.
-async function rearmRevert(ctx, parent) {
+async function rearmRevert (ctx, parent) {
   const passes = (parent.heldPasses ?? 0) + 1
 
   await writeOperation(ctx, parent, {
@@ -120,7 +117,7 @@ async function rearmRevert(ctx, parent) {
 
 // A revert child ended because its parent no longer holds the failure it
 // reverts: nothing publishes it, and the parent is left as it is.
-function cancelChild(ctx, child) {
+function cancelChild (ctx, child) {
   return writeWithRetry(ctx, child._id, (current) =>
     current.slot
       ? {
@@ -141,7 +138,7 @@ function cancelChild(ctx, child) {
   )
 }
 
-async function cancelledChild(ctx, child) {
+async function cancelledChild (ctx, child) {
   const cancelled = await cancelChild(ctx, child)
 
   if (cancelled) {
@@ -160,9 +157,10 @@ async function cancelledChild(ctx, child) {
  * resubmitted or published over the parent's change (plan 5, "Revert").
  * @param {object} ctx
  * @param {object} child - a `team-file.revert` operation
- * @returns {Promise<object|null>} The cancelled child, or null when the parent still holds the failure.
+ * @returns {Promise<object|null>} The cancelled child, or null when the parent
+ *   still holds the failure.
  */
-export async function cancelStaleRevert(ctx, child) {
+async function cancelStaleRevert (ctx, child) {
   const parent = await findOperation(ctx.db, child.parentId)
 
   return parent && isStillFailed(parent) ? null : cancelledChild(ctx, child)
@@ -176,7 +174,7 @@ export async function cancelStaleRevert(ctx, child) {
  * @param {object} parent - the operation that recovered, as written
  * @returns {Promise<'committed'|'cancelled'|'none'>}
  */
-export async function settleRecoveredRevert(ctx, parent) {
+async function settleRecoveredRevert (ctx, parent) {
   const child =
     parent.revertId && (await findOperation(ctx.db, parent.revertId))
 
@@ -198,7 +196,7 @@ export async function settleRecoveredRevert(ctx, parent) {
 // while the file was read. It keeps the revert pending (`deferred`, due at
 // the next sweep) until the child is published, so a stop in between is
 // completed by the sweep.
-function claimChange(ctx, id) {
+function claimChange (ctx, id) {
   return (current) =>
     isStillFailed(current)
       ? {
@@ -210,7 +208,7 @@ function claimChange(ctx, id) {
       : null
 }
 
-async function insertChild(ctx, parent, id, revert) {
+async function insertChild (ctx, parent, id, revert) {
   try {
     await insertOperation(
       ctx.db,
@@ -225,7 +223,7 @@ async function insertChild(ctx, parent, id, revert) {
 }
 
 // The child is published; the parent no longer has a revert pending.
-async function settleClaim(ctx, parentId, id) {
+async function settleClaim (ctx, parentId, id) {
   await publish(ctx, id)
   await writeWithRetry(ctx, parentId, (current) =>
     current.revertId === id && current.deferred
@@ -234,7 +232,7 @@ async function settleClaim(ctx, parentId, id) {
   )
 }
 
-async function createRevert(ctx, parent, id) {
+async function createRevert (ctx, parent, id) {
   const revert = await revertOf(ctx.reader, parent, id)
   const claimed = await writeWithRetry(ctx, parent._id, claimChange(ctx, id))
 
@@ -253,7 +251,7 @@ async function createRevert(ctx, parent, id) {
 // A claimed revert a stop left unfinished: the child is published, or, when
 // it was never created, built again under the same id while the parent
 // still holds the failure.
-async function completeClaim(ctx, parent) {
+async function completeClaim (ctx, parent) {
   const id = parent.revertId
 
   if (await findOperation(ctx.db, id)) {
@@ -287,7 +285,7 @@ async function completeClaim(ctx, parent) {
  * @param {object} parent
  * @returns {Promise<'started'|'cancelled'|'re-armed'>}
  */
-export async function startRevert(ctx, parent) {
+async function startRevert (ctx, parent) {
   if (parent.revertId) {
     return completeClaim(ctx, parent)
   }
@@ -306,3 +304,5 @@ export async function startRevert(ctx, parent) {
 
   return createRevert(ctx, parent, uuidv7())
 }
+
+export { cancelStaleRevert, settleRecoveredRevert, startRevert }
