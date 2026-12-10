@@ -714,6 +714,67 @@ describe('#createPlatformService', () => {
   describe('resolveDeployment', () => {
     const CHOSEN = settingsTag(5)
 
+    describe('reading the releases while the environment loads', () => {
+      const params = {
+        environment: 'qa',
+        release: 'v0.11.0',
+        settings: CHOSEN
+      }
+
+      test('asks for the releases before the environment has finished loading, and for the settings only after', async () => {
+        const finishers = []
+        findRunning.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              finishers.push(() => resolve(null))
+            })
+        )
+
+        const resolved = service.resolveDeployment(params)
+
+        await vi.waitFor(() =>
+          expect(releaseSource.listReleases).toHaveBeenCalledTimes(1)
+        )
+        expect(settingsSource.listReleases).not.toHaveBeenCalled()
+        await vi.waitFor(() => expect(finishers.length).toBeGreaterThan(0))
+        finishers.forEach((finish) => finish())
+
+        await expect(resolved).resolves.toMatchObject({
+          release: { tag: 'v0.11.0' },
+          settings: CHOSEN
+        })
+      })
+
+      test('reads nothing for an environment that is not configured', async () => {
+        await expect(
+          service.resolveDeployment({ ...params, environment: 'nope' })
+        ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
+
+        expect(releaseSource.listReleases).not.toHaveBeenCalled()
+      })
+
+      test('names the environment’s failure, and leaves no release list failure unhandled, when both fail', async () => {
+        findRunning.mockRejectedValue(new Error('runs down'))
+        releaseSource.listReleases.mockRejectedValue(new Error('lists down'))
+
+        await expect(service.resolveDeployment(params)).rejects.toMatchObject({
+          data: { code: 'upstream-unavailable' }
+        })
+      })
+
+      test('still reports the pin it read when a list cannot be read', async () => {
+        const onPinRead = vi.fn()
+        releaseSource.listReleases.mockRejectedValue(new Error('lists down'))
+
+        await expect(
+          service.resolveDeployment(params, { onPinRead })
+        ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
+        expect(onPinRead).toHaveBeenCalledWith(
+          expect.objectContaining({ release: 'v0.10.0' })
+        )
+      })
+    })
+
     test('is the pin as read, the published release with its sha, the settings release with its commit and the order for the environment', async () => {
       // qa runs v0.10.0; infradev (its source) runs v0.12.0.
       await expect(

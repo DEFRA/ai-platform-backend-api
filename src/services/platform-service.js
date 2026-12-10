@@ -212,10 +212,14 @@ async function offeredReleases({ releaseSource, logger }, environment, limit) {
   })
 }
 
-async function getEnvironment(deps, name, options) {
-  if (!deps.settings.environments.includes(name)) {
+function requireConfigured({ settings }, name) {
+  if (!settings.environments.includes(name)) {
     throw notFound()
   }
+}
+
+async function getEnvironment(deps, name, options) {
+  requireConfigured(deps, name)
 
   return upstream(deps.logger, async () =>
     loadEnvironment(deps, name, await deps.reads.registry(), options)
@@ -421,6 +425,19 @@ async function resolveSettings({ settingsSource }, environment, tag) {
   return found.sha
 }
 
+// The published releases, read while the environment is loaded, not after it:
+// they do not depend on it. The settings are not read ahead, as a deployment
+// that is refused or keeps the pin's settings reads none of them. A failure
+// before the list is awaited is marked handled here so it is not reported as
+// unhandled when the environment fails first; it still rejects where awaited.
+function startReleasesRead({ releaseSource }) {
+  const releases = releaseSource.listReleases()
+
+  releases.catch(() => {})
+
+  return releases
+}
+
 /**
  * What a deployment of `release` at `settings` to the environment needs (T4,
  * P7b): the pin as read (its blob SHA is the next write's base), the published
@@ -444,14 +461,15 @@ async function resolveDeployment(
   { environment: name, release: tag, settings },
   { onPinRead } = {}
 ) {
+  requireConfigured(deps, name)
+
+  const releases = startReleasesRead(deps)
   const environment = await getEnvironment(deps, name, { freshPin: true })
 
   onPinRead?.(environment.pinned)
 
   return upstream(deps.logger, async () => {
-    const found = (await deps.releaseSource.listReleases()).find(
-      (release) => release.tag === tag
-    )
+    const found = (await releases).find((release) => release.tag === tag)
 
     if (!found) {
       throw boomWithCode(Boom.notFound, 'No such release', 'release-not-found')
