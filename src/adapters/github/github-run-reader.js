@@ -123,18 +123,32 @@ async function latestPlatformApply(
   access,
   { repository, workflow, environment }
 ) {
+  const readPage = (page) =>
+    readRunsPage(access, { repository, workflow, page })
   let latest = null
   let matchedOn = null
   let lastPage = false
+  let pending = readPage(1)
 
   for (let page = 1; page <= lastPageToRead(matchedOn) && !lastPage; page++) {
-    const runs = await readRunsPage(access, { repository, workflow, page }) // NOSONAR
-
-    const known = { runs, latest, repository, environment }
-
-    latest = await latestReportOf(access, known) // NOSONAR
-    matchedOn ??= latest ? page : null
+    const runs = await pending // NOSONAR
     lastPage = runs.length < RUNS_PAGE_SIZE
+
+    // The next page is read while this page's reports are, not after: it is
+    // read next whatever they hold (a report found here still reads one more
+    // page), so no read is added, only overlapped. A failure of it is raised
+    // where the page is used, not as an unhandled rejection.
+    pending =
+      !lastPage && page < lastPageToRead(matchedOn) ? readPage(page + 1) : null
+    pending?.catch(() => {})
+
+    latest = await latestReportOf(access, {
+      runs,
+      latest,
+      repository,
+      environment
+    }) // NOSONAR
+    matchedOn ??= latest ? page : null
   }
 
   return latest && toApply(latest)
