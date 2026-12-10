@@ -624,6 +624,93 @@ describe('#createPlatformService', () => {
     })
   })
 
+  describe('reads shared between requests', () => {
+    const PAGE = { environment: 'infradev' }
+    let environmentRegistry
+    let clockAt
+
+    function createCaching() {
+      environmentRegistry = { getEnvironments: vi.fn(async () => registry) }
+
+      return create({
+        environmentRegistry,
+        environmentCacheMs: 1000,
+        runningCacheMs: 1000,
+        now: () => clockAt
+      })
+    }
+
+    beforeEach(() => {
+      clockAt = 0
+    })
+
+    test('a page load that asks for the releases and the settings together reads the registry, the pin and what runs once', async () => {
+      const caching = createCaching()
+
+      await Promise.all([
+        caching.listReleases(PAGE),
+        caching.listSettings(PAGE)
+      ])
+
+      expect(environmentRegistry.getEnvironments).toHaveBeenCalledTimes(1)
+      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(1)
+      expect(findRunning).toHaveBeenCalledTimes(1)
+    })
+
+    test('lists of environments reads what each runs once, though one promotes from another', async () => {
+      await createCaching().listEnvironments()
+
+      expect(findRunning.mock.calls.map(([, name]) => name).sort()).toEqual([
+        'infradev',
+        'qa'
+      ])
+    })
+
+    test('reads them again once their lifetime has passed', async () => {
+      const caching = createCaching()
+
+      await caching.listReleases(PAGE)
+      clockAt = 1000
+      await caching.listReleases(PAGE)
+
+      expect(environmentRegistry.getEnvironments).toHaveBeenCalledTimes(2)
+      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(2)
+      expect(findRunning).toHaveBeenCalledTimes(2)
+    })
+
+    test('a deployment reads the pin again, as its blob sha is the base of the next write, but not the registry or what runs', async () => {
+      const caching = createCaching()
+
+      await caching.listReleases(PAGE)
+      pins.infradev = { ...pin('v0.12.0'), sha: 'blob-2' }
+
+      await expect(
+        caching.resolveDeployment({
+          ...PAGE,
+          release: 'v0.13.0',
+          settings: settingsTag(5)
+        })
+      ).resolves.toMatchObject({ pin: { sha: 'blob-2' } })
+
+      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(2)
+      expect(environmentRegistry.getEnvironments).toHaveBeenCalledTimes(1)
+      expect(findRunning).toHaveBeenCalledTimes(1)
+    })
+
+    test('never keeps a read that failed: the next request reads again', async () => {
+      const caching = createCaching()
+
+      findRunning.mockRejectedValueOnce(new Error('GitHub is down'))
+
+      await expect(caching.listReleases(PAGE)).rejects.toMatchObject({
+        data: { code: 'upstream-unavailable' }
+      })
+      await expect(caching.listReleases(PAGE)).resolves.toMatchObject({
+        environment: 'infradev'
+      })
+    })
+  })
+
   describe('resolveDeployment', () => {
     const CHOSEN = settingsTag(5)
 
