@@ -153,12 +153,14 @@ describe('the GitHub run reader', () => {
 
       expect(logger.info).toHaveBeenCalledWith(
         expect.objectContaining({
-          githubRoute:
-            'GET /repos/{owner}/{repo}/actions/artifacts/' +
-            '{artifact_id}/{archive_format}',
-          durationMs: expect.any(Number),
-          statusCode: 200,
-          outcome: 'success'
+          event: expect.objectContaining({
+            action:
+              'GET /repos/{owner}/{repo}/actions/artifacts/' +
+              '{artifact_id}/{archive_format}',
+            duration: expect.any(Number),
+            outcome: 'success'
+          }),
+          http: { response: { status_code: 200 } }
         }),
         'GitHub read completed'
       )

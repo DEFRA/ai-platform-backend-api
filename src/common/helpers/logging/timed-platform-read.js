@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import { readLogFields } from './read-log-fields.js'
+
 /**
  * Times a named platform stage without logging its inputs, results or errors.
  * The logger's tracing mixin supplies the current CDP trace ID.
@@ -10,26 +12,28 @@ import { randomUUID } from 'node:crypto'
  * @returns {Promise<T>}
  */
 async function timedPlatformRead (logger, platformStage, read) {
-  const fields = { platformStage, platformReadId: randomUUID() }
+  const started = { action: platformStage, reference: randomUUID() }
   const startedAt = Date.now()
-  logger.info(fields, 'Platform read started')
+  logger.info(readLogFields(started), 'Platform read started')
 
   try {
     const result = await read()
     logger.info(
-      { ...fields, durationMs: Date.now() - startedAt, outcome: 'success' },
+      readLogFields(started, {
+        durationMs: Date.now() - startedAt,
+        outcome: 'success'
+      }),
       'Platform read completed'
     )
     return result
   } catch (error) {
     const statusCode = error?.output?.statusCode ?? error?.statusCode
     logger.warn(
-      {
-        ...fields,
+      readLogFields(started, {
         durationMs: Date.now() - startedAt,
         outcome: 'failure',
         ...(Number.isInteger(statusCode) && { statusCode })
-      },
+      }),
       'Platform read failed'
     )
     throw error

@@ -41,14 +41,16 @@ describe('timing a platform read', () => {
       expect(entries).toHaveLength(2)
       expect(entries[0]).toMatchObject({
         msg: 'Platform read started',
-        platformStage: 'release-list'
+        event: { action: 'release-list' }
       })
       expect(entries[1]).toMatchObject({
         msg: 'Platform read completed',
-        platformReadId: entries[0].platformReadId,
-        platformStage: 'release-list',
-        durationMs: 125,
-        outcome: 'success'
+        event: {
+          action: 'release-list',
+          reference: entries[0].event.reference,
+          duration: 125_000_000,
+          outcome: 'success'
+        }
       })
       expect(JSON.stringify(entries)).not.toContain('private-document')
     }
@@ -69,12 +71,14 @@ describe('timing a platform read', () => {
       await expect(call).rejects.toBe(error)
       expect(entries[1]).toMatchObject({
         msg: 'Platform read failed',
-        platformStage: 'change-history',
-        platformReadId: entries[0].platformReadId,
-        durationMs: 250,
-        outcome: 'failure'
+        event: {
+          action: 'change-history',
+          reference: entries[0].event.reference,
+          duration: 250_000_000,
+          outcome: 'failure'
+        }
       })
-      expect(entries[1].statusCode).toBe(statusCode)
+      expect(entries[1].http?.response.status_code).toBe(statusCode)
       expect(JSON.stringify(entries)).not.toContain('private-error')
     }
   )

@@ -79,18 +79,20 @@ describe('the conditional GitHub reader', () => {
       const [started, completed] = logger.info.mock.calls
       expect(started).toEqual([
         {
-          githubReadId: expect.any(String),
-          githubRoute: ROUTE,
-          githubRepository: 'DEFRA/ai-platform-tenants'
+          event: { action: ROUTE, reference: expect.any(String) },
+          url: { path: '/DEFRA/ai-platform-tenants/' }
         },
         'GitHub read started'
       ])
       expect(completed).toEqual([
         {
-          ...started[0],
-          durationMs: 125,
-          statusCode: 200,
-          outcome: 'success'
+          event: {
+            ...started[0].event,
+            duration: 125_000_000,
+            outcome: 'success'
+          },
+          url: started[0].url,
+          http: { response: { status_code: 200 } }
         },
         'GitHub read completed'
       ])
@@ -112,14 +114,16 @@ describe('the conditional GitHub reader', () => {
 
       expect(logger.warn).toHaveBeenCalledWith(
         expect.objectContaining({
-          githubRoute: ROUTE,
-          durationMs: 0,
-          statusCode: 503,
-          timedOut: false,
-          outcome: 'failure'
+          event: expect.objectContaining({
+            action: ROUTE,
+            duration: 0,
+            outcome: 'failure'
+          }),
+          http: { response: { status_code: 503 } }
         }),
         'GitHub read failed'
       )
+      expect(logger.warn.mock.calls[0][0].event.reason).toBeUndefined()
       expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(
         'private-error'
       )
@@ -136,14 +140,17 @@ describe('the conditional GitHub reader', () => {
     await reader.read(createOctokit(), ROUTE, params())
 
     expect(logger.info).toHaveBeenLastCalledWith(
-      expect.objectContaining({ statusCode: 304, outcome: 'not-modified' }),
+      expect.objectContaining({
+        event: expect.objectContaining({ outcome: 'success' }),
+        http: { response: { status_code: 304 } }
+      }),
       'GitHub read completed'
     )
     expect(logger.warn).not.toHaveBeenCalled()
     const starts = logger.info.mock.calls.filter(
       ([, message]) => message === 'GitHub read started'
     )
-    expect(starts[0][0].githubReadId).not.toBe(starts[1][0].githubReadId)
+    expect(starts[0][0].event.reference).not.toBe(starts[1][0].event.reference)
   })
 
   test(
@@ -174,12 +181,12 @@ describe('the conditional GitHub reader', () => {
       const starts = logger.info.mock.calls
         .filter(([, message]) => message === 'GitHub read started')
         .map(([fields]) => fields)
-      expect(starts.map(({ githubResource }) => githubResource)).toEqual([
-        'registry.json',
-        'schemas/pin.schema.json',
-        'repository-content'
+      expect(starts.map(({ url }) => url.path)).toEqual([
+        '/DEFRA/ai-platform-tenants/registry.json',
+        '/DEFRA/ai-platform-tenants/schemas/pin.schema.json',
+        '/DEFRA/ai-platform-tenants/repository-content'
       ])
-      expect(starts.every(({ githubPage }) => githubPage === 2)).toBe(true)
+      expect(starts.every(({ url }) => url.query === 'page=2')).toBe(true)
       expect(JSON.stringify(logger.info.mock.calls)).not.toMatch(
         /private-file|private-ref/
       )
@@ -222,7 +229,12 @@ describe('the conditional GitHub reader', () => {
       ).rejects.toThrow()
 
       expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ timedOut: true, outcome: 'failure' }),
+        expect.objectContaining({
+          event: expect.objectContaining({
+            outcome: 'failure',
+            reason: 'timeout'
+          })
+        }),
         'GitHub read failed'
       )
     }
