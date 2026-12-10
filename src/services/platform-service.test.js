@@ -147,7 +147,7 @@ describe('#createPlatformService', () => {
 
     const completed = logger.info.mock.calls
       .filter(([, message]) => message === 'Platform read completed')
-      .map(([fields]) => fields.platformStage)
+      .map(([fields]) => fields.event.action)
     expect(completed.sort()).toEqual([...stages].sort())
     expect(logger.warn).not.toHaveBeenCalled()
   })
@@ -297,9 +297,11 @@ describe('#createPlatformService', () => {
       expect(logger.warn).toHaveBeenCalled()
       expect(logger.warn).toHaveBeenCalledWith(
         expect.objectContaining({
-          platformStage: 'change-history',
-          outcome: 'failure',
-          statusCode: 502
+          event: expect.objectContaining({
+            action: 'change-history',
+            outcome: 'failure'
+          }),
+          http: { response: { status_code: 502 } }
         }),
         'Platform read failed'
       )
