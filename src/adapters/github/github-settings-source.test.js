@@ -278,29 +278,36 @@ describe('#createGithubSettingsSource isOnMain', () => {
     }
   )
 
-  test('revalidates with the last ETag and reuses the cached compare on a 304', async () => {
-    const source = createSource({ reader: createConditionalReader() })
+  test('keeps the answer that a commit is on main, as it stays an ancestor of main', async () => {
+    const source = createSource()
 
     nock(GITHUB_API)
       .get(COMPARE)
       .query({ per_page: '1' })
-      .reply(200, comparison('ahead'), { etag: '"compare-5"' })
-    await source.isOnMain(sha(5))
-
-    const revalidated = []
-
-    nock(GITHUB_API)
-      .get(COMPARE)
-      .query({ per_page: '1' })
-      .matchHeader('if-none-match', (value) => {
-        revalidated.push(value)
-        return true
-      })
-      .reply(304)
+      .reply(200, comparison('ahead'))
 
     await expect(source.isOnMain(sha(5))).resolves.toBe(true)
-    expect(revalidated).toEqual(['"compare-5"'])
+    await expect(source.isOnMain(sha(5))).resolves.toBe(true)
   })
+
+  test.each([
+    ['behind', (it) => it.reply(200, comparison('behind'))],
+    ['unknown to GitHub', (it) => it.reply(404, { message: 'Not Found' })]
+  ])(
+    'asks again about a commit found %s, as it can reach main later',
+    async (_name, notYet) => {
+      const source = createSource()
+
+      notYet(nock(GITHUB_API).get(COMPARE).query({ per_page: '1' }))
+      await expect(source.isOnMain(sha(5))).resolves.toBe(false)
+
+      nock(GITHUB_API)
+        .get(COMPARE)
+        .query({ per_page: '1' })
+        .reply(200, comparison('ahead'))
+      await expect(source.isOnMain(sha(5))).resolves.toBe(true)
+    }
+  )
 
   test.each([
     ['a 5xx', (it) => it.reply(503, {})],

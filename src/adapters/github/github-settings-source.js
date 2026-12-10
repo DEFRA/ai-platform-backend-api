@@ -1,6 +1,7 @@
 import { config } from '#/config.js'
 import { statusCodes } from '#/common/constants/status-codes.js'
 import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { createTtlCache } from '#/common/helpers/ttl-cache.js'
 import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
 import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
 import {
@@ -39,8 +40,6 @@ function requireSha(sha) {
 // a commit GitHub does not hold is not (false, an answer); any other failure
 // is `502 upstream-unavailable`, never a guess.
 async function readIsOnMain(read, sha) {
-  requireSha(sha)
-
   try {
     const compared = await read(
       'GET /repos/{owner}/{repo}/compare/{basehead}',
@@ -75,13 +74,15 @@ async function readIsOnMain(read, sha) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
+ * @param {number} [deps.listTtlMs] - how long the release list is kept (config `platform.releasesCacheMs` when not given)
  * @returns {import('#/adapters/release-source.js').SettingsSource}
  */
 export function createGithubSettingsSource({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
-  timeoutMs = DEFAULT_TIMEOUT_MS
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  listTtlMs
 } = {}) {
   let client = null
 
@@ -94,11 +95,24 @@ export function createGithubSettingsSource({
   }
 
   const shared = { repo, createClient: sharedClient, reader, timeoutMs }
-  const { listReleases } = createGithubReleaseSource(shared)
+  const { listReleases } = createGithubReleaseSource({ ...shared, listTtlMs })
   const read = createRepoRead(shared)
+  // A commit that is an ancestor of `main` stays one, so that answer is kept;
+  // any other may change, so it is asked again.
+  const onMain = createTtlCache({ ttlMs: Infinity })
 
   return {
     listReleases,
-    isOnMain: (sha) => readIsOnMain(read, sha)
+    async isOnMain(sha) {
+      requireSha(sha)
+
+      const found = await onMain.get(sha, () => readIsOnMain(read, sha))
+
+      if (!found) {
+        onMain.invalidate(sha)
+      }
+
+      return found
+    }
   }
 }

@@ -323,21 +323,37 @@ describe('#config tenant orchestrator and GitOps', () => {
     expect(config.get('aipEnvironments')).toEqual({})
   })
 
-  test('reads the platform repositories from DEFRA/ai-platform-infra and DEFRA/ai-platform-environments, and takes them from the environment', async () => {
-    const defaults = (await loadConfig({})).config
+  test('reads the platform repositories from DEFRA/ai-platform-infra and DEFRA/ai-platform-environments, keeps what it reads for seconds, and takes them from the environment', async () => {
+    // The test setup turns the caches off; these are the values a deployment gets.
+    const defaults = (
+      await loadConfig({
+        PLATFORM_RELEASES_CACHE_MS: undefined,
+        PLATFORM_ENVIRONMENT_CACHE_MS: undefined,
+        PLATFORM_RUNNING_CACHE_MS: undefined
+      })
+    ).config
 
     expect(defaults.get('platform')).toEqual({
       releasesRepo: 'DEFRA/ai-platform-infra',
-      environmentsRepo: 'DEFRA/ai-platform-environments'
+      environmentsRepo: 'DEFRA/ai-platform-environments',
+      releasesCacheMs: 30000,
+      environmentCacheMs: 5000,
+      runningCacheMs: 10000
     })
 
     const { config } = await loadConfig({
       PLATFORM_RELEASES_REPO: 'ORG/infra',
-      PLATFORM_ENVIRONMENTS_REPO: 'ORG/environments'
+      PLATFORM_ENVIRONMENTS_REPO: 'ORG/environments',
+      PLATFORM_RELEASES_CACHE_MS: '1000',
+      PLATFORM_ENVIRONMENT_CACHE_MS: '2000',
+      PLATFORM_RUNNING_CACHE_MS: '3000'
     })
 
     expect(config.get('platform.releasesRepo')).toBe('ORG/infra')
     expect(config.get('platform.environmentsRepo')).toBe('ORG/environments')
+    expect(config.get('platform.releasesCacheMs')).toBe(1000)
+    expect(config.get('platform.environmentCacheMs')).toBe(2000)
+    expect(config.get('platform.runningCacheMs')).toBe(3000)
   })
 
   const SQS_ENV = {

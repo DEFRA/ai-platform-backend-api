@@ -12,6 +12,12 @@ import {
 // instance does (design C #control-plane); the default is Infradev.
 process.env.TEAM_ENVIRONMENTS ??= 'sandbox'
 
+// Platform reads are not cached in tests, so each test sees its own fakes; the
+// tests of the caches give their own lifetimes.
+process.env.PLATFORM_RELEASES_CACHE_MS ??= '0'
+process.env.PLATFORM_ENVIRONMENT_CACHE_MS ??= '0'
+process.env.PLATFORM_RUNNING_CACHE_MS ??= '0'
+
 // The identifiers every test token is checked against; the test helper signs
 // tokens for them and serves the signing keys.
 process.env.PORTAL_AUTH_TENANT_ID = TENANT_ID
