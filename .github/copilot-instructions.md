@@ -2,6 +2,10 @@
 
 **ai-platform-backend-api** — Core Delivery Platform (CDP) Node.js backend. Hapi JSON API with MongoDB persistence, AWS/Azure integration, and enterprise-grade observability.
 
+## Standards come first
+
+Always follow the Defra standards and the AICE skills kept in the [ai-platform-agents skills folder](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills) (`javascript-style-guide`, `javascript-testing-standards`, `javascript-review-standards`, `aip-defra-standards`). This file holds repo facts only (layout, commands, contracts); it adds no style, testing or review rules of its own. If anything here conflicts with a Defra standard or an AICE skill, the standard wins; raise the conflict as a divergence to fix.
+
 ## Architecture
 
 - **Layered structure**:
@@ -22,15 +26,13 @@
   - Watch mode: `npm test:watch`
   - Coverage thresholds are enforced in CI
 - **Linting**:
-  - ESLint with the full neostandard style rules (no `noStyle`): `npm run lint` (--fix available via `npm run lint:fix`). There is no Prettier; neostandard is the only formatter for JavaScript. Lines are at most 80 characters (`@stylistic/max-len`, URLs excepted); wrap long code, strings and comments rather than disabling the rule.
+  - `npm run lint` (`npm run lint:fix` to fix); the lint rules follow the AICE style guide.
   - Pre-commit hook: `npm run git:pre-commit-hook` runs security audit, lint, and tests
 - **Production**: `npm start` (NODE_ENV=production, loads `.env` if available)
 - **Security**: `npm run security-audit` — blocks on critical-level vulnerabilities
 
 ## Conventions
 
-- **JSDoc**: Every exported function has JSDoc comments.
-- **Exports at the bottom**: Declare without `export`, then list every name in one `export { ... }` block after all other code, one name per line.
 - **Routes are thin**: Validate input with Joi, reject unknown keys for payload/query/path schemas (`.unknown(false)`), allow unrelated transport headers where required (`.unknown(true)`), then call exactly one service method, then map and return the result.
 - **Services own business logic**: Services orchestrate data access, validation, and external integrations. They do not perform HTTP request/response handling.
 - **Dependency injection via server.app**: Services access MongoDB, config, and other dependencies through the injected `server.app` container, not via direct imports or global state.
@@ -52,12 +54,6 @@
 - **Backend GitHub tokens are read-only.** `createGithubAppClient` needs explicit `repositoryNames` and `permissions`, refuses any `write` permission and any request that is not a GET or HEAD. Do not add a write call or widen the allow-list; dispatch belongs to the GitOps worker.
 - **The schema source is `src/contracts/aip-gitops`**, vendored from `ai-platform-infra`. Change it only with `npm run contracts:sync -- {ref}`, never by hand; `npm run contracts:check` runs in CI. See [message-contracts.instructions.md](instructions/message-contracts.instructions.md).
 
-## Engineering standards (AICE)
-
-The Defra AICE JavaScript skills live in one place, the [ai-platform-agents skills folder](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills): [javascript-style-guide](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills/javascript-style-guide), [javascript-testing-standards](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills/javascript-testing-standards) and [javascript-review-standards](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills/javascript-review-standards) (no `javascript-design-language`; this is a JSON API with no UI). They come from [DEFRA/aice-team](https://github.com/DEFRA/aice-team). Read them there rather than re-deriving their rules from memory. This codebase must follow them, in addition to this repo's own conventions above. Key points: ES modules with named exports only (no default exports); function declarations over arrow functions except for callbacks; classes only when state/dependencies genuinely need encapsulating, otherwise factory or standalone functions; exact-pinned dependency versions (no `^`/`~`); `vi.mock()` only for modules this repo owns, `nock` for network calls, never a hand-rolled stand-in for a third-party type. Where this file differs from the AICE guide, raise it as a divergence to fix, not a rule to keep; where it is silent, follow AICE.
-
-**Keeping AICE skills current**: refresh them in `ai-platform-agents`, not here. This repo holds no copy.
-
 ## Code Quality and Design Principles
 
 - Apply SOLID principles pragmatically to JS modules (not just classes):
@@ -74,7 +70,6 @@ The Defra AICE JavaScript skills live in one place, the [ai-platform-agents skil
 - **Routes (URL paths)**: lowercase, plural resource nouns with hyphens (e.g. `/v1/models`, `/v1/credentials`).
 - **Environment variables**: `UPPER_SNAKE_CASE`.
 - **Config keys**: `lowerCamelCase`, accessed via the `convict`-based config module for application configuration reads; test/setup/bootstrap code may set `process.env` directly when required.
-- **Test files**: `<name>.test.js` under `tests/`, never beside the source: `tests/unit/` mirrors `src/` exactly for a test that imports a module and calls it; `tests/integration/` mirrors `src/` for a test that drives an entry point (route, plugin or handler, anything using `server.inject`); shared helpers, fakes and contract suites live in `tests/fixtures/`.
 
 ## Branching and version control
 
@@ -100,9 +95,6 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Standalone `joi`, not the deprecated `@hapi/joi`.
 - Native `mongodb` driver, not `mongoose`.
 - Native `fetch`/`undici`, not `request` or `axios`.
-- `neostandard` with its style rules on, not bare `eslint`/`prettier`/`standard` configs; there is no Prettier.
-- No TypeScript without an approved exception — vanilla JS with JSDoc.
-- No `lodash` or `moment` — use native JS methods instead.
 - New dependencies must be widely used, actively maintained, and compatible with the current Node.js LTS.
 
 ## Security
@@ -118,7 +110,6 @@ This repo already complies with Defra's dependency guidance — keep it that way
 
 ## Documentation
 
-- Write JSDoc comments for exported functions (already an established convention above).
 - Keep the README up to date with setup, run, and environment variable changes.
 - Keep every `.md` file you create or edit (plans, READMEs, instructions, notes) short, accurate and consolidated: no padding, no repeated detail, no long history. Link to the authoritative source instead of copying it, and update an existing section rather than appending a new one. Explain at length in chat if useful; the documents stay concise.
 - Document breaking changes in PR descriptions.

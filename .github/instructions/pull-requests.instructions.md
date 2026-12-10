@@ -22,7 +22,7 @@ applyTo: '**'
 - **Concurrency.** Non-atomic multi-step writes hold a `mongo-locks` lock, released in `finally`. Mongo queries use the driver's query objects, never concatenated input.
 - **Adapters.** Services depend on a port (`CredentialIssuer`, `CredentialVault`, `CatalogueSource`), never on a concrete adapter; a real adapter has a shared contract test with the mock.
 - **API.** RESTful JSON: right method and status, `Location` on `201`, plural nouns.
-- **Style.** ES modules with named exports, function declarations, JSDoc on exports, exact-pinned dependencies, no lodash, moment or mongoose.
+- **Style and tests.** Follow the AICE style, testing and review skills in ai-platform-agents; lint and the tests enforce them.
 - **Tests** under `tests/` (`tests/unit/` or `tests/integration/`, mirroring `src/`) as `<name>.test.js`; `nock` for network; coverage does not fall.
 
 ## Requesting review
