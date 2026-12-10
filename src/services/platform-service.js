@@ -3,9 +3,9 @@ import { createLogger } from '../common/helpers/logging/logger.js'
 import {
   timedPlatformRead
 } from '../common/helpers/logging/timed-platform-read.js'
-import { pinPathOf } from '../common/helpers/pin-path.js'
 import { SETTINGS_PIN_SCHEMA } from '../common/helpers/pin-schema.js'
 import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
+import { config } from '../config.js'
 import { createPlatformChanges } from './platform-changes.js'
 import {
   isOutOfOrder,
@@ -13,6 +13,7 @@ import {
   orderOf,
   settingsOrderOf
 } from './platform-order.js'
+import { createPlatformReads } from './platform-reads.js'
 import { findRunning as readRunning } from './platform-runs.js'
 
 /** Releases are offered this many at a time (design F, choice Y). */
@@ -100,25 +101,13 @@ async function upstream (logger, read) {
   }
 }
 
-async function loadEnvironment (
-  { teamFileReader, findRunning, runDeps, logger },
-  name,
-  registry
-) {
+async function loadEnvironment ({ reads }, name, registry, { freshPin } = {}) {
   const promotesFrom =
     registry.find((entry) => entry.name === name)?.promotesFrom ?? null
   const [pin, runs, sourceRuns] = await Promise.all([
-    timedPlatformRead(logger, 'current-pin', () =>
-      teamFileReader.getCurrentDocument({ path: pinPathOf(name) })
-    ),
-    timedPlatformRead(logger, 'running-state', () =>
-      findRunning(runDeps, name)
-    ),
-    promotesFrom
-      ? timedPlatformRead(logger, 'promotion-source-state', () =>
-        findRunning(runDeps, promotesFrom)
-      )
-      : null
+    reads.pin(name, { fresh: freshPin }),
+    reads.running(name),
+    promotesFrom ? reads.running(promotesFrom, 'promotion-source-state') : null
   ])
 
   return {
@@ -234,19 +223,17 @@ async function offeredReleases (
   })
 }
 
-async function getEnvironment (deps, name) {
-  if (!deps.settings.environments.includes(name)) {
+function requireConfigured ({ settings }, name) {
+  if (!settings.environments.includes(name)) {
     throw notFound()
   }
+}
+
+async function getEnvironment (deps, name, options) {
+  requireConfigured(deps, name)
 
   return upstream(deps.logger, async () =>
-    loadEnvironment(
-      deps,
-      name,
-      await timedPlatformRead(deps.logger, 'environment-registry', () =>
-        deps.environmentRegistry.getEnvironments()
-      )
-    )
+    loadEnvironment(deps, name, await deps.reads.registry(), options)
   )
 }
 
@@ -487,6 +474,19 @@ async function resolveSettings ({ settingsSource }, environment, tag) {
   return found.sha
 }
 
+// The published releases, read while the environment is loaded, not after it:
+// they do not depend on it. The settings are not read ahead, as a deployment
+// that is refused or keeps the pin's settings reads none of them. A failure
+// before the list is awaited is marked handled here so it is not reported as
+// unhandled when the environment fails first; it still rejects where awaited.
+function startReleasesRead ({ releaseSource }) {
+  const releases = releaseSource.listReleases()
+
+  releases.catch(() => {})
+
+  return releases
+}
+
 /**
  * What a deployment of `release` at `settings` to the environment needs (T4,
  * P7b): the pin as read (its blob SHA is the next write's base), the published
@@ -525,14 +525,15 @@ async function resolveDeployment (
   { environment: name, release: tag, settings },
   { onPinRead } = {}
 ) {
-  const environment = await getEnvironment(deps, name)
+  requireConfigured(deps, name)
+
+  const releases = startReleasesRead(deps)
+  const environment = await getEnvironment(deps, name, { freshPin: true })
 
   onPinRead?.(environment.pinned)
 
   return upstream(deps.logger, async () => {
-    const found = (await deps.releaseSource.listReleases()).find(
-      (release) => release.tag === tag
-    )
+    const found = (await releases).find((release) => release.tag === tag)
 
     if (!found) {
       throw boomWithCode(Boom.notFound, 'No such release', 'release-not-found')
@@ -586,11 +587,7 @@ async function resolveDeployment (
  */
 function listEnvironments (deps) {
   return upstream(deps.logger, async () => {
-    const registry = await timedPlatformRead(
-      deps.logger,
-      'environment-registry',
-      () => deps.environmentRegistry.getEnvironments()
-    )
+    const registry = await deps.reads.registry()
 
     return Promise.all(
       deps.settings.environments.map((name) =>
@@ -623,6 +620,12 @@ function listEnvironments (deps) {
  *   deps.settings - the GitOps settings: the deployments repository and the
  *   configured environments (D8)
  * @param {typeof readRunning} [deps.findRunning]
+ * @param {number} [deps.environmentCacheMs] - how long the registry and a pin
+ *   are kept for the pages; a deployment reads the pin again (config
+ *   `platform.environmentCacheMs` when not given)
+ * @param {number} [deps.runningCacheMs] - how long what an environment runs is
+ *   kept (config `platform.runningCacheMs` when not given)
+ * @param {() => number} [deps.now]
  * @param {Pick<import('pino').Logger, 'info'|'warn'>} [deps.logger]
  */
 function createPlatformService ({
@@ -634,23 +637,28 @@ function createPlatformService ({
   runReader,
   settings,
   findRunning = readRunning,
+  environmentCacheMs = config.get('platform.environmentCacheMs'),
+  runningCacheMs = config.get('platform.runningCacheMs'),
+  now,
   logger = createLogger()
 }) {
   const repository = settings.repositories.deployments
+  const runDeps = { db, teamFileReader, runReader, repository }
   const deps = {
-    teamFileReader,
     releaseSource,
     settingsSource,
-    environmentRegistry,
     settings,
-    findRunning,
     logger,
-    runDeps: {
-      db,
+    reads: createPlatformReads({
       teamFileReader,
-      runReader,
-      repository
-    }
+      environmentRegistry,
+      findRunning,
+      runDeps,
+      logger,
+      environmentCacheMs,
+      runningCacheMs,
+      now
+    })
   }
   const changes = createPlatformChanges({
     db,

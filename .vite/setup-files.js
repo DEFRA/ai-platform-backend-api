@@ -14,6 +14,12 @@ import {
 // the config reads these when it is imported, before any hook can run.
 process.env.TEAM_ENVIRONMENTS ??= 'sandbox'
 
+// Platform reads are not cached in tests, so each test sees its own fakes; the
+// tests of the caches give their own lifetimes.
+process.env.PLATFORM_RELEASES_CACHE_MS ??= '0'
+process.env.PLATFORM_ENVIRONMENT_CACHE_MS ??= '0'
+process.env.PLATFORM_RUNNING_CACHE_MS ??= '0'
+
 // The identifiers every test token is checked against; the test helper signs
 // tokens for them and serves the signing keys. Not restored, for the same
 // reason (vi.stubEnv would be dropped by a test's vi.unstubAllEnvs).

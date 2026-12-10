@@ -711,6 +711,107 @@ describe('the GitHub run reader', () => {
       }
     )
 
+    describe('overlapping the next page with the reports of this one', () => {
+      const PAGE_SIZE = 30
+
+      // A reader whose workflow-run pages answer at once and whose artifact
+      // lists wait for `openGate`, so what is asked while reports are being
+      // read can be seen.
+      function createGatedReader (pages) {
+        let openGate
+        const gate = new Promise((resolve) => {
+          openGate = resolve
+        })
+        const asked = []
+        const reader = {
+          read: vi.fn(async (_client, route, requested) => {
+            if (route.includes('/workflows/')) {
+              asked.push(`runs page ${requested.page}`)
+
+              return { workflow_runs: pages[requested.page - 1] ?? [] }
+            }
+
+            asked.push('artifacts')
+            await gate
+
+            return { artifacts: [] }
+          })
+        }
+
+        return {
+          asked,
+          openGate,
+          reportReader: createGithubRunReader({
+            createClient: () => ({}),
+            reader
+          })
+        }
+      }
+
+      function runs (count, from = 1) {
+        return Array.from({ length: count }, (_, index) =>
+          apiRun({ id: from + index })
+        )
+      }
+
+      test('reads the next page while reports are being read', async () => {
+        const { asked, openGate, reportReader } = createGatedReader([
+          runs(PAGE_SIZE),
+          runs(2, 100)
+        ])
+
+        const latest = reportReader.getLatestPlatformApply(params)
+
+        await vi.waitFor(() => expect(asked).toContain('runs page 2'))
+        expect(asked.filter((read) => read === 'artifacts')).toHaveLength(1)
+
+        openGate()
+        await expect(latest).resolves.toBeNull()
+      })
+
+      test('asks for no further page after one that is not full', async () => {
+        const { asked, openGate, reportReader } = createGatedReader([runs(3)])
+
+        openGate()
+        await reportReader.getLatestPlatformApply(params)
+
+        expect(asked.filter((read) => read.startsWith('runs'))).toEqual([
+          'runs page 1'
+        ])
+      })
+
+      test('asks for no page past the cap', async () => {
+        const full = Array.from({ length: 12 }, () => runs(PAGE_SIZE))
+        const { asked, openGate, reportReader } = createGatedReader(full)
+
+        openGate()
+        await reportReader.getLatestPlatformApply(params)
+
+        expect(asked.filter((read) => read.startsWith('runs'))).toHaveLength(10)
+      })
+
+      test('raises a failed next-page read where it is used', async () => {
+        const reader = {
+          read: vi.fn(async (_client, route, requested) => {
+            if (route.includes('/workflows/') && requested.page === 2) {
+              throw Object.assign(new Error('Bad Gateway'), { status: 502 })
+            }
+
+            return route.includes('/workflows/')
+              ? { workflow_runs: runs(PAGE_SIZE) }
+              : { artifacts: [] }
+          })
+        }
+
+        await expect(
+          createGithubRunReader({
+            createClient: () => ({}),
+            reader
+          }).getLatestPlatformApply(params)
+        ).rejects.toMatchObject({ status: 502 })
+      })
+    })
+
     test.each([
       ['no completed run', []],
       ['a run whose report says it did not succeed', [30]]

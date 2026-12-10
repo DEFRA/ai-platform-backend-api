@@ -714,8 +714,156 @@ describe('the platform service', () => {
     })
   })
 
+  describe('reads shared between requests', () => {
+    const PAGE = { environment: 'infradev' }
+    let environmentRegistry
+    let clockAt
+
+    function createCaching () {
+      environmentRegistry = { getEnvironments: vi.fn(async () => registry) }
+
+      return create({
+        environmentRegistry,
+        environmentCacheMs: 1000,
+        runningCacheMs: 1000,
+        now: () => clockAt
+      })
+    }
+
+    beforeEach(() => {
+      clockAt = 0
+    })
+
+    test('a page load reads the registry, pin and runs once', async () => {
+      const caching = createCaching()
+
+      await Promise.all([
+        caching.listReleases(PAGE),
+        caching.listSettings(PAGE)
+      ])
+
+      expect(environmentRegistry.getEnvironments).toHaveBeenCalledTimes(1)
+      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(1)
+      expect(findRunning).toHaveBeenCalledTimes(1)
+    })
+
+    test('reads what each environment runs once', async () => {
+      await createCaching().listEnvironments()
+
+      expect(findRunning.mock.calls.map(([, name]) => name).sort()).toEqual([
+        'infradev',
+        'qa'
+      ])
+    })
+
+    test('reads them again once their lifetime has passed', async () => {
+      const caching = createCaching()
+
+      await caching.listReleases(PAGE)
+      clockAt = 1000
+      await caching.listReleases(PAGE)
+
+      expect(environmentRegistry.getEnvironments).toHaveBeenCalledTimes(2)
+      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(2)
+      expect(findRunning).toHaveBeenCalledTimes(2)
+    })
+
+    test('a deployment reads the pin again, not the rest', async () => {
+      const caching = createCaching()
+
+      await caching.listReleases(PAGE)
+      pins.infradev = { ...pin('v0.12.0'), sha: 'blob-2' }
+
+      await expect(
+        caching.resolveDeployment({
+          ...PAGE,
+          release: 'v0.13.0',
+          settings: settingsTag(5)
+        })
+      ).resolves.toMatchObject({ pin: { sha: 'blob-2' } })
+
+      expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(2)
+      expect(environmentRegistry.getEnvironments).toHaveBeenCalledTimes(1)
+      expect(findRunning).toHaveBeenCalledTimes(1)
+    })
+
+    test('never keeps a read that failed', async () => {
+      const caching = createCaching()
+
+      findRunning.mockRejectedValueOnce(new Error('GitHub is down'))
+
+      await expect(caching.listReleases(PAGE)).rejects.toMatchObject({
+        data: { code: 'upstream-unavailable' }
+      })
+      await expect(caching.listReleases(PAGE)).resolves.toMatchObject({
+        environment: 'infradev'
+      })
+    })
+  })
+
   describe('resolving a deployment', () => {
     const CHOSEN = settingsTag(5)
+
+    describe('reading the releases while the environment loads', () => {
+      const params = {
+        environment: 'qa',
+        release: 'v0.11.0',
+        settings: CHOSEN
+      }
+
+      test('asks for releases before the environment has loaded', async () => {
+        const finishers = []
+        findRunning.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              finishers.push(() => resolve(null))
+            })
+        )
+
+        const resolved = service.resolveDeployment(params)
+
+        await vi.waitFor(() =>
+          expect(releaseSource.listReleases).toHaveBeenCalledTimes(1)
+        )
+        expect(settingsSource.listReleases).not.toHaveBeenCalled()
+        await vi.waitFor(() => expect(finishers.length).toBeGreaterThan(0))
+        finishers.forEach((finish) => finish())
+
+        await expect(resolved).resolves.toMatchObject({
+          release: { tag: 'v0.11.0' },
+          settings: CHOSEN
+        })
+      })
+
+      test('reads nothing for an unconfigured environment', async () => {
+        await expect(
+          service.resolveDeployment({ ...params, environment: 'nope' })
+        ).rejects.toMatchObject({ data: { code: 'environment-not-found' } })
+
+        expect(releaseSource.listReleases).not.toHaveBeenCalled()
+      })
+
+      test('names the environment failure when both fail', async () => {
+        findRunning.mockRejectedValue(new Error('runs down'))
+        releaseSource.listReleases.mockRejectedValue(new Error('lists down'))
+
+        await expect(service.resolveDeployment(params)).rejects.toMatchObject({
+          data: { code: 'upstream-unavailable' }
+        })
+      })
+
+      test('still reports the pin when a list cannot be read', async () => {
+        const onPinRead = vi.fn()
+        releaseSource.listReleases.mockRejectedValue(new Error('lists down'))
+
+        await expect(
+          service.resolveDeployment(params, { onPinRead })
+        ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
+        expect(onPinRead).toHaveBeenCalledWith(
+          expect.objectContaining({ release: 'v0.10.0' })
+        )
+      })
+    })
 
     test(
       'is the pin as read, the published release with its sha, the ' +

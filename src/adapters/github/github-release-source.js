@@ -2,6 +2,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
 import { acceptsSchemaVersion } from '../../common/helpers/pin-schema.js'
 import { isReleaseTag } from '../../common/helpers/release-tag.js'
+import { createTtlCache } from '../../common/helpers/ttl-cache.js'
 import { config } from '../../config.js'
 import { createGithubAppClient } from './github-app-client.js'
 import {
@@ -92,51 +93,83 @@ async function readAllPages (read, route) {
  * ETag of the last response (a 304 costs no rate limit), and a read that
  * fails or runs past the timeout is `502 upstream-unavailable`, never a
  * shorter list. `acceptsPinSchema` reads one release's
- * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked. The client
- * is built lazily, so this is safe to construct with
+ * `schemas/pin.schema.json` at its tag (Q6 A), and only when asked; a release's
+ * schema never changes, so it is read once per tag. The release list is kept
+ * for `listTtlMs` (config `platform.releasesCacheMs`), each caller given its
+ * own copy, and is never kept after a failed read. The client is built lazily,
+ * so this is safe to construct with
  * GitHub config unset.
  * @param {object} [deps]
  * @param {string} [deps.repo] - `owner/name`
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
+ * @param {number} [deps.listTtlMs] - how long the release list is kept; 0 reads
+ *   it every time
+ * @param {() => number} [deps.now]
  * @returns {import('../release-source.js').ReleaseSource}
  */
 function createGithubReleaseSource ({
   repo = config.get('platform.releasesRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
-  timeoutMs = DEFAULT_TIMEOUT_MS
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  listTtlMs = config.get('platform.releasesCacheMs'),
+  now = Date.now
 } = {}) {
   const read = createRepoRead({ repo, createClient, reader, timeoutMs })
+  const lists = createTtlCache({ ttlMs: listTtlMs, now })
+  // A published release's files never change, so a schema is read once per tag.
+  const schemas = createTtlCache({ ttlMs: Infinity })
+
+  async function readPublished () {
+    try {
+      const [releases, tags] = await Promise.all([
+        readAllPages(read, 'GET /repos/{owner}/{repo}/releases'),
+        readAllPages(read, 'GET /repos/{owner}/{repo}/tags')
+      ])
+      const shaOf = new Map(tags.map((tag) => [tag.name, tag.commit.sha]))
+
+      return releases
+        .filter(
+          (release) =>
+            !release.draft &&
+            !release.prerelease &&
+            release.published_at &&
+            isReleaseTag(release.tag_name) &&
+            shaOf.has(release.tag_name)
+        )
+        .map((release) => ({
+          tag: release.tag_name,
+          sha: shaOf.get(release.tag_name),
+          publishedAt: new Date(release.published_at).toISOString()
+        }))
+        .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    } catch {
+      throw upstreamUnavailable()
+    }
+  }
+
+  // The pin schema at a tag, or null for a release from before the pin schema
+  // existed: no such file is an answer, not an outage.
+  async function readPinSchema (tag) {
+    try {
+      return await read('GET /repos/{owner}/{repo}/contents/{+path}', {
+        path: PIN_SCHEMA_PATH,
+        ref: tag
+      })
+    } catch (error) {
+      if (error?.status === statusCodes.notFound) {
+        return null
+      }
+
+      throw upstreamUnavailable()
+    }
+  }
 
   return {
     async listReleases () {
-      try {
-        const [releases, tags] = await Promise.all([
-          readAllPages(read, 'GET /repos/{owner}/{repo}/releases'),
-          readAllPages(read, 'GET /repos/{owner}/{repo}/tags')
-        ])
-        const shaOf = new Map(tags.map((tag) => [tag.name, tag.commit.sha]))
-
-        return releases
-          .filter(
-            (release) =>
-              !release.draft &&
-              !release.prerelease &&
-              release.published_at &&
-              isReleaseTag(release.tag_name) &&
-              shaOf.has(release.tag_name)
-          )
-          .map((release) => ({
-            tag: release.tag_name,
-            sha: shaOf.get(release.tag_name),
-            publishedAt: new Date(release.published_at).toISOString()
-          }))
-          .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-      } catch {
-        throw upstreamUnavailable()
-      }
+      return [...(await lists.get('releases', readPublished))]
     },
 
     async acceptsPinSchema (tag, schemaVersion) {
@@ -144,24 +177,12 @@ function createGithubReleaseSource ({
         throw new TypeError(`Not a release tag: ${String(tag)}`)
       }
 
-      let file
+      const file = await schemas.get(tag, () => readPinSchema(tag))
 
-      try {
-        file = await read('GET /repos/{owner}/{repo}/contents/{+path}', {
-          path: PIN_SCHEMA_PATH,
-          ref: tag
-        })
-      } catch (error) {
-        // A release from before the pin schema existed has no such file: it
-        // accepts no schema version, which is an answer, not an outage.
-        if (error?.status === statusCodes.notFound) {
-          return false
-        }
-
-        throw upstreamUnavailable()
-      }
-
-      return acceptsSchemaVersion(parsePinSchema(file), schemaVersion)
+      return (
+        file !== null &&
+        acceptsSchemaVersion(parsePinSchema(file), schemaVersion)
+      )
     }
   }
 }

@@ -315,6 +315,47 @@ describe('the GitHub release source', () => {
     }
   )
 
+  test('keeps the list for the cache lifetime', async () => {
+    let at = 0
+    const source = createSource({ listTtlMs: 1000, now: () => at })
+
+    mockLists()
+    const first = await source.listReleases()
+
+    at = 999
+    await expect(source.listReleases()).resolves.toEqual(first)
+
+    at = 1000
+    mockLists({ releases: PUBLISHED.slice(0, 1), tags: TAGS.slice(0, 1) })
+    await expect(source.listReleases()).resolves.toHaveLength(1)
+  })
+
+  test('hands each caller its own copy of the list', async () => {
+    const source = createSource({ listTtlMs: 1000 })
+
+    mockLists()
+    const first = await source.listReleases()
+
+    first.reverse()
+
+    const second = await source.listReleases()
+
+    expect(second.map(({ tag }) => tag)).toEqual(['v0.3.0', 'v0.2.0', 'v0.1.0'])
+  })
+
+  test('never keeps a failed list: the next call reads again', async () => {
+    const source = createSource({ listTtlMs: 1000 })
+
+    nock(GITHUB_API).get(RELEASES_PATH).query(true).reply(503, {})
+    nock(GITHUB_API).get(TAGS_PATH).query(true).reply(200, TAGS)
+    await expect(source.listReleases()).rejects.toMatchObject({
+      data: { code: 'upstream-unavailable' }
+    })
+
+    mockLists()
+    await expect(source.listReleases()).resolves.toHaveLength(3)
+  })
+
   test.each([
     ['a 5xx on the releases list', { releases: (it) => it.reply(503, {}) }],
     ['a 5xx on the tags list', { tags: (it) => it.reply(500, {}) }],
@@ -434,31 +475,55 @@ describe('the GitHub release source accepting a pin schema', () => {
     )
   })
 
-  test(
-    'revalidates with the last ETag ' +
-      'and reuses the cached schema on a ' +
-      '304',
-    async () => {
-      const source = createSource({ reader: createConditionalReader() })
+  test('reads a pin schema once, whichever version is asked', async () => {
+    const source = createSource()
 
-      mockSchema('v0.3.0', { enum: [1, 2] }, { etag: '"schema-1"' })
-      await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
+    mockSchema('v0.3.0', { enum: [1, 2] })
 
-      const revalidated = []
+    await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
+    await expect(source.acceptsPinSchema('v0.3.0', 1)).resolves.toBe(true)
+    await expect(source.acceptsPinSchema('v0.3.0', 3)).resolves.toBe(false)
+  })
 
-      nock(GITHUB_API)
-        .get(SCHEMA_URL_PATH)
-        .query({ ref: 'v0.3.0' })
-        .matchHeader('if-none-match', (value) => {
-          revalidated.push(value)
-          return true
-        })
-        .reply(304)
+  test('keeps the answer that a release has no schema', async () => {
+    const source = createSource()
 
-      await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
-      expect(revalidated).toEqual(['"schema-1"'])
-    }
-  )
+    nock(GITHUB_API)
+      .get(SCHEMA_URL_PATH)
+      .query({ ref: 'v0.1.0' })
+      .reply(404, { message: 'Not Found' })
+
+    await expect(source.acceptsPinSchema('v0.1.0', 2)).resolves.toBe(false)
+    await expect(source.acceptsPinSchema('v0.1.0', 2)).resolves.toBe(false)
+  })
+
+  test('shares one schema read between simultaneous questions', async () => {
+    const source = createSource()
+
+    mockSchema('v0.3.0', { enum: [1, 2] })
+
+    await expect(
+      Promise.all([
+        source.acceptsPinSchema('v0.3.0', 1),
+        source.acceptsPinSchema('v0.3.0', 2)
+      ])
+    ).resolves.toEqual([true, true])
+  })
+
+  test('never keeps a failed schema read', async () => {
+    const source = createSource()
+
+    nock(GITHUB_API)
+      .get(SCHEMA_URL_PATH)
+      .query({ ref: 'v0.3.0' })
+      .reply(503, {})
+    mockSchema('v0.3.0', { enum: [1, 2] })
+
+    await expect(source.acceptsPinSchema('v0.3.0', 2)).rejects.toMatchObject({
+      data: { code: 'upstream-unavailable' }
+    })
+    await expect(source.acceptsPinSchema('v0.3.0', 2)).resolves.toBe(true)
+  })
 
   test.each([
     ['a 5xx', (it) => it.reply(503, {})],
