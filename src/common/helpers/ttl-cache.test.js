@@ -57,6 +57,54 @@ describe('#createTtlCache', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
+  test('keeps sharing a load that takes longer than the ttl, so a slow upstream is read once', async () => {
+    const { now, advance } = clock()
+    const cache = createTtlCache({ ttlMs: 100, now })
+    let finish
+    const load = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+
+    const first = cache.get('a', load)
+
+    advance(500)
+
+    const second = cache.get('a', load)
+
+    finish('slow')
+
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      'slow',
+      'slow'
+    ])
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  test('counts the ttl from when the load succeeded, not from when it started', async () => {
+    const { now, advance } = clock()
+    const cache = createTtlCache({ ttlMs: 100, now })
+    let finish
+    const load = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+
+    const first = cache.get('a', load)
+
+    advance(500)
+    finish('slow')
+    await first
+    advance(99)
+    await cache.get('a', load)
+
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
   test('keeps each key separate', async () => {
     const cache = createTtlCache({ ttlMs: 100 })
 
