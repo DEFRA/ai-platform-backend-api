@@ -1,31 +1,33 @@
 import { ObjectId } from 'mongodb'
 
-import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { isTeamEligible } from '#/services/catalogue-service.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { principalOf } from '#/services/user-service.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin,
   requireTeamRole
-} from '#/common/helpers/auth/access.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { findOperation } from '#/operations/operation-repository.js'
-import { projectOperation } from '#/operations/operation-projection.js'
+} from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
+import { config } from '../config.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { findOperation } from '../operations/operation-repository.js'
+import { isTeamEligible } from './catalogue-service.js'
+import { findModelBySlug } from './models-service.js'
 import {
   QUEUED,
   REMOVED,
   auditDeployment,
   findEntry
-} from '#/services/team-deployment-entries.js'
-import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { resolveTeamId } from '#/services/team-service.js'
-import { toDeploymentView } from '#/services/team-deployment-view.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
+} from './team-deployment-entries.js'
+import { refusalOf, traceOf } from './team-deployment-submission.js'
+import { toDeploymentView } from './team-deployment-view.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { resolveTeamId } from './team-service.js'
+import { principalOf } from './user-service.js'
 
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const REQUEST_ACTION = 'teamDeployment.request'
@@ -37,11 +39,11 @@ const REQUEST_ACTION = 'teamDeployment.request'
  * configuration change, never a code change.
  * @returns {string[]}
  */
-export function teamEnvironments() {
+function teamEnvironments () {
   return config.get('teamDeployment.environments')
 }
 
-function requireTeamEnvironment(environment) {
+function requireTeamEnvironment (environment) {
   if (!teamEnvironments().includes(environment)) {
     throw boomWithCode(
       Boom.forbidden,
@@ -53,7 +55,7 @@ function requireTeamEnvironment(environment) {
 
 // A change to an environment is refused only while that environment is
 // disabled (its credentials are). A disabled team can still deploy models.
-function requireDeploymentAllowed(db, { actor, role, teamId, environment }) {
+function requireDeploymentAllowed (db, { actor, role, teamId, environment }) {
   return requireTeamChangeAllowed(db, {
     actor,
     role,
@@ -67,11 +69,12 @@ function requireDeploymentAllowed(db, { actor, role, teamId, environment }) {
  * One deployment entry as the API returns it, its step labels naming the
  * model by its display name (the catalogue read is cached).
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string}} doc - the team's document for the environment
+ * @param {{teamId: string, environment: string}} doc - the team's document for
+ *   the environment
  * @param {object} entry - one of its `deployments[]`
  * @returns {Promise<object>}
  */
-export async function viewOf(db, doc, entry) {
+async function viewOf (db, doc, entry) {
   const model = await findModelBySlug(db, entry.modelSlug)
 
   return toDeploymentView(doc, entry, undefined, model?.displayName)
@@ -101,11 +104,30 @@ export async function viewOf(db, doc, entry) {
  * change is submitted as the requester's `entra:{oid}`, from the token.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, modelSlugs: string[], environment: string, actor: {userId: string, oid: string}, idempotencyKey: string, purpose?: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug; `purpose` only matters to the mock orchestrator
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{
+ *   teamId: string,
+ *   modelSlugs: string[],
+ *   environment: string,
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   purpose?: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug; `purpose` only matters to the
+ *   mock orchestrator
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
  * @returns {Promise<object[]>} One view per model, in the order asked.
  */
-export async function requestDeployments(
+async function requestDeployments (
   db,
   locker,
   {
@@ -174,7 +196,7 @@ export async function requestDeployments(
 // Refuses the whole request, naming every offender, if any model cannot be
 // deployed for a team in this environment (the catalogue service's one rule),
 // before anything is written.
-async function requireEligibleModels(db, slugs, environment) {
+async function requireEligibleModels (db, slugs, environment) {
   const models = await Promise.all(
     slugs.map((slug) => findModelBySlug(db, slug))
   )
@@ -196,7 +218,7 @@ async function requireEligibleModels(db, slugs, environment) {
 // already has any of its models (one it removed does not count), then
 // reuses the entries an earlier attempt of this key made, records the others
 // and asks for one operation over all of them.
-async function addDeployments(db, params, operations) {
+async function addDeployments (db, params, operations) {
   const { teamId, environment, modelSlugs, idempotencyKey } = params
   const doc = await db
     .collection('teamDeployments')
@@ -269,7 +291,7 @@ async function addDeployments(db, params, operations) {
 
 // The fields every new entry starts with. Its status and operation are
 // written by the operation's projection.
-function freshEntry({ modelSlug, requestedBy, idempotencyKey }) {
+function freshEntry ({ modelSlug, requestedBy, idempotencyKey }) {
   return {
     id: new ObjectId().toString(),
     modelSlug,
@@ -287,7 +309,7 @@ function freshEntry({ modelSlug, requestedBy, idempotencyKey }) {
 // Adds the entries to the team's document for the environment, creating the
 // document on the team's first request there. The team tier is OAuth only,
 // so a team's gateway always takes OAuth credentials.
-async function insertEntries(db, { teamId, environment }, entries) {
+async function insertEntries (db, { teamId, environment }, entries) {
   await db.collection('teamDeployments').updateOne(
     { teamId, environment },
     {
@@ -313,7 +335,7 @@ async function insertEntries(db, { teamId, environment }, entries) {
 // refusal, or the document cannot be built), the entries recorded for it are
 // pulled so a retry can start cleanly: nothing was queued, so nothing needs
 // unwinding on the other side.
-async function submitOperation(
+async function submitOperation (
   db,
   params,
   { operations, target, entries, fresh }
@@ -379,7 +401,7 @@ async function submitOperation(
   }
 }
 
-async function requireMember(db, teamRef, actor) {
+async function requireMember (db, teamRef, actor) {
   const teamId = await resolveTeamId(db, teamRef)
 
   if (!teamId) {
@@ -394,9 +416,10 @@ async function requireMember(db, teamRef, actor) {
  * for a team or deployment that does not exist; a team the actor is not a
  * member of is a refused 404, audited, so existence isn't disclosed.
  * @param {import('mongodb').Db} db
- * @param {{id: string, teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
+ * @param {{id: string, teamId: string, actor: {userId: string}}} params -
+ *   `teamId` is the team's id or slug
  */
-export async function getDeployment(db, { id, teamId: teamRef, actor }) {
+async function getDeployment (db, { id, teamId: teamRef, actor }) {
   const member = await requireMember(db, teamRef, actor)
 
   if (!member) {
@@ -418,9 +441,10 @@ export async function getDeployment(db, { id, teamId: teamRef, actor }) {
  * reachable even after the requester navigates away or signs back in later.
  * Throws 404 for a non-member so existence isn't disclosed.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, actor: {userId: string}}} params - `teamId` is the team's id or slug
+ * @param {{teamId: string, actor: {userId: string}}} params - `teamId` is the
+ *   team's id or slug
  */
-export async function listDeploymentsForTeam(db, { teamId: teamRef, actor }) {
+async function listDeploymentsForTeam (db, { teamId: teamRef, actor }) {
   const member = await requireMember(db, teamRef, actor)
 
   if (!member) {
@@ -446,10 +470,20 @@ export async function listDeploymentsForTeam(db, { teamId: teamRef, actor }) {
  * for any. Both publish a command and return at once: the deployment's
  * states show the progress.
  * @param {import('mongodb').Db} db
- * @param {{id: string, actor: {isPlatformAdmin?: boolean, userId: string}, kind: 'retry'|'reconcile'}} params
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
+ * @param {{
+ *   id: string,
+ *   actor: {isPlatformAdmin?: boolean, userId: string},
+ *   kind: 'retry'|'reconcile'
+ * }} params
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >
+ * }} deps
  */
-export async function redispatchApply(db, { id, actor, kind }, { operations }) {
+async function redispatchApply (db, { id, actor, kind }, { operations }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'teamDeployment',
     resourceId: id
@@ -512,4 +546,13 @@ export async function redispatchApply(db, { id, actor, kind }, { operations }) {
     .findOne({ _id: located._id })
 
   return viewOf(db, doc, findEntry(doc, id))
+}
+
+export {
+  teamEnvironments,
+  viewOf,
+  requestDeployments,
+  getDeployment,
+  listDeploymentsForTeam,
+  redispatchApply
 }

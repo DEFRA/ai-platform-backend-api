@@ -2,7 +2,7 @@ import {
   DEPLOYED,
   DEPLOY_FAILED,
   OPERATION_TYPES
-} from '#/operations/operation-state-machine.js'
+} from './operation-state-machine.js'
 
 /**
  * Whether a `deployed` event for a failed pin is for an apply that did not run
@@ -13,12 +13,14 @@ import {
  * actually applied decides, never the commits recorded since (an apply of
  * this pin's own commit can be reported after a later pin was committed). A
  * pin that cannot be read throws, so the event is redelivered.
- * @param {{reader: import('#/adapters/team-file-reader.js').TeamFileReader}} deps
- * @param {{_id: string, type: string, state: string, target: {path: string}}} operation
+ * @param {{reader: import('../adapters/team-file-reader.js').TeamFileReader}}
+ *   deps
+ * @param {{_id: string, type: string, state: string, target: {path: string}}}
+ *   operation
  * @param {{status: string, appliedSha?: string}} event
  * @returns {Promise<boolean>}
  */
-export async function isSupersededPin({ reader }, operation, event) {
+async function isSupersededPin ({ reader }, operation, event) {
   if (
     operation.type !== OPERATION_TYPES.PIN ||
     operation.state !== DEPLOY_FAILED ||
@@ -34,3 +36,5 @@ export async function isSupersededPin({ reader }, operation, event) {
 
   return document?.operationId !== operation._id
 }
+
+export { isSupersededPin }

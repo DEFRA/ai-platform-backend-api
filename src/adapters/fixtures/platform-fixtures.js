@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto'
 // development and the journey tests have releases to choose from.
 
 /** The first fixture release whose pin schema accepts schema 2 (the floor). */
-export const FIXTURE_FIRST_PIN_SCHEMA_2 = 'v0.10.0'
+const FIXTURE_FIRST_PIN_SCHEMA_2 = 'v0.10.0'
 
 /** The fixture environments and what each promotes from (the registry). */
-export const FIXTURE_ENVIRONMENTS = Object.freeze([
+const FIXTURE_ENVIRONMENTS = Object.freeze([
   Object.freeze({ name: 'infradev', promotesFrom: null }),
   Object.freeze({ name: 'qa', promotesFrom: 'infradev' })
 ])
@@ -16,19 +16,19 @@ const SHA_LENGTH = 40
 
 // A stand-in commit id: 40 hex characters, as a Git SHA is, from a SHA-256 so
 // no weak hash is used (a fixture, not a security control).
-function shaOf(text) {
+function shaOf (text) {
   return createHash('sha256').update(text).digest('hex').slice(0, SHA_LENGTH)
 }
 
-function sha(tag) {
+function sha (tag) {
   return shaOf(`ai-platform-infra ${tag}`)
 }
 
 // Ten releases, newest first: more than one page of 6, so a local user sees
 // Show more, with Infradev's pin (v0.14.0) in the middle, so there are
 // releases to deploy forward and to roll back to.
-/** @type {readonly import('#/adapters/release-source.js').Release[]} */
-export const FIXTURE_RELEASES = Object.freeze(
+/** @type {readonly import('../release-source.js').Release[]} */
+const FIXTURE_RELEASES = Object.freeze(
   [
     ['v0.16.0', '2026-11-20T10:00:00.000Z'],
     ['v0.15.0', '2026-11-10T10:00:00.000Z'],
@@ -52,8 +52,8 @@ export const FIXTURE_RELEASES = Object.freeze(
 // to choose. The drafts and pre-releases a repository may also hold are not
 // listed: a source returns published releases only. Dates are fixed, so a
 // local database and the journey tests read the same.
-/** @type {readonly import('#/adapters/release-source.js').Release[]} */
-export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
+/** @type {readonly import('../release-source.js').Release[]} */
+const FIXTURE_SETTINGS_RELEASES = Object.freeze(
   [
     ['v0.12.0', '2026-11-24T09:15:00.000Z'],
     ['v0.11.0', '2026-11-20T11:05:00.000Z'],
@@ -80,9 +80,9 @@ export const FIXTURE_SETTINGS_RELEASES = Object.freeze(
 // is the fourth newest (three newer, eight older); QA's pin is schema 1 and
 // holds none.
 /** The settings release tag each fixture environment's pin holds, or none. */
-export const FIXTURE_PIN_SETTINGS = Object.freeze({ infradev: 'v0.9.0' })
+const FIXTURE_PIN_SETTINGS = Object.freeze({ infradev: 'v0.9.0' })
 
-function settingsShaOf(environment) {
+function settingsShaOf (environment) {
   const tag = FIXTURE_PIN_SETTINGS[environment]
 
   return tag
@@ -107,9 +107,10 @@ const FIXTURE_PIN_TAGS = Object.freeze({
  * `FIXTURE_PIN_SETTINGS` names and its commit, QA's is schema 1, as `main`
  * holds a pin not yet moved to schema 2.
  * @param {string} environment
- * @returns {{document: object, sha: string}|null} null for an environment with no fixture
+ * @returns {{document: object, sha: string}|null} null for an environment with
+ *   no fixture
  */
-export function fixturePinOf(environment) {
+function fixturePinOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
 
   if (!entry) {
@@ -144,9 +145,14 @@ export function fixturePinOf(environment) {
  * that release's commit (both null for a schema 1 pin) and when it was
  * applied.
  * @param {string} environment
- * @returns {{release: string, settings: string|null, settingsSha: string|null, deployedAt: string}|null}
+ * @returns {{
+ *   release: string,
+ *   settings: string|null,
+ *   settingsSha: string|null,
+ *   deployedAt: string
+ * }|null}
  */
-export function fixtureApplyOf(environment) {
+function fixtureApplyOf (environment) {
   const entry = FIXTURE_PIN_TAGS[environment]
 
   return entry
@@ -157,4 +163,14 @@ export function fixtureApplyOf(environment) {
         deployedAt: entry[1]
       }
     : null
+}
+
+export {
+  FIXTURE_FIRST_PIN_SCHEMA_2,
+  FIXTURE_ENVIRONMENTS,
+  FIXTURE_RELEASES,
+  FIXTURE_SETTINGS_RELEASES,
+  FIXTURE_PIN_SETTINGS,
+  fixturePinOf,
+  fixtureApplyOf
 }

@@ -1,24 +1,24 @@
-import Joi from 'joi'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
-import { REMOVING } from '#/services/team-deployment-entries.js'
-import { MODELS_PER_REQUEST_MAX, PURPOSE_MAX } from '#/common/limits.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
+import { MODELS_PER_REQUEST_MAX, PURPOSE_MAX } from '../common/limits.js'
+import { REMOVING } from '../services/team-deployment-entries.js'
+import { removeDeployment } from '../services/team-deployment-removal.js'
 import {
   getDeployment,
   listDeploymentsForTeam,
   requestDeployments
-} from '#/services/team-deployment-service.js'
-import { removeDeployment } from '#/services/team-deployment-removal.js'
+} from '../services/team-deployment-service.js'
 
 const idsParam = Joi.object({
   teamId: Joi.string().required(),
   id: Joi.string().required()
 }).unknown(false)
 
-export const teamDeployments = [
+const teamDeployments = [
   {
     method: 'POST',
     path: '/v1/teams/{teamId}/deployments',
@@ -117,7 +117,9 @@ export const teamDeployments = [
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        'Removes a model deployment (team admin): the team file is submitted without it and the next apply destroys it. 202 while the removal is in progress, 200 once removed.',
+        'Removes a model deployment (team admin): the team file is ' +
+        'submitted without it and the next apply destroys it. 202 while ' +
+        'the removal is in progress, 200 once removed.',
       validate: { params: idsParam }
     },
     handler: async (request, h) => {
@@ -147,3 +149,5 @@ export const teamDeployments = [
     }
   }
 ]
+
+export { teamDeployments }

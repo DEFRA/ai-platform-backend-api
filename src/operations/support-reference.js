@@ -1,4 +1,4 @@
-import { isModelItem } from '#/operations/operation-items.js'
+import { isModelItem } from './operation-items.js'
 
 const REFERENCE_PREFIX = 'AIP-'
 const REFERENCE_LENGTH = 5
@@ -11,15 +11,18 @@ const REFERENCE_LENGTH = 5
  * @param {string | null | undefined} operationId
  * @returns {string | null}
  */
-export function supportReferenceOf(operationId) {
+function supportReferenceOf (operationId) {
   if (typeof operationId !== 'string' || operationId.length === 0) {
     return null
   }
 
-  return `${REFERENCE_PREFIX}${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
+  return (
+    `${REFERENCE_PREFIX}` +
+    `${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
+  )
 }
 
-function entriesOf(operation) {
+function entriesOf (operation) {
   return (operation.items ?? [])
     .filter(isModelItem)
     .map(({ entryId, modelSlug, change }) => ({
@@ -29,14 +32,14 @@ function entriesOf(operation) {
     }))
 }
 
-function errorFieldsOf({ error }) {
+function errorFieldsOf ({ error }) {
   return {
     errorCode: error?.code ?? null,
     errorMessage: error?.message ?? null
   }
 }
 
-function gitopsFieldsOf({ gitops = {} }) {
+function gitopsFieldsOf ({ gitops = {} }) {
   return {
     submitRunUrl: gitops.submitRunUrl ?? null,
     applyRunUrl: gitops.applyRunUrl ?? null,
@@ -44,7 +47,7 @@ function gitopsFieldsOf({ gitops = {} }) {
   }
 }
 
-function traceFieldsOf(operation) {
+function traceFieldsOf (operation) {
   return {
     requestedByUserId: operation.requestedByUserId ?? null,
     traceparent: operation.traceparent ?? null,
@@ -60,7 +63,7 @@ function traceFieldsOf(operation) {
  * @param {string} previousState - the state it moved from
  * @returns {Record<string, unknown>}
  */
-export function failureLogFields(operation, previousState) {
+function failureLogFields (operation, previousState) {
   return {
     supportReference: supportReferenceOf(operation._id),
     operationId: operation._id,
@@ -78,3 +81,5 @@ export function failureLogFields(operation, previousState) {
     ...traceFieldsOf(operation)
   }
 }
+
+export { supportReferenceOf, failureLogFields }

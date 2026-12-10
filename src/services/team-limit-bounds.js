@@ -1,5 +1,5 @@
-import { findModelBySlug } from '#/services/models-service.js'
-import { teamSkuOf } from '#/services/catalogue-service.js'
+import { teamSkuOf } from './catalogue-service.js'
+import { findModelBySlug } from './models-service.js'
 
 // The bounds a team's limits sit within in one environment (plan D5, design
 // C: limits sit "within the catalogue `capacityPolicy` for this
@@ -11,25 +11,25 @@ import { teamSkuOf } from '#/services/catalogue-service.js'
 /**
  * The tokens a minute one capacity unit allows.
  */
-export const TOKENS_PER_CAPACITY_UNIT = 1000
+const TOKENS_PER_CAPACITY_UNIT = 1000
 
 /**
  * The requests a minute one capacity unit allows.
  */
-export const REQUESTS_PER_CAPACITY_UNIT = 6
+const REQUESTS_PER_CAPACITY_UNIT = 6
 
 /**
  * What the bounds are when a team holds no model the catalogue knows: there
  * is nothing to bound, and so nothing to change.
  */
-export const LIMIT_BOUNDS_UNAVAILABLE = null
+const LIMIT_BOUNDS_UNAVAILABLE = null
 
 const MINIMUM = 1
 
 // The most capacity the catalogue lets a team hold of the model here: the
 // environment's own maximum, else the model's, else what its team SKU lists,
 // else one unit (the order `deploymentOf` takes the default in).
-function capacityMaxOf(model, environment) {
+function capacityMaxOf (model, environment) {
   const policy = model.capacityPolicy ?? {}
 
   return (
@@ -46,11 +46,15 @@ function capacityMaxOf(model, environment) {
  * a minute from 1 to the larger of the models' default requests added up and
  * 6 a minute per 1,000 of that token ceiling. A model the catalogue no longer
  * holds counts for nothing.
- * @param {Array<object|null>} models - the catalogue entries of the team's models
+ * @param {Array<object|null>} models - the catalogue entries of the team's
+ *   models
  * @param {string} environment
- * @returns {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}}|null}
+ * @returns {{
+ *   tokensPerMinute: {min: number, max: number},
+ *   requestsPerMinute: {min: number, max: number}
+ * }|null}
  */
-export function limitBoundsOf(models, environment) {
+function limitBoundsOf (models, environment) {
   const known = models.filter(Boolean)
 
   if (known.length === 0) {
@@ -81,10 +85,13 @@ export function limitBoundsOf(models, environment) {
 /**
  * The bounds for the models a team file holds, from the synced catalogue.
  * @param {import('mongodb').Db} db
- * @param {{environment: string, document: {deployments?: Array<{slug: string}>}}} file
+ * @param {{
+ *   environment: string,
+ *   document: {deployments?: Array<{slug: string}>}
+ * }} file
  * @returns {Promise<ReturnType<typeof limitBoundsOf>>}
  */
-export async function limitBoundsFor(db, { environment, document }) {
+async function limitBoundsFor (db, { environment, document }) {
   const models = await Promise.all(
     (document.deployments ?? []).map(({ slug }) => findModelBySlug(db, slug))
   )
@@ -98,11 +105,20 @@ export async function limitBoundsFor(db, { environment, document }) {
  * @param {{tokensPerMinute: number, requestsPerMinute: number}} limits
  * @returns {boolean}
  */
-export function withinBounds(bounds, { tokensPerMinute, requestsPerMinute }) {
+function withinBounds (bounds, { tokensPerMinute, requestsPerMinute }) {
   return (
     tokensPerMinute >= bounds.tokensPerMinute.min &&
     tokensPerMinute <= bounds.tokensPerMinute.max &&
     requestsPerMinute >= bounds.requestsPerMinute.min &&
     requestsPerMinute <= bounds.requestsPerMinute.max
   )
+}
+
+export {
+  TOKENS_PER_CAPACITY_UNIT,
+  REQUESTS_PER_CAPACITY_UNIT,
+  LIMIT_BOUNDS_UNAVAILABLE,
+  limitBoundsOf,
+  limitBoundsFor,
+  withinBounds
 }

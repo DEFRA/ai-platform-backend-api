@@ -7,7 +7,7 @@
  * @param {{teamId: string, environment: string|null}} params
  * @returns {Promise<string[]>}
  */
-export async function grantedModelSlugs(db, { teamId, environment }) {
+async function grantedModelSlugs (db, { teamId, environment }) {
   const doc = await db
     .collection('teamDeployments')
     .findOne(
@@ -16,4 +16,8 @@ export async function grantedModelSlugs(db, { teamId, environment }) {
     )
 
   return doc?.gateway?.allowedDeployments ?? []
+}
+
+export {
+  grantedModelSlugs
 }

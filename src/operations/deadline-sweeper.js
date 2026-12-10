@@ -1,17 +1,17 @@
-import { acquireLock } from '#/common/helpers/mongo-lock.js'
+import { acquireLock } from '../common/helpers/mongo-lock.js'
+import { FAILURE_CODES } from './operation-projection.js'
 import {
   findOverdue,
   findVerificationDue,
   operationsOf
-} from '#/operations/operation-repository.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+} from './operation-repository.js'
 import {
   QUEUED,
   TIMED_OUT,
   VERIFIED,
   overdueAction
-} from '#/operations/operation-state-machine.js'
-import { writeOperation } from '#/operations/operation-writer.js'
+} from './operation-state-machine.js'
+import { writeOperation } from './operation-writer.js'
 
 const LOCK_NAME = 'gitops-deadline-sweeper'
 
@@ -19,29 +19,36 @@ const LOCK_NAME = 'gitops-deadline-sweeper'
  * The deadline sweeper (plan 5, "Deadlines, reconcile and verification"):
  * every `GITOPS_SWEEP_INTERVAL_MS`, under a MongoDB lock so one instance
  * sweeps at a time, reading only its own database. An operation past its
- * deadline is reconciled once (the worker finds what GitHub holds), then, with no
+ * deadline is reconciled once (the worker finds what GitHub holds), then, with
+ * no
  * progress, `timed-out` (it keeps its file until a later event or a retry).
  * It also retries ARM verification when due, finishes verified operations and
  * ended operations whose follow-up (freeing the file) was left undone,
  * resubmits held writes, runs
  * deferred retries and reverts, and raises an alarm for work held too long.
  * @param {object} deps
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps.ctx
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {object} deps.operations - the operations service
  * @param {{verify: (id: string) => Promise<object|null>}} deps.verifier
  */
-export function createDeadlineSweeper(deps) {
+function createDeadlineSweeper (deps) {
   return {
     /**
      * One sweep.
-     * @returns {Promise<{overdue: number, verified: number, alarms: number}|null>} null when another instance holds the lock.
+     * @returns {Promise<
+     *   {overdue: number, verified: number, alarms: number}|null
+     * >} null when another instance holds the lock.
      */
     sweep: () => sweepOnce(deps)
   }
 }
 
-async function timeOut({ ctx }, operation) {
+async function timeOut ({ ctx }, operation) {
   const written = await writeOperation(ctx, operation, {
     state: TIMED_OUT,
     set: {
@@ -78,7 +85,7 @@ async function timeOut({ ctx }, operation) {
 // too, because the workflows' own read of the pause is authoritative and
 // the `resumed` event may have been lost (plan 5, "Pause"). The submit
 // answers `paused` again if the pause stands, and the hold then doubles.
-async function resolveHeld(deps, operation) {
+async function resolveHeld (deps, operation) {
   const { ctx, operations } = deps
   const paused = operation.held.code === 'paused'
 
@@ -94,7 +101,7 @@ async function resolveHeld(deps, operation) {
 
 // Deferred work at its deadline: a revert re-checks itself; a retry is
 // published at once, and its own pause check answers if the pause stands.
-async function resolveDeferred(deps, operation) {
+async function resolveDeferred (deps, operation) {
   const { operations } = deps
 
   if (operation.deferred === 'revert') {
@@ -104,7 +111,7 @@ async function resolveDeferred(deps, operation) {
   return operations.publishApply(operation._id, { passed: true })
 }
 
-async function sweepOverdue(deps, operation) {
+async function sweepOverdue (deps, operation) {
   // A follow-up left undone: the retry of a failed apply, or the freeing of
   // an ended operation's file and the promotion of the waiting request.
   if (operation.followUp) {
@@ -134,7 +141,7 @@ async function sweepOverdue(deps, operation) {
   return action === 'time-out' ? timeOut(deps, operation) : null
 }
 
-async function alarmOnHeld({ ctx }) {
+async function alarmOnHeld ({ ctx }) {
   const { db, settings, logger } = ctx
   const cutoff = new Date(Date.now() - settings.heldAlarmMs).toISOString()
   const stuck = await operationsOf(db)
@@ -161,14 +168,14 @@ async function alarmOnHeld({ ctx }) {
   return stuck.length
 }
 
-async function sweepLocked(deps) {
+async function sweepLocked (deps) {
   const { db } = deps.ctx
   const totals = { overdue: 0, verified: 0, alarms: 0 }
 
   // One operation at a time: each may call GitHub or ARM, and the sweep runs
   // under the lock, so its load stays bounded.
   for (const operation of await findOverdue(db)) {
-    await sweepOverdue(deps, operation) // NOSONAR: sequential by design, see above
+    await sweepOverdue(deps, operation) // NOSONAR
     totals.overdue += 1
   }
 
@@ -182,7 +189,7 @@ async function sweepLocked(deps) {
   return totals
 }
 
-async function sweepOnce(deps) {
+async function sweepOnce (deps) {
   const lock = await acquireLock(deps.locker, LOCK_NAME)
 
   if (!lock) {
@@ -195,3 +202,5 @@ async function sweepOnce(deps) {
     await lock.free()
   }
 }
+
+export { createDeadlineSweeper }

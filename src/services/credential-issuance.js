@@ -1,17 +1,17 @@
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { recordAuditEvent } from './audit-service.js'
 import {
   credentialsCollection,
   issuanceAuditActor
-} from '#/services/credential-common.js'
+} from './credential-common.js'
 import {
   VAULT_UNWRITTEN,
   writeSecretToVault
-} from '#/services/credential-vault-writer.js'
+} from './credential-vault-writer.js'
 
 const AUDIT_ISSUE = 'credential.issue'
 
-function auditIssue(
+function auditIssue (
   db,
   { actor, role, teamId, environment },
   insertedId,
@@ -31,7 +31,7 @@ function auditIssue(
 
 // Writes the pending document, or resets the one being retried, and returns
 // its id.
-async function savePending(db, { reusable, insertId, pending }) {
+async function savePending (db, { reusable, insertId, pending }) {
   if (reusable) {
     await credentialsCollection(db).updateOne(
       { _id: reusable._id },
@@ -50,7 +50,7 @@ async function savePending(db, { reusable, insertId, pending }) {
 
 // Asks the issuer for the secret. A failing issuer leaves the document
 // `failed`, audited, and is reported as `502 upstream-unavailable`.
-async function requestSecret(db, { issuer, issueParams, insertedId, audit }) {
+async function requestSecret (db, { issuer, issueParams, insertedId, audit }) {
   try {
     return await issuer.issue(issueParams)
   } catch {
@@ -70,7 +70,7 @@ async function requestSecret(db, { issuer, issueParams, insertedId, audit }) {
 
 // The credential as it leaves the service once its secret is in the vault:
 // the unwritten marker is gone.
-function withoutVaultMarker(credential) {
+function withoutVaultMarker (credential) {
   const settled = { ...credential }
   delete settled.vaultState
 
@@ -86,7 +86,7 @@ function withoutVaultMarker(credential) {
  * expires then; otherwise it expires when the issuer says. `role` is the right
  * the audit names the actor as using (the owner's, unless the caller says).
  */
-export async function issueAndActivate(
+async function issueAndActivate (
   db,
   vault,
   {
@@ -145,4 +145,8 @@ export async function issueAndActivate(
   await auditIssue(db, audit, insertedId, 'success')
 
   return { credential, secret: issued.secret, vaultWritten }
+}
+
+export {
+  issueAndActivate
 }

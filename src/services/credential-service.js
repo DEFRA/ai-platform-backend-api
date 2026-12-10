@@ -11,21 +11,21 @@ export {
   credentialLockName,
   environmentOf,
   externalGatewaySubscriptionIdOf
-} from '#/services/credential-common.js'
-export { writeSecretToVault } from '#/services/credential-vault-writer.js'
-export { issueCredential } from '#/services/research-credential-issue.js'
-export {
-  ensureTeamCredential,
-  teamCredentialNeedsRetry
-} from '#/services/team-credential-ensure.js'
+} from './credential-common.js'
 export {
   findCredentialForUser,
   findCredentialForViewing,
   listCredentials
-} from '#/services/credential-access.js'
+} from './credential-access.js'
 export {
   renewCredential,
   revealCredential,
   revokeCredential,
   rotateCredential
-} from '#/services/credential-lifecycle.js'
+} from './credential-lifecycle.js'
+export { writeSecretToVault } from './credential-vault-writer.js'
+export { issueCredential } from './research-credential-issue.js'
+export {
+  ensureTeamCredential,
+  teamCredentialNeedsRetry
+} from './team-credential-ensure.js'

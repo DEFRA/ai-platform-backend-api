@@ -1,12 +1,12 @@
 import Boom from '@hapi/boom'
 
-import { ACCESS, isPlatformAdmin } from '#/common/helpers/auth/access.js'
-import { boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { upsertUser, findCurrentUser } from '#/services/user-service.js'
+import { ACCESS, isPlatformAdmin } from '../common/helpers/auth/access.js'
+import { boomWithCode } from '../common/helpers/boom-with-code.js'
+import { upsertUser, findCurrentUser } from '../services/user-service.js'
 
 const MAX_DISPLAY_NAME_LENGTH = 100
 
-export const users = [
+const users = [
   {
     // Sign-in records the person from the validated token's claims and
     // nothing the caller sends: the body, if any, is never read.
@@ -63,3 +63,7 @@ export const users = [
     }
   }
 ]
+
+export {
+  users
+}

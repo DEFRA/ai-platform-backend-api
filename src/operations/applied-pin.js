@@ -1,9 +1,6 @@
-import {
-  DEPLOYED,
-  OPERATION_TYPES
-} from '#/operations/operation-state-machine.js'
-import { writeWithRetry } from '#/operations/operation-writer.js'
-import { textOrNull } from '#/common/helpers/text-or-null.js'
+import { textOrNull } from '../common/helpers/text-or-null.js'
+import { DEPLOYED, OPERATION_TYPES } from './operation-state-machine.js'
+import { writeWithRetry } from './operation-writer.js'
 
 // What the apply put in the pin (B24 P7a, thread `-D2hc`, Q3 A). A portal pin
 // replaced by a later pin before its apply still gets `deployed`: the apply
@@ -22,9 +19,14 @@ import { textOrNull } from '#/common/helpers/text-or-null.js'
  * a pin (no file, or no release): the release, the settings release (a tag)
  * with its commit, and the operation that wrote it.
  * @param {object|null|undefined} document - the pin file
- * @returns {{release: string, settings: string|null, settingsSha: string|null, operationId: string|null}|null}
+ * @returns {{
+ *   release: string,
+ *   settings: string|null,
+ *   settingsSha: string|null,
+ *   operationId: string|null
+ * }|null}
  */
-export function appliedOf(document) {
+function appliedOf (document) {
   if (typeof document?.release !== 'string') {
     return null
   }
@@ -49,7 +51,7 @@ export function appliedOf(document) {
  * @param {string} state - the state the event moves it to
  * @returns {{applied?: null}}
  */
-export function appliedUnreadOn(operation, state) {
+function appliedUnreadOn (operation, state) {
   return state === DEPLOYED &&
     operation.type === OPERATION_TYPES.PIN &&
     operation.applied === undefined
@@ -65,11 +67,14 @@ export function appliedUnreadOn(operation, state) {
  * already stored is kept. The record is for display and the apply has already
  * happened, so a failure to store it is logged and the caller goes on to
  * verify the apply.
- * @param {{ctx: {db: import('mongodb').Db, logger?: import('pino').Logger}, teamFileReader: import('#/adapters/team-file-reader.js').TeamFileReader}} deps
+ * @param {{
+ *   ctx: {db: import('mongodb').Db, logger?: import('pino').Logger},
+ *   teamFileReader: import('../adapters/team-file-reader.js').TeamFileReader
+ * }} deps
  * @param {object} operation - the operation as written by its `deployed` event
  * @returns {Promise<void>}
  */
-export async function recordAppliedPin(deps, operation) {
+async function recordAppliedPin (deps, operation) {
   if (operation.type !== OPERATION_TYPES.PIN || !operation.gitops?.appliedSha) {
     return
   }
@@ -93,7 +98,7 @@ export async function recordAppliedPin(deps, operation) {
 }
 
 // The pin at the applied commit, or null when it cannot be read.
-async function readApplied({ ctx, teamFileReader }, operation) {
+async function readApplied ({ ctx, teamFileReader }, operation) {
   try {
     const { document } = await teamFileReader.getDocumentAt({
       path: operation.target.path,
@@ -110,3 +115,5 @@ async function readApplied({ ctx, teamFileReader }, operation) {
     return null
   }
 }
+
+export { appliedOf, appliedUnreadOn, recordAppliedPin }

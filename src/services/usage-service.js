@@ -1,29 +1,25 @@
 import { ObjectId } from 'mongodb'
 
-import { config } from '#/config.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { requirePlatformAdmin } from '#/common/helpers/auth/access.js'
-import { isReservedApiSlug } from '#/common/helpers/reserved-api-slugs.js'
-import { USAGE_NOT_AVAILABLE } from '#/adapters/usage-reader.js'
-import { usageReaderRegistry } from '#/adapters/usage-reader-registry.js'
-import {
-  findMemberTeam,
-  requireAvailableEnvironment
-} from '#/services/team-environments-service.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
-import {
-  MODEL_PRICES,
-  PRICE_CURRENCY,
-  PRICE_VERSION
-} from '#/services/model-prices.js'
-import { summariseUsage, usagePeriod } from '#/services/usage-summary.js'
-import { overviewOf, monthsWindow } from '#/services/usage-overview.js'
-import { MODEL_CARBON } from '#/services/model-carbon.js'
-import { findOwnCredential } from '#/services/credential-access.js'
+import { usageReaderRegistry } from '../adapters/usage-reader-registry.js'
+import { USAGE_NOT_AVAILABLE } from '../adapters/usage-reader.js'
+import { requirePlatformAdmin } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { isReservedApiSlug } from '../common/helpers/reserved-api-slugs.js'
+import { config } from '../config.js'
+import { findOwnCredential } from './credential-access.js'
 import {
   environmentOf,
   externalGatewaySubscriptionIdOf
-} from '#/services/credential-common.js'
+} from './credential-common.js'
+import { MODEL_CARBON } from './model-carbon.js'
+import { MODEL_PRICES, PRICE_CURRENCY, PRICE_VERSION } from './model-prices.js'
+import { teamEnvironments } from './team-deployment-service.js'
+import {
+  findMemberTeam,
+  requireAvailableEnvironment
+} from './team-environments-service.js'
+import { overviewOf, monthsWindow } from './usage-overview.js'
+import { summariseUsage, usagePeriod } from './usage-summary.js'
 
 // Every figure is an estimate until the tariff and period are agreed (B19), and
 // says which prices it used.
@@ -31,7 +27,7 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 const UPSTREAM_UNAVAILABLE_MESSAGE = 'Usage could not be read just now'
 const MS_PER_DAY = 86_400_000
 
-function upstreamUnavailable() {
+function upstreamUnavailable () {
   return boomWithCode(
     Boom.badGateway,
     UPSTREAM_UNAVAILABLE_MESSAGE,
@@ -39,7 +35,7 @@ function upstreamUnavailable() {
   )
 }
 
-function costBasisOf() {
+function costBasisOf () {
   return {
     estimate: true,
     currency: PRICE_CURRENCY,
@@ -47,7 +43,7 @@ function costBasisOf() {
   }
 }
 
-async function readUsage(reader, query) {
+async function readUsage (reader, query) {
   try {
     return await reader.readUsage(query)
   } catch (error) {
@@ -69,10 +65,19 @@ async function readUsage(reader, query) {
  * member of the team; a non-member gets `404` and another team's usage is
  * never asked for, because the query names the actor's own team.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, days: number, actor: {userId: string}}} params
- * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   days: number,
+ *   actor: {userId: string}
+ * }} params
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
-export async function getTeamUsage(
+async function getTeamUsage (
   db,
   { teamId, environment, days, actor },
   {
@@ -119,10 +124,18 @@ export async function getTeamUsage(
  * gateway APIs no team owns, such as the Research tier's. Anyone else is
  * refused and audited before anything is read.
  * @param {import('mongodb').Db} db
- * @param {{environment: string, days: number, actor: {isPlatformAdmin?: boolean}}} params
- * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   environment: string,
+ *   days: number,
+ *   actor: {isPlatformAdmin?: boolean}
+ * }} params
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
-export async function getAdminUsage(
+async function getAdminUsage (
   db,
   { environment, days, actor },
   {
@@ -200,17 +213,17 @@ const REFUSAL_DAYS = 7
 const OVERVIEW_CACHE_MS = 60_000
 const overviewCache = new Map()
 
-function carbonRules() {
+function carbonRules () {
   return { enabled: config.get('usage.carbonEnabled'), factors: MODEL_CARBON }
 }
 
-function dayBefore(day, days) {
+function dayBefore (day, days) {
   return new Date(Date.parse(`${day}T00:00:00Z`) - days * MS_PER_DAY)
     .toISOString()
     .slice(0, 10)
 }
 
-function laterDay(first, second) {
+function laterDay (first, second) {
   return new Date(Math.max(Date.parse(first), Date.parse(second)))
     .toISOString()
     .slice(0, 10)
@@ -218,7 +231,7 @@ function laterDay(first, second) {
 
 // One environment's rows and refused calls, or `null` when it has no usage
 // source. Any other failure is a failed read: nothing partial is shown.
-async function readEnvironment(reader, { environment, window, teamSlug }) {
+async function readEnvironment (reader, { environment, window, teamSlug }) {
   try {
     const refusalFrom = laterDay(
       dayBefore(window.to, REFUSAL_DAYS),
@@ -250,7 +263,7 @@ async function readEnvironment(reader, { environment, window, teamSlug }) {
   }
 }
 
-async function overviewOfTeam(team, { reader, now, prices }) {
+async function overviewOfTeam (team, { reader, now, prices }) {
   const window = monthsWindow(now, OVERVIEW_MONTHS)
   const environments = teamEnvironments()
   const reads = await Promise.all(
@@ -299,7 +312,7 @@ async function overviewOfTeam(team, { reader, now, prices }) {
 // Home and the Usage pages ask for the same team within a minute; the answer
 // is for one team, so the cache key is the team and the day. Expired entries
 // are dropped on every ask, so a long-running instance never keeps old days.
-function cachedOverview(team, deps) {
+function cachedOverview (team, deps) {
   const at = deps.now.getTime()
   const key = `${team.teamId}:${deps.reader.source}:${isoDay(deps.now)}`
 
@@ -326,14 +339,14 @@ function cachedOverview(team, deps) {
   return value
 }
 
-function isoDay(date) {
+function isoDay (date) {
   return date.toISOString().slice(0, 10)
 }
 
 /**
  * Forgets every cached overview (tests, and a change of source).
  */
-export function clearUsageOverviewCache() {
+function clearUsageOverviewCache () {
   overviewCache.clear()
 }
 
@@ -341,7 +354,7 @@ export function clearUsageOverviewCache() {
  * How many overviews are cached (tests).
  * @returns {number}
  */
-export function usageOverviewCacheSize() {
+function usageOverviewCacheSize () {
   return overviewCache.size
 }
 
@@ -353,9 +366,13 @@ export function usageOverviewCacheSize() {
  * the query names the actor's own team only.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, actor: {userId: string}}} params
- * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
-export async function getTeamUsageOverview(
+async function getTeamUsageOverview (
   db,
   { teamId, actor },
   {
@@ -386,9 +403,13 @@ export async function getTeamUsageOverview(
  * usage cannot be read is listed with the reason, not left out.
  * @param {import('mongodb').Db} db
  * @param {{actor: {userId: string}}} params
- * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
-export async function getUserUsageSummary(
+async function getUserUsageSummary (
   db,
   { actor },
   {
@@ -461,9 +482,13 @@ export async function getUserUsageSummary(
  * refused 404, audited.
  * @param {import('mongodb').Db} db
  * @param {{id: string, days: number, actor: {userId: string}}} params
- * @param {{reader?: import('#/adapters/usage-reader.js').UsageReader, now?: () => Date, prices?: typeof MODEL_PRICES}} [deps]
+ * @param {{
+ *   reader?: import('../adapters/usage-reader.js').UsageReader,
+ *   now?: () => Date,
+ *   prices?: typeof MODEL_PRICES
+ * }} [deps]
  */
-export async function getKeyUsage(
+async function getKeyUsage (
   db,
   { id, days, actor },
   {
@@ -513,4 +538,14 @@ export async function getKeyUsage(
     },
     ...summariseUsage(rows, { period, teamSlug: 'research', prices })
   }
+}
+
+export {
+  getTeamUsage,
+  getAdminUsage,
+  clearUsageOverviewCache,
+  usageOverviewCacheSize,
+  getTeamUsageOverview,
+  getUserUsageSummary,
+  getKeyUsage
 }

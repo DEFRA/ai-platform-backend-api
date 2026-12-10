@@ -1,9 +1,9 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
-import { addTeamClientSecret } from '#/services/team-client-secret-service.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
+import { addTeamClientSecret } from '../services/team-client-secret-service.js'
 
 const MAX_NAME_LENGTH = 30
 
@@ -17,14 +17,25 @@ const clientSecretName = Joi.string()
   .max(MAX_NAME_LENGTH)
   .pattern(/^[A-Za-z0-9 _.-]+$/)
 
-export const teamClientSecrets = [
+const teamClientSecrets = [
   {
     method: 'POST',
     path: '/v1/teams/{teamId}/environments/{environment}/client-secrets',
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        "Adds a client secret to the team's registration in one environment (team admin), with an optional short name (1 to 30 characters: letters, numbers, spaces, hyphens, underscores and full stops) to tell secrets apart: it expires in 90 days, is shown once with no-store and the team holds at most three that have not expired. 201 with the credential and the secret and a Location header of the credential (/v1/credentials/{id}); 200 with the credential only, and no Location, for a replayed Idempotency-Key. Only where client secrets are allowed (409 client-secrets-not-allowed), and not while a Platform Admin has disabled the team's credentials there (409 credentials-disabled).",
+        "Adds a client secret to the team's registration in one " +
+        'environment (team admin), with an optional short name (1 to 30 ' +
+        'characters: letters, numbers, spaces, hyphens, underscores and ' +
+        'full stops) to tell secrets apart: it expires in 90 days, is ' +
+        'shown once with no-store and the team holds at most three that ' +
+        'have not expired. 201 with the credential and the secret and a ' +
+        'Location header of the credential (/v1/credentials/{id}); 200 ' +
+        'with the credential only, and no Location, for a replayed ' +
+        'Idempotency-Key. Only where client secrets are allowed (409 ' +
+        'client-secrets-not-allowed), and not while a Platform Admin ' +
+        "has disabled the team's credentials there (409 " +
+        'credentials-disabled).',
       validate: {
         headers: Joi.object({
           'idempotency-key': Joi.string().guid({ version: 'uuidv4' }).required()
@@ -69,3 +80,5 @@ export const teamClientSecrets = [
     }
   }
 ]
+
+export { teamClientSecrets }

@@ -1,5 +1,7 @@
-import { findOperation } from '#/operations/operation-repository.js'
-import { FAILURE_CODES } from '#/operations/operation-projection.js'
+import { auditDeployment } from '../services/team-deployment-entries.js'
+import { isModelItem } from './operation-items.js'
+import { FAILURE_CODES } from './operation-projection.js'
+import { findOperation } from './operation-repository.js'
 import {
   ACTIVE,
   DEPLOYED,
@@ -8,10 +10,8 @@ import {
   REMOVED,
   VERIFIED,
   verifyOutcome
-} from '#/operations/operation-state-machine.js'
-import { writeOperation } from '#/operations/operation-writer.js'
-import { isModelItem } from '#/operations/operation-items.js'
-import { auditDeployment } from '#/services/team-deployment-entries.js'
+} from './operation-state-machine.js'
+import { writeOperation } from './operation-writer.js'
 
 /**
  * ARM verification of a `deployed` operation (plan 5, "Deadlines, reconcile
@@ -21,12 +21,19 @@ import { auditDeployment } from '#/services/team-deployment-entries.js'
  * `operation-verify-failed`. A verified operation becomes `active` (or
  * `removed`), ends, and its models are granted to the team's credential.
  * @param {object} deps
- * @param {{db: import('mongodb').Db, settings: object, logger?: import('pino').Logger}} deps.ctx
- * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   settings: object,
+ *   logger?: import('pino').Logger
+ * }} deps.ctx
+ * @param {import(
+ *   '../adapters/tenant-resource-verifier.js'
+ * ).TenantResourceVerifier} deps.verifier
  * @param {{finish: (operation: object) => Promise<void>}} deps.operations
- * @param {(operation: object) => Promise<void>} deps.grantCredentials - gives a team its credential once a model is active; never throws
+ * @param {(operation: object) => Promise<void>} deps.grantCredentials - gives a
+ *   team its credential once a model is active; never throws
  */
-export function createOperationVerifier(deps) {
+function createOperationVerifier (deps) {
   return {
     /**
      * Verifies a `deployed` operation once, or ends a `verified` one that a
@@ -34,7 +41,8 @@ export function createOperationVerifier(deps) {
      * call from the handler and the sweeper together: only one write of a
      * version wins.
      * @param {string} operationId
-     * @returns {Promise<object|null>} The operation as written, or null when it was neither `deployed` nor `verified` any longer, or lost the write.
+     * @returns {Promise<object|null>} The operation as written, or null when it
+     *   was neither `deployed` nor `verified` any longer, or lost the write.
      */
     verify: (operationId) => verifyOperation(deps, operationId)
   }
@@ -43,7 +51,7 @@ export function createOperationVerifier(deps) {
 // Only a write of a team file that adds a model creates resources to read
 // back: a removal, a limits change, a revert or a pin has nothing
 // team-specific to confirm.
-function needsReadBack(operation) {
+function needsReadBack (operation) {
   return (
     operation.type === OPERATION_TYPES.WRITE &&
     operation.items.some(
@@ -52,7 +60,7 @@ function needsReadBack(operation) {
   )
 }
 
-function isRemoval(operation) {
+function isRemoval (operation) {
   return (
     operation.items.length > 0 &&
     operation.items.every(({ change }) => change === 'remove')
@@ -62,7 +70,7 @@ function isRemoval(operation) {
 // A verified operation holds its file until it is ended, so it has a
 // deadline of its own: if the handler stops here (a lost write, a restart),
 // the sweep finishes it.
-function markVerified({ ctx }, operation) {
+function markVerified ({ ctx }, operation) {
   return writeOperation(ctx, operation, {
     state: VERIFIED,
     deadlineAt: new Date(
@@ -75,7 +83,7 @@ function markVerified({ ctx }, operation) {
 // reads the operation again and tries again while it is still `verified`;
 // if it keeps losing, the deadline set when it was verified brings the
 // sweep back to it.
-async function endVerified({ ctx }, first) {
+async function endVerified ({ ctx }, first) {
   let operation = first
 
   for (let attempt = 0; attempt < MAX_END_ATTEMPTS; attempt += 1) {
@@ -101,7 +109,7 @@ async function endVerified({ ctx }, first) {
 
 // Finalisation resumes from `deployed` or from `verified`, so a lost write
 // or a restart between the two transitions cannot strand the operation.
-async function complete(deps, operation) {
+async function complete (deps, operation) {
   const verified =
     operation.state === VERIFIED
       ? operation
@@ -126,7 +134,7 @@ async function complete(deps, operation) {
   return ended
 }
 
-async function report({ ctx }, operation, reason, attempts, final) {
+async function report ({ ctx }, operation, reason, attempts, final) {
   const { db, settings, logger } = ctx
   const max = settings.verifyMaxAttempts
 
@@ -154,12 +162,13 @@ async function report({ ctx }, operation, reason, attempts, final) {
       maxAttempts: max
     },
     final
-      ? 'Team deployment verification failed for good and needs a platform engineer'
+      ? 'Team deployment verification failed for good and needs a ' +
+          'platform engineer'
       : 'Team deployment verification failed, will verify again'
   )
 }
 
-async function retryVerification(deps, operation, verifyState) {
+async function retryVerification (deps, operation, verifyState) {
   const { reason, attempts } = verifyState
   const written = await writeOperation(deps.ctx, operation, {
     set: { verify: verifyState }
@@ -172,7 +181,7 @@ async function retryVerification(deps, operation, verifyState) {
   return written
 }
 
-async function endVerification(deps, operation, verifyState) {
+async function endVerification (deps, operation, verifyState) {
   const { reason, attempts } = verifyState
   const ended = await writeOperation(deps.ctx, operation, {
     state: DEPLOY_FAILED,
@@ -196,7 +205,7 @@ async function endVerification(deps, operation, verifyState) {
   return ended
 }
 
-async function failed(deps, operation, reason) {
+async function failed (deps, operation, reason) {
   const attempts = (operation.verify?.attempts ?? 0) + 1
   const outcome = verifyOutcome(attempts, deps.ctx.settings.verifyMaxAttempts)
   const verifyState = {
@@ -218,7 +227,7 @@ const MAX_END_ATTEMPTS = 3
 // The states the finalisation resumes from.
 const FINALISABLE = new Set([DEPLOYED, VERIFIED])
 
-async function verifyOperation(deps, operationId) {
+async function verifyOperation (deps, operationId) {
   const operation = await findOperation(deps.ctx.db, operationId)
 
   if (!operation || !FINALISABLE.has(operation.state)) {
@@ -239,3 +248,5 @@ async function verifyOperation(deps, operationId) {
     ? complete(deps, operation)
     : failed(deps, operation, reason ?? 'unknown')
 }
+
+export { createOperationVerifier }

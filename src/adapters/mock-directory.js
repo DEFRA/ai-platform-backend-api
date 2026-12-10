@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs'
 import Boom from '@hapi/boom'
+import { readFileSync } from 'node:fs'
 
-import { boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { escapeRegex } from '#/common/helpers/escape-regex.js'
+import { boomWithCode } from '../common/helpers/boom-with-code.js'
+import { escapeRegex } from '../common/helpers/escape-regex.js'
 
 /**
  * Translate a database failure into the directory-unavailable 503.
  * @returns {Error}
  */
-function directoryUnavailable() {
+function directoryUnavailable () {
   return boomWithCode(
     Boom.serverUnavailable,
     'The directory is unavailable',
@@ -20,7 +20,7 @@ function directoryUnavailable() {
  * Every seeded person's `oid` starts with this, so a seeded person is never
  * mistaken for a real one and cannot clash with an Entra object ID.
  */
-export const MOCK_DIRECTORY_OID_PREFIX = '5eed0000-0000-4000-8000-'
+const MOCK_DIRECTORY_OID_PREFIX = '5eed0000-0000-4000-8000-'
 
 const seededPeople = JSON.parse(
   readFileSync(
@@ -32,9 +32,9 @@ const seededPeople = JSON.parse(
 /**
  * Convert a user document from MongoDB into a DirectoryPerson shape.
  * @param {import('mongodb').Document} userDoc
- * @returns {import('#/adapters/directory.js').DirectoryPerson}
+ * @returns {import('./directory.js').DirectoryPerson}
  */
-function userDocToDirectoryPerson(userDoc) {
+function userDocToDirectoryPerson (userDoc) {
   return {
     oid: userDoc.oid,
     displayName: userDoc.displayName,
@@ -44,7 +44,7 @@ function userDocToDirectoryPerson(userDoc) {
   }
 }
 
-function words(text) {
+function words (text) {
   return text.toLowerCase().split(/\s+/).filter(Boolean)
 }
 
@@ -52,10 +52,10 @@ function words(text) {
  * The way Graph's `$search` on `displayName` and `mail` matches: every word of
  * the query starts a word of the name, in any order, or the mail starts with
  * the whole query (DF:50).
- * @param {import('#/adapters/directory.js').DirectoryPerson} person
+ * @param {import('./directory.js').DirectoryPerson} person
  * @param {string} query
  */
-function matches(person, query) {
+function matches (person, query) {
   const queryWords = words(query)
 
   if (queryWords.length === 0) {
@@ -78,12 +78,15 @@ function matches(person, query) {
  * the default in every environment but prod until Graph is switched on (B08's
  * "Mocked" row). It needs no user assertion. If a `db` is passed, it will
  * search and fetch users from the database in addition to seeded people.
- * @param {{people?: import('#/adapters/directory.js').DirectoryPerson[], db?: import('mongodb').Db}} [options]
- * @returns {import('#/adapters/directory.js').Directory}
+ * @param {{
+ *   people?: import('./directory.js').DirectoryPerson[],
+ *   db?: import('mongodb').Db
+ * }} [options]
+ * @returns {import('./directory.js').Directory}
  */
-export function createMockDirectory({ people = seededPeople, db } = {}) {
+function createMockDirectory ({ people = seededPeople, db } = {}) {
   return {
-    async searchPeople({ query }) {
+    async searchPeople ({ query }) {
       const queryWords = words(query)
 
       const results = structuredClone(
@@ -115,7 +118,8 @@ export function createMockDirectory({ people = seededPeople, db } = {}) {
         const dbPeople = users.map(userDocToDirectoryPerson)
         const filtered = dbPeople.filter((person) => matches(person, query))
 
-        // Avoid duplicates: if a person's oid already exists in results, skip it
+        // Avoid duplicates: if a person's oid already exists in results, skip
+        // it
         const existingOids = new Set(results.map((p) => p.oid))
 
         for (const person of filtered) {
@@ -128,7 +132,7 @@ export function createMockDirectory({ people = seededPeople, db } = {}) {
 
       return results
     },
-    async getPerson({ oid }) {
+    async getPerson ({ oid }) {
       const person = people.find((candidate) => candidate.oid === oid)
 
       if (person) {
@@ -154,4 +158,6 @@ export function createMockDirectory({ people = seededPeople, db } = {}) {
   }
 }
 
-export const mockDirectory = createMockDirectory()
+const mockDirectory = createMockDirectory()
+
+export { MOCK_DIRECTORY_OID_PREFIX, createMockDirectory, mockDirectory }

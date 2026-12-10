@@ -1,15 +1,15 @@
 import {
   TEAM_CREDENTIAL_FILTER,
   credentialsCollection
-} from '#/services/credential-common.js'
-import { clientSecretsAllowedIn } from '#/services/team-oauth-block.js'
+} from './credential-common.js'
+import { clientSecretsAllowedIn } from './team-oauth-block.js'
 
 // The client secrets a team holds in an environment (design E, choice A): the
 // credentials of its tier, the one made with its first model and those an
 // Admin adds. Up to three are unexpired at a time. Nothing here reads or
 // returns a value: a secret is in the vault, and an Admin reveals it.
 
-export const MAX_CLIENT_SECRETS = 3
+const MAX_CLIENT_SECRETS = 3
 
 const EXPIRED = 'expired'
 const ACTIVE = 'active'
@@ -18,7 +18,7 @@ const ACTIVE = 'active'
 // secret still working, and one whose time has run out.
 const LISTED_STATUSES = [ACTIVE, EXPIRED]
 
-function isExpired(secret, now) {
+function isExpired (secret, now) {
   return (
     secret.status === EXPIRED ||
     (Boolean(secret.expiresAt) && secret.expiresAt <= now.toISOString())
@@ -34,11 +34,7 @@ function isExpired(secret, now) {
  * @param {Date} [now]
  * @returns {Promise<number>}
  */
-export function countUnexpiredSecrets(
-  db,
-  { teamId, environment },
-  now = new Date()
-) {
+function countUnexpiredSecrets (db, { teamId, environment }, now = new Date()) {
   return credentialsCollection(db).countDocuments({
     teamId,
     environment,
@@ -54,7 +50,7 @@ export function countUnexpiredSecrets(
  * @param {{teamId: string, environments: string[]}} scope
  * @returns {Promise<Map<string, object[]>>}
  */
-export async function clientSecretsOf(db, { teamId, environments }) {
+async function clientSecretsOf (db, { teamId, environments }) {
   const secrets = await credentialsCollection(db)
     .find({
       teamId,
@@ -81,7 +77,7 @@ export async function clientSecretsOf(db, { teamId, environments }) {
  * @param {Date} [now]
  * @returns {{allowed: boolean, used: number, limit: number}}
  */
-export function clientSecretsSummaryOf(environment, secrets, now = new Date()) {
+function clientSecretsSummaryOf (environment, secrets, now = new Date()) {
   return {
     allowed: clientSecretsAllowedIn(environment),
     used: secrets.filter((secret) => !isExpired(secret, now)).length,
@@ -93,9 +89,15 @@ export function clientSecretsSummaryOf(environment, secrets, now = new Date()) {
  * One secret as a member sees it: no value, only what identifies it.
  * @param {object} secret
  * @param {Date} [now]
- * @returns {{id: string, keyHint: string, expiresAt: string|null, status: 'active'|'expired', name: string|null}}
+ * @returns {{
+ *   id: string,
+ *   keyHint: string,
+ *   expiresAt: string|null,
+ *   status: 'active'|'expired',
+ *   name: string|null
+ * }}
  */
-export function clientSecretViewOf(secret, now = new Date()) {
+function clientSecretViewOf (secret, now = new Date()) {
   return {
     id: secret._id.toString(),
     keyHint: secret.keyHint,
@@ -103,4 +105,12 @@ export function clientSecretViewOf(secret, now = new Date()) {
     status: isExpired(secret, now) ? EXPIRED : ACTIVE,
     name: secret.name ?? null
   }
+}
+
+export {
+  MAX_CLIENT_SECRETS,
+  countUnexpiredSecrets,
+  clientSecretsOf,
+  clientSecretsSummaryOf,
+  clientSecretViewOf
 }

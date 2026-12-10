@@ -1,15 +1,12 @@
+import { resolveAipEnvironment } from '../../common/helpers/aip-environment.js'
+import { config } from '../../config.js'
 import {
   accessWindowNamedValueName,
   formatAccessWindow,
   parseAccessWindow
-} from '#/adapters/access-window-format.js'
-import { createArmClient } from '#/adapters/azure/arm-client.js'
-import {
-  API_VERSION,
-  serviceBasePath
-} from '#/adapters/azure/apim-credential-issuer.js'
-import { config } from '#/config.js'
-import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
+} from '../access-window-format.js'
+import { API_VERSION, serviceBasePath } from './apim-credential-issuer.js'
+import { createArmClient } from './arm-client.js'
 
 /**
  * Creates the real `AccessWindowStore` over the API Management named value
@@ -22,15 +19,19 @@ import { resolveAipEnvironment } from '#/common/helpers/aip-environment.js'
  * under the credential block lock, so the write does not check the ETag. A
  * write API Management has not finished within `writeWaitMs` rejects (the
  * caller fails closed and a retry repeats the same write).
- * @param {{armClient?: ReturnType<typeof createArmClient>, resolveEnvironment?: typeof resolveAipEnvironment, writeWaitMs?: number}} [deps]
- * @returns {import('#/adapters/access-window-store.js').AccessWindowStore}
+ * @param {{
+ *   armClient?: ReturnType<typeof createArmClient>,
+ *   resolveEnvironment?: typeof resolveAipEnvironment,
+ *   writeWaitMs?: number
+ * }} [deps]
+ * @returns {import('../access-window-store.js').AccessWindowStore}
  */
-export function createApimAccessWindowStore({
+function createApimAccessWindowStore ({
   armClient = createArmClient(),
   resolveEnvironment = resolveAipEnvironment,
   writeWaitMs = config.get('accessWindowWaitMs')
 } = {}) {
-  function namedValuePath(environment, teamSlug) {
+  function namedValuePath (environment, teamSlug) {
     const name = accessWindowNamedValueName(teamSlug)
     const base = serviceBasePath(resolveEnvironment(environment))
 
@@ -38,7 +39,7 @@ export function createApimAccessWindowStore({
   }
 
   return {
-    async read({ environment, teamSlug }) {
+    async read ({ environment, teamSlug }) {
       const namedValue = await armClient.request(
         'GET',
         namedValuePath(environment, teamSlug)
@@ -47,7 +48,7 @@ export function createApimAccessWindowStore({
       return parseAccessWindow(namedValue?.properties?.value)
     },
 
-    async write({ environment, teamSlug, entries }) {
+    async write ({ environment, teamSlug, entries }) {
       const path = namedValuePath(environment, teamSlug)
 
       await armClient.request('PATCH', path, {
@@ -58,3 +59,5 @@ export function createApimAccessWindowStore({
     }
   }
 }
+
+export { createApimAccessWindowStore }

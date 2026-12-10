@@ -1,4 +1,4 @@
-import { config } from '#/config.js'
+import { config } from '../../config.js'
 
 // The gateway's own APIs that are not a team's: the Research tier's. A team
 // that took one of these as its slug would read, or be billed for, what is
@@ -11,7 +11,7 @@ const NON_TEAM_API_IDS = ['research']
  * @param {string} slug
  * @returns {boolean}
  */
-export function isReservedApiSlug(slug) {
+function isReservedApiSlug (slug) {
   return [...NON_TEAM_API_IDS, config.get('apim.researchApiId')].includes(slug)
 }
 
@@ -25,6 +25,11 @@ const PORTAL_TEAM_ADDRESSES = ['new']
  * @param {string} slug
  * @returns {boolean}
  */
-export function isReservedTeamSlug(slug) {
+function isReservedTeamSlug (slug) {
   return isReservedApiSlug(slug) || PORTAL_TEAM_ADDRESSES.includes(slug)
+}
+
+export {
+  isReservedApiSlug,
+  isReservedTeamSlug
 }

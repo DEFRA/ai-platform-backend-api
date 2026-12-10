@@ -1,12 +1,12 @@
-import { invalidateModelsCache, listModels } from '#/services/models-service.js'
-import { forEachSequentially } from '#/common/helpers/sequential.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
+import { invalidateModelsCache, listModels } from './models-service.js'
 
 // Loaded on first use, not at import: research-deployments reads the config,
 // and a test file that imports this module must be able to import the server
 // (and so the config) after its in-memory MongoDB has set its address.
-async function readResearchDeployments() {
+async function readResearchDeployments () {
   const { readResearchDeployments: read } =
-    await import('#/services/research-deployments.js')
+    await import('./research-deployments.js')
 
   return read()
 }
@@ -31,7 +31,7 @@ const GLOBAL_SKU_PREFIX = 'global'
  * case-insensitively.
  * @type {readonly string[]}
  */
-export const ALLOWED_REGIONS = Object.freeze([
+const ALLOWED_REGIONS = Object.freeze([
   'uksouth',
   'ukwest',
   'swedencentral',
@@ -46,13 +46,13 @@ export const ALLOWED_REGIONS = Object.freeze([
  * @param {{name?: string}|null|undefined} sku
  * @returns {boolean}
  */
-export function isGlobalSku(sku) {
+function isGlobalSku (sku) {
   return String(sku?.name ?? '')
     .toLowerCase()
     .startsWith(GLOBAL_SKU_PREFIX)
 }
 
-function inAllowedRegions(regions) {
+function inAllowedRegions (regions) {
   return (
     Array.isArray(regions) &&
     regions.length > 0 &&
@@ -67,11 +67,14 @@ function inAllowedRegions(regions) {
  * truth for team and research): the SKU lists the tier, is not Global, and
  * every region it is offered in (`sku.regions`, else the model's) is in
  * `ALLOWED_REGIONS`, with at least one.
- * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
+ * @param {{
+ *   skus?: Array<{name: string, tiers?: string[], regions?: string[]}>,
+ *   regions?: string[]
+ * }|null|undefined} model
  * @param {string} tier
  * @returns {object|undefined} the first usable SKU
  */
-function usableSkuOf(model, tier) {
+function usableSkuOf (model, tier) {
   return model?.skus?.find(
     (sku) =>
       sku.tiers?.includes(tier) &&
@@ -85,20 +88,26 @@ function usableSkuOf(model, tier) {
  * `team` tier that is not Global and is only in `ALLOWED_REGIONS`. A SKU with
  * no `regions` takes the model's. Undefined when the model has none, however
  * the rest of the catalogue describes it.
- * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
+ * @param {{
+ *   skus?: Array<{name: string, tiers?: string[], regions?: string[]}>,
+ *   regions?: string[]
+ * }|null|undefined} model
  * @returns {object|undefined}
  */
-export function teamSkuOf(model) {
+function teamSkuOf (model) {
   return usableSkuOf(model, TEAM_TIER)
 }
 
 /**
  * The SKU a research (on-your-own) credential for a model uses: as
  * `teamSkuOf`, for the `research` tier.
- * @param {{skus?: Array<{name: string, tiers?: string[], regions?: string[]}>, regions?: string[]}|null|undefined} model
+ * @param {{
+ *   skus?: Array<{name: string, tiers?: string[], regions?: string[]}>,
+ *   regions?: string[]
+ * }|null|undefined} model
  * @returns {object|undefined}
  */
-export function researchSkuOf(model) {
+function researchSkuOf (model) {
   return usableSkuOf(model, RESEARCH_TIER)
 }
 
@@ -108,7 +117,7 @@ export function researchSkuOf(model) {
  * @param {object|null|undefined} model
  * @returns {boolean}
  */
-export function isResearchEligible(model) {
+function isResearchEligible (model) {
   return (
     Boolean(model?.eligible) &&
     Boolean(model.tiers?.includes(RESEARCH_TIER)) &&
@@ -124,7 +133,7 @@ export function isResearchEligible(model) {
  * @param {string} [environment]
  * @returns {boolean}
  */
-export function isTeamEligible(model, environment) {
+function isTeamEligible (model, environment) {
   return (
     Boolean(model?.eligible) &&
     teamSkuOf(model) !== undefined &&
@@ -140,7 +149,7 @@ export function isTeamEligible(model, environment) {
  * @param {import('mongodb').Db} db
  * @param {{provider?: string, environment?: string}} [filters]
  */
-export async function listTeamModels(db, { provider, environment } = {}) {
+async function listTeamModels (db, { provider, environment } = {}) {
   const models = await listModels(db, { provider })
 
   return models.filter((model) => isTeamEligible(model, environment))
@@ -154,7 +163,7 @@ export async function listTeamModels(db, { provider, environment } = {}) {
  * @param {ReadonlySet<string>} deployed - the slugs deployed for research
  * @returns {boolean}
  */
-export function isResearchAvailable(model, deployed) {
+function isResearchAvailable (model, deployed) {
   return isResearchEligible(model) && deployed.has(model.slug)
 }
 
@@ -165,9 +174,10 @@ export function isResearchAvailable(model, deployed) {
  * still say why a model is not offered.
  * @param {import('mongodb').Db} db
  * @param {{provider?: string}} [filters]
- * @throws {Error} `502 research-deployments-unavailable` when the deployed models cannot be read
+ * @throws {Error} `502 research-deployments-unavailable` when the deployed
+ *   models cannot be read
  */
-export async function listResearchModels(db, { provider } = {}) {
+async function listResearchModels (db, { provider } = {}) {
   const [models, deployed] = await Promise.all([
     listModels(db, { provider, tier: RESEARCH_TIER }),
     readResearchDeployments()
@@ -181,10 +191,12 @@ export async function listResearchModels(db, { provider } = {}) {
  * true only when `isResearchAvailable` (research-eligible and deployed in the
  * research environment), so a page need not work it out itself.
  * @param {import('mongodb').Db} db
- * @param {{provider?: string, tier?: string, includeIneligible?: boolean}} [filters]
- * @throws {Error} `502 research-deployments-unavailable` when the deployed models cannot be read
+ * @param {{provider?: string, tier?: string, includeIneligible?: boolean}}
+ *   [filters]
+ * @throws {Error} `502 research-deployments-unavailable` when the deployed
+ *   models cannot be read
  */
-export async function listModelsWithResearchAvailability(db, filters = {}) {
+async function listModelsWithResearchAvailability (db, filters = {}) {
   const [models, deployed] = await Promise.all([
     listModels(db, filters),
     readResearchDeployments()
@@ -196,7 +208,7 @@ export async function listModelsWithResearchAvailability(db, filters = {}) {
   }))
 }
 
-function normalizeOffering(offering) {
+function normalizeOffering (offering) {
   return {
     id: offering.id,
     hosting: {
@@ -211,7 +223,7 @@ function normalizeOffering(offering) {
 // `provider/offering` -> `{id, hosting, gateway}`, plus any offering id a
 // provider lists more than once and any offering without `hosting.platform`
 // or `gateway`.
-function indexOfferings(providers) {
+function indexOfferings (providers) {
   const index = new Map()
   const problems = []
 
@@ -245,7 +257,7 @@ function indexOfferings(providers) {
 // `region`/`apiVersion`, the shape the file fixture already uses. Normalise
 // here, at the single write path both sources go through, rather than
 // changing either adapter's pinned output shape.
-function normalizeModel(model, offering) {
+function normalizeModel (model, offering) {
   return {
     ...model,
     hosting: offering.hosting,
@@ -262,13 +274,14 @@ function normalizeModel(model, offering) {
 
 // The offering supplies hosting and gateway, so a model must name one the
 // catalogue defines - otherwise it is skipped and the last good copy kept.
-function resolveSyncableModels(models, offerings, logger) {
+function resolveSyncableModels (models, offerings, logger) {
   return models.flatMap((rawModel) => {
     const offering = offerings.get(`${rawModel.provider}/${rawModel.offering}`)
 
     if (!offering) {
       logger.warn(
-        `Skipping catalogue model ${rawModel.slug}: unknown offering ${rawModel.provider}/${rawModel.offering}`
+        `Skipping catalogue model ${rawModel.slug}: unknown offering ` +
+          `${rawModel.provider}/${rawModel.offering}`
       )
       return []
     }
@@ -278,7 +291,7 @@ function resolveSyncableModels(models, offerings, logger) {
 }
 
 // One after another, as before: a sync writes in catalogue order.
-function upsertModels(modelsCollection, models, fields) {
+function upsertModels (modelsCollection, models, fields) {
   return forEachSequentially(models, (model) =>
     modelsCollection.updateOne(
       { slug: model.slug },
@@ -289,14 +302,14 @@ function upsertModels(modelsCollection, models, fields) {
 }
 
 // `$schema` is editor metadata and a `$`-prefixed key Mongo rejects in `$set`.
-function withoutEditorMetadata(provider) {
+function withoutEditorMetadata (provider) {
   const copy = { ...provider }
   delete copy.$schema
 
   return copy
 }
 
-function upsertProviders(db, providers, stamp) {
+function upsertProviders (db, providers, stamp) {
   return forEachSequentially(providers.map(withoutEditorMetadata), (provider) =>
     db
       .collection('providers')
@@ -308,7 +321,7 @@ function upsertProviders(db, providers, stamp) {
   )
 }
 
-async function retireMissingModels(modelsCollection, models, now) {
+async function retireMissingModels (modelsCollection, models, now) {
   const seenSlugs = models.map((model) => model.slug)
   const { modifiedCount } = await modelsCollection.updateMany(
     { slug: { $nin: seenSlugs }, 'lifecycle.status': { $ne: 'retired' } },
@@ -337,11 +350,11 @@ async function retireMissingModels(modelsCollection, models, now) {
  * existing model - this matters today because `ai-platform-infra`'s
  * `catalogue/` is still empty.
  * @param {import('mongodb').Db} db
- * @param {import('#/adapters/catalogue-source.js').CatalogueSource} source
+ * @param {import('../adapters/catalogue-source.js').CatalogueSource} source
  * @param {import('mongo-locks').LockManager} locker
  * @param {import('pino').Logger} logger
  */
-export async function syncCatalogue(db, source, locker, logger) {
+async function syncCatalogue (db, source, locker, logger) {
   const lock = await locker.lock('catalogue-sync')
 
   if (!lock) {
@@ -354,7 +367,8 @@ export async function syncCatalogue(db, source, locker, logger) {
 
     if (models.length === 0) {
       logger.warn(
-        'Catalogue source returned zero models - skipping sync rather than retiring the existing catalogue'
+        'Catalogue source returned zero models - skipping sync rather ' +
+          'than retiring the existing catalogue'
       )
       return { synced: 0, retired: 0, skipped: true }
     }
@@ -365,7 +379,8 @@ export async function syncCatalogue(db, source, locker, logger) {
     // keeps the last good catalogue like every other guard here.
     if (problems.length > 0) {
       logger.error(
-        `Catalogue has invalid offerings (${problems.join(', ')}) - skipping sync`
+        `Catalogue has invalid offerings (${problems.join(', ')}) - ` +
+          'skipping sync'
       )
       return { synced: 0, retired: 0, skipped: true }
     }
@@ -385,11 +400,26 @@ export async function syncCatalogue(db, source, locker, logger) {
     invalidateModelsCache()
 
     logger.info(
-      `Synced ${synced} catalogue models (release ${release}), retired ${retired}`
+      `Synced ${synced} catalogue models (release ${release}), retired ` +
+        `${retired}`
     )
 
     return { synced, retired }
   } finally {
     await lock.free()
   }
+}
+
+export {
+  ALLOWED_REGIONS,
+  isGlobalSku,
+  teamSkuOf,
+  researchSkuOf,
+  isResearchEligible,
+  isTeamEligible,
+  listTeamModels,
+  isResearchAvailable,
+  listResearchModels,
+  listModelsWithResearchAvailability,
+  syncCatalogue
 }

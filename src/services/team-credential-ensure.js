@@ -1,7 +1,8 @@
-import { findModelBySlug } from '#/services/models-service.js'
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
 import {
   NOT_AN_UNFINISHED_ADDITION,
   SUBSCRIPTION_TYPE,
@@ -11,9 +12,10 @@ import {
   credentialsCollection,
   resolveIssuer,
   withCredentialRow
-} from '#/services/credential-common.js'
-import { issueAndActivate } from '#/services/credential-issuance.js'
-import { clientSecretsAllowedIn } from '#/services/team-oauth-block.js'
+} from './credential-common.js'
+import { issueAndActivate } from './credential-issuance.js'
+import { findModelBySlug } from './models-service.js'
+import { clientSecretsAllowedIn } from './team-oauth-block.js'
 
 const TEAM_TIER = 'team'
 
@@ -28,10 +30,13 @@ const TEAM_TIER = 'team'
  * the last activation is not recreated by a poll, only by a later activation.
  * @param {import('mongodb').Db} db
  * @param {{teamId: string, environment: string}} team
- * @param {{retryAfterMs?: number, activatedAt?: string|null}} [options] - `retryAfterMs`: how long after an attempt a retry waits, so a persistent failure is not retried on every poll; `activatedAt`: when the team's newest active deployment activated
+ * @param {{retryAfterMs?: number, activatedAt?: string|null}} [options] -
+ *   `retryAfterMs`: how long after an attempt a retry waits, so a persistent
+ *   failure is not retried on every poll; `activatedAt`: when the team's newest
+ *   active deployment activated
  * @returns {Promise<boolean>}
  */
-export async function teamCredentialNeedsRetry(
+async function teamCredentialNeedsRetry (
   db,
   { teamId, environment },
   { retryAfterMs = 0, activatedAt = null } = {}
@@ -81,7 +86,7 @@ export async function teamCredentialNeedsRetry(
 // poll is owed by `teamCredentialNeedsRetry`; the activation itself is owed
 // unless an admin revoked the team's latest credential after it, which
 // `activatedAt` tells apart from a revocation that came first.
-async function teamCredentialOwed(
+async function teamCredentialOwed (
   db,
   team,
   { retryAfterMs, activatedAt = null }
@@ -108,7 +113,7 @@ async function teamCredentialOwed(
 
 // Keeps a record that an attempt never reached an issuer, so the activation
 // can be retried later without recreating a credential an admin revoked.
-async function recordUnissued(db, { reusable, rowId }, pending, error) {
+async function recordUnissued (db, { reusable, rowId }, pending, error) {
   const failed = {
     ...pending,
     status: 'failed',
@@ -125,7 +130,7 @@ async function recordUnissued(db, { reusable, rowId }, pending, error) {
   }
 }
 
-function buildPendingTeamCredential(
+function buildPendingTeamCredential (
   { reusable, model },
   { teamId, environment, requestedBy, operationId }
 ) {
@@ -159,7 +164,7 @@ function buildPendingTeamCredential(
 // with another row's): resolves the issuer, then issues, activates and puts
 // the secret in the vault. An attempt that fails before an issuer is
 // resolved is recorded.
-async function attemptTeamCredential(
+async function attemptTeamCredential (
   db,
   vault,
   registry,
@@ -200,7 +205,7 @@ async function attemptTeamCredential(
 
 // The work done under the credential row's lock: nothing if the credential is
 // no longer owed, otherwise one attempt at it.
-async function createTeamCredentialIfOwed(
+async function createTeamCredentialIfOwed (
   db,
   { vault, registry, row, request, options }
 ) {
@@ -229,12 +234,36 @@ async function createTeamCredentialIfOwed(
  * secrets are not allowed (`CLIENT_SECRET_ENVIRONMENTS`).
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, modelSlug: string, requestedBy: string, operationId: string, activatedAt?: string|null, retryAfterMs?: number}} params - `requestedBy` is the person whose request activated the model, recorded as the credential's owner (an unfinished attempt keeps its own); the issuance audit names the system, not that person. `activatedAt` is when that activation happened: an admin's revocation made after it is respected, checked again inside the lock. `retryAfterMs` marks a retry from a poll rather than the activation itself (see `teamCredentialNeedsRetry`), so polls that raced for the lock cannot repeat an attempt that has just failed
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
- * @returns {Promise<{credential: object|null, created: boolean, vaultWritten?: boolean}>} `credential` is null when nothing was owed any longer; `vaultWritten` is false when the credential was created but its secret is not in the vault yet (reconciliation retries it)
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   modelSlug: string,
+ *   requestedBy: string,
+ *   operationId: string,
+ *   activatedAt?: string|null,
+ *   retryAfterMs?: number
+ * }} params - `requestedBy` is the person whose request activated the model,
+ *   recorded as the credential's owner (an unfinished attempt keeps its own);
+ *   the issuance audit names the system, not that person. `activatedAt` is when
+ *   that activation happened: an admin's revocation made after it is respected,
+ *   checked again inside the lock. `retryAfterMs` marks a retry from a poll
+ *   rather than the activation itself (see `teamCredentialNeedsRetry`), so
+ *   polls that raced for the lock cannot repeat an attempt that has just failed
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
+ * @returns {Promise<
+ *   {
+ *     credential: object|null,
+ *     created: boolean,
+ *     vaultWritten?: boolean
+ *   }
+ * >} `credential` is null when nothing was owed any longer; `vaultWritten` is
+ *   false when the credential was created but its secret is not in the vault
+ *   yet (reconciliation retries it)
  */
-export async function ensureTeamCredential(
+async function ensureTeamCredential (
   db,
   locker,
   { retryAfterMs, activatedAt, ...request },
@@ -289,3 +318,5 @@ export async function ensureTeamCredential(
     await lock.free()
   }
 }
+
+export { teamCredentialNeedsRetry, ensureTeamCredential }

@@ -8,7 +8,7 @@ applyTo: '**'
 ## Before opening
 
 - Branch `<type>/<description>` from current `main`; conventional commits.
-- Run `npm run format`, then `npm run format:check`, `npm run lint` and `npm test`; all pass. Never `--no-verify`.
+- Run `npm run lint:fix`, then `npm run lint` and `npm test`; all pass. Never `--no-verify`.
 - Behaviour change means a test change; a bug fix means a regression test that fails without the fix.
 - Update `ai-platform-frontend/docs/plans/implemented/implemented-features.md` and the plan when a plan phase lands (see `route-plans.instructions.md`).
 - A new persisted field needs a dated backfill (see `schema-changes.instructions.md`).
@@ -22,8 +22,8 @@ applyTo: '**'
 - **Concurrency.** Non-atomic multi-step writes hold a `mongo-locks` lock, released in `finally`. Mongo queries use the driver's query objects, never concatenated input.
 - **Adapters.** Services depend on a port (`CredentialIssuer`, `CredentialVault`, `CatalogueSource`), never on a concrete adapter; a real adapter has a shared contract test with the mock.
 - **API.** RESTful JSON: right method and status, `Location` on `201`, plural nouns.
-- **Style.** ES modules with named exports, function declarations, JSDoc on exports, exact-pinned dependencies, no lodash, moment or mongoose.
-- **Tests** colocated as `<name>.test.js`; `nock` for network; coverage does not fall.
+- **Style and tests.** Follow the AICE style, testing and review skills in ai-platform-agents; lint and the tests enforce them.
+- **Tests**: coverage does not fall.
 
 ## Requesting review
 

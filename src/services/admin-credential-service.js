@@ -1,47 +1,50 @@
 import { ObjectId } from 'mongodb'
 
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { forEachSequentially } from '#/common/helpers/sequential.js'
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { forEachSequentially } from '../common/helpers/sequential.js'
 import {
   findTeamDeployment,
   readCredentialStatus
-} from '#/services/admin-deployment-service.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+} from './admin-deployment-service.js'
+import { eventIdOf, isReplay } from './admin-idempotency.js'
 import {
   claimsOf,
   discardStagedAudit,
   settlePendingAudits,
   stageAudit,
   stagedAuditsOf
-} from '#/services/admin-pending-audit.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
+} from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { credentialsAccessChanged } from './credential-access-effects.js'
 import {
   blockCredentials,
   isEnvironmentBlocked,
   unblockCredentials,
   withCredentialsBlockLock
-} from '#/services/credential-block.js'
-import { credentialsAccessChanged } from '#/services/credential-access-effects.js'
+} from './credential-block.js'
 import {
   TEAM_CREDENTIAL_FILTER,
   credentialLockName,
   credentialsCollection
-} from '#/services/credential-common.js'
-import { revokeCredentialRecord } from '#/services/credential-lifecycle.js'
+} from './credential-common.js'
+import { revokeCredentialRecord } from './credential-lifecycle.js'
 
 // A Platform Admin's Disable, Enable and Revoke (one secret) of a team's
 // non-federated credentials in one environment (B31). One environment per call:
 // a person who ticks several makes one call for each, so each is idempotent and
 // a failure names the one environment. Disable and Enable also change the
 // team's access window and service principal through `credentialsAccessChanged`
-// (R-D3): Disable sets the flag, then the effects; Enable does the effects, then
+// (R-D3): Disable sets the flag, then the effects; Enable does the effects,
+// then
 // clears the flag. A failed effect keeps or sets the block, audits a `failure`
 // and answers 502, and a retry repeats the idempotent effects.
 
@@ -51,15 +54,18 @@ const REVOKE_ONE_ACTION = 'admin.credential.revoke'
 
 /**
  * @typedef {object} CredentialActionDeps
- * @property {(db: import('mongodb').Db, change: object) => Promise<void>} [accessChanged] - called once after each change
+ * @property {(db: import('mongodb').Db, change: object) => Promise<void>}
+ *   [accessChanged] - called once after each change
  * @property {import('pino').Logger} [logger]
- * @property {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @property {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @property {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
+ * @property {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
 
 // The platform admin's right to act on the team in the environment, and the
 // team's document there; a refused person learns nothing of which exist.
-async function authorise(db, { actor, teamId, environment }) {
+async function authorise (db, { actor, teamId, environment }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'teamDeployment',
     resourceId: teamId
@@ -67,7 +73,7 @@ async function authorise(db, { actor, teamId, environment }) {
   await findTeamDeployment(db, { teamId, environment })
 }
 
-function auditRecord(event) {
+function auditRecord (event) {
   const { action, actor, teamId, ...rest } = event
 
   return {
@@ -83,15 +89,15 @@ function auditRecord(event) {
 
 // The id a block's or an unblock's staged event is kept under: one per team and
 // environment, as the block lock allows one change at a time.
-function blockAuditId(teamId, environment) {
+function blockAuditId (teamId, environment) {
   return `credentials-block:${teamId}:${environment}`
 }
 
-function revokeAuditId(credentialId) {
+function revokeAuditId (credentialId) {
   return `credential-revoke:${credentialId}`
 }
 
-function accessNotAvailable(change) {
+function accessNotAvailable (change) {
   return boomWithCode(
     Boom.badGateway,
     `Credentials could not be ${change}, try again`,
@@ -102,7 +108,7 @@ function accessNotAvailable(change) {
 // Makes the gateway and Entra changes of a Disable or an Enable. A failure is
 // logged by code only, audited as `failedEvent` and answered 502; the issuer's
 // message and the reason never leave this function.
-async function applyAccessEffects(
+async function applyAccessEffects (
   db,
   { teamId, environment, change, actor, failedEvent },
   { accessChanged, logger }
@@ -128,7 +134,7 @@ async function applyAccessEffects(
 // A Disable whose block is set but whose event is not yet recorded still owes
 // the gateway and Entra their change: make it before the event is recorded, so
 // a failure is never audited as a success and a retry finds it again.
-async function applyOwedDisables(db, target, deps) {
+async function applyOwedDisables (db, target, deps) {
   const owed = (await stagedAuditsOf(db, 'teamDeployments', target)).filter(
     ({ change }) => change === 'disabled'
   )
@@ -151,7 +157,7 @@ async function applyOwedDisables(db, target, deps) {
 // before this request looks at its own. Returns the ids it recorded. A Disable
 // and an Enable have made their effects by then; the hook is told only of a
 // revoke here.
-async function settleCredentialAudits(db, target, deps) {
+async function settleCredentialAudits (db, target, deps) {
   const { teamId, environment } = target
   const { accessChanged } = deps
   const notify = async (staged) => {
@@ -188,7 +194,7 @@ async function settleCredentialAudits(db, target, deps) {
 // Stages the event, makes the change (which marks its document with the
 // staged id) and records the event; a change that changed nothing drops the
 // event it staged.
-async function changeAndAudit(db, target, { id, staged, change }, deps) {
+async function changeAndAudit (db, target, { id, staged, change }, deps) {
   await stageAudit(db, id, staged)
 
   const { changed } = await change(id)
@@ -209,11 +215,20 @@ async function changeAndAudit(db, target, { id, staged, change }, deps) {
  * `409 idempotency-key-reused`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string, reason: string, idempotencyKey: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
+ * @param {{
+ *   actor: object,
+ *   teamId: string,
+ *   environment: string,
+ *   reason: string,
+ *   idempotencyKey: string
+ * }} params - `actor` is the token's credentials; `reason` is kept in the audit
+ *   event only
  * @param {CredentialActionDeps} [deps]
- * @returns {Promise<{environment: string, credential: {status: string, blockedAt?: string}}>}
+ * @returns {Promise<
+ *   {environment: string, credential: {status: string, blockedAt?: string}}
+ * >}
  */
-export async function disableCredentials(
+async function disableCredentials (
   db,
   locker,
   { actor, teamId, environment, reason, idempotencyKey },
@@ -273,11 +288,14 @@ export async function disableCredentials(
  * that is not disabled is left as it is, with no event.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string}} params - `actor` is the token's credentials
+ * @param {{actor: object, teamId: string, environment: string}} params -
+ *   `actor` is the token's credentials
  * @param {CredentialActionDeps} [deps]
- * @returns {Promise<{environment: string, credential: {status: string, blockedAt?: string}}>}
+ * @returns {Promise<
+ *   {environment: string, credential: {status: string, blockedAt?: string}}
+ * >}
  */
-export async function enableCredentials(
+async function enableCredentials (
   db,
   locker,
   { actor, teamId, environment },
@@ -341,7 +359,7 @@ export async function enableCredentials(
 // was revoked meanwhile is left. The event is staged before the record changes
 // and the record is marked with it in the same update. Returns whether this
 // call revoked it.
-async function revokeRecord(db, locker, { id, actor, staged }, deps) {
+async function revokeRecord (db, locker, { id, actor, staged }, deps) {
   const lock = await acquireLockWithRetry(locker, credentialLockName(id))
   const pendingAuditId = revokeAuditId(id)
 
@@ -385,7 +403,7 @@ async function revokeRecord(db, locker, { id, actor, staged }, deps) {
 // What a failed revoke leaves: the failure audited against the secret, a log
 // line of codes only, and the error the page shows. The issuer's own message is
 // never carried, nor is the reason.
-async function failRevoke(
+async function failRevoke (
   db,
   { actor, teamId, environment, reason, credentialId },
   logger
@@ -417,7 +435,7 @@ async function failRevoke(
   )
 }
 
-function credentialNotFound() {
+function credentialNotFound () {
   return boomWithCode(
     Boom.notFound,
     'This credential is not available',
@@ -427,7 +445,7 @@ function credentialNotFound() {
 
 // The id of a team's own client secret in the environment, or a refusal that
 // says nothing of whether another team or environment has it.
-async function findTeamSecretId(db, { teamId, environment, credentialId }) {
+async function findTeamSecretId (db, { teamId, environment, credentialId }) {
   if (!ObjectId.isValid(credentialId)) {
     throw credentialNotFound()
   }
@@ -461,11 +479,21 @@ async function findTeamSecretId(db, { teamId, environment, credentialId }) {
  * `failure` and answers `502 upstream-unavailable`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string, credentialId: string, reason: string, idempotencyKey: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
+ * @param {{
+ *   actor: object,
+ *   teamId: string,
+ *   environment: string,
+ *   credentialId: string,
+ *   reason: string,
+ *   idempotencyKey: string
+ * }} params - `actor` is the token's credentials; `reason` is kept in the audit
+ *   event only
  * @param {CredentialActionDeps} [deps]
- * @returns {Promise<{environment: string, credentialId: string, revoked: boolean}>}
+ * @returns {Promise<
+ *   {environment: string, credentialId: string, revoked: boolean}
+ * >}
  */
-export async function revokeCredential(
+async function revokeCredential (
   db,
   locker,
   { actor, teamId, environment, credentialId, reason, idempotencyKey },
@@ -539,3 +567,5 @@ export async function revokeCredential(
     return { environment, credentialId, revoked }
   })
 }
+
+export { disableCredentials, enableCredentials, revokeCredential }

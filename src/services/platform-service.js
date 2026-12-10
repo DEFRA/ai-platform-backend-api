@@ -1,29 +1,34 @@
-import { config } from '#/config.js'
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { timedPlatformRead } from '#/common/helpers/logging/timed-platform-read.js'
-import { SETTINGS_PIN_SCHEMA } from '#/common/helpers/pin-schema.js'
-import { compareReleases, isReleaseTag } from '#/common/helpers/release-tag.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { createLogger } from '../common/helpers/logging/logger.js'
+import {
+  timedPlatformRead
+} from '../common/helpers/logging/timed-platform-read.js'
+import { SETTINGS_PIN_SCHEMA } from '../common/helpers/pin-schema.js'
+import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
+import { config } from '../config.js'
+import { createPlatformChanges } from './platform-changes.js'
 import {
   isOutOfOrder,
   ORDER,
   orderOf,
   settingsOrderOf
-} from '#/services/platform-order.js'
-import { createPlatformChanges } from '#/services/platform-changes.js'
-import { createPlatformReads } from '#/services/platform-reads.js'
-import { findRunning as readRunning } from '#/services/platform-runs.js'
+} from './platform-order.js'
+import { createPlatformReads } from './platform-reads.js'
+import { findRunning as readRunning } from './platform-runs.js'
 
 /** Releases are offered this many at a time (design F, choice Y). */
-export const RELEASE_PAGE_SIZE = 6
+const RELEASE_PAGE_SIZE = 6
 
-/** Settings releases are offered this many at a time, as releases are (design F, choice X). */
-export const SETTINGS_PAGE_SIZE = RELEASE_PAGE_SIZE
+/**
+ * Settings releases are offered this many at a time, as releases are (design F,
+ * choice X).
+ */
+const SETTINGS_PAGE_SIZE = RELEASE_PAGE_SIZE
 
 // Pin schemas read at once while looking for the floor.
 const FLOOR_BATCH = 6
 
-function notFound() {
+function notFound () {
   return boomWithCode(
     Boom.notFound,
     'No such environment',
@@ -31,7 +36,7 @@ function notFound() {
   )
 }
 
-function invalidLimit() {
+function invalidLimit () {
   return boomWithCode(
     Boom.badRequest,
     `limit must be a positive multiple of ${RELEASE_PAGE_SIZE}`,
@@ -39,14 +44,14 @@ function invalidLimit() {
   )
 }
 
-function isValidLimit(limit) {
+function isValidLimit (limit) {
   return Number.isInteger(limit) && limit > 0 && limit % RELEASE_PAGE_SIZE === 0
 }
 
 // How deploying `tag` to the environment relates to what it runs (the pin
 // stands in when nothing known runs) and to the environment before it (D7):
 // one rule, so `order` and `outOfOrder` cannot disagree.
-function orderingOf(environment, tag) {
+function orderingOf (environment, tag) {
   const input = {
     release: tag,
     running: environment.runs?.release ?? environment.pinned?.release ?? null,
@@ -60,7 +65,7 @@ function orderingOf(environment, tag) {
 // The pin as the page needs it, or null for no file or a file that names no
 // release. The blob SHA is the `expectedBase` of the next write. A schema 2 pin
 // names its settings release (a tag) and that release's commit.
-function toPin({ document, sha }) {
+function toPin ({ document, sha }) {
   if (typeof document?.release !== 'string') {
     return null
   }
@@ -78,7 +83,7 @@ function toPin({ document, sha }) {
 
 // Any read of a platform port that fails is `502 upstream-unavailable`, never
 // a shorter or guessed answer.
-async function upstream(logger, read) {
+async function upstream (logger, read) {
   try {
     return await read()
   } catch (error) {
@@ -96,7 +101,7 @@ async function upstream(logger, read) {
   }
 }
 
-async function loadEnvironment({ reads }, name, registry, { freshPin } = {}) {
+async function loadEnvironment ({ reads }, name, registry, { freshPin } = {}) {
   const promotesFrom =
     registry.find((entry) => entry.name === name)?.promotesFrom ?? null
   const [pin, runs, sourceRuns] = await Promise.all([
@@ -118,13 +123,13 @@ async function loadEnvironment({ reads }, name, registry, { freshPin } = {}) {
 // schema: only when the release's own pin schema accepts schema 2 (the floor,
 // D6, D14), because every portal pin from P7b is schema 2, so the list never
 // offers a release the deployment would refuse.
-function floorOf(releaseSource) {
+function floorOf (releaseSource) {
   return (tag) => releaseSource.acceptsPinSchema(tag, SETTINGS_PIN_SCHEMA)
 }
 
 // Puts an accepted release on the page while there is room, and otherwise
 // notes that another is offered beyond it (unless it is one shown anyway).
-function placeOffered(scan, release, { limit, alreadyListed }) {
+function placeOffered (scan, release, { limit, alreadyListed }) {
   if (scan.page.length < limit) {
     scan.page.push(release)
     return
@@ -137,12 +142,14 @@ function placeOffered(scan, release, { limit, alreadyListed }) {
 // beyond them. Scans newest first in small parallel batches and stops as soon
 // as it knows there is one more, so a schema 2 environment reads a page of pin
 // schemas, not every release's.
-async function offeredPage(releases, { limit, accepts, alreadyListed }) {
+async function offeredPage (releases, { limit, accepts, alreadyListed }) {
   const scan = { page: [], hasMore: false }
 
   for (let at = 0; at < releases.length && !scan.hasMore; at += FLOOR_BATCH) {
     const batch = releases.slice(at, at + FLOOR_BATCH)
-    const accepted = await Promise.all(batch.map(({ tag }) => accepts(tag))) // NOSONAR: batches are sequential so the scan can stop early
+    const lookups = batch.map(({ tag }) => accepts(tag))
+    // Batches are sequential so the scan can stop early.
+    const accepted = await Promise.all(lookups) // NOSONAR
 
     batch
       .filter((_release, index) => accepted[index])
@@ -157,7 +164,7 @@ async function offeredPage(releases, { limit, accepts, alreadyListed }) {
 // The releases beside the page: the pin's, always (it is what the
 // environment is on), and the one the environment runs when it differs (after
 // a failed apply) and is itself offered.
-async function besidePage(environment, byTag, listed, accepts) {
+async function besidePage (environment, byTag, listed, accepts) {
   const beside = []
   const pinned = environment.pinned?.release
   const running = environment.runs?.release
@@ -177,7 +184,7 @@ async function besidePage(environment, byTag, listed, accepts) {
   return beside
 }
 
-function releasesView(environment, releases, listed) {
+function releasesView (environment, releases, listed) {
   return releases
     .filter(({ tag }) => listed.has(tag))
     .map((release) => ({
@@ -187,7 +194,11 @@ function releasesView(environment, releases, listed) {
     }))
 }
 
-async function offeredReleases({ releaseSource, logger }, environment, limit) {
+async function offeredReleases (
+  { releaseSource, logger },
+  environment,
+  limit
+) {
   const releases = await timedPlatformRead(logger, 'release-list', () =>
     releaseSource.listReleases()
   )
@@ -212,13 +223,13 @@ async function offeredReleases({ releaseSource, logger }, environment, limit) {
   })
 }
 
-function requireConfigured({ settings }, name) {
+function requireConfigured ({ settings }, name) {
   if (!settings.environments.includes(name)) {
     throw notFound()
   }
 }
 
-async function getEnvironment(deps, name, options) {
+async function getEnvironment (deps, name, options) {
   requireConfigured(deps, name)
 
   return upstream(deps.logger, async () =>
@@ -233,10 +244,29 @@ async function getEnvironment(deps, name, options) {
  * (D7); `hasMore` says whether more are offered beyond them. Releases before
  * the floor are left out, whatever the schema of the pin (D6, D14).
  * @param {object} deps
- * @param {{environment: string, limit?: number}} params - `limit` a positive multiple of 6
- * @returns {Promise<{environment: string, runs: object|null, pinned: {release: string, schemaVersion: number}|null, promotesFrom: string|null, releases: Array<{tag: string, sha: string, publishedAt: string, order: string, outOfOrder: boolean, current: boolean}>, hasMore: boolean}>}
+ * @param {{environment: string, limit?: number}} params - `limit` a positive
+ *   multiple of 6
+ * @returns {Promise<
+ *   {
+ *     environment: string,
+ *     runs: object|null,
+ *     pinned: {release: string, schemaVersion: number}|null,
+ *     promotesFrom: string|null,
+ *     releases: Array<
+ *       {
+ *         tag: string,
+ *         sha: string,
+ *         publishedAt: string,
+ *         order: string,
+ *         outOfOrder: boolean,
+ *         current: boolean
+ *       }
+ *     >,
+ *     hasMore: boolean
+ *   }
+ * >}
  */
-async function listReleases(
+async function listReleases (
   deps,
   { environment: name, limit = RELEASE_PAGE_SIZE }
 ) {
@@ -258,7 +288,7 @@ async function listReleases(
   }))
 }
 
-function invalidInclude() {
+function invalidInclude () {
   return boomWithCode(
     Boom.badRequest,
     'include must be a settings release tag, vX.Y.Z',
@@ -270,7 +300,7 @@ function invalidInclude() {
 // published (null for the pin's own settings when no longer published: they
 // are listed whatever the source says), whether the pin and the run name it,
 // and its order against the pin's settings (a rollback when earlier).
-function settingsView(release, { pinned, running }) {
+function settingsView (release, { pinned, running }) {
   return {
     tag: release.tag,
     sha: release.sha,
@@ -283,7 +313,7 @@ function settingsView(release, { pinned, running }) {
 
 // Newest first by version (D23), so v0.10.0 follows v0.9.0 whatever order the
 // source lists them in.
-function newestVersionFirst(a, b) {
+function newestVersionFirst (a, b) {
   return compareReleases(b.tag, a.tag)
 }
 
@@ -292,14 +322,14 @@ function newestVersionFirst(a, b) {
 // environment is pinned to are never hidden, and a deployment of them is
 // accepted without a read (`resolveSettings`). No other unpublished tag is
 // held: a deployment of one is refused (`settings-not-found`).
-function heldRelease(tag, sha) {
+function heldRelease (tag, sha) {
   return { tag, sha, publishedAt: null }
 }
 
 // The releases beside the page, each once (D23): the pinned one, always, from
 // the source when it lists it and else as held; the one that runs and an
 // `include`, only when the source lists them.
-function settingsBeside({ byTag, listed }, environment, include) {
+function settingsBeside ({ byTag, listed }, environment, include) {
   const pinned = environment.pinned
   const running = environment.runs?.settings
   const wanted = [
@@ -324,7 +354,7 @@ function settingsBeside({ byTag, listed }, environment, include) {
 // The newest `limit` releases by version, and beside them the pinned one, the
 // one that runs and the one asked for with `include`, each once. `hasMore` is
 // whether any release follows the page that is not listed anyway.
-async function offeredSettings(
+async function offeredSettings (
   { settingsSource, logger },
   environment,
   params
@@ -366,11 +396,30 @@ async function offeredSettings(
  * carries its `order` against the pin's settings (`rollback` when earlier). No
  * release notes and no author.
  * @param {object} deps
- * @param {{environment: string, limit?: number, include?: string}} params - `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
- * @returns {Promise<{environment: string, pinned: {settings: string|null, settingsSha: string|null}, runs: {settings: string, settingsSha: string|null}|null, settings: Array<{tag: string, sha: string, publishedAt: string|null, current: boolean, runs: boolean, order: string}>, hasMore: boolean}>}
- * @throws {Error} 400 `invalid-request`, 404 `environment-not-found`, 502 `upstream-unavailable`
+ * @param {{environment: string, limit?: number, include?: string}} params -
+ *   `limit` a positive multiple of 6; `include` a `vX.Y.Z` release tag
+ * @returns {Promise<
+ *   {
+ *     environment: string,
+ *     pinned: {settings: string|null, settingsSha: string|null},
+ *     runs: {settings: string, settingsSha: string|null}|null,
+ *     settings: Array<
+ *       {
+ *         tag: string,
+ *         sha: string,
+ *         publishedAt: string|null,
+ *         current: boolean,
+ *         runs: boolean,
+ *         order: string
+ *       }
+ *     >,
+ *     hasMore: boolean
+ *   }
+ * >}
+ * @throws {Error} 400 `invalid-request`, 404 `environment-not-found`, 502
+ *   `upstream-unavailable`
  */
-async function listSettings(
+async function listSettings (
   deps,
   { environment: name, limit = SETTINGS_PAGE_SIZE, include }
 ) {
@@ -403,7 +452,7 @@ async function listSettings(
 // read: what the environment is on is not asked about again. Else the tag must
 // be a published release (`settings-not-found`) whose commit is on `main`
 // (`settings-not-found`, D20).
-async function resolveSettings({ settingsSource }, environment, tag) {
+async function resolveSettings ({ settingsSource }, environment, tag) {
   const { pinned } = environment
 
   if (pinned?.settings === tag && typeof pinned.settingsSha === 'string') {
@@ -430,7 +479,7 @@ async function resolveSettings({ settingsSource }, environment, tag) {
 // that is refused or keeps the pin's settings reads none of them. A failure
 // before the list is awaited is marked handled here so it is not reported as
 // unhandled when the environment fails first; it still rejects where awaited.
-function startReleasesRead({ releaseSource }) {
+function startReleasesRead ({ releaseSource }) {
   const releases = releaseSource.listReleases()
 
   releases.catch(() => {})
@@ -446,17 +495,32 @@ function startReleasesRead({ releaseSource }) {
  * `outOfOrder` (D7). The release may be any published one, however far down
  * the list. A settings-only change, the release the pin already names, is in
  * order and never out of order, and asks for a reason only when its settings
- * are earlier than the pin's (`settingsOrder` `rollback`, design F). Settings that are the
+ * are earlier than the pin's (`settingsOrder` `rollback`, design F). Settings
+ * that are the
  * pin's own keep the pin's commit, read from nowhere. `onPinRead`, when given,
  * is called with the pin as soon as the environment is read, before anything
  * can refuse, so a caller can record what the pin held with a refusal.
  * @param {object} deps
- * @param {{environment: string, release: string, settings: string}} params - `settings` a `vX.Y.Z` release tag
+ * @param {{environment: string, release: string, settings: string}} params -
+ *   `settings` a `vX.Y.Z` release tag
  * @param {{onPinRead?: (pin: object|null) => void}} [hooks]
- * @returns {Promise<{environment: string, pin: object|null, release: {tag: string, sha: string}, settings: string, settingsSha: string, order: string, outOfOrder: boolean, settingsOrder: string, promotesFrom: string|null}>}
- * @throws {Error} 404 `environment-not-found`, `release-not-found`, `settings-not-found`, 502 `upstream-unavailable`
+ * @returns {Promise<
+ *   {
+ *     environment: string,
+ *     pin: object|null,
+ *     release: {tag: string, sha: string},
+ *     settings: string,
+ *     settingsSha: string,
+ *     order: string,
+ *     outOfOrder: boolean,
+ *     settingsOrder: string,
+ *     promotesFrom: string|null
+ *   }
+ * >}
+ * @throws {Error} 404 `environment-not-found`, `release-not-found`,
+ *   `settings-not-found`, 502 `upstream-unavailable`
  */
-async function resolveDeployment(
+async function resolveDeployment (
   deps,
   { environment: name, release: tag, settings },
   { onPinRead } = {}
@@ -499,9 +563,29 @@ async function resolveDeployment(
  * Every configured environment with its pin on `main`, what it runs, the
  * environment it promotes from and what that one runs.
  * @param {object} deps
- * @returns {Promise<Array<{name: string, pinned: {release: string, schemaVersion: number, settings?: string|null, settingsSha?: string|null, sha: string}|null, runs: {release: string, settings: {tag: string, sha: string|null}|null, deployedAt: string|null}|null, promotesFrom: string|null, sourceRunning: string|null}>>}
+ * @returns {Promise<
+ *   Array<
+ *     {
+ *       name: string,
+ *       pinned: {
+ *         release: string,
+ *         schemaVersion: number,
+ *         settings?: string|null,
+ *         settingsSha?: string|null,
+ *         sha: string
+ *       }|null,
+ *       runs: {
+ *         release: string,
+ *         settings: {tag: string, sha: string|null}|null,
+ *         deployedAt: string|null
+ *       }|null,
+ *       promotesFrom: string|null,
+ *       sourceRunning: string|null
+ *     }
+ *   >
+ * >}
  */
-function listEnvironments(deps) {
+function listEnvironments (deps) {
   return upstream(deps.logger, async () => {
     const registry = await deps.reads.registry()
 
@@ -522,19 +606,29 @@ function listEnvironments(deps) {
  * shorter or guessed answer.
  * @param {object} deps
  * @param {import('mongodb').Db} deps.db
- * @param {import('#/adapters/team-file-reader.js').TeamFileReader} deps.teamFileReader
- * @param {import('#/adapters/release-source.js').ReleaseSource} deps.releaseSource
- * @param {import('#/adapters/release-source.js').SettingsSource} deps.settingsSource
- * @param {import('#/adapters/environment-registry.js').EnvironmentRegistry} deps.environmentRegistry
- * @param {object} deps.runReader - the GitHub run reader (`getLatestPlatformApply`)
- * @param {{repositories: {deployments: string}, environments: string[]}} deps.settings - the GitOps settings: the deployments repository and the configured environments (D8)
+ * @param {import('../adapters/team-file-reader.js').TeamFileReader}
+ *   deps.teamFileReader
+ * @param {import('../adapters/release-source.js').ReleaseSource}
+ *   deps.releaseSource
+ * @param {import('../adapters/release-source.js').SettingsSource}
+ *   deps.settingsSource
+ * @param {import('../adapters/environment-registry.js').EnvironmentRegistry}
+ *   deps.environmentRegistry
+ * @param {object} deps.runReader - the GitHub run reader
+ *   (`getLatestPlatformApply`)
+ * @param {{repositories: {deployments: string}, environments: string[]}}
+ *   deps.settings - the GitOps settings: the deployments repository and the
+ *   configured environments (D8)
  * @param {typeof readRunning} [deps.findRunning]
- * @param {number} [deps.environmentCacheMs] - how long the registry and a pin are kept for the pages; a deployment reads the pin again (config `platform.environmentCacheMs` when not given)
- * @param {number} [deps.runningCacheMs] - how long what an environment runs is kept (config `platform.runningCacheMs` when not given)
+ * @param {number} [deps.environmentCacheMs] - how long the registry and a pin
+ *   are kept for the pages; a deployment reads the pin again (config
+ *   `platform.environmentCacheMs` when not given)
+ * @param {number} [deps.runningCacheMs] - how long what an environment runs is
+ *   kept (config `platform.runningCacheMs` when not given)
  * @param {() => number} [deps.now]
  * @param {Pick<import('pino').Logger, 'info'|'warn'>} [deps.logger]
  */
-export function createPlatformService({
+function createPlatformService ({
   db,
   teamFileReader,
   releaseSource,
@@ -612,3 +706,5 @@ export function createPlatformService({
       )
   }
 }
+
+export { RELEASE_PAGE_SIZE, SETTINGS_PAGE_SIZE, createPlatformService }

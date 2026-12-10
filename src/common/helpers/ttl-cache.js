@@ -7,15 +7,18 @@
  * keeps an entry until it is invalidated or pushed out by `maxEntries`.
  * @template T
  * @param {object} options
- * @param {number} options.ttlMs - how long an entry is answered from the cache, counted from when its load succeeded
- * @param {number} [options.maxEntries] - the most entries held; the oldest is dropped first
+ * @param {number} options.ttlMs - how long an entry is answered from the
+ *   cache, counted from when its load succeeded
+ * @param {number} [options.maxEntries] - the most entries held; the oldest is
+ *   dropped first
  * @param {() => number} [options.now]
- * @returns {{get: (key: string, load: () => Promise<T>) => Promise<T>, invalidate: (key: string) => void}}
+ * @returns {{get: (key: string, load: () => Promise<T>) => Promise<T>,
+ *   invalidate: (key: string) => void}}
  */
-export function createTtlCache({ ttlMs, maxEntries = 500, now = Date.now }) {
+export function createTtlCache ({ ttlMs, maxEntries = 500, now = Date.now }) {
   const entries = new Map()
 
-  function remember(key, entry) {
+  function remember (key, entry) {
     entries.delete(key)
     entries.set(key, entry)
 
@@ -25,7 +28,7 @@ export function createTtlCache({ ttlMs, maxEntries = 500, now = Date.now }) {
   }
 
   return {
-    get(key, load) {
+    get (key, load) {
       if (ttlMs === 0) {
         return load()
       }
@@ -55,7 +58,7 @@ export function createTtlCache({ ttlMs, maxEntries = 500, now = Date.now }) {
       return promise
     },
 
-    invalidate(key) {
+    invalidate (key) {
       entries.delete(key)
     }
   }

@@ -2,11 +2,11 @@ const CACHE_TTL_MINUTES = 5
 const cacheTtlMs = CACHE_TTL_MINUTES * 60 * 1000
 const cache = new Map()
 
-function cacheKey(prefix, params) {
+function cacheKey (prefix, params) {
   return `${prefix}:${JSON.stringify(params)}`
 }
 
-function readCache(key) {
+function readCache (key) {
   const entry = cache.get(key)
 
   if (!entry || entry.expiresAt <= Date.now()) {
@@ -17,14 +17,14 @@ function readCache(key) {
   return entry.value
 }
 
-function writeCache(key, value) {
+function writeCache (key, value) {
   cache.set(key, { value, expiresAt: Date.now() + cacheTtlMs })
 }
 
 /**
  * Clears the in-process models cache, e.g. after reloading the seed data.
  */
-export function invalidateModelsCache() {
+function invalidateModelsCache () {
   cache.clear()
 }
 
@@ -37,9 +37,10 @@ export function invalidateModelsCache() {
  * hiding them (Phase 5 item 2). Reads are cached in-process for 5 minutes,
  * keyed by the filters used.
  * @param {import('mongodb').Db} db
- * @param {{provider?: string, tier?: string, includeIneligible?: boolean}} [filters]
+ * @param {{provider?: string, tier?: string, includeIneligible?: boolean}}
+ *   [filters]
  */
-export async function listModels(
+async function listModels (
   db,
   { provider, tier, includeIneligible = false } = {}
 ) {
@@ -75,7 +76,7 @@ export async function listModels(
  * @param {import('mongodb').Db} db
  * @param {string} slug
  */
-export async function findModelBySlug(db, slug) {
+async function findModelBySlug (db, slug) {
   const key = cacheKey('slug', { slug })
   const cached = readCache(key)
 
@@ -91,3 +92,5 @@ export async function findModelBySlug(db, slug) {
 
   return model
 }
+
+export { invalidateModelsCache, listModels, findModelBySlug }

@@ -1,21 +1,21 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import {
   findOperation,
   findRedispatchableOperation
-} from '#/operations/operation-repository.js'
-import { OPERATION_TYPES } from '#/operations/operation-state-machine.js'
-import { toAdminOperationView } from '#/operations/operation-view.js'
-import { isRetryable } from '#/operations/operations-retry.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { requesterNamesOf } from '#/services/team-operations-service.js'
+} from '../operations/operation-repository.js'
+import { OPERATION_TYPES } from '../operations/operation-state-machine.js'
+import { toAdminOperationView } from '../operations/operation-view.js'
+import { isRetryable } from '../operations/operations-retry.js'
+import { recordAuditEvent } from './audit-service.js'
+import { requesterNamesOf } from './team-operations-service.js'
 
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 
-function operationNotFound() {
+function operationNotFound () {
   return boomWithCode(
     Boom.notFound,
     'There is no such change',
@@ -23,7 +23,7 @@ function operationNotFound() {
   )
 }
 
-function notRetryable() {
+function notRetryable () {
   return boomWithCode(
     Boom.conflict,
     'Only a change that failed, timed out or is held can be retried',
@@ -37,10 +37,11 @@ function notRetryable() {
  * portal deployment of a platform pin, what it chose. `404 operation-not-found`
  * for an id that is neither a team's change nor a platform pin.
  * @param {import('mongodb').Db} db
- * @param {{operationId: string, actor: object}} params - `actor` is the token's credentials
+ * @param {{operationId: string, actor: object}} params - `actor` is the token's
+ *   credentials
  * @returns {Promise<{operation: ReturnType<typeof toAdminOperationView>}>}
  */
-export async function getOperationAsPlatformAdmin(db, { operationId, actor }) {
+async function getOperationAsPlatformAdmin (db, { operationId, actor }) {
   await requirePlatformAdmin(db, actor, {
     resource: 'operation',
     resourceId: operationId
@@ -72,11 +73,18 @@ export async function getOperationAsPlatformAdmin(db, { operationId, actor }) {
  * worker what GitHub holds, in any state. Both publish a command and answer at
  * once. A failed dispatch is `502 upstream-unavailable`, audited as a failure.
  * @param {import('mongodb').Db} db
- * @param {{operationId: string, actor: object, kind: 'retry'|'reconcile'}} params - `actor` is the token's credentials
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>}} deps
+ * @param {{operationId: string, actor: object, kind: 'retry'|'reconcile'}}
+ *   params - `actor` is the token's credentials
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >
+ * }} deps
  * @returns {Promise<{id: string, state: string}>}
  */
-export async function redispatchOperation(
+async function redispatchOperation (
   db,
   { operationId, actor, kind },
   { operations }
@@ -135,3 +143,5 @@ export async function redispatchOperation(
 
   return { id: operationId, state }
 }
+
+export { getOperationAsPlatformAdmin, redispatchOperation }

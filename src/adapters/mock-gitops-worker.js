@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto'
 
-import { config } from '#/config.js'
-import { fixtureApplyOf } from '#/adapters/fixtures/platform-fixtures.js'
-import { createInMemoryCommandPublisher } from '#/adapters/in-memory-command-publisher.js'
-import { attachMockTeamFileDatabase } from '#/adapters/mock-team-file-reader.js'
-import { findOperation } from '#/operations/operation-repository.js'
+import { config } from '../config.js'
+import { findOperation } from '../operations/operation-repository.js'
+import { fixtureApplyOf } from './fixtures/platform-fixtures.js'
+import {
+  createInMemoryCommandPublisher
+} from './in-memory-command-publisher.js'
+import { attachMockTeamFileDatabase } from './mock-team-file-reader.js'
 
 // The mock stands in for the GitOps worker and the workflows in local
 // development and tests: it takes each command from the in-memory queue and
@@ -12,8 +14,8 @@ import { findOperation } from '#/operations/operation-repository.js'
 // events handler the SQS consumer feeds. Every state and its history time is
 // therefore exercised, and a failure is corroborated by a mock run reader.
 
-export const MOCK_CHECKS_FAILED = 'checks-failed'
-export const MOCK_DEPLOY_FAILED = 'deploy-failed'
+const MOCK_CHECKS_FAILED = 'checks-failed'
+const MOCK_DEPLOY_FAILED = 'deploy-failed'
 
 // Reserved-test-pattern failure simulation, as the mock credential issuer's
 // `test-fail-` userId prefix: a requester in one of these Entra object ID
@@ -46,7 +48,7 @@ const SUBMIT_STATUSES = new Set(['requested', 'committed', MOCK_CHECKS_FAILED])
 // A fake commit SHA is as long as a Git object name in hex.
 const SHA_HEX_LENGTH = 40
 
-function markedBy(markers, text) {
+function markedBy (markers, text) {
   return markers.find(([marker]) => text?.includes(marker))?.[1] ?? null
 }
 
@@ -57,7 +59,7 @@ function markedBy(markers, text) {
  * @param {string|undefined} purpose
  * @returns {'checks-failed'|'deploy-failed'|null}
  */
-export function mockOutcomeOfPurpose(purpose) {
+function mockOutcomeOfPurpose (purpose) {
   return markedBy(FORCED_BY_PURPOSE, purpose)
 }
 
@@ -69,11 +71,11 @@ export function mockOutcomeOfPurpose(purpose) {
  * @param {string|undefined} name
  * @returns {'checks-failed'|'deploy-failed'|null}
  */
-export function mockOutcomeOfName(name) {
+function mockOutcomeOfName (name) {
   return markedBy(FORCED_BY_NAME, name)
 }
 
-function forcedOutcomeOf(command, operation) {
+function forcedOutcomeOf (command, operation) {
   return (
     operation?.mockOutcome ??
     FORCED_BY_PRINCIPAL.find(([prefix]) =>
@@ -83,7 +85,7 @@ function forcedOutcomeOf(command, operation) {
   )
 }
 
-function mockSha(operationId) {
+function mockSha (operationId) {
   return createHash('sha256')
     .update(operationId)
     .digest('hex')
@@ -93,31 +95,38 @@ function mockSha(operationId) {
 /**
  * A run reader over the runs the mock worker made up, so the corroborator
  * can check a mock failure like a real one.
- * @returns {{record: (run: object) => void, getRun: Function, getRunReport: Function, isOnMain: Function, getActorPermission: Function, getLatestPlatformApply: Function}}
+ * @returns {{
+ *   record: (run: object) => void,
+ *   getRun: Function,
+ *   getRunReport: Function,
+ *   isOnMain: Function,
+ *   getActorPermission: Function,
+ *   getLatestPlatformApply: Function
+ * }}
  */
-export function createMockRunReader() {
+function createMockRunReader () {
   const runs = new Map()
 
   return {
-    record(run) {
+    record (run) {
       runs.set(run.id, run)
     },
-    async getRun({ runId }) {
+    async getRun ({ runId }) {
       return runs.get(runId) ?? null
     },
-    async getRunReport({ runId }) {
+    async getRunReport ({ runId }) {
       return runs.get(runId)?.report ?? null
     },
-    async isOnMain() {
+    async isOnMain () {
       return true
     },
-    async getActorPermission() {
+    async getActorPermission () {
       return null
     },
     // What the fixture pin runs until the mock applies a pin of its own: that
     // is read from the pin operations first (`platform-runs.js`), so this is
     // only the fresh local database's baseline.
-    async getLatestPlatformApply({ environment }) {
+    async getLatestPlatformApply ({ environment }) {
       return fixtureApplyOf(environment)
     }
   }
@@ -126,7 +135,7 @@ export function createMockRunReader() {
 // The steps a command leads to, and whether the first apply fails: a forced
 // `deploy-failed` is not attributable, so it is final at once with nothing
 // to retry or revert, and an admin's retry (attempt 2) goes through.
-function stepsOf(command, forced) {
+function stepsOf (command, forced) {
   const steps = []
   const submits =
     command.type === 'submit' ||
@@ -156,10 +165,10 @@ function stepsOf(command, forced) {
 }
 
 // Run IDs rise by one, and never fall behind the clock, as GitHub's do.
-function createRunIdSource(now) {
+function createRunIdSource (now) {
   let lastRunId = 0
 
-  return function nextRunId() {
+  return function nextRunId () {
     lastRunId = Math.max(lastRunId + 1, now())
 
     return lastRunId
@@ -168,12 +177,12 @@ function createRunIdSource(now) {
 
 // A cancellable sleep: `pause` resolves true once it has slept, false when
 // `stop` cut it short or the pauser was already stopped.
-function createPauser() {
+function createPauser () {
   const sleepers = new Set()
   let stopped = false
 
   return {
-    pause(ms) {
+    pause (ms) {
       return new Promise((resolve) => {
         const sleeper = { resolve }
 
@@ -185,7 +194,7 @@ function createPauser() {
         sleepers.add(sleeper)
       })
     },
-    stop() {
+    stop () {
       stopped = true
 
       for (const sleeper of sleepers) {
@@ -198,7 +207,11 @@ function createPauser() {
   }
 }
 
-function recordRun({ runReader, now }, command, { source, runId, conclusion }) {
+function recordRun (
+  { runReader, now },
+  command,
+  { source, runId, conclusion }
+) {
   const label = source === 'submit' ? 'Submit' : 'Apply'
 
   runReader.record({
@@ -222,7 +235,7 @@ function recordRun({ runReader, now }, command, { source, runId, conclusion }) {
   }
 }
 
-function eventOf(now, command, operation, status, run, facts) {
+function eventOf (now, command, operation, status, run, facts) {
   return {
     schema: 'aip.gitops.event/1',
     eventId: `${command.operationId}:${status}:${run.runId}:1`,
@@ -245,7 +258,7 @@ function eventOf(now, command, operation, status, run, facts) {
   }
 }
 
-function factsOf(status, command, { sha, committedAt }) {
+function factsOf (status, command, { sha, committedAt }) {
   if (status === 'requested') {
     return {}
   }
@@ -283,7 +296,7 @@ function factsOf(status, command, { sha, committedAt }) {
 
 // The stages are sent one after another, each a stage duration after the
 // last, so the order of the events is the order of the pipeline.
-async function play(stages, command, operation, steps) {
+async function play (stages, command, operation, steps) {
   const { handle, now, pause, nextRunId, stageDurationMs } = stages
   const sha = operation?.gitops?.commitSha ?? mockSha(command.operationId)
   const runIds = { submit: nextRunId(), apply: nextRunId() }
@@ -310,7 +323,10 @@ async function play(stages, command, operation, steps) {
 
     const facts = factsOf(status, command, { sha, committedAt })
 
-    await handle(eventOf(now, command, operation, status, run, facts)) // NOSONAR: the events must arrive in pipeline order
+    const event = eventOf(now, command, operation, status, run, facts)
+
+    // The events must arrive in pipeline order.
+    await handle(event) // NOSONAR
   }
 }
 
@@ -325,7 +341,7 @@ async function play(stages, command, operation, steps) {
  * @param {import('pino').Logger} [deps.logger]
  * @param {() => number} [deps.now]
  */
-export function createMockGitopsWorker({
+function createMockGitopsWorker ({
   db,
   handle,
   runReader,
@@ -349,7 +365,7 @@ export function createMockGitopsWorker({
      * Takes a command off the queue: the events follow in the background.
      * @param {object} command
      */
-    async accept(command) {
+    async accept (command) {
       const operation = await findOperation(db, command.operationId)
       const steps = stepsOf(command, forcedOutcomeOf(command, operation))
       const chain = play(stages, command, operation, steps)
@@ -368,16 +384,17 @@ export function createMockGitopsWorker({
      * Resolves once every command taken so far has sent its last event.
      * @returns {Promise<void>}
      */
-    async idle() {
+    async idle () {
       while (pending.size > 0) {
-        await Promise.all(pending) // NOSONAR: a command accepted meanwhile joins `pending`, so look again
+        // A command accepted meanwhile joins `pending`, so look again.
+        await Promise.all(pending) // NOSONAR
       }
     },
 
     /**
      * Cancels the events still to come.
      */
-    stop() {
+    stop () {
       pauser.stop()
     }
   }
@@ -387,10 +404,14 @@ export function createMockGitopsWorker({
  * The mock transport (the mock orchestrator): commands go to an in-memory
  * queue whose consumer is the mock worker, which feeds the events handler;
  * there is nothing to start.
- * @param {{db: import('mongodb').Db, handle: (event: object) => Promise<unknown>, logger?: import('pino').Logger}} deps
+ * @param {{
+ *   db: import('mongodb').Db,
+ *   handle: (event: object) => Promise<unknown>,
+ *   logger?: import('pino').Logger
+ * }} deps
  * @param {{stageDurationMs?: number}} [options]
  */
-export function createMockTransport(
+function createMockTransport (
   { db, handle, logger },
   { stageDurationMs = config.get('teamDeployment.mockStageDurationMs') } = {}
 ) {
@@ -415,9 +436,19 @@ export function createMockTransport(
     publisher,
     runReader,
     worker,
-    start() {},
-    async stop() {
+    start () {},
+    async stop () {
       worker.stop()
     }
   }
+}
+
+export {
+  MOCK_CHECKS_FAILED,
+  MOCK_DEPLOY_FAILED,
+  mockOutcomeOfPurpose,
+  mockOutcomeOfName,
+  createMockRunReader,
+  createMockGitopsWorker,
+  createMockTransport
 }

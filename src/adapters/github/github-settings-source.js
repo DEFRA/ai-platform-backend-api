@@ -1,14 +1,14 @@
-import { config } from '#/config.js'
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { createTtlCache } from '#/common/helpers/ttl-cache.js'
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
-import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
+import { createTtlCache } from '../../common/helpers/ttl-cache.js'
+import { config } from '../../config.js'
+import { createGithubAppClient } from './github-app-client.js'
+import { createConditionalReader } from './github-conditional-reader.js'
 import {
   DEFAULT_TIMEOUT_MS,
   createGithubReleaseSource,
   createRepoRead
-} from '#/adapters/github/github-release-source.js'
+} from './github-release-source.js'
 
 const MAIN = 'main'
 const SHA = /^[0-9a-f]{40}$/
@@ -22,7 +22,7 @@ const NO_SUCH_COMMIT = new Set([
   statusCodes.unprocessableEntity
 ])
 
-function upstreamUnavailable() {
+function upstreamUnavailable () {
   return boomWithCode(
     Boom.badGateway,
     'The environment settings could not be read',
@@ -30,7 +30,7 @@ function upstreamUnavailable() {
   )
 }
 
-function requireSha(sha) {
+function requireSha (sha) {
   if (typeof sha !== 'string' || !SHA.test(sha)) {
     throw new TypeError(`Not a commit SHA: ${String(sha)}`)
   }
@@ -39,7 +39,7 @@ function requireSha(sha) {
 // Whether the commit is on `main`: the compare says so (`ahead`, `identical`);
 // a commit GitHub does not hold is not (false, an answer); any other failure
 // is `502 upstream-unavailable`, never a guess.
-async function readIsOnMain(read, sha) {
+async function readIsOnMain (read, sha) {
   try {
     const compared = await read(
       'GET /repos/{owner}/{repo}/compare/{basehead}',
@@ -74,10 +74,11 @@ async function readIsOnMain(read, sha) {
  * @param {typeof createGithubAppClient} [deps.createClient]
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
  * @param {number} [deps.timeoutMs] - the longest one GitHub call may take
- * @param {number} [deps.listTtlMs] - how long the release list is kept (config `platform.releasesCacheMs` when not given)
- * @returns {import('#/adapters/release-source.js').SettingsSource}
+ * @param {number} [deps.listTtlMs] - how long the release list is kept (config
+ *   `platform.releasesCacheMs` when not given)
+ * @returns {import('../release-source.js').SettingsSource}
  */
-export function createGithubSettingsSource({
+function createGithubSettingsSource ({
   repo = config.get('platform.environmentsRepo'),
   createClient = createGithubAppClient,
   reader = createConditionalReader(),
@@ -88,7 +89,7 @@ export function createGithubSettingsSource({
 
   // The one client for the list and the compare: the same repository and the
   // same permission, so the token is asked for once.
-  function sharedClient(options) {
+  function sharedClient (options) {
     client ??= createClient(options)
 
     return client
@@ -103,7 +104,7 @@ export function createGithubSettingsSource({
 
   return {
     listReleases,
-    async isOnMain(sha) {
+    async isOnMain (sha) {
       requireSha(sha)
 
       const found = await onMain.get(sha, () => readIsOnMain(read, sha))
@@ -115,4 +116,8 @@ export function createGithubSettingsSource({
       return found
     }
   }
+}
+
+export {
+  createGithubSettingsSource
 }

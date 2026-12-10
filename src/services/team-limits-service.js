@@ -1,38 +1,38 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { TEAM_ADMIN, requireTeamRole } from '#/common/helpers/auth/access.js'
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { ITEM_KINDS, requestedLimitsOf } from '#/operations/operation-items.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import { TEAM_ADMIN, requireTeamRole } from '../common/helpers/auth/access.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { ITEM_KINDS, requestedLimitsOf } from '../operations/operation-items.js'
 import {
   findByIdempotencyKey,
   findTeamOperations
-} from '#/operations/operation-repository.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { teamEnvironments } from '#/services/team-deployment-service.js'
-import { refusalOf, traceOf } from '#/services/team-deployment-submission.js'
-import { requireAvailableEnvironment } from '#/services/team-environments-service.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { limitBoundsFor, withinBounds } from '#/services/team-limit-bounds.js'
-import { LOCK_SCOPE, requireTeamChangeAllowed } from '#/services/team-lock.js'
-import {
-  MAX_OPERATIONS_LIMIT,
-  viewsOf
-} from '#/services/team-operations-service.js'
-import { readTeamFiles, requireTeamId } from '#/services/team-service.js'
-import { principalOf } from '#/services/user-service.js'
+} from '../operations/operation-repository.js'
+import { recordAuditEvent } from './audit-service.js'
+import { teamEnvironments } from './team-deployment-service.js'
+import { refusalOf, traceOf } from './team-deployment-submission.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { requireAvailableEnvironment } from './team-environments-service.js'
+import { limitBoundsFor, withinBounds } from './team-limit-bounds.js'
+import { LOCK_SCOPE, requireTeamChangeAllowed } from './team-lock.js'
+import { MAX_OPERATIONS_LIMIT, viewsOf } from './team-operations-service.js'
+import { readTeamFiles, requireTeamId } from './team-service.js'
+import { principalOf } from './user-service.js'
 
 const CHANGE_ACTION = 'teamLimits.change'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 
-function notSetUp() {
+function notSetUp () {
   return boomWithCode(
     Boom.conflict,
-    'This environment is not set up for the team yet, so there are no limits to change',
+    'This environment is not set up for the team yet, so there are no ' +
+      'limits to change',
     'environment-not-set-up'
   )
 }
 
-function sameLimits(a, b) {
+function sameLimits (a, b) {
   return (
     a?.tokensPerMinute === b?.tokensPerMinute &&
     a?.requestsPerMinute === b?.requestsPerMinute
@@ -47,7 +47,7 @@ function sameLimits(a, b) {
  * @param {{tokensPerMinute: number, requestsPerMinute: number}} limits
  * @returns {string}
  */
-export function limitsFingerprintOf(
+function limitsFingerprintOf (
   environment,
   { tokensPerMinute, requestsPerMinute }
 ) {
@@ -58,7 +58,7 @@ export function limitsFingerprintOf(
 // model request, or a different request that merged into the same operation)
 // is refused, never answered with the operation. The operation records what
 // each key asked for.
-function requireSameRequest(
+function requireSameRequest (
   operation,
   { idempotencyKey, environment, limits }
 ) {
@@ -74,7 +74,7 @@ function requireSameRequest(
 }
 
 // The team's file in the environment, from `main`: what the team holds now.
-async function readFile(registry, team, environment) {
+async function readFile (registry, team, environment) {
   const others = teamEnvironments().filter((name) => name !== environment)
   const [file] = await readTeamFiles(registry, team, others)
 
@@ -83,7 +83,7 @@ async function readFile(registry, team, environment) {
 
 // What the team will have once the changes already asked for land: the newest
 // open change that sets limits, else the file's own.
-async function effectiveLimits(db, { teamId, environment, document }) {
+async function effectiveLimits (db, { teamId, environment, document }) {
   const open = await findTeamOperations(db, {
     teamId,
     environment,
@@ -99,7 +99,7 @@ async function effectiveLimits(db, { teamId, environment, document }) {
 
 // The refusals of a request that may be made: the environment is set up,
 // the limits sit within the catalogue's bounds, and they change something.
-async function requireAllowed(db, params, registry) {
+async function requireAllowed (db, params, registry) {
   const { teamId, teamSlug, environment, limits } = params
   const document = await readFile(registry, teamSlug, environment)
   const bounds = document
@@ -113,7 +113,8 @@ async function requireAllowed(db, params, registry) {
   if (!withinBounds(bounds, limits)) {
     throw boomWithCode(
       Boom.badRequest,
-      'The limits are outside the bounds the catalogue allows for this environment',
+      'The limits are outside the bounds the catalogue allows for this ' +
+        'environment',
       'limits-out-of-bounds',
       { limitBounds: bounds }
     )
@@ -133,7 +134,7 @@ async function requireAllowed(db, params, registry) {
   }
 }
 
-function audit(db, { actor, role, teamId, environment, limits }, extra) {
+function audit (db, { actor, role, teamId, environment, limits }, extra) {
   return recordAuditEvent(db, {
     actor,
     role,
@@ -142,14 +143,16 @@ function audit(db, { actor, role, teamId, environment, limits }, extra) {
     resourceId: teamId,
     teamId,
     environment,
-    reason: `${environment}: ${limits.tokensPerMinute} tokens, ${limits.requestsPerMinute} requests a minute`,
+    reason:
+      `${environment}: ${limits.tokensPerMinute} tokens, ` +
+      `${limits.requestsPerMinute} requests a minute`,
     ...extra
   })
 }
 
 // Asks for the operation that sets the limits, recording what the key asked
 // for so the key is told apart if it is replayed for another request.
-function requestChange(context, { operations, target }) {
+function requestChange (context, { operations, target }) {
   const { teamId, environment, limits, actor, idempotencyKey } = context
 
   return operations.request({
@@ -168,7 +171,7 @@ function requestChange(context, { operations, target }) {
 // Everything that depends on the file's state, under the team's lock, so two
 // requests asking together see each other's: a replayed key answers with its
 // operation; otherwise the request must be allowed, and is then queued.
-async function decideAndRequest(db, context, deps) {
+async function decideAndRequest (db, context, deps) {
   const { teamId, idempotencyKey } = context
   const replayed = await findByIdempotencyKey(db, {
     teamId,
@@ -210,11 +213,28 @@ async function decideAndRequest(db, context, deps) {
  * a non-member `404`, both audited, as is every refusal and the change.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, limits: {tokensPerMinute: number, requestsPerMinute: number}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   limits: {tokensPerMinute: number, requestsPerMinute: number},
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
  * @returns {Promise<{operation: object, replay: boolean}>}
  */
-export async function changeTeamLimits(
+async function changeTeamLimits (
   db,
   locker,
   { teamId: teamRef, environment, limits, actor, idempotencyKey, ...trace },
@@ -278,3 +298,5 @@ export async function changeTeamLimits(
     throw refusal
   }
 }
+
+export { limitsFingerprintOf, changeTeamLimits }

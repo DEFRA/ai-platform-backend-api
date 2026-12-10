@@ -1,21 +1,23 @@
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { config } from '#/config.js'
-import { credentialIssuerRegistry } from '#/adapters/credential-issuer-registry.js'
-import { credentialVault } from '#/adapters/credential-vault-registry.js'
-import { AZURE_APIM } from '#/adapters/gateway-keys.js'
-import { ADMIN_ADDED } from '#/services/credential-common.js'
+import {
+  credentialIssuerRegistry
+} from '../adapters/credential-issuer-registry.js'
+import { credentialVault } from '../adapters/credential-vault-registry.js'
+import { AZURE_APIM } from '../adapters/gateway-keys.js'
+import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { requireLock, acquireLock } from '../common/helpers/mongo-lock.js'
+import {
+  forEachSequentially,
+  mapSequentially
+} from '../common/helpers/sequential.js'
+import { config } from '../config.js'
+import { recordAuditEvent } from './audit-service.js'
+import { ADMIN_ADDED } from './credential-common.js'
 import {
   writeSecretToVault,
   externalGatewaySubscriptionIdOf,
   environmentOf,
   credentialLockName
-} from '#/services/credential-service.js'
-import { requireLock, acquireLock } from '#/common/helpers/mongo-lock.js'
-import {
-  forEachSequentially,
-  mapSequentially
-} from '#/common/helpers/sequential.js'
+} from './credential-service.js'
 
 const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
 
@@ -23,11 +25,15 @@ const PENDING_RECONCILE_AFTER_MS = 10 * 60 * 1000
  * Expires past-due active credentials and suspends their APIM subscriptions.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @param {import('pino').Logger} [logger]
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  */
-export async function expireCredentials(
+async function expireCredentials (
   db,
   locker,
   logger,
@@ -53,7 +59,7 @@ export async function expireCredentials(
  * logged, never thrown: one credential's issuer failure must not abort the
  * rest of the batch.
  */
-async function expireCredential(
+async function expireCredential (
   { db, locker, registry, logger, counts },
   credential
 ) {
@@ -100,10 +106,12 @@ async function expireCredential(
  * A failed check is logged and counts as none found, so it never blocks the
  * rest of the sweep.
  * @param {import('pino').Logger} [logger]
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
  * @returns {Promise<number>} how many stray subscriptions were found
  */
-export async function flagStraySubscriptions(
+async function flagStraySubscriptions (
   logger,
   registry = credentialIssuerRegistry
 ) {
@@ -144,11 +152,15 @@ export async function flagStraySubscriptions(
  * already-created subscription and reads back the same key, rather than
  * minting a new one, so no secret has to be parked anywhere in the meantime.
  * @param {import('mongodb').Db} db
- * @param {import('mongo-locks').LockManager} locker - a credential being issued, rotated or revoked holds `credential:{id}`, and is left to its next run
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} [registry]
- * @param {import('#/adapters/credential-vault.js').CredentialVault} [vault]
+ * @param {import('mongo-locks').LockManager} locker - a credential being
+ *   issued, rotated or revoked holds `credential:{id}`, and is left to its next
+ *   run
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} [registry]
+ * @param {import('../adapters/credential-vault.js').CredentialVault} [vault]
  */
-export async function reconcilePendingCredentials(
+async function reconcilePendingCredentials (
   db,
   locker,
   registry = credentialIssuerRegistry,
@@ -186,10 +198,12 @@ const RECONCILABLE_STATUSES = ['active', 'expired']
  * reissued over a write that is about to succeed.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {import('#/adapters/credential-issuer-registry.js').CredentialIssuerRegistry} registry
- * @param {import('#/adapters/credential-vault.js').CredentialVault} vault
+ * @param {import(
+ *   '../adapters/credential-issuer-registry.js'
+ * ).CredentialIssuerRegistry} registry
+ * @param {import('../adapters/credential-vault.js').CredentialVault} vault
  */
-async function reconcileUnwrittenVaultSecrets(db, locker, registry, vault) {
+async function reconcileUnwrittenVaultSecrets (db, locker, registry, vault) {
   const unwritten = await db
     .collection('credentials')
     .find({ vaultState: 'unwritten', status: { $in: RECONCILABLE_STATUSES } })
@@ -206,7 +220,7 @@ async function reconcileUnwrittenVaultSecrets(db, locker, registry, vault) {
  * Retries one flagged credential under its lock.
  * @returns {Promise<boolean>} whether the secret was written to the vault
  */
-async function reconcileUnwrittenVaultSecret(
+async function reconcileUnwrittenVaultSecret (
   { db, locker, registry, vault },
   found
 ) {
@@ -230,7 +244,7 @@ async function reconcileUnwrittenVaultSecret(
 // when it does, with the name the Admin gave it. Reissued without them it
 // would be made, and stored, as another credential. The first model's, and a
 // research key, were made with none of them.
-function issuedAsOf(credential) {
+function issuedAsOf (credential) {
   return credential.origin === ADMIN_ADDED
     ? {
         credentialId: credential._id.toString(),
@@ -240,7 +254,7 @@ function issuedAsOf(credential) {
     : {}
 }
 
-async function reissueToVault({ db, registry, vault }, found) {
+async function reissueToVault ({ db, registry, vault }, found) {
   // Read again under the lock: a revocation that finished first leaves
   // the marker in place, and a revoked credential is never reissued.
   const credential = await db.collection('credentials').findOne({
@@ -266,4 +280,10 @@ async function reissueToVault({ db, registry, vault }, found) {
   return Boolean(
     await writeSecretToVault(db, vault, credential, reissued.secret)
   )
+}
+
+export {
+  expireCredentials,
+  flagStraySubscriptions,
+  reconcilePendingCredentials
 }

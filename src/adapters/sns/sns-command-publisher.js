@@ -1,9 +1,6 @@
 import { PublishCommand } from '@aws-sdk/client-sns'
 
-import {
-  assertPublishable,
-  messageGroupId
-} from '#/adapters/command-publisher.js'
+import { assertPublishable, messageGroupId } from '../command-publisher.js'
 
 /**
  * Creates the SNS FIFO `CommandPublisher`: it publishes to the commands topic
@@ -11,12 +8,13 @@ import {
  * (raw delivery, so the worker reads exactly the command). A command that
  * fails the `aip.gitops.command/1` schema is refused before anything is sent;
  * an SDK error is propagated as it is.
- * @param {{client: import('@aws-sdk/client-sns').SNSClient, topicArn: string}} options
- * @returns {import('#/adapters/command-publisher.js').CommandPublisher}
+ * @param {{client: import('@aws-sdk/client-sns').SNSClient, topicArn: string}}
+ *   options
+ * @returns {import('../command-publisher.js').CommandPublisher}
  */
-export function createSnsCommandPublisher({ client, topicArn }) {
+function createSnsCommandPublisher ({ client, topicArn }) {
   return {
-    async publish(command) {
+    async publish (command) {
       assertPublishable(command)
 
       await client.send(
@@ -30,3 +28,5 @@ export function createSnsCommandPublisher({ client, topicArn }) {
     }
   }
 }
+
+export { createSnsCommandPublisher }

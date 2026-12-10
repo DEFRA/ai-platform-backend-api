@@ -4,11 +4,13 @@ const NANOSECONDS_PER_MILLISECOND = 1_000_000
  * Builds the log fields for a timed read using only keys CDP keeps in
  * OpenSearch: `event.*`, `url.*` and `http.response.status_code`. Any other
  * key is dropped before it is stored. `event.duration` is in nanoseconds.
- * @param {{action: string, reference: string, url?: {path?: string, query?: string}}} read
- * @param {{durationMs?: number, outcome?: string, reason?: string, statusCode?: number}} [result]
+ * @param {{action: string, reference: string,
+ *   url?: {path?: string, query?: string}}} read
+ * @param {{durationMs?: number, outcome?: string, reason?: string,
+ *   statusCode?: number}} [result]
  * @returns {object}
  */
-export function readLogFields({ action, reference, url }, result = {}) {
+function readLogFields ({ action, reference, url }, result = {}) {
   const { durationMs, outcome, reason, statusCode } = result
 
   return {
@@ -27,3 +29,5 @@ export function readLogFields({ action, reference, url }, result = {}) {
     })
   }
 }
+
+export { readLogFields }

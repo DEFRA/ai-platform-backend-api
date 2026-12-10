@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { getLimits } from '#/common/limits.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { getLimits } from '../common/limits.js'
 
 const limitsResponse = Joi.object({
   team: Joi.object({
@@ -22,14 +22,15 @@ const limitsResponse = Joi.object({
   }).required()
 })
 
-export const limits = [
+const limits = [
   {
     method: 'GET',
     path: '/v1/limits',
     options: {
       app: { access: ACCESS.user },
       description:
-        'The business-rule limits the portal shows and enforces (any signed-in person).',
+        'The business-rule limits the portal shows and enforces (any ' +
+        'signed-in person).',
       response: { schema: limitsResponse }
     },
     handler: (_request, h) => h.response(getLimits())
@@ -40,7 +41,9 @@ export const limits = [
     options: {
       app: { access: ACCESS.catalogue },
       description:
-        'How many days a personal research key lasts, for the pages shown before sign-in (the frontend app-only token, or any signed-in person).',
+        'How many days a personal research key lasts, for the pages ' +
+        'shown before sign-in (the frontend app-only token, or any ' +
+        'signed-in person).',
       response: {
         schema: Joi.object({
           credentialDays: Joi.number().integer().required()
@@ -51,3 +54,5 @@ export const limits = [
       h.response({ credentialDays: getLimits().research.credentialDays })
   }
 ]
+
+export { limits }

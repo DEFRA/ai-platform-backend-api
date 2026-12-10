@@ -1,13 +1,18 @@
 import { ObjectId } from 'mongodb'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { config } from '#/config.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { findModelBySlug } from '#/services/models-service.js'
-import { isTeamEligible, teamSkuOf } from '#/services/catalogue-service.js'
-import { isModelItem, requestedLimitsOf } from '#/operations/operation-items.js'
-import { oauthBlockOf } from '#/services/team-oauth-block.js'
-import { limitBoundsFor, withinBounds } from '#/services/team-limit-bounds.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { config } from '../config.js'
+import {
+  isModelItem,
+  requestedLimitsOf
+} from '../operations/operation-items.js'
+import { isTeamEligible, teamSkuOf } from './catalogue-service.js'
+import { findModelBySlug } from './models-service.js'
+import { limitBoundsFor, withinBounds } from './team-limit-bounds.js'
+import { oauthBlockOf } from './team-oauth-block.js'
 
 // WS6: builds the whole team file the submit workflow writes
 // (`ai-platform-infra/schemas/team.schema.json`). The file holds no resource
@@ -23,17 +28,18 @@ const SCHEMA_VERSION = 1
  * @param {string} environment
  * @param {string} slug
  */
-export function teamFilePath(environment, slug) {
+function teamFilePath (environment, slug) {
   return `environments/${environment}/${slug}.json`
 }
 
-function teamFields(team) {
+function teamFields (team) {
   const serviceCode = team.serviceCode?.trim().toUpperCase()
 
   if (!SERVICE_CODE_PATTERN.test(serviceCode ?? '')) {
     throw boomWithCode(
       Boom.conflict,
-      'The team needs a three-character service code before its models can be provisioned',
+      'The team needs a three-character service code before its models ' +
+        'can be provisioned',
       'service-code-required'
     )
   }
@@ -45,7 +51,7 @@ function teamFields(team) {
 // a team cannot have (the catalogue service's one rule: eligible, a non-Global
 // team SKU in UK or EU regions, listed for this environment) is refused as the
 // request is.
-function deploymentOf(model, environment) {
+function deploymentOf (model, environment) {
   if (!isTeamEligible(model, environment)) {
     throw boomWithCode(
       Boom.badRequest,
@@ -69,7 +75,7 @@ function deploymentOf(model, environment) {
   }
 }
 
-function limitsOf(model) {
+function limitsOf (model) {
   return {
     tokensPerMinute: config.get('teamDeployment.defaultTokensPerMinute'),
     requestsPerMinute:
@@ -80,7 +86,7 @@ function limitsOf(model) {
 
 // What an `add` or a `remove` changes in the file: the deployments list and
 // the grants, nothing else. An add is idempotent for a slug already held.
-function withModelAdded({ held, granted }, deployment) {
+function withModelAdded ({ held, granted }, deployment) {
   return {
     deployments: held.some((entry) => entry.slug === deployment.slug)
       ? held
@@ -89,7 +95,7 @@ function withModelAdded({ held, granted }, deployment) {
   }
 }
 
-function withModelRemoved({ held, granted }, modelSlug) {
+function withModelRemoved ({ held, granted }, modelSlug) {
   return {
     deployments: held.filter((entry) => entry.slug !== modelSlug),
     allowedDeployments: granted.filter((slug) => slug !== modelSlug)
@@ -99,7 +105,7 @@ function withModelRemoved({ held, granted }, modelSlug) {
 // The file's models after each model change in turn: an add is idempotent for
 // a slug already held, and a remove for one it does not hold. Other kinds of
 // change leave the models alone.
-async function withItemsApplied(db, models, items, environment) {
+async function withItemsApplied (db, models, items, environment) {
   const modelItems = items.filter(isModelItem)
   const added = await Promise.all(
     modelItems.map(({ modelSlug, change }) =>
@@ -112,20 +118,20 @@ async function withItemsApplied(db, models, items, environment) {
     next =
       change === 'remove'
         ? withModelRemoved(
-            { held: next.deployments, granted: next.allowedDeployments },
-            modelSlug
-          )
+          { held: next.deployments, granted: next.allowedDeployments },
+          modelSlug
+        )
         : withModelAdded(
-            { held: next.deployments, granted: next.allowedDeployments },
-            deploymentOf(added[index], environment)
-          )
+          { held: next.deployments, granted: next.allowedDeployments },
+          deploymentOf(added[index], environment)
+        )
   })
 
   return next
 }
 
 // The fields a new file keeps from the one on `main`, when there is one.
-function carriedOver(current) {
+function carriedOver (current) {
   return {
     ...(current?.$schema ? { $schema: current.$schema } : {}),
     ...(current?.promotedFrom ? { promotedFrom: current.promotedFrom } : {})
@@ -136,7 +142,7 @@ function carriedOver(current) {
 // scheduled removal is wanted again), but a change that touches no model (the
 // limits, an application) leaves it as it is, including its `removeAfter`, so
 // it never cancels a scheduled removal.
-function lifecycleOf(current, items) {
+function lifecycleOf (current, items) {
   const touchesModels = items.some(isModelItem)
 
   if (touchesModels || !current?.status) {
@@ -154,7 +160,7 @@ function lifecycleOf(current, items) {
 // waited behind a removal was checked against the models of its day. One that
 // no longer fits can never be submitted as it stands, so it is refused and
 // the queue moves on.
-async function requireLimitsWithin(
+async function requireLimitsWithin (
   db,
   { environment, deployments, requestedLimits }
 ) {
@@ -170,14 +176,15 @@ async function requireLimitsWithin(
   if (!bounds || !withinBounds(bounds, requestedLimits)) {
     throw boomWithCode(
       Boom.badRequest,
-      'The limits are outside the bounds the catalogue allows for the models the team will hold',
+      'The limits are outside the bounds the catalogue allows for the ' +
+        'models the team will hold',
       'limits-out-of-bounds',
       { limitBounds: bounds }
     )
   }
 }
 
-async function findTeam(db, teamId) {
+async function findTeam (db, teamId) {
   if (!ObjectId.isValid(teamId)) {
     return null
   }
@@ -193,7 +200,7 @@ async function findTeam(db, teamId) {
  * @param {{teamId: string, environment: string}} params
  * @returns {Promise<{repository: string, team: string, path: string}>}
  */
-export async function resolveTeamTarget(db, { teamId, environment }) {
+async function resolveTeamTarget (db, { teamId, environment }) {
   const team = await findTeam(db, teamId)
 
   if (!team?.slug) {
@@ -215,12 +222,14 @@ export async function resolveTeamTarget(db, { teamId, environment }) {
  * The team's tenant file in each environment this instance deploys to
  * (`TEAM_ENVIRONMENTS`, in order) that has one on `main`. Environments the
  * team has no file in are left out.
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} registry
+ * @param {import(
+ *   '../adapters/tenant-orchestrator-registry.js'
+ * ).TenantOrchestratorRegistry} registry
  * @param {string} slug - the team's slug
  * @param {string[]} [excluding] - environments not to read
  * @returns {Promise<Array<{environment: string, document: object}>>}
  */
-export async function readTeamEnvironments(registry, slug, excluding = []) {
+async function readTeamEnvironments (registry, slug, excluding = []) {
   const environments = config
     .get('teamDeployment.environments')
     .filter((environment) => !excluding.includes(environment))
@@ -239,7 +248,7 @@ export async function readTeamEnvironments(registry, slug, excluding = []) {
 
 // A team's first environment sets the limits a later one starts with, so a
 // team does not meet new limits it never agreed to when it moves on.
-async function inheritedLimits(registry, slug, environment) {
+async function inheritedLimits (registry, slug, environment) {
   const files = await readTeamEnvironments(registry, slug, [environment])
 
   const first = files.find(({ document }) => document.gateway?.limits)
@@ -250,7 +259,7 @@ async function inheritedLimits(registry, slug, environment) {
 // The file's own limits when it has them (never overwritten by a later
 // request, and kept by a removal even when the catalogue has moved on), else
 // the team's first environment's, else the defaults.
-async function limitsFor({ current, registry, team, environment, model }) {
+async function limitsFor ({ current, registry, team, environment, model }) {
   return (
     current?.gateway?.limits ??
     (await inheritedLimits(registry, team.slug, environment)) ??
@@ -272,12 +281,16 @@ async function limitsFor({ current, registry, team, environment, model }) {
  * sets `gateway.limits` and nothing else. `updatedBy` is left out: the
  * caller sets it to the requester's principal, which the workflow requires
  * to equal `requested_by`.
- * @param {{registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} [deps]
+ * @param {{
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} [deps]
  */
-export function createTeamDesiredStateBuilder({
+function createTeamDesiredStateBuilder ({
   registry = tenantOrchestratorRegistry
 } = {}) {
-  return async function buildTeamDesiredState(
+  return async function buildTeamDesiredState (
     db,
     { teamId, environment, items, operationId }
   ) {
@@ -343,4 +356,12 @@ export function createTeamDesiredStateBuilder({
 /**
  * The builder new team deployments are submitted with.
  */
-export const teamDesiredStateBuilder = createTeamDesiredStateBuilder()
+const teamDesiredStateBuilder = createTeamDesiredStateBuilder()
+
+export {
+  teamFilePath,
+  resolveTeamTarget,
+  readTeamEnvironments,
+  createTeamDesiredStateBuilder,
+  teamDesiredStateBuilder
+}

@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { acquireLockWithRetry } from '#/common/helpers/mongo-lock.js'
-import { pendingMarker } from '#/services/admin-pending-audit.js'
+import { acquireLockWithRetry } from '../common/helpers/mongo-lock.js'
+import { pendingMarker } from './admin-pending-audit.js'
 
 // A Platform Admin's block on a team's credentials in one environment (B31
 // "Disable credentials"), kept on the team's `teamDeployments` document for
@@ -20,7 +20,7 @@ const COLLECTION = 'teamDeployments'
 // Keeps the team's list of disabled environments in step with the block. It
 // runs whether or not the block changed, so a repeat repairs a list a failed
 // first call left behind. A team id that is not an object id names no team.
-async function syncEnvironmentLock(db, { teamId, environment }, disabled) {
+async function syncEnvironmentLock (db, { teamId, environment }, disabled) {
   if (!ObjectId.isValid(teamId)) {
     return
   }
@@ -37,10 +37,11 @@ async function syncEnvironmentLock(db, { teamId, environment }, disabled) {
 
 /**
  * Whether a team's document for an environment holds a Platform Admin block.
- * @param {{adminBlocked?: unknown}|null|undefined} doc - the `teamDeployments` document
+ * @param {{adminBlocked?: unknown}|null|undefined} doc - the `teamDeployments`
+ *   document
  * @returns {boolean}
  */
-export function isCredentialsBlocked(doc) {
+function isCredentialsBlocked (doc) {
   return doc?.adminBlocked === true
 }
 
@@ -52,7 +53,7 @@ export function isCredentialsBlocked(doc) {
  * @param {string} environment
  * @returns {string}
  */
-export function credentialsBlockLockName(teamId, environment) {
+function credentialsBlockLockName (teamId, environment) {
   return `credentials-block:${teamId}:${environment}`
 }
 
@@ -65,7 +66,7 @@ export function credentialsBlockLockName(teamId, environment) {
  * @param {() => Promise<T>} work
  * @returns {Promise<T>}
  */
-export async function withCredentialsBlockLock(
+async function withCredentialsBlockLock (
   locker,
   { teamId, environment },
   work
@@ -89,7 +90,7 @@ export async function withCredentialsBlockLock(
  * @param {{teamId: string, environment: string}} target
  * @returns {Promise<boolean>}
  */
-export async function isEnvironmentBlocked(db, { teamId, environment }) {
+async function isEnvironmentBlocked (db, { teamId, environment }) {
   const doc = await db
     .collection(COLLECTION)
     .findOne({ teamId, environment }, { projection: { adminBlocked: 1 } })
@@ -105,10 +106,15 @@ export async function isEnvironmentBlocked(db, { teamId, environment }) {
  * staged audit event, set in the same update (see `admin-pending-audit.js`);
  * the staged event is the caller's, so a caller with none leaves it out.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, actor: {userId: string}, pendingAuditId?: string}} params
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   actor: {userId: string},
+ *   pendingAuditId?: string
+ * }} params
  * @returns {Promise<{changed: boolean}>}
  */
-export async function blockCredentials(
+async function blockCredentials (
   db,
   { teamId, environment, actor, pendingAuditId }
 ) {
@@ -134,10 +140,11 @@ export async function blockCredentials(
  * it is. The caller holds the block lock. `pendingAuditId` is the id of the
  * staged audit event, set in the same update.
  * @param {import('mongodb').Db} db
- * @param {{teamId: string, environment: string, pendingAuditId?: string}} target
+ * @param {{teamId: string, environment: string, pendingAuditId?: string}}
+ *   target
  * @returns {Promise<{changed: boolean}>}
  */
-export async function unblockCredentials(
+async function unblockCredentials (
   db,
   { teamId, environment, pendingAuditId }
 ) {
@@ -162,11 +169,17 @@ export async function unblockCredentials(
  * is under the block (`active`, `revoked` or `none`, by the same rule), so a
  * page can offer Revoke only where a credential is live and show Revoked
  * beside Disabled. Never a secret, key hint or external ID.
- * @param {{adminBlocked?: unknown, adminBlockedAt?: string}} doc - the `teamDeployments` document
- * @param {Array<{status: string}>} credentials - the team's credential records in that environment
- * @returns {{status: 'disabled'|'active'|'revoked'|'none', blockedAt?: string, held?: 'active'|'revoked'|'none'}}
+ * @param {{adminBlocked?: unknown, adminBlockedAt?: string}} doc - the
+ *   `teamDeployments` document
+ * @param {Array<{status: string}>} credentials - the team's credential records
+ *   in that environment
+ * @returns {{
+ *   status: 'disabled'|'active'|'revoked'|'none',
+ *   blockedAt?: string,
+ *   held?: 'active'|'revoked'|'none'
+ * }}
  */
-export function credentialStatusOf(doc, credentials) {
+function credentialStatusOf (doc, credentials) {
   const held = heldStatusOf(credentials)
 
   if (isCredentialsBlocked(doc)) {
@@ -176,7 +189,7 @@ export function credentialStatusOf(doc, credentials) {
   return { status: held }
 }
 
-function heldStatusOf(credentials) {
+function heldStatusOf (credentials) {
   if (credentials.some(({ status }) => status === 'active')) {
     return 'active'
   }
@@ -184,4 +197,14 @@ function heldStatusOf(credentials) {
   return credentials.some(({ status }) => status === 'revoked')
     ? 'revoked'
     : 'none'
+}
+
+export {
+  isCredentialsBlocked,
+  credentialsBlockLockName,
+  withCredentialsBlockLock,
+  isEnvironmentBlocked,
+  blockCredentials,
+  unblockCredentials,
+  credentialStatusOf
 }

@@ -1,29 +1,30 @@
 import { ObjectId } from 'mongodb'
 
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { systemActor } from '#/common/helpers/auth/system-actor.js'
-import { requireLock } from '#/common/helpers/mongo-lock.js'
+import { systemActor } from '../common/helpers/auth/system-actor.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { requireLock } from '../common/helpers/mongo-lock.js'
 
 // The team tier is OAuth only - a client secret or a federated credential,
 // local development included. Research credentials are subscription keys.
 // A team's one credential per environment is created when its first model
 // there turns active (`ensureTeamCredential`), never by a request.
-export const TEAM_CREDENTIAL_TYPE = 'oauth'
+const TEAM_CREDENTIAL_TYPE = 'oauth'
 
 // The right a person uses on their own research credential.
-export const ROLE_OWNER = 'owner'
+const ROLE_OWNER = 'owner'
 
 // Research credentials issued before `environment` was persisted were all
 // minted against the hand-built sandbox resources.
 const LEGACY_RESEARCH_ENVIRONMENT = 'sandbox'
 
-// The credential type of the gateway subscription every credential is issued as.
-export const SUBSCRIPTION_TYPE = 'apim-subscription'
+// The credential type of the gateway subscription every credential is issued
+// as.
+const SUBSCRIPTION_TYPE = 'apim-subscription'
 
 // An attempt that did not finish, and so may be reused by a retry.
-export const UNFINISHED_STATUSES = ['pending', 'failed']
+const UNFINISHED_STATUSES = ['pending', 'failed']
 
-export const TEAM_CREDENTIAL_FILTER = {
+const TEAM_CREDENTIAL_FILTER = {
   tier: 'team',
   credentialType: TEAM_CREDENTIAL_TYPE
 }
@@ -31,11 +32,11 @@ export const TEAM_CREDENTIAL_FILTER = {
 // What a team credential was made for: the one made when the team's first
 // model turns active carries no `origin`; one an Admin adds is marked, so
 // recovery of the first can never take an attempt at the other for its own.
-export const ADMIN_ADDED = 'admin-added'
+const ADMIN_ADDED = 'admin-added'
 
 // The attempts the first model's credential is judged by: an addition that
 // did not finish is an Admin's request to answer, not the team's credential.
-export const NOT_AN_UNFINISHED_ADDITION = {
+const NOT_AN_UNFINISHED_ADDITION = {
   $nor: [{ origin: ADMIN_ADDED, status: { $in: UNFINISHED_STATUSES } }]
 }
 
@@ -46,7 +47,7 @@ const REVOKED_CODE = 'credential-revoked'
  * The `credentials` collection.
  * @param {import('mongodb').Db} db
  */
-export function credentialsCollection(db) {
+function credentialsCollection (db) {
   return db.collection('credentials')
 }
 
@@ -60,7 +61,7 @@ export function credentialsCollection(db) {
  * @param {{tier?: string, environment?: string|null}} credential
  * @returns {string|null}
  */
-export function environmentOf(credential) {
+function environmentOf (credential) {
   return (
     credential.environment ??
     (credential.tier === 'research' ? LEGACY_RESEARCH_ENVIRONMENT : null)
@@ -74,7 +75,7 @@ export function environmentOf(credential) {
  * @param {string} environment
  * @returns {object}
  */
-export function researchEnvironmentFilter(environment) {
+function researchEnvironmentFilter (environment) {
   return environment === LEGACY_RESEARCH_ENVIRONMENT
     ? {
         $or: [
@@ -93,7 +94,7 @@ export function researchEnvironmentFilter(environment) {
  * `maintenance-service.js` reads the same fallback, not a second copy of it.
  * @param {object} credential
  */
-export function externalGatewaySubscriptionIdOf(credential) {
+function externalGatewaySubscriptionIdOf (credential) {
   return (
     credential.externalGatewaySubscriptionId ?? credential.apimSubscriptionId
   )
@@ -107,8 +108,11 @@ export function externalGatewaySubscriptionIdOf(credential) {
  * @param {string|import('mongodb').ObjectId} id
  * @returns {string}
  */
-export function credentialLockName(id) {
-  return `credential:${ObjectId.isValid(id) ? new ObjectId(id).toHexString() : id}`
+function credentialLockName (id) {
+  return (
+    'credential:' +
+    `${ObjectId.isValid(id) ? new ObjectId(id).toHexString() : id}`
+  )
 }
 
 /**
@@ -116,7 +120,7 @@ export function credentialLockName(id) {
  * `409 credential-revoked`.
  * @param {{status: string}} credential
  */
-export function assertNotRevoked(credential) {
+function assertNotRevoked (credential) {
   if (credential.status === 'revoked') {
     throw boomWithCode(Boom.conflict, REVOKED_MESSAGE, REVOKED_CODE)
   }
@@ -126,14 +130,15 @@ export function assertNotRevoked(credential) {
  * The gateway issuer for a model, with an issuer that is not enabled here
  * reported as `501 gateway-not-enabled`.
  */
-export function resolveIssuer(registry, model, tier) {
+function resolveIssuer (registry, model, tier) {
   try {
     return registry.forModel(model, tier)
   } catch (error) {
     if (error.code === 'gateway-not-enabled') {
       throw boomWithCode(
         Boom.notImplemented,
-        'This model is not available through any gateway enabled in this environment',
+        'This model is not available through any gateway enabled in ' +
+          'this environment',
         'gateway-not-enabled'
       )
     }
@@ -146,7 +151,7 @@ export function resolveIssuer(registry, model, tier) {
 // acting with the owner's right, or, when no request did (a team's credential
 // issued as its first model turns active), the system, whose role the audit
 // service records. The person the credential is for is on the credential.
-export function issuanceAuditActor(actor, role = ROLE_OWNER) {
+function issuanceAuditActor (actor, role = ROLE_OWNER) {
   return actor ? { actor, role } : { actor: systemActor }
 }
 
@@ -156,16 +161,16 @@ export function issuanceAuditActor(actor, role = ROLE_OWNER) {
 // being retried is locked, then read again: if it has been revoked since it
 // was found, a fresh row is made instead, and that row's id is locked before
 // the row exists, so it is never visible unlocked.
-export async function withCredentialRow(db, locker, unfinished, work) {
+async function withCredentialRow (db, locker, unfinished, work) {
   const rowId = unfinished?._id ?? new ObjectId()
   const lock = await requireLock(locker, credentialLockName(rowId))
 
   try {
     const reusable = unfinished
       ? await credentialsCollection(db).findOne({
-          _id: rowId,
-          status: { $in: UNFINISHED_STATUSES }
-        })
+        _id: rowId,
+        status: { $in: UNFINISHED_STATUSES }
+      })
       : null
 
     if (!unfinished || reusable) {
@@ -183,4 +188,23 @@ export async function withCredentialRow(db, locker, unfinished, work) {
   } finally {
     await lock.free()
   }
+}
+
+export {
+  TEAM_CREDENTIAL_TYPE,
+  ROLE_OWNER,
+  SUBSCRIPTION_TYPE,
+  UNFINISHED_STATUSES,
+  TEAM_CREDENTIAL_FILTER,
+  ADMIN_ADDED,
+  NOT_AN_UNFINISHED_ADDITION,
+  credentialsCollection,
+  environmentOf,
+  researchEnvironmentFilter,
+  externalGatewaySubscriptionIdOf,
+  credentialLockName,
+  assertNotRevoked,
+  resolveIssuer,
+  issuanceAuditActor,
+  withCredentialRow
 }

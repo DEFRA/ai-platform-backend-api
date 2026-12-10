@@ -1,4 +1,4 @@
-import { mapSequentially } from '#/common/helpers/sequential.js'
+import { mapSequentially } from '../helpers/sequential.js'
 
 const SUBSCRIPTION_KEY = 'subscription-key'
 
@@ -8,7 +8,7 @@ const SUBSCRIPTION_KEY = 'subscription-key'
  * @param {Array<object>} legacyDocs
  * @returns {Array<{teamId: string, environment: string, docs: Array<object>}>}
  */
-function groupByTeamEnvironment(legacyDocs) {
+function groupByTeamEnvironment (legacyDocs) {
   const groups = new Map()
 
   for (const doc of legacyDocs) {
@@ -25,7 +25,7 @@ function groupByTeamEnvironment(legacyDocs) {
   return [...groups.values()]
 }
 
-function toDeploymentEntry(doc) {
+function toDeploymentEntry (doc) {
   return {
     id: doc._id.toString(),
     modelSlug: doc.modelSlug,
@@ -39,7 +39,7 @@ function toDeploymentEntry(doc) {
   }
 }
 
-function consolidatedDeploymentOps(group, entries) {
+function consolidatedDeploymentOps (group, entries) {
   const allowedDeployments = [
     ...new Set(
       entries
@@ -81,7 +81,7 @@ function consolidatedDeploymentOps(group, entries) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{teamsMigrated: number, deploymentsMigrated: number}>}
  */
-export async function consolidateLegacyTeamDeployments(db) {
+async function consolidateLegacyTeamDeployments (db) {
   const teamDeployments = db.collection('teamDeployments')
   const legacyDocs = await teamDeployments
     .find({ deployments: { $exists: false } })
@@ -121,7 +121,7 @@ export async function consolidateLegacyTeamDeployments(db) {
  * @param {import('mongodb').Db} db
  * @returns {Promise<{teamsMigrated: number, credentialsRetired: number}>}
  */
-export async function consolidateLegacyTeamCredentials(db) {
+async function consolidateLegacyTeamCredentials (db) {
   const credentials = db.collection('credentials')
   const legacyDocs = await credentials
     .find({ tier: 'team', allowedDeployments: { $exists: false } })
@@ -183,4 +183,9 @@ export async function consolidateLegacyTeamCredentials(db) {
     teamsMigrated: retiredCounts.length,
     credentialsRetired: retiredCounts.reduce((total, count) => total + count, 0)
   }
+}
+
+export {
+  consolidateLegacyTeamDeployments,
+  consolidateLegacyTeamCredentials
 }

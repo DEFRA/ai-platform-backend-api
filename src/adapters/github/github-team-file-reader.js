@@ -1,14 +1,14 @@
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { isPinPath } from '#/common/helpers/pin-path.js'
-import { createGithubAppClient } from '#/adapters/github/github-app-client.js'
-import { createConditionalReader } from '#/adapters/github/github-conditional-reader.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { isPinPath } from '../../common/helpers/pin-path.js'
+import { createGithubAppClient } from './github-app-client.js'
+import { createConditionalReader } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
-export const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }
+const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }
 
 const MAIN = 'main'
 
-function parseRepo(fullName) {
+function parseRepo (fullName) {
   const [owner, repo] = fullName.split('/')
   return { owner, repo }
 }
@@ -24,9 +24,9 @@ function parseRepo(fullName) {
  * @param {string} deps.tenantsRepo - `owner/name`
  * @param {string} deps.deploymentsRepo - `owner/name`
  * @param {ReturnType<typeof createConditionalReader>} [deps.reader]
- * @returns {import('#/adapters/team-file-reader.js').TeamFileReader}
+ * @returns {import('../team-file-reader.js').TeamFileReader}
  */
-export function createGithubTeamFileReader({
+function createGithubTeamFileReader ({
   createClient = createGithubAppClient,
   tenantsRepo,
   deploymentsRepo,
@@ -34,7 +34,7 @@ export function createGithubTeamFileReader({
 }) {
   const clients = new Map()
 
-  function target(path) {
+  function target (path) {
     const fullName = isPinPath(path) ? deploymentsRepo : tenantsRepo
 
     if (!clients.has(fullName)) {
@@ -49,7 +49,7 @@ export function createGithubTeamFileReader({
     return { client: clients.get(fullName), repo: parseRepo(fullName) }
   }
 
-  async function readFile(path, ref) {
+  async function readFile (path, ref) {
     const { client, repo } = target(path)
 
     try {
@@ -75,17 +75,17 @@ export function createGithubTeamFileReader({
   }
 
   return {
-    async getCurrentDocument({ path }) {
+    async getCurrentDocument ({ path }) {
       return readFile(path, MAIN)
     },
 
-    async getDocumentAt({ path, commitSha }) {
+    async getDocumentAt ({ path, commitSha }) {
       const { document } = await readFile(path, commitSha)
 
       return { document }
     },
 
-    async getPreviousDocument({ path, commitSha }) {
+    async getPreviousDocument ({ path, commitSha }) {
       const { client, repo } = target(path)
       const commit = await reader.read(
         client,
@@ -103,4 +103,9 @@ export function createGithubTeamFileReader({
       return { document }
     }
   }
+}
+
+export {
+  READ_PERMISSIONS,
+  createGithubTeamFileReader
 }

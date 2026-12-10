@@ -3,7 +3,7 @@
  * handler) before it lets go, so MongoDB is not closed under it and shutdown
  * never hangs.
  */
-export const DRAIN_TIMEOUT_MS = 5000
+const DRAIN_TIMEOUT_MS = 5000
 
 /**
  * Waits for the given promises to settle, but never longer than `timeoutMs`.
@@ -12,7 +12,7 @@ export const DRAIN_TIMEOUT_MS = 5000
  * @param {number} [timeoutMs]
  * @returns {Promise<void>}
  */
-export async function drain(work, timeoutMs = DRAIN_TIMEOUT_MS) {
+async function drain (work, timeoutMs = DRAIN_TIMEOUT_MS) {
   const pending = [...work]
 
   if (pending.length === 0) {
@@ -29,4 +29,9 @@ export async function drain(work, timeoutMs = DRAIN_TIMEOUT_MS) {
   } finally {
     clearTimeout(timer)
   }
+}
+
+export {
+  DRAIN_TIMEOUT_MS,
+  drain
 }

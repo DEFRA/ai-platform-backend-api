@@ -1,8 +1,7 @@
-import { config } from '#/config.js'
+import { config } from '../../config.js'
+import { createServer } from '../../server.js'
 
-import { createServer } from '#/server.js'
-
-export async function startServer() {
+async function startServer () {
   const server = await createServer()
   await server.start()
 
@@ -12,4 +11,8 @@ export async function startServer() {
   )
 
   return server
+}
+
+export {
+  startServer
 }

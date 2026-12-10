@@ -23,11 +23,11 @@ const FAILED_CONCLUSIONS = new Set([
 
 const OK = Object.freeze({ ok: true })
 
-function mismatch(reason) {
+function mismatch (reason) {
   return { ok: false, reason }
 }
 
-function workflowsFor(event) {
+function workflowsFor (event) {
   if (event.source === 'submit') {
     return [SUBMIT_WORKFLOW]
   }
@@ -41,7 +41,7 @@ function workflowsFor(event) {
 
 // The checks every run must pass: a state repository, on main, of a
 // workflow the portal knows, with the ID and URL the event names.
-async function readKnownRun(
+async function readKnownRun (
   { runReader, stateRepositories },
   event,
   workflows
@@ -70,7 +70,7 @@ async function readKnownRun(
   return { ok: true, run }
 }
 
-async function failureReportMatches(runReader, event) {
+async function failureReportMatches (runReader, event) {
   const report = await runReader.getRunReport({
     repository: event.repository,
     runId: event.runId,
@@ -96,7 +96,7 @@ async function failureReportMatches(runReader, event) {
 
 // The submit run's name, and the conclusion of a finished run, must fit a
 // failure the event reports; returns the mismatch, or null when they do.
-function runContradictsFailure(event, operation, run) {
+function runContradictsFailure (event, operation, run) {
   if (event.source === 'submit' && !run.name?.includes(`(${operation._id})`)) {
     return mismatch('run-is-for-another-operation')
   }
@@ -115,7 +115,7 @@ function runContradictsFailure(event, operation, run) {
   return null
 }
 
-async function corroborateFailureOf(context, event, operation) {
+async function corroborateFailureOf (context, event, operation) {
   if (event.repository !== operation.target.repository) {
     return mismatch('repository-differs')
   }
@@ -142,7 +142,7 @@ async function corroborateFailureOf(context, event, operation) {
   return { ok: true, run }
 }
 
-async function corroboratePauseOf(context, event) {
+async function corroboratePauseOf (context, event) {
   const known = await readKnownRun(context, event, [PAUSE_WORKFLOW])
 
   if (!known.ok) {
@@ -158,9 +158,9 @@ async function corroboratePauseOf(context, event) {
   for (const username of new Set([run.actor, run.triggeringActor])) {
     const permission = username
       ? await context.runReader.getActorPermission({
-          repository: event.repository,
-          username
-        })
+        repository: event.repository,
+        username
+      })
       : null
 
     if (permission !== 'admin') {
@@ -171,7 +171,7 @@ async function corroboratePauseOf(context, event) {
   return { ok: true, run }
 }
 
-async function corroborateCommitOf({ runReader, stateRepositories }, event) {
+async function corroborateCommitOf ({ runReader, stateRepositories }, event) {
   if (!stateRepositories.has(event.repository)) {
     return mismatch('unknown-repository')
   }
@@ -186,9 +186,14 @@ async function corroborateCommitOf({ runReader, stateRepositories }, event) {
 
 /**
  * Creates the corroborator over a `RunReader` (the GitHub adapter).
- * @param {{runReader: ReturnType<import('#/adapters/github/github-run-reader.js').createGithubRunReader>, repositories: {tenants: string, deployments: string}}} deps
+ * @param {{
+ *   runReader: ReturnType<
+ *     import('../adapters/github/github-run-reader.js').createGithubRunReader
+ *   >,
+ *   repositories: {tenants: string, deployments: string}
+ * }} deps
  */
-export function createCorroborator({ runReader, repositories }) {
+function createCorroborator ({ runReader, repositories }) {
   const context = {
     runReader,
     stateRepositories: new Set([repositories.tenants, repositories.deployments])
@@ -202,7 +207,9 @@ export function createCorroborator({ runReader, repositories }) {
      * `deploy-failed`, the run report.
      * @param {object} event
      * @param {object} operation
-     * @returns {Promise<{ok: boolean, reason?: string, transient?: boolean, run?: object}>}
+     * @returns {Promise<
+     *   {ok: boolean, reason?: string, transient?: boolean, run?: object}
+     * >}
      */
     corroborateFailure: (event, operation) =>
       corroborateFailureOf(context, event, operation),
@@ -230,3 +237,5 @@ export function createCorroborator({ runReader, repositories }) {
     corroborateCommit: (event) => corroborateCommitOf(context, event)
   }
 }
+
+export { createCorroborator }

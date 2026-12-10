@@ -1,13 +1,13 @@
-import Joi from 'joi'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
-import { findModelBySlug } from '#/services/models-service.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
 import {
   listModelsWithResearchAvailability,
   listResearchModels,
   listTeamModels
-} from '#/services/catalogue-service.js'
+} from '../services/catalogue-service.js'
+import { findModelBySlug } from '../services/models-service.js'
 
 const TEAM_TIER = 'team'
 const RESEARCH_TIER = 'research'
@@ -19,7 +19,7 @@ const RESEARCH_TIER = 'research'
 // and deployed in the research environment), so a page can still say why a
 // model is not offered. Both research lists answer `502
 // research-deployments-unavailable` when the deployed models cannot be read.
-function listForTier(db, { provider, tier, environment, includeIneligible }) {
+function listForTier (db, { provider, tier, environment, includeIneligible }) {
   if (tier === TEAM_TIER) {
     return listTeamModels(db, { provider, environment })
   }
@@ -35,7 +35,7 @@ function listForTier(db, { provider, tier, environment, includeIneligible }) {
   })
 }
 
-export const models = [
+const models = [
   {
     method: 'GET',
     path: '/v1/models',
@@ -92,3 +92,7 @@ export const models = [
     }
   }
 ]
+
+export {
+  models
+}

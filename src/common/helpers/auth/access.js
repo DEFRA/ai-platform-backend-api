@@ -1,13 +1,13 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { existingTeamId } from '#/common/helpers/team-id.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
+import { recordAuditEvent } from '../../../services/audit-service.js'
+import { boomWithCode, Boom } from '../boom-with-code.js'
+import { existingTeamId } from '../team-id.js'
 
 // Design F: Platform Admin is a portal role held in the portal's database,
 // outside team roles; it is neither a cloud role nor a team credential.
-export const PLATFORM_ADMIN_ROLE = 'platform-admin'
+const PLATFORM_ADMIN_ROLE = 'platform-admin'
 
-export const TEAM_ADMIN = 'admin'
-export const TEAM_MEMBER = 'member'
+const TEAM_ADMIN = 'admin'
+const TEAM_MEMBER = 'member'
 
 /**
  * What a route declares in `options.app.access` (design E #portal). The auth
@@ -16,7 +16,7 @@ export const TEAM_MEMBER = 'member'
  * record, everything else needs a recorded person); the rest names the right
  * a service then checks, against the resource, with the functions below.
  */
-export const ACCESS = Object.freeze({
+const ACCESS = Object.freeze({
   public: 'public',
   catalogue: 'catalogue',
   signIn: 'sign-in',
@@ -37,7 +37,7 @@ export const ACCESS = Object.freeze({
  * @param {string} teamId
  * @returns {Promise<'admin'|'user'|null>}
  */
-export async function getTeamRole(db, actor, teamId) {
+async function getTeamRole (db, actor, teamId) {
   const membership = await db
     .collection('teamMembers')
     .findOne({ teamId, userId: actor.userId, status: 'active' })
@@ -51,7 +51,7 @@ export async function getTeamRole(db, actor, teamId) {
  * @param {{userId: string}} actor
  * @returns {Promise<string[]>}
  */
-export async function getActiveTeamIds(db, actor) {
+async function getActiveTeamIds (db, actor) {
   const memberships = await db
     .collection('teamMembers')
     .find({ userId: actor.userId, status: 'active' })
@@ -65,9 +65,19 @@ export async function getActiveTeamIds(db, actor) {
  * right, a 404 that hides a resource included, goes through here.
  * @param {import('mongodb').Db} db
  * @param {object} actor
- * @param {{resource: string, resourceId: string, code: string, role?: string|null, teamId?: string, environment?: string, error: Error}} refusal - `teamId` is the id of the team the refusal is about, for a refusal of a team's right; `environment` names the environment when the refusal is about one
+ * @param {{
+ *   resource: string,
+ *   resourceId: string,
+ *   code: string,
+ *   role?: string|null,
+ *   teamId?: string,
+ *   environment?: string,
+ *   error: Error
+ * }} refusal - `teamId` is the id of the team the refusal is about, for a
+ *   refusal of a team's right; `environment` names the environment when the
+ *   refusal is about one
  */
-export async function refuse(
+async function refuse (
   db,
   actor,
   { resource, resourceId, code, role = null, teamId, environment, error }
@@ -95,10 +105,11 @@ export async function refuse(
  * @param {import('mongodb').Db} db
  * @param {{userId: string}} actor
  * @param {string} teamId
- * @param {{role?: 'member'|'admin', action?: string}} [options] - `action` completes "Only a team admin can ..."
+ * @param {{role?: 'member'|'admin', action?: string}} [options] - `action`
+ *   completes "Only a team admin can ..."
  * @returns {Promise<'admin'|'user'>} the role the actor holds
  */
-export async function requireTeamRole(
+async function requireTeamRole (
   db,
   actor,
   teamId,
@@ -145,7 +156,7 @@ export async function requireTeamRole(
  * @param {{isPlatformAdmin?: boolean}|undefined} actor
  * @returns {boolean}
  */
-export function isPlatformAdmin(actor) {
+function isPlatformAdmin (actor) {
   return actor?.isPlatformAdmin === true
 }
 
@@ -157,7 +168,7 @@ export function isPlatformAdmin(actor) {
  * @param {{isPlatformAdmin?: boolean}} actor
  * @param {{resource?: string, resourceId?: string}} [target]
  */
-export async function requirePlatformAdmin(
+async function requirePlatformAdmin (
   db,
   actor,
   { resource = 'platform', resourceId = 'platform' } = {}
@@ -183,13 +194,17 @@ export async function requirePlatformAdmin(
  * route is still `403` and `access.denied`, never a `400` that tells them
  * about its shape. Spread into a route's `options.ext`. The service still
  * checks, for a caller that is not a route.
- * @param {(request: import('@hapi/hapi').Request) => {resource?: string, resourceId?: string}} [targetOf] - what the refusal is audited about, from the request as it was sent: it must not return text the caller invented without checking it
+ * @param {(
+ *   request: import('@hapi/hapi').Request
+ * ) => {resource?: string, resourceId?: string}} [targetOf] - what the refusal
+ *   is audited about, from the request as it was sent: it must not return text
+ *   the caller invented without checking it
  * @returns {{onPostAuth: {method: import('@hapi/hapi').Lifecycle.Method}}}
  */
-export function platformAdminFirst(targetOf = () => ({})) {
+function platformAdminFirst (targetOf = () => ({})) {
   return {
     onPostAuth: {
-      async method(request, h) {
+      async method (request, h) {
         await requirePlatformAdmin(
           request.db,
           request.auth.credentials,
@@ -208,9 +223,10 @@ export function platformAdminFirst(targetOf = () => ({})) {
  * `403 self-add-refused`, audited, and nothing is written.
  * @param {import('mongodb').Db} db
  * @param {{oid?: string}} actor
- * @param {{teamId: string, oid: string}} target - the team and the Entra object ID being added
+ * @param {{teamId: string, oid: string}} target - the team and the Entra object
+ *   ID being added
  */
-export async function requireNotSelfAdd(db, actor, { teamId, oid }) {
+async function requireNotSelfAdd (db, actor, { teamId, oid }) {
   if (actor.oid?.toLowerCase() !== oid.toLowerCase()) {
     return
   }
@@ -227,4 +243,19 @@ export async function requireNotSelfAdd(db, actor, { teamId, oid }) {
       'self-add-refused'
     )
   })
+}
+
+export {
+  PLATFORM_ADMIN_ROLE,
+  TEAM_ADMIN,
+  TEAM_MEMBER,
+  ACCESS,
+  getTeamRole,
+  getActiveTeamIds,
+  refuse,
+  requireTeamRole,
+  isPlatformAdmin,
+  requirePlatformAdmin,
+  platformAdminFirst,
+  requireNotSelfAdd
 }

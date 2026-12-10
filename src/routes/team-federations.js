@@ -1,18 +1,18 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
 import {
   FEDERATION_HOSTS,
   MAX_FEDERATIONS
-} from '#/services/team-federation-entries.js'
+} from '../services/team-federation-entries.js'
 import {
   changeFederation,
   checkFederation,
   removeFederation,
   requestFederations
-} from '#/services/team-federation-service.js'
+} from '../services/team-federation-service.js'
 
 // An application as the team file and the CDP name it: a CDP service as CDP
 // names its repositories (at most 32 characters), an Azure application by a
@@ -78,20 +78,23 @@ const keyHeaders = Joi.object({
   'idempotency-key': Joi.string().guid({ version: 'uuidv4' }).required()
 }).unknown(true)
 
-function traceOf(request) {
+function traceOf (request) {
   return {
     traceParent: request.headers.traceparent,
     cdpRequestId: request.headers['x-cdp-request-id']
   }
 }
 
-export const teamFederations = [
+const teamFederations = [
   {
     method: 'POST',
     path: '/v1/teams/{teamId}/federations/check',
     options: {
       app: { access: ACCESS.teamMember },
-      description: `A dry run of federating an application: for each environment asked for, null or the code it would be refused with. Any member; changes nothing.`,
+      description:
+        'A dry run of federating an application: for each environment ' +
+        'asked for, null or the code it would be refused with. Any ' +
+        'member; changes nothing.',
       validate: { params: teamParams, payload: federationRequest }
     },
     handler: async (request, h) =>
@@ -108,7 +111,13 @@ export const teamFederations = [
     path: '/v1/teams/{teamId}/federations',
     options: {
       app: { access: ACCESS.teamMember },
-      description: `Federates a CDP service or an Azure managed identity in each environment asked for (any member): one operation per environment, at most ${MAX_FEDERATIONS} applications in each. 202 with the applications; 200 when the Idempotency-Key was used already; 409 federation-refused names each environment refused, and then nothing is queued.`,
+      description:
+        'Federates a CDP service or an Azure managed identity in each ' +
+        'environment asked for (any member): one operation per ' +
+        `environment, at most ${MAX_FEDERATIONS} applications in each. ` +
+        '202 with the applications; 200 when the Idempotency-Key was used ' +
+        'already; 409 federation-refused names each environment refused, ' +
+        'and then nothing is queued.',
       validate: {
         headers: keyHeaders,
         params: teamParams,
@@ -136,11 +145,16 @@ export const teamFederations = [
   },
   {
     method: 'PATCH',
-    path: '/v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
+    path:
+      '/v1/teams/{teamId}/environments/{environment}/federations/' +
+      '{federationId}',
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        "Changes an application (team admin): a CDP application's service, or an Azure one's principal ID and name. 202 with the application and its operation; 200 for a replayed Idempotency-Key.",
+        "Changes an application (team admin): a CDP application's " +
+        "service, or an Azure one's principal ID and name. 202 with the " +
+        'application and its operation; 200 for a replayed ' +
+        'Idempotency-Key.',
       validate: {
         headers: keyHeaders,
         params: applicationParams,
@@ -168,11 +182,15 @@ export const teamFederations = [
   },
   {
     method: 'DELETE',
-    path: '/v1/teams/{teamId}/environments/{environment}/federations/{federationId}',
+    path:
+      '/v1/teams/{teamId}/environments/{environment}/federations/' +
+      '{federationId}',
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        "Removes an application (team admin): the environment's team file is submitted without it. 202 while it is being removed, 200 once removed.",
+        "Removes an application (team admin): the environment's team " +
+        'file is submitted without it. 202 while it is being removed, ' +
+        '200 once removed.',
       validate: { params: applicationParams }
     },
     handler: async (request, h) => {
@@ -193,3 +211,5 @@ export const teamFederations = [
     }
   }
 ]
+
+export { teamFederations }

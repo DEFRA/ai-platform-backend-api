@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
-import { failActionWithCode } from '#/common/helpers/fail-action.js'
-import { REASON_MAX } from '#/common/limits.js'
+import { failActionWithCode } from '../common/helpers/fail-action.js'
+import { REASON_MAX } from '../common/limits.js'
 
 const REASON_REQUIRED = [
   'reason-required',
@@ -27,12 +27,12 @@ const REQUIRED_TYPES = new Set([
  * Disable and Delete team later), kept in the audit event only: 1 to 500
  * characters once trimmed.
  */
-export const reasonField = Joi.string().trim().max(REASON_MAX).required()
+const reasonField = Joi.string().trim().max(REASON_MAX).required()
 
 /** The body of an action that takes a reason, and nothing else. */
-export const reasonPayload = Joi.object({ reason: reasonField }).unknown(false)
+const reasonPayload = Joi.object({ reason: reasonField }).unknown(false)
 
-function describeFailure(error) {
+function describeFailure (error) {
   const [first] = error?.details ?? error?.data?.details ?? []
 
   if (first?.path?.[0] !== 'reason' && first?.type !== 'object.base') {
@@ -55,8 +55,14 @@ function describeFailure(error) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {Error & {details?: object[], data?: {details?: object[]}}} error
  */
-export function reasonFailAction(request, h, error) {
+function reasonFailAction (request, h, error) {
   const [code, message] = describeFailure(error)
 
   return failActionWithCode(code, message)(request, h, error)
+}
+
+export {
+  reasonField,
+  reasonPayload,
+  reasonFailAction
 }

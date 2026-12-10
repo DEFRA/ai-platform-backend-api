@@ -6,10 +6,13 @@
  *
  * @typedef {object} EnvironmentEntry
  * @property {string} name
- * @property {string|null} promotesFrom - the environment this one promotes from, or null when it has none
+ * @property {string|null} promotesFrom - the environment this one promotes
+ *   from, or null when it has none
  *
  * @typedef {object} EnvironmentRegistry
- * @property {() => Promise<EnvironmentEntry[]>} getEnvironments - every entry of the registry on `main`; throws `502 upstream-unavailable` when it cannot be read
+ * @property {() => Promise<EnvironmentEntry[]>} getEnvironments - every entry
+ *   of the registry on `main`; throws `502 upstream-unavailable` when it cannot
+ *   be read
  */
 
 export {}

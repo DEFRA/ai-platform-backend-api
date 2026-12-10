@@ -1,4 +1,4 @@
-import { config } from '#/config.js'
+import { config } from '../../config.js'
 
 /**
  * @typedef {object} AipEnvironment
@@ -7,7 +7,8 @@ import { config } from '#/config.js'
  * @property {string} apimName
  * @property {string[]} foundryAccounts
  * @property {string} tenantsVault
- * @property {string} [logAnalyticsWorkspace] - the workspace the gateway log is in, in the resource group; absent means no usage for the environment
+ * @property {string} [logAnalyticsWorkspace] - the workspace the gateway log is
+ *   in, in the resource group; absent means no usage for the environment
  */
 
 /**
@@ -17,7 +18,7 @@ import { config } from '#/config.js'
  * @param {Record<string, AipEnvironment>} [environments]
  * @returns {AipEnvironment}
  */
-export function resolveAipEnvironment(
+function resolveAipEnvironment (
   name,
   environments = config.get('aipEnvironments')
 ) {
@@ -34,3 +35,5 @@ export function resolveAipEnvironment(
 
   return environment
 }
+
+export { resolveAipEnvironment }

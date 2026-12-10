@@ -1,18 +1,22 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { ACCESS } from '#/common/helpers/auth/access.js'
-import { environmentName } from '#/common/helpers/environment-name.js'
-import { changeTeamLimits } from '#/services/team-limits-service.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import { ACCESS } from '../common/helpers/auth/access.js'
+import { environmentName } from '../common/helpers/environment-name.js'
+import { changeTeamLimits } from '../services/team-limits-service.js'
 
-export const teamLimits = [
+const teamLimits = [
   {
     method: 'PUT',
     path: '/v1/teams/{teamId}/environments/{environment}/limits',
     options: {
       app: { access: ACCESS.teamAdmin },
       description:
-        "Changes the team's token and request limits in one environment (team admin): one operation on the team's file. 202 with the operation and its Location; 200 for a replayed Idempotency-Key. Within the catalogue's bounds only (400 limits-out-of-bounds).",
+        "Changes the team's token and request limits in one environment " +
+        "(team admin): one operation on the team's file. 202 with the " +
+        'operation and its Location; 200 for a replayed ' +
+        "Idempotency-Key. Within the catalogue's bounds only (400 " +
+        'limits-out-of-bounds).',
       validate: {
         headers: Joi.object({
           'idempotency-key': Joi.string().guid({ version: 'uuidv4' }).required()
@@ -55,3 +59,5 @@ export const teamLimits = [
     }
   }
 ]
+
+export { teamLimits }

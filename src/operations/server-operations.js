@@ -1,7 +1,7 @@
-import { DRAIN_TIMEOUT_MS, drain } from '#/common/helpers/drain.js'
-import { gitopsSettings } from '#/operations/gitops-settings.js'
-import { createOperationsRuntime } from '#/operations/operations-runtime.js'
-import { createPlatformService } from '#/services/platform-service.js'
+import { DRAIN_TIMEOUT_MS, drain } from '../common/helpers/drain.js'
+import { createPlatformService } from '../services/platform-service.js'
+import { gitopsSettings } from './gitops-settings.js'
+import { createOperationsRuntime } from './operations-runtime.js'
 
 /**
  * The interval sweeps of the server: each never overlaps itself, a failed one
@@ -9,11 +9,11 @@ import { createPlatformService } from '#/services/platform-service.js'
  * kept so shutdown can wait for them.
  * @param {import('pino').Logger} [logger]
  */
-function createSweeps(logger) {
+function createSweeps (logger) {
   const timers = []
   const inFlight = new Set()
 
-  function every(name, intervalMs, task) {
+  function every (name, intervalMs, task) {
     let running = false
     const timer = setInterval(() => {
       if (running) {
@@ -41,7 +41,7 @@ function createSweeps(logger) {
     timers.push(timer)
   }
 
-  function stopTimers() {
+  function stopTimers () {
     for (const timer of timers.splice(0)) {
       clearInterval(timer)
     }
@@ -63,14 +63,20 @@ function createSweeps(logger) {
  * @param {import('mongodb').Db} deps.db
  * @param {import('mongo-locks').LockManager} deps.locker
  * @param {import('pino').Logger} [deps.logger]
- * @param {import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry} deps.registry - its `releaseSource`, `settingsSource` and `environmentRegistry` feed the platform service
- * @param {import('#/adapters/tenant-resource-verifier.js').TenantResourceVerifier} deps.verifier
+ * @param {import(
+ *   '../adapters/tenant-orchestrator-registry.js'
+ * ).TenantOrchestratorRegistry} deps.registry - its `releaseSource`,
+ *   `settingsSource` and `environmentRegistry` feed the platform service
+ * @param {import(
+ *   '../adapters/tenant-resource-verifier.js'
+ * ).TenantResourceVerifier} deps.verifier
  * @param {Function} deps.buildDocument
  * @param {Function} deps.grantCredentials
  * @param {ReturnType<typeof gitopsSettings>} [deps.settings]
- * @param {number} [deps.drainTimeoutMs] - how long `stop` waits for a running sweep
+ * @param {number} [deps.drainTimeoutMs] - how long `stop` waits for a running
+ *   sweep
  */
-export function createServerOperations({
+function createServerOperations ({
   db,
   locker,
   logger,
@@ -121,7 +127,7 @@ export function createServerOperations({
     /**
      * Starts the sweeps and, with SQS, the events consumer.
      */
-    start() {
+    start () {
       sweeps.every('outbox sweep', settings.outboxSweepMs, () =>
         runtime.relay.sweep()
       )
@@ -137,7 +143,7 @@ export function createServerOperations({
      * database is not closed under it; a stuck one never holds shutdown past
      * that.
      */
-    async stop() {
+    async stop () {
       sweeps.stopTimers()
 
       await drain(sweeps.inFlight, drainTimeoutMs)
@@ -145,3 +151,5 @@ export function createServerOperations({
     }
   }
 }
+
+export { createServerOperations }

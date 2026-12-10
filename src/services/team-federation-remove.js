@@ -1,13 +1,15 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { uuidv7 } from '#/common/helpers/uuid-v7.js'
-import { projectOperation } from '#/operations/operation-projection.js'
-import { discardStagedAudit } from '#/services/admin-pending-audit.js'
-import { withStatusTime } from '#/services/team-deployment-entries.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import { uuidv7 } from '../common/helpers/uuid-v7.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { discardStagedAudit } from './admin-pending-audit.js'
+import { withStatusTime } from './team-deployment-entries.js'
 import {
   FEDERATION_STATUS,
   definitionOf,
   federationViewOf
-} from '#/services/team-federation-entries.js'
+} from './team-federation-entries.js'
 import {
   ACTIONS,
   adminContext,
@@ -21,19 +23,20 @@ import {
   requireEntry,
   underLock,
   viewOfEntry
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 // Removing an application.
 
 // What a removal sets, in the same update as its own change, when the caller
-// staged an audit event for it (`stage`): the event is recorded from the marker.
-function markerSet(markerId) {
+// staged an audit event for it (`stage`): the event is recorded from the
+// marker.
+function markerSet (markerId) {
   return markerId ? { 'federations.$[f].pendingAuditId': markerId } : {}
 }
 
 // Clears such an application from the registration's record, with no
 // operation: there is nothing in the file to take out.
-async function clearReplaced(db, scope, entry, markerId) {
+async function clearReplaced (db, scope, entry, markerId) {
   const at = new Date().toISOString()
 
   await db.collection('teamDeployments').updateOne(
@@ -57,7 +60,7 @@ async function clearReplaced(db, scope, entry, markerId) {
 
 // A removal takes the application's next generation, under the lock, before
 // its operation is asked for, and with it the marker of its staged event.
-async function takeGeneration(db, { teamId, environment }, entry, markerId) {
+async function takeGeneration (db, { teamId, environment }, entry, markerId) {
   const generation = nextGenerationOf(entry)
 
   await db.collection('teamDeployments').updateOne(
@@ -76,7 +79,7 @@ async function takeGeneration(db, { teamId, environment }, entry, markerId) {
 
 // Gives a removal's generation and marker back when no operation took them, so
 // the operation the application last had is not refused as superseded.
-function releaseGeneration(
+function releaseGeneration (
   db,
   { teamId, environment },
   entry,
@@ -95,15 +98,16 @@ function releaseGeneration(
 
 // A staged event whose removal was not taken has no marker to be recorded from;
 // dropping it keeps the staging collection clean.
-async function dropStaged(db, markerId) {
+async function dropStaged (db, markerId) {
   if (markerId) {
     await discardStagedAudit(db, markerId)
   }
 }
 
 // Asks for a removal's operation, with the generation it took; one no
-// operation accepted gives the generation, the marker and the staged event back.
-async function requestRemoval(db, context, entry, markerId) {
+// operation accepted gives the generation, the marker and the staged event
+// back.
+async function requestRemoval (db, context, entry, markerId) {
   const { teamId, environment, operations } = context
   const scope = { teamId, environment }
   let generation
@@ -154,12 +158,16 @@ async function requestRemoval(db, context, entry, markerId) {
  * application with it, and the event is dropped if the removal is not taken.
  * `onRemoved` runs after the removal is made.
  * @param {import('mongodb').Db} db
- * @param {object} context - the team, environment, target, actor, operations and registry
+ * @param {object} context - the team, environment, target, actor, operations
+ *   and registry
  * @param {string} federationId
- * @param {{stage?: (entry: object) => Promise<string>, onRemoved?: (entry: object) => Promise<unknown>}} [hooks]
+ * @param {{
+ *   stage?: (entry: object) => Promise<string>,
+ *   onRemoved?: (entry: object) => Promise<unknown>
+ * }} [hooks]
  * @returns {Promise<{federation: object, done: boolean}>}
  */
-export async function removeUnderLock(
+async function removeUnderLock (
   db,
   context,
   federationId,
@@ -213,11 +221,27 @@ export async function removeUnderLock(
  * is; one still being set up is `409 federation-in-progress`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, federationId: string, actor: {userId: string, oid: string}, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   federationId: string,
+ *   actor: {userId: string, oid: string},
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
  * @returns {Promise<{federation: object, done: boolean}>}
  */
-export async function removeFederation(
+async function removeFederation (
   db,
   locker,
   params,
@@ -244,3 +268,5 @@ export async function removeFederation(
       )
   )
 }
+
+export { removeUnderLock, removeFederation }

@@ -11,7 +11,7 @@ import { readLogFields } from './read-log-fields.js'
  * @param {() => Promise<T>} read
  * @returns {Promise<T>}
  */
-export async function timedPlatformRead(logger, platformStage, read) {
+async function timedPlatformRead (logger, platformStage, read) {
   const started = { action: platformStage, reference: randomUUID() }
   const startedAt = Date.now()
   logger.info(readLogFields(started), 'Platform read started')
@@ -39,3 +39,5 @@ export async function timedPlatformRead(logger, platformStage, read) {
     throw error
   }
 }
+
+export { timedPlatformRead }

@@ -1,19 +1,18 @@
-import { boomWithCode, Boom } from '#/common/helpers/boom-with-code.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { findByIdempotencyKey } from '#/operations/operation-repository.js'
-import { withCredentialsBlockLock } from '#/services/credential-block.js'
-import { projectOperation } from '#/operations/operation-projection.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import { boomWithCode, Boom } from '../common/helpers/boom-with-code.js'
+import { projectOperation } from '../operations/operation-projection.js'
+import { findByIdempotencyKey } from '../operations/operation-repository.js'
+import { withCredentialsBlockLock } from './credential-block.js'
+import { readRegistrations, refusalFor } from './team-federation-checks.js'
 import {
   FEDERATION_HOSTS,
   FEDERATION_STATUS,
   definitionOf,
   federationFingerprintOf,
   trustKeyOf
-} from '#/services/team-federation-entries.js'
-import {
-  readRegistrations,
-  refusalFor
-} from '#/services/team-federation-checks.js'
+} from './team-federation-entries.js'
 import {
   ACTIONS,
   adminContext,
@@ -30,13 +29,13 @@ import {
   underTeamLock,
   underTrustLock,
   viewOfEntry
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 // Changing an application: the same host, a new service or principal.
 
 // What a change asks of an application: the same host, so a CDP application
 // takes a service and an Azure one a principal ID and a name.
-function changedDefinition(entry, request) {
+function changedDefinition (entry, request) {
   const sameHost =
     entry.host === FEDERATION_HOSTS.CDP
       ? request.service !== undefined
@@ -45,7 +44,8 @@ function changedDefinition(entry, request) {
   if (!sameHost) {
     throw boomWithCode(
       Boom.badRequest,
-      'An application keeps its host: a CDP one takes a service, an Azure one a principal ID and a name',
+      'An application keeps its host: a CDP one takes a service, an ' +
+        'Azure one a principal ID and a name',
       'federation-host-mismatch'
     )
   }
@@ -53,7 +53,7 @@ function changedDefinition(entry, request) {
   return definitionOf({ host: entry.host, ...request })
 }
 
-async function requireChangeable(db, context, entry, definition) {
+async function requireChangeable (db, context, entry, definition) {
   const { teamId, environment, registry } = context
 
   if (
@@ -99,7 +99,7 @@ async function requireChangeable(db, context, entry, definition) {
 // What an application is being changed to waits in `pending` on its entry
 // until the change commits: the entry keeps the definition the team file
 // still holds, so it stays listed, and can be removed, if the change fails.
-function pendingOf(definition) {
+function pendingOf (definition) {
   return {
     name: definition.name,
     trustKey: trustKeyOf(definition),
@@ -118,7 +118,7 @@ function pendingOf(definition) {
 // lock can be released and another team asking for the workload meanwhile
 // still finds it held. The change also takes its generation here, under the
 // environment's lock.
-function reserveChange(
+function reserveChange (
   db,
   { teamId, environment },
   entry,
@@ -143,7 +143,7 @@ function reserveChange(
 // application is as it was, and holds the generation it held, so the
 // operation it last had is not refused as superseded by one that never was.
 // Only a reservation still at the generation this change took is given back.
-function releaseChange(db, { teamId, environment }, entry, generation) {
+function releaseChange (db, { teamId, environment }, entry, generation) {
   return db.collection('teamDeployments').updateOne(
     { teamId, environment },
     {
@@ -164,7 +164,7 @@ function releaseChange(db, { teamId, environment }, entry, generation) {
 // finds it; a request that is refused releases it. One that failed after an
 // operation took it (a merge into a waiting operation is saved before it is
 // projected) keeps it, for the operation to apply.
-async function queueChange(db, context, { entry, definition, fingerprint }) {
+async function queueChange (db, context, { entry, definition, fingerprint }) {
   const { teamId, environment, idempotencyKey, operations } = context
   const generation = nextGenerationOf(entry)
 
@@ -196,7 +196,7 @@ async function queueChange(db, context, { entry, definition, fingerprint }) {
   }
 }
 
-async function changeUnderLock(db, context, { entry, request, federationId }) {
+async function changeUnderLock (db, context, { entry, request, federationId }) {
   const { teamId, environment, idempotencyKey } = context
   const definition = changedDefinition(entry, request)
   const fingerprint = federationFingerprintOf('change', entry.id, definition)
@@ -223,7 +223,8 @@ async function changeUnderLock(db, context, { entry, request, federationId }) {
   // name, as removing it would remove it.
   if (await hasBeenReplaced(db, { teamId, environment }, entry)) {
     throw conflict(
-      'The application has been replaced by another of the same name; it can only be removed',
+      'The application has been replaced by another of the same name; ' +
+        'it can only be removed',
       'federation-replaced'
     )
   }
@@ -263,11 +264,31 @@ async function changeUnderLock(db, context, { entry, request, federationId }) {
  * `409 federation-in-progress` while it is being set up or removed.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{teamId: string, environment: string, federationId: string, request: {service?: string, principalId?: string, name?: string}, actor: {userId: string, oid: string}, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `teamId` is the team's id or slug
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
- * @returns {Promise<{federation: object, operationId: string, replay: boolean}>}
+ * @param {{
+ *   teamId: string,
+ *   environment: string,
+ *   federationId: string,
+ *   request: {service?: string, principalId?: string, name?: string},
+ *   actor: {userId: string, oid: string},
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `teamId` is the team's id or slug
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
+ * @returns {Promise<
+ *   {federation: object, operationId: string, replay: boolean}
+ * >}
  */
-export async function changeFederation(
+async function changeFederation (
   db,
   locker,
   params,
@@ -305,3 +326,5 @@ export async function changeFederation(
       )
   )
 }
+
+export { changeFederation }

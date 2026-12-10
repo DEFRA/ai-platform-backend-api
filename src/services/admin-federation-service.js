@@ -1,25 +1,27 @@
-import { Boom, boomWithCode } from '#/common/helpers/boom-with-code.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
 import {
   PLATFORM_ADMIN_ROLE,
   requirePlatformAdmin
-} from '#/common/helpers/auth/access.js'
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { eventIdOf, isReplay } from '#/services/admin-idempotency.js'
-import { findTeamDeployment } from '#/services/admin-deployment-service.js'
+} from '../common/helpers/auth/access.js'
+import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
+import { findTeamDeployment } from './admin-deployment-service.js'
+import { eventIdOf, isReplay } from './admin-idempotency.js'
 import {
   discardStagedAudit,
   recordStagedAudit,
   stageAudit
-} from '#/services/admin-pending-audit.js'
-import { recordAuditEvent } from '#/services/audit-service.js'
-import { resolveTeamTarget } from '#/services/team-desired-state.js'
-import { refusalOf } from '#/services/team-deployment-submission.js'
-import { removeUnderLock } from '#/services/team-federation-remove.js'
+} from './admin-pending-audit.js'
+import { recordAuditEvent } from './audit-service.js'
+import { refusalOf } from './team-deployment-submission.js'
+import { resolveTeamTarget } from './team-desired-state.js'
+import { removeUnderLock } from './team-federation-remove.js'
 import {
   isRemovalMade,
   underLock,
   viewOfEntry
-} from '#/services/team-federation-support.js'
+} from './team-federation-support.js'
 
 const REMOVE_ACTION = 'admin.federation.remove'
 const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
@@ -29,8 +31,10 @@ const UPSTREAM_UNAVAILABLE = 'upstream-unavailable'
 // shown through named fields, so the marker never reaches a read. The removal
 // stages it first and sets the marker in its own update, so a failed write
 // either way leaves no event to be recorded for a removal that was not made.
-async function stageRemoval(db, scope, federationId, staged) {
-  const id = `federation-remove:${scope.teamId}:${scope.environment}:${federationId}`
+async function stageRemoval (db, scope, federationId, staged) {
+  const id =
+    'federation-remove:' +
+    `${scope.teamId}:${scope.environment}:${federationId}`
 
   await stageAudit(db, id, staged)
 
@@ -41,7 +45,7 @@ async function stageRemoval(db, scope, federationId, staged) {
 // to record, then clears the marker. A marker whose removal was never made (the
 // request failed and could not give it back) drops its event instead. Runs
 // under the deployment's lock.
-async function settleRemoval(db, scope, federationId) {
+async function settleRemoval (db, scope, federationId) {
   const doc = await db
     .collection('teamDeployments')
     .findOne(scope, { projection: { federations: 1 } })
@@ -67,7 +71,7 @@ async function settleRemoval(db, scope, federationId) {
     )
 }
 
-function removalAuditOf({ actor, teamId, environment }, resourceId) {
+function removalAuditOf ({ actor, teamId, environment }, resourceId) {
   return {
     actor,
     role: PLATFORM_ADMIN_ROLE,
@@ -79,8 +83,9 @@ function removalAuditOf({ actor, teamId, environment }, resourceId) {
   }
 }
 
-// A refused or failed removal is audited as a failure, then the refusal is thrown.
-async function removeAndAudit(db, context, federationId, { reason, eventId }) {
+// A refused or failed removal is audited as a failure, then the refusal is
+// thrown.
+async function removeAndAudit (db, context, federationId, { reason, eventId }) {
   const { teamId, environment } = context
 
   try {
@@ -107,7 +112,7 @@ async function removeAndAudit(db, context, federationId, { reason, eventId }) {
 }
 
 // The removal itself, under the deployment's lock.
-async function removeOnce(db, context, { federationId, reason, eventId }) {
+async function removeOnce (db, context, { federationId, reason, eventId }) {
   const scope = { teamId: context.teamId, environment: context.environment }
 
   await settleRemoval(db, scope, federationId)
@@ -150,11 +155,37 @@ async function removeOnce(db, context, { federationId, reason, eventId }) {
  * federation-in-progress`.
  * @param {import('mongodb').Db} db
  * @param {import('mongo-locks').LockManager} locker
- * @param {{actor: object, teamId: string, environment: string, federationId: string, reason: string, idempotencyKey: string, traceParent?: string, cdpRequestId?: string}} params - `actor` is the token's credentials; `reason` is kept in the audit event only
- * @param {{operations: ReturnType<typeof import('#/operations/operations-service.js').createOperationsService>, registry?: import('#/adapters/tenant-orchestrator-registry.js').TenantOrchestratorRegistry}} deps
- * @returns {Promise<{federation: object, operationId: string|null, done: boolean, replay: boolean}>}
+ * @param {{
+ *   actor: object,
+ *   teamId: string,
+ *   environment: string,
+ *   federationId: string,
+ *   reason: string,
+ *   idempotencyKey: string,
+ *   traceParent?: string,
+ *   cdpRequestId?: string
+ * }} params - `actor` is the token's credentials; `reason` is kept in the audit
+ *   event only
+ * @param {{
+ *   operations: ReturnType<
+ *     typeof import(
+ *       '../operations/operations-service.js'
+ *     ).createOperationsService
+ *   >,
+ *   registry?: import(
+ *     '../adapters/tenant-orchestrator-registry.js'
+ *   ).TenantOrchestratorRegistry
+ * }} deps
+ * @returns {Promise<
+ *   {
+ *     federation: object,
+ *     operationId: string|null,
+ *     done: boolean,
+ *     replay: boolean
+ *   }
+ * >}
  */
-export async function removeFederationAsPlatformAdmin(
+async function removeFederationAsPlatformAdmin (
   db,
   locker,
   {
@@ -207,3 +238,5 @@ export async function removeFederationAsPlatformAdmin(
     removeOnce(db, context, { federationId, reason, eventId })
   )
 }
+
+export { removeFederationAsPlatformAdmin }

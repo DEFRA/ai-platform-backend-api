@@ -1,19 +1,19 @@
 import { ObjectId } from 'mongodb'
-import { config } from '#/config.js'
 
-import { Boom } from '#/common/helpers/boom-with-code.js'
 import {
   TEAM_ADMIN,
   getActiveTeamIds,
   getTeamRole,
   refuse,
   requireTeamRole
-} from '#/common/helpers/auth/access.js'
+} from '../common/helpers/auth/access.js'
+import { Boom } from '../common/helpers/boom-with-code.js'
+import { config } from '../config.js'
 import {
   ROLE_OWNER,
   credentialsCollection
-} from '#/services/credential-common.js'
-import { presentCredential } from '#/services/credential-presenter.js'
+} from './credential-common.js'
+import { presentCredential } from './credential-presenter.js'
 
 /**
  * Lists a user's own credentials plus any shared team credentials for teams
@@ -23,7 +23,7 @@ import { presentCredential } from '#/services/credential-presenter.js'
  * @param {{actor: {userId: string}}} params
  * @returns {Promise<{items: object[], renewalCap: number}>}
  */
-export async function listCredentials(db, { actor }) {
+async function listCredentials (db, { actor }) {
   const { userId } = actor
   const teamIds = await getActiveTeamIds(db, actor)
 
@@ -43,7 +43,7 @@ export async function listCredentials(db, { actor }) {
   }
 }
 
-async function findCredentialById(db, id) {
+async function findCredentialById (db, id) {
   return ObjectId.isValid(id)
     ? credentialsCollection(db).findOne({ _id: new ObjectId(id) })
     : null
@@ -51,7 +51,7 @@ async function findCredentialById(db, id) {
 
 // A credential that exists but is not the actor's to see: refused as not
 // found, so its existence is not disclosed, and audited.
-function refuseCredential(db, actor, id, code) {
+function refuseCredential (db, actor, id, code) {
   return refuse(db, actor, {
     resource: 'credential',
     resourceId: id,
@@ -68,7 +68,7 @@ function refuseCredential(db, actor, id, code) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
  */
-export async function findOwnCredential(db, { id, actor }) {
+async function findOwnCredential (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -89,7 +89,7 @@ export async function findOwnCredential(db, { id, actor }) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
  */
-export async function findCredentialForUser(db, { id, actor }) {
+async function findCredentialForUser (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -116,7 +116,7 @@ export async function findCredentialForUser(db, { id, actor }) {
  * @param {import('mongodb').Db} db
  * @param {{id: string, actor: {userId: string}}} params
  */
-export async function findCredentialForViewing(db, { id, actor }) {
+async function findCredentialForViewing (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -147,7 +147,7 @@ export async function findCredentialForViewing(db, { id, actor }) {
  * @param {{id: string, actor: {userId: string}}} params
  * @returns {Promise<{credential: object, role: string}|null>}
  */
-export async function loadCredentialForAction(db, { id, actor }) {
+async function loadCredentialForAction (db, { id, actor }) {
   const credential = await findCredentialById(db, id)
 
   if (!credential) {
@@ -167,4 +167,12 @@ export async function loadCredentialForAction(db, { id, actor }) {
   })
 
   return { credential, role }
+}
+
+export {
+  listCredentials,
+  findOwnCredential,
+  findCredentialForUser,
+  findCredentialForViewing,
+  loadCredentialForAction
 }

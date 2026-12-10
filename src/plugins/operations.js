@@ -1,9 +1,17 @@
-import { tenantOrchestratorRegistry } from '#/adapters/tenant-orchestrator-registry.js'
-import { tenantResourceVerifier } from '#/adapters/tenant-resource-verifier-registry.js'
-import { createServerOperations } from '#/operations/server-operations.js'
-import { createCredentialGranter } from '#/services/team-credential-grant.js'
-import { createDocumentBuilder } from '#/services/team-deployment-submission.js'
-import { createTeamDesiredStateBuilder } from '#/services/team-desired-state.js'
+import {
+  tenantOrchestratorRegistry
+} from '../adapters/tenant-orchestrator-registry.js'
+import {
+  tenantResourceVerifier
+} from '../adapters/tenant-resource-verifier-registry.js'
+import { createServerOperations } from '../operations/server-operations.js'
+import { createCredentialGranter } from '../services/team-credential-grant.js'
+import {
+  createDocumentBuilder
+} from '../services/team-deployment-submission.js'
+import {
+  createTeamDesiredStateBuilder
+} from '../services/team-desired-state.js'
 
 /**
  * Creates the operations runtime over the server's database and starts it
@@ -17,7 +25,7 @@ import { createTeamDesiredStateBuilder } from '#/services/team-desired-state.js'
  * options replace the configured ones, for a test; the registry's reader is
  * also what the documents are built from.
  */
-export const operations = {
+const operations = {
   plugin: {
     name: 'operations',
     version: '1.0.0',
@@ -61,3 +69,5 @@ export const operations = {
     }
   }
 }
+
+export { operations }

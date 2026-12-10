@@ -11,7 +11,7 @@ const TEAM_ID_PATTERN = /^[0-9a-f]{24}$/
  * @param {string} id
  * @returns {Promise<string|null>}
  */
-export async function existingTeamId(db, id) {
+async function existingTeamId (db, id) {
   if (!TEAM_ID_PATTERN.test(id)) {
     return null
   }
@@ -21,4 +21,8 @@ export async function existingTeamId(db, id) {
     .findOne({ _id: new ObjectId(id) }, { projection: { _id: 1 } })
 
   return team ? id : null
+}
+
+export {
+  existingTeamId
 }

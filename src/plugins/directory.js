@@ -1,8 +1,8 @@
-import { config } from '#/config.js'
 import {
   createMockDirectoryWithDb,
   setDirectory
-} from '#/adapters/directory-registry.js'
+} from '../adapters/directory-registry.js'
+import { config } from '../config.js'
 
 /**
  * Hapi plugin that enhances the mock directory with database lookups after
@@ -10,7 +10,7 @@ import {
  * directory that searches both seeded people and users in MongoDB, updating
  * the exported directory in directory-registry so services use it.
  */
-export const directoryPlugin = {
+const directoryPlugin = {
   name: 'directory',
   version: '1.0.0',
   dependencies: ['mongodb'],
@@ -24,7 +24,8 @@ export const directoryPlugin = {
         // Create a directory that searches both seeded people and MongoDB users
         const enhancedDirectory = createMockDirectoryWithDb(server.db)
 
-        // Update the exported directory in directory-registry so services use it
+        // Update the exported directory in directory-registry so services use
+        // it
         setDirectory(enhancedDirectory)
 
         // Also decorate the server for direct access if needed
@@ -38,3 +39,5 @@ export const directoryPlugin = {
     }
   }
 }
+
+export { directoryPlugin }

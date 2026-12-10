@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/common/constants/status-codes.js'
-import { createLogger } from '#/common/helpers/logging/logger.js'
-import { readLogFields } from '#/common/helpers/logging/read-log-fields.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { createLogger } from '../../common/helpers/logging/logger.js'
+import { readLogFields } from '../../common/helpers/logging/read-log-fields.js'
 
-export const DEFAULT_GITHUB_TIMEOUT_MS = 30_000
+const DEFAULT_GITHUB_TIMEOUT_MS = 30_000
 const DEFAULT_BACKOFF_MS = 60 * 1000
 const MAX_BACKOFF_MINUTES = 15
 const MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * 60 * 1000
@@ -17,10 +17,11 @@ const RATE_LIMIT_STATUSES = new Set([
 /**
  * Whether a GitHub error is a primary or secondary rate limit: a 403 or 429
  * that carries `retry-after`, or reports no requests remaining.
- * @param {{status?: number, response?: {headers?: Record<string, string>}}} error
+ * @param {{status?: number, response?: {headers?: Record<string, string>}}}
+ *   error
  * @returns {boolean}
  */
-export function isRateLimited(error) {
+function isRateLimited (error) {
   const headers = error?.response?.headers ?? {}
 
   return (
@@ -30,7 +31,7 @@ export function isRateLimited(error) {
   )
 }
 
-function hintedWaitMs(error, nowMs) {
+function hintedWaitMs (error, nowMs) {
   const headers = error.response.headers
 
   if (headers['retry-after'] !== undefined) {
@@ -42,7 +43,7 @@ function hintedWaitMs(error, nowMs) {
   return Number.isFinite(resetAtMs) ? resetAtMs - nowMs : 0
 }
 
-function rateLimitedError(retryAtMs) {
+function rateLimitedError (retryAtMs) {
   const error = new Error('GitHub rate limit reached, backing off')
   error.code = 'github-rate-limited'
   error.retryAt = new Date(retryAtMs).toISOString()
@@ -51,7 +52,7 @@ function rateLimitedError(retryAtMs) {
 
 const LOGGABLE_PATHS = new Set(['registry.json', 'schemas/pin.schema.json'])
 
-function loggableResource(path) {
+function loggableResource (path) {
   if (!path) {
     return ''
   }
@@ -59,7 +60,7 @@ function loggableResource(path) {
   return LOGGABLE_PATHS.has(path) ? path : 'repository-content'
 }
 
-function readTarget(route, params) {
+function readTarget (route, params) {
   const resource = loggableResource(params.path)
   const url = { path: `/${params.owner}/${params.repo}/${resource}` }
 
@@ -70,12 +71,12 @@ function readTarget(route, params) {
   return { action: route, reference: randomUUID(), url }
 }
 
-function createEtagCache(maxCachedUrls) {
+function createEtagCache (maxCachedUrls) {
   const cache = new Map()
 
   return {
     get: (url) => cache.get(url),
-    set(url, entry) {
+    set (url, entry) {
       cache.delete(url)
       cache.set(url, entry)
 
@@ -86,23 +87,23 @@ function createEtagCache(maxCachedUrls) {
   }
 }
 
-function createBackoff(now) {
+function createBackoff (now) {
   let until = 0
   let durationMs = 0
 
   return {
-    assertClear() {
+    assertClear () {
       if (now() < until) {
         throw rateLimitedError(until)
       }
     },
-    reset() {
+    reset () {
       durationMs = 0
     },
     // Our own backoff doubles up to the cap; GitHub's explicit wait is
     // honoured in full, however long, because requests before it are
     // still refused.
-    start(error) {
+    start (error) {
       durationMs = Math.max(
         hintedWaitMs(error, now()),
         Math.min(
@@ -117,7 +118,7 @@ function createBackoff(now) {
   }
 }
 
-function withTimeout(params) {
+function withTimeout (params) {
   return {
     ...params.request,
     signal:
@@ -125,7 +126,7 @@ function withTimeout(params) {
   }
 }
 
-function failureFields(error, request) {
+function failureFields (error, request) {
   return {
     ...(Number.isInteger(error.status) && { statusCode: error.status }),
     ...(request.signal.aborted && { reason: 'timeout' }),
@@ -148,9 +149,13 @@ function failureFields(error, request) {
  * Reads default to a 30-second timeout. Diagnostic logs contain route
  * templates and timings, never raw URLs, file paths, headers or bodies.
  * @param {{now?: () => number, maxCachedUrls?: number}} [options]
- * @returns {{read: (octokit: import('octokit').Octokit, route: string, params?: object) => Promise<any>}}
+ * @returns {{read: (
+ *   octokit: import('octokit').Octokit,
+ *   route: string,
+ *   params?: object
+ * ) => Promise<any>}}
  */
-export function createConditionalReader({
+function createConditionalReader ({
   now = Date.now,
   maxCachedUrls = MAX_CACHED_URLS
 } = {}) {
@@ -158,7 +163,7 @@ export function createConditionalReader({
   const cache = createEtagCache(maxCachedUrls)
   const backoff = createBackoff(now)
 
-  async function read(octokit, route, params = {}) {
+  async function read (octokit, route, params = {}) {
     backoff.assertClear()
 
     const { url } = octokit.request.endpoint(route, params)
@@ -212,3 +217,5 @@ export function createConditionalReader({
 
   return { read }
 }
+
+export { DEFAULT_GITHUB_TIMEOUT_MS, isRateLimited, createConditionalReader }

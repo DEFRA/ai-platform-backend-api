@@ -1,16 +1,28 @@
-import { config } from '#/config.js'
-import { mockCredentialIssuer } from '#/adapters/mock-credential-issuer.js'
-import { createApimCredentialIssuer } from '#/adapters/azure/apim-credential-issuer.js'
-import { AZURE_APIM } from '#/adapters/gateway-keys.js'
+import { config } from '../config.js'
+import { createApimCredentialIssuer } from './azure/apim-credential-issuer.js'
+import { AZURE_APIM } from './gateway-keys.js'
+import { mockCredentialIssuer } from './mock-credential-issuer.js'
 
 /**
  * @typedef {object} CredentialIssuerRegistry
- * @property {(model: object, tier?: string) => {issuerKey: string, issuer: import('#/adapters/credential-issuer.js').CredentialIssuer}} forModel
- * @property {(credential: object) => {issuerKey: string, issuer: import('#/adapters/credential-issuer.js').CredentialIssuer}} forCredential
- * @property {(tier: string) => boolean} isMockedFor - whether credentials for the tier are minted by the mock issuer
+ * @property {(
+ *   model: object,
+ *   tier?: string
+ * ) => {
+ *   issuerKey: string,
+ *   issuer: import('./credential-issuer.js').CredentialIssuer
+ * }} forModel
+ * @property {(
+ *   credential: object
+ * ) => {
+ *   issuerKey: string,
+ *   issuer: import('./credential-issuer.js').CredentialIssuer
+ * }} forCredential
+ * @property {(tier: string) => boolean} isMockedFor - whether credentials for
+ *   the tier are minted by the mock issuer
  */
 
-function notEnabled(message) {
+function notEnabled (message) {
   const error = new Error(message)
   error.code = 'gateway-not-enabled'
   return error
@@ -22,17 +34,16 @@ function notEnabled(message) {
  * platforms behind APIM, not gateways; the extension point is a new gateway,
  * which is one new adapter file plus one entry in `issuerFactories` below
  * keyed by the catalogue's gateway id - no change to `credential-service.js`.
- * @param {Record<string, import('#/adapters/credential-issuer.js').CredentialIssuer>} issuersByKey
- * @param {'mock'|'live'} mode - `mock` forces the mock issuer for every model; `live` picks the issuer by the model's gateway
- * @param {string[]} [mockTiers] - tiers that use the mock issuer even in `live` mode
+ * @param {Record<string, import('./credential-issuer.js').CredentialIssuer>}
+ *   issuersByKey
+ * @param {'mock'|'live'} mode - `mock` forces the mock issuer for every model;
+ *   `live` picks the issuer by the model's gateway
+ * @param {string[]} [mockTiers] - tiers that use the mock issuer even in `live`
+ *   mode
  * @returns {CredentialIssuerRegistry}
  */
-export function createCredentialIssuerRegistry(
-  issuersByKey,
-  mode,
-  mockTiers = []
-) {
-  function resolve(issuerKey) {
+function createCredentialIssuerRegistry (issuersByKey, mode, mockTiers = []) {
+  function resolve (issuerKey) {
     const issuer = issuersByKey[issuerKey]
 
     if (!issuer) {
@@ -44,7 +55,7 @@ export function createCredentialIssuerRegistry(
     return { issuerKey, issuer }
   }
 
-  function isMockedFor(tier) {
+  function isMockedFor (tier) {
     return mode === 'mock' || mockTiers.includes(tier)
   }
 
@@ -55,7 +66,7 @@ export function createCredentialIssuerRegistry(
     // otherwise the catalogue's gateway picks it. The team tier is OAuth
     // only and no gateway issues OAuth client secrets yet, so in `live`
     // mode only `mockTiers` can serve it - never a subscription key.
-    forModel(model, tier) {
+    forModel (model, tier) {
       if (isMockedFor(tier)) {
         return resolve('mock')
       }
@@ -69,7 +80,7 @@ export function createCredentialIssuerRegistry(
     // Lifecycle operations on an already-issued credential must use the
     // issuer that minted it, regardless of the current mode - this is
     // the whole reason `issuerKey` is persisted on the document.
-    forCredential(credential) {
+    forCredential (credential) {
       return resolve(credential?.issuerKey ?? 'mock')
     }
   }
@@ -94,8 +105,10 @@ configuredIssuers.azure = configuredIssuers[AZURE_APIM]
  * The live registry, built from config at startup.
  * @type {CredentialIssuerRegistry}
  */
-export const credentialIssuerRegistry = createCredentialIssuerRegistry(
+const credentialIssuerRegistry = createCredentialIssuerRegistry(
   configuredIssuers,
   config.get('provisioning.mode'),
   config.get('provisioning.mockTiers')
 )
+
+export { createCredentialIssuerRegistry, credentialIssuerRegistry }
