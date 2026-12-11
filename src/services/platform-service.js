@@ -107,13 +107,13 @@ async function upstream (logger, read) {
 // callers that load several environments.
 async function loadEnvironment ({ reads }, name, registry, { freshPin } = {}) {
   const promotion = Promise.resolve(registry).then(async (entries) => {
-    const promotesFrom =
+    const source =
       entries.find((entry) => entry.name === name)?.promotesFrom ?? null
 
     return {
-      promotesFrom,
-      sourceRuns: promotesFrom
-        ? await reads.running(promotesFrom, 'promotion-source-state')
+      promotesFrom: source,
+      sourceRuns: source
+        ? await reads.running(source, 'promotion-source-state')
         : null
     }
   })
@@ -602,11 +602,18 @@ function listEnvironments (deps) {
   return upstream(deps.logger, async () => {
     const registry = deps.reads.registry()
 
-    return Promise.all(
-      deps.settings.environments.map((name) =>
-        loadEnvironment(deps, name, registry)
+    // The registry is awaited with the environments, so a failed read is a
+    // failure (and never unhandled) even when no environment is configured.
+    const [, environments] = await Promise.all([
+      registry,
+      Promise.all(
+        deps.settings.environments.map((name) =>
+          loadEnvironment(deps, name, registry)
+        )
       )
-    )
+    ])
+
+    return environments
   })
 }
 

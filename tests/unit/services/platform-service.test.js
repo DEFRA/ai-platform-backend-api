@@ -862,6 +862,22 @@ describe('the platform service', () => {
         create({ environmentRegistry }).getEnvironment('qa')
       ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
     })
+
+    test('fails listing no environments when the registry fails', async () => {
+      environmentRegistry = {
+        getEnvironments: vi.fn(async () => {
+          throw new Error('registry down')
+        })
+      }
+      const none = create({
+        environmentRegistry,
+        settings: { ...SETTINGS, environments: [] }
+      })
+
+      await expect(none.listEnvironments()).rejects.toMatchObject({
+        data: { code: 'upstream-unavailable' }
+      })
+    })
   })
 
   describe('resolving a deployment', () => {
