@@ -801,6 +801,85 @@ describe('the platform service', () => {
     })
   })
 
+  describe('reading an environment while the registry is read', () => {
+    let releaseRegistry
+    let environmentRegistry
+
+    function createWithSlowRegistry () {
+      environmentRegistry = {
+        getEnvironments: vi.fn(
+          () =>
+            new Promise((resolve) => {
+              releaseRegistry = () => resolve(registry)
+            })
+        )
+      }
+
+      return create({ environmentRegistry })
+    }
+
+    test('starts the pin and what it runs without waiting for it', async () => {
+      const slow = createWithSlowRegistry()
+      const read = slow.getEnvironment('qa')
+
+      await vi.waitFor(() => {
+        expect(teamFileReader.getCurrentDocument).toHaveBeenCalledTimes(1)
+        expect(findRunning).toHaveBeenCalledTimes(1)
+      })
+      expect(findRunning).toHaveBeenCalledWith(expect.anything(), 'qa')
+      releaseRegistry()
+
+      await expect(read).resolves.toMatchObject({
+        name: 'qa',
+        promotesFrom: 'infradev',
+        sourceRunning: 'v0.12.0'
+      })
+    })
+
+    test('reads the source environment once the registry is read', async () => {
+      const slow = createWithSlowRegistry()
+      const read = slow.getEnvironment('qa')
+
+      await vi.waitFor(() => expect(findRunning).toHaveBeenCalledTimes(1))
+      releaseRegistry()
+      await read
+
+      expect(findRunning.mock.calls.map(([, name]) => name).sort()).toEqual([
+        'infradev',
+        'qa'
+      ])
+    })
+
+    test('fails with the registry, leaving no read unhandled', async () => {
+      environmentRegistry = {
+        getEnvironments: vi.fn(async () => {
+          throw new Error('registry down')
+        })
+      }
+      findRunning.mockRejectedValue(new Error('runs down'))
+
+      await expect(
+        create({ environmentRegistry }).getEnvironment('qa')
+      ).rejects.toMatchObject({ data: { code: 'upstream-unavailable' } })
+    })
+
+    test('fails listing no environments when the registry fails', async () => {
+      environmentRegistry = {
+        getEnvironments: vi.fn(async () => {
+          throw new Error('registry down')
+        })
+      }
+      const none = create({
+        environmentRegistry,
+        settings: { ...SETTINGS, environments: [] }
+      })
+
+      await expect(none.listEnvironments()).rejects.toMatchObject({
+        data: { code: 'upstream-unavailable' }
+      })
+    })
+  })
+
   describe('resolving a deployment', () => {
     const CHOSEN = settingsTag(5)
 

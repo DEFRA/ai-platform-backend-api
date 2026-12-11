@@ -240,6 +240,65 @@ describe('the GitHub run reader', () => {
         status: 500
       })
     })
+
+    describe('an artifact never changes, so it is downloaded once', () => {
+      test('lists artifacts again but does not download again', async () => {
+        const reader = createReader()
+
+        replyWithArtifacts(github.artifactList())
+        replyWithDownload(report, { 'content-type': 'application/json' })
+        await expect(reader.getRunReport(params)).resolves.toEqual(report)
+
+        replyWithArtifacts(github.artifactList())
+        await expect(reader.getRunReport(params)).resolves.toEqual(report)
+      })
+
+      test('downloads the report of a rerun, a new artifact', async () => {
+        const reader = createReader()
+        const [artifact] = github.artifactList().artifacts
+        const rerun = github.runReport({ generatedAt: '2026-12-01T00:00:00Z' })
+
+        replyWithArtifacts(github.artifactList())
+        replyWithDownload(report, { 'content-type': 'application/json' })
+        await reader.getRunReport(params)
+
+        replyWithArtifacts(github.artifactList([{ ...artifact, id: 78 }]))
+        nock(GITHUB_API)
+          .get(`${TENANTS}/actions/artifacts/78/zip`)
+          .reply(200, rerun)
+
+        await expect(reader.getRunReport(params)).resolves.toEqual(rerun)
+      })
+
+      test('hands each caller its own copy', async () => {
+        const reader = createReader()
+
+        replyWithArtifacts(github.artifactList())
+        replyWithDownload(report, { 'content-type': 'application/json' })
+        const first = await reader.getRunReport(params)
+
+        first.release = 'changed'
+        replyWithArtifacts(github.artifactList())
+
+        await expect(reader.getRunReport(params)).resolves.toEqual(report)
+      })
+
+      test('never keeps a failed download', async () => {
+        const reader = createReader()
+
+        replyWithArtifacts(github.artifactList())
+        nock(GITHUB_API)
+          .get(`${TENANTS}/actions/artifacts/77/zip`)
+          .reply(500, { message: 'Server Error' })
+        await expect(reader.getRunReport(params)).rejects.toMatchObject({
+          status: 500
+        })
+
+        replyWithArtifacts(github.artifactList())
+        replyWithDownload(report, { 'content-type': 'application/json' })
+        await expect(reader.getRunReport(params)).resolves.toEqual(report)
+      })
+    })
   })
 
   describe('reading the latest platform apply', () => {

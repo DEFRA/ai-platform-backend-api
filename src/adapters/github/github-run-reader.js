@@ -1,4 +1,5 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
+import { createTtlCache } from '../../common/helpers/ttl-cache.js'
 import { createGithubAppClient } from './github-app-client.js'
 import { createConditionalReader } from './github-conditional-reader.js'
 
@@ -10,6 +11,9 @@ const RUN_READ_PERMISSIONS = {
 }
 
 const MAIN = 'main'
+// The run reports kept by artifact id, the newest; a report is a few hundred
+// bytes, and a run of the platform workflow makes one for each environment.
+const MAX_CACHED_REPORTS = 200
 // The runs of a workflow read at a time while looking for the latest apply.
 const RUNS_PAGE_SIZE = 30
 // The most pages of runs looked through, so an environment that was never
@@ -253,10 +257,21 @@ async function readRunReport (access, { repository, runId, environment }) {
     return null
   }
 
+  // An artifact is never changed once uploaded (a rerun uploads a new one, with
+  // a new id), so its report is downloaded once, the listing above being the
+  // read that finds a new one. Each caller gets its own copy.
+  const report = await access.reports.get(`${repository}#${artifact.id}`, () =>
+    downloadReport(access, repository, artifact.id)
+  )
+
+  return structuredClone(report)
+}
+
+async function downloadReport (access, repository, artifactId) {
   const { client, repo } = access.target(repository)
   const data = await access.reader.read(client, ARTIFACT_DOWNLOAD_ROUTE, {
     ...repo,
-    artifact_id: artifact.id,
+    artifact_id: artifactId,
     archive_format: 'zip'
   })
 
@@ -276,7 +291,11 @@ function createGithubRunReader ({
   createClient = createGithubAppClient,
   reader = createConditionalReader()
 } = {}) {
-  const access = { target: createTargetResolver(createClient), reader }
+  const access = {
+    target: createTargetResolver(createClient),
+    reader,
+    reports: createTtlCache({ ttlMs: Infinity, maxEntries: MAX_CACHED_REPORTS })
+  }
 
   return {
     /**
