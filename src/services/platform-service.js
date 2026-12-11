@@ -101,13 +101,26 @@ async function upstream (logger, read) {
   }
 }
 
+// The environment's own pin and run state are started at once, without
+// waiting for the registry: only the source environment's run state needs it,
+// to know which environment that is. `registry` is a promise, shared by the
+// callers that load several environments.
 async function loadEnvironment ({ reads }, name, registry, { freshPin } = {}) {
-  const promotesFrom =
-    registry.find((entry) => entry.name === name)?.promotesFrom ?? null
-  const [pin, runs, sourceRuns] = await Promise.all([
+  const promotion = Promise.resolve(registry).then(async (entries) => {
+    const promotesFrom =
+      entries.find((entry) => entry.name === name)?.promotesFrom ?? null
+
+    return {
+      promotesFrom,
+      sourceRuns: promotesFrom
+        ? await reads.running(promotesFrom, 'promotion-source-state')
+        : null
+    }
+  })
+  const [pin, runs, { promotesFrom, sourceRuns }] = await Promise.all([
     reads.pin(name, { fresh: freshPin }),
     reads.running(name),
-    promotesFrom ? reads.running(promotesFrom, 'promotion-source-state') : null
+    promotion
   ])
 
   return {
@@ -233,7 +246,7 @@ async function getEnvironment (deps, name, options) {
   requireConfigured(deps, name)
 
   return upstream(deps.logger, async () =>
-    loadEnvironment(deps, name, await deps.reads.registry(), options)
+    loadEnvironment(deps, name, deps.reads.registry(), options)
   )
 }
 
@@ -587,7 +600,7 @@ async function resolveDeployment (
  */
 function listEnvironments (deps) {
   return upstream(deps.logger, async () => {
-    const registry = await deps.reads.registry()
+    const registry = deps.reads.registry()
 
     return Promise.all(
       deps.settings.environments.map((name) =>
