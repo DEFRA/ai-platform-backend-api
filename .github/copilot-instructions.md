@@ -21,7 +21,7 @@ Always follow the Defra standards and the AICE skills kept in the [ai-platform-a
 
 - **Install**: `npm install` (Node.js ≥24 required)
 - **Dev server**: `npm run dev` (watches for changes, runs on port defined in config)
-  - Debug mode: `npm run dev:debug` (Node inspector on `0.0.0.0:9229`)
+  - Debug mode: `npm run dev:debug` (Node inspector on `127.0.0.1:9229`)
 - **Tests**: `npm test` (Vitest with coverage reporting, `vitest-mongodb` for MongoDB-backed tests; see `vitest.config.js`)
   - Watch mode: `npm test:watch`
   - Coverage thresholds are enforced in CI

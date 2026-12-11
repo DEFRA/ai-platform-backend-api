@@ -1139,6 +1139,12 @@ A local environment with:
 docker compose up --build -d
 ```
 
+To debug on `localhost:9229` (the inspector is only published on the loopback interface):
+
+```bash
+docker compose -f compose.yml -f compose.debug.yaml up --build
+```
+
 Mock AWS resources can be created when Floci starts up by editing the scripts in `./compose/floci/start.d/`.
 `20-gitops-queues.sh` mirrors CDP's GitOps messaging: the commands topic `aip_gitops_commands.fifo` (the backend's) with the
 worker's queue `aip_gitops_commands_worker.fifo` subscribed, and the events topic `aip_gitops_events_worker.fifo` (the
