@@ -117,41 +117,6 @@ describe('the platform service', () => {
     service = create()
   })
 
-  test.each([
-    [
-      'listReleases',
-      [
-        'releases',
-        'environment-registry',
-        'current-pin',
-        'running-state',
-        'release-list',
-        'release-compatibility'
-      ]
-    ],
-    [
-      'listSettings',
-      [
-        'settings',
-        'environment-registry',
-        'current-pin',
-        'running-state',
-        'settings-list'
-      ]
-    ]
-  ])('times the shared stages used by %s', async (method, stages) => {
-    const logger = { info: vi.fn(), warn: vi.fn() }
-    service = create({ logger })
-
-    await service[method]({ environment: 'infradev' })
-
-    const completed = logger.info.mock.calls
-      .filter(([, message]) => message === 'Platform read completed')
-      .map(([fields]) => fields.event.action)
-    expect(completed.sort()).toEqual([...stages].sort())
-    expect(logger.warn).not.toHaveBeenCalled()
-  })
-
   describe('listing the environments', () => {
     test(
       'is each configured environment with its pin, what it runs and what ' +
@@ -315,16 +280,9 @@ describe('the platform service', () => {
           output: { statusCode: 502 },
           data: { code: 'upstream-unavailable' }
         })
-        expect(logger.warn).toHaveBeenCalled()
         expect(logger.warn).toHaveBeenCalledWith(
-          expect.objectContaining({
-            event: expect.objectContaining({
-              action: 'change-history',
-              outcome: 'failure'
-            }),
-            http: { response: { status_code: 502 } }
-          }),
-          'Platform read failed'
+          { err: expect.any(Error) },
+          'A platform read failed'
         )
       }
     )

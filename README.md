@@ -1002,20 +1002,8 @@ Every GitHub request sends `X-GitHub-Api-Version: 2026-03-10`, and each client g
 one repository with read permissions only (see GitOps operations above). Reads are conditional on ETags and back off on
 rate limits.
 
-For slow platform-page diagnostics, GitHub reads through `createConditionalReader` log
-`GitHub read started`, `GitHub read completed` or `GitHub read failed`. Filter by `trace.id`,
-then pair `githubReadId` to see `githubRoute` (a template), `githubRepository`, `githubPage`
-when paginated, `durationMs`, `outcome`, and `statusCode` when available. `githubResource`
-distinguishes the registry and pin schema; other file paths, refs, headers and bodies are
-not logged. A failed read also records `timedOut`.
-`Platform read started`, `Platform read completed` and `Platform read failed` add service-stage
-timings under the same trace. Pair `platformReadId` and inspect `platformStage`: authorisation,
-requester-name lookup, environment registry, current pin, running state, release/settings lists,
-release compatibility and change history. The `releases`, `settings` and `environments` stages
-include their nested reads; do not sum overlapping durations. These logs contain no inputs,
-returned documents or error messages.
 The default per-read deadline, including registry, release and settings reads, is temporarily
-30 seconds for testing, as is the frontend's backend-call timeout. Several sequential reads
+30 seconds, as is the frontend's backend-call timeout. Several sequential reads
 can still exceed that frontend budget; these are not end-to-end 30-second backend deadlines.
 
 ### Testing against live Azure resources

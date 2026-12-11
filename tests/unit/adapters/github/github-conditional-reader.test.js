@@ -5,13 +5,8 @@ import {
   createConditionalReader,
   isRateLimited
 } from '../../../../src/adapters/github/github-conditional-reader.js'
-import { createLogger } from '../../../../src/common/helpers/logging/logger.js'
 import { silentFetch } from '../../../fixtures/github-api.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
-
-vi.mock('../../../../src/common/helpers/logging/logger.js', () => ({
-  createLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn() }))
-}))
 
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which
@@ -57,143 +52,6 @@ describe('the conditional GitHub reader', () => {
   }
 
   test(
-    'logs separate start and completion timings without request or ' +
-      'response secrets',
-    async () => {
-      const reader = createReader()
-      const logger = createLogger.mock.results.at(-1).value
-      const secret = 'private-content-not-for-logs'
-
-      nock(GITHUB_API)
-        .get(runPath())
-        .reply(() => {
-          clock += 125
-          return [200, { content: secret }]
-        })
-
-      await reader.read(createOctokit(), ROUTE, {
-        ...params(),
-        headers: { authorization: `Bearer ${secret}` }
-      })
-
-      const [started, completed] = logger.info.mock.calls
-      expect(started).toEqual([
-        {
-          event: { action: ROUTE, reference: expect.any(String) },
-          url: { path: '/DEFRA/ai-platform-tenants/' }
-        },
-        'GitHub read started'
-      ])
-      expect(completed).toEqual([
-        {
-          event: {
-            ...started[0].event,
-            duration: 125_000_000,
-            outcome: 'success'
-          },
-          url: started[0].url,
-          http: { response: { status_code: 200 } }
-        },
-        'GitHub read completed'
-      ])
-      expect(JSON.stringify(logger.info.mock.calls)).not.toContain(secret)
-    }
-  )
-
-  test(
-    'logs a failed read without its error body and preserves the HTTP ' +
-      'error',
-    async () => {
-      const reader = createReader()
-      const logger = createLogger.mock.results.at(-1).value
-      nock(GITHUB_API).get(runPath()).reply(503, { message: 'private-error' })
-
-      await expect(
-        reader.read(createOctokit(), ROUTE, params())
-      ).rejects.toMatchObject({ status: 503 })
-
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({
-          event: expect.objectContaining({
-            action: ROUTE,
-            duration: 0,
-            outcome: 'failure'
-          }),
-          http: { response: { status_code: 503 } }
-        }),
-        'GitHub read failed'
-      )
-      expect(logger.warn.mock.calls[0][0].event.reason).toBeUndefined()
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(
-        'private-error'
-      )
-    }
-  )
-
-  test('logs revalidation as a successful not-modified read', async () => {
-    const reader = createReader()
-    const logger = createLogger.mock.results.at(-1).value
-    nock(GITHUB_API).get(runPath()).reply(200, {}, { etag: '"cached"' })
-    nock(GITHUB_API).get(runPath()).reply(304)
-
-    await reader.read(createOctokit(), ROUTE, params())
-    await reader.read(createOctokit(), ROUTE, params())
-
-    expect(logger.info).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        event: expect.objectContaining({ outcome: 'success' }),
-        http: { response: { status_code: 304 } }
-      }),
-      'GitHub read completed'
-    )
-    expect(logger.warn).not.toHaveBeenCalled()
-    const starts = logger.info.mock.calls.filter(
-      ([, message]) => message === 'GitHub read started'
-    )
-    expect(starts[0][0].event.reference).not.toBe(starts[1][0].event.reference)
-  })
-
-  test(
-    'identifies schema and registry reads without logging other file ' +
-      'paths or refs',
-    async () => {
-      const reader = createReader()
-      const logger = createLogger.mock.results.at(-1).value
-      const route = 'GET /repos/{owner}/{repo}/contents/{+path}'
-
-      for (const path of [
-        'registry.json',
-        'schemas/pin.schema.json',
-        'private-file'
-      ]) {
-        nock(GITHUB_API)
-          .get(`/repos/DEFRA/ai-platform-tenants/contents/${path}`)
-          .query(true)
-          .reply(200, {})
-        await reader.read(createOctokit(), route, {
-          ...params(),
-          path,
-          ref: 'private-ref',
-          page: 2
-        })
-      }
-
-      const starts = logger.info.mock.calls
-        .filter(([, message]) => message === 'GitHub read started')
-        .map(([fields]) => fields)
-      expect(starts.map(({ url }) => url.path)).toEqual([
-        '/DEFRA/ai-platform-tenants/registry.json',
-        '/DEFRA/ai-platform-tenants/schemas/pin.schema.json',
-        '/DEFRA/ai-platform-tenants/repository-content'
-      ])
-      expect(starts.every(({ url }) => url.query === 'page=2')).toBe(true)
-      expect(JSON.stringify(logger.info.mock.calls)).not.toMatch(
-        /private-file|private-ref/
-      )
-    }
-  )
-
-  test(
     'supplies a thirty-second deadline when a caller has no signal',
     async () => {
       const timeout = vi.spyOn(AbortSignal, 'timeout')
@@ -211,10 +69,9 @@ describe('the conditional GitHub reader', () => {
   )
 
   test(
-    'honours a caller deadline and logs an aborted request as timed out',
+    'honours a caller deadline and fails the read when it passes',
     async () => {
       const reader = createReader()
-      const logger = createLogger.mock.results.at(-1).value
       const signal = AbortSignal.timeout(10)
       const octokit = new Octokit({
         request: { retries: 0, fetch: silentFetch },
@@ -227,16 +84,6 @@ describe('the conditional GitHub reader', () => {
           request: { signal }
         })
       ).rejects.toThrow()
-
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({
-          event: expect.objectContaining({
-            outcome: 'failure',
-            reason: 'timeout'
-          })
-        }),
-        'GitHub read failed'
-      )
     }
   )
 

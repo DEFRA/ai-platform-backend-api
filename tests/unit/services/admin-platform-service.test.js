@@ -3,16 +3,9 @@ import { MongoClient } from 'mongodb'
 import {
   auditedEnvironmentOf,
   deployPlatformRelease,
-  getPlatform,
   getPlatformReleases,
-  getPlatformSettings,
   recordInvalidDeployRequest
 } from '../../../src/services/admin-platform-service.js'
-
-const diagnosticLogger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn() }))
-vi.mock('../../../src/common/helpers/logging/logger.js', () => ({
-  createLogger: () => diagnosticLogger
-}))
 
 const ADMIN = { userId: 'admin-1', oid: 'oid-1', isPlatformAdmin: true }
 const PERSON = { userId: 'person-1', oid: 'oid-2', isPlatformAdmin: false }
@@ -40,40 +33,6 @@ describe('the admin platform service', () => {
 
   beforeEach(async () => {
     await db.collection('auditEvents').deleteMany({})
-  })
-
-  test.each([
-    ['platform', getPlatform],
-    ['releases', getPlatformReleases],
-    ['settings', getPlatformSettings]
-  ])('times authorisation for the %s read', async (_label, read) => {
-    const platform = {
-      listEnvironments: async () => [],
-      listChanges: async () => ({ inProgress: [], recent: [] }),
-      listReleases: async () => ({ releases: [] }),
-      listSettings: async () => ({ settings: [] })
-    }
-
-    await read(db, { actor: ADMIN, environment: 'infradev' }, { platform })
-
-    expect(diagnosticLogger.info).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: expect.objectContaining({
-          action: 'authorisation',
-          duration: expect.any(Number),
-          outcome: 'success'
-        })
-      }),
-      'Platform read completed'
-    )
-    if (read === getPlatform) {
-      expect(diagnosticLogger.info).toHaveBeenCalledWith(
-        expect.objectContaining({
-          event: expect.objectContaining({ action: 'requester-names' })
-        }),
-        'Platform read completed'
-      )
-    }
   })
 
   describe('naming the audited environment of an action', () => {
