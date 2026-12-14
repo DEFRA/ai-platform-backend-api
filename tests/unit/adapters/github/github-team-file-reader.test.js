@@ -20,6 +20,8 @@ const { createGithubAppClient } =
 const { describeTeamFileReaderContract } =
   await import('../../../fixtures/team-file-reader-contract.js')
 const github = await import('../../../fixtures/github-api.js')
+const { withObservedCalls } =
+  await import('../../../fixtures/observed-calls.js')
 
 const GITHUB_API = 'https://api.github.com'
 const TENANTS = '/repos/DEFRA/ai-platform-tenants'
@@ -163,6 +165,38 @@ describe('the GitHub team file reader', () => {
       await expect(
         createReader().getCurrentDocument({ path: TEAM_PATH })
       ).rejects.toMatchObject({ status: 503 })
+    })
+
+    test('does not count a file that does not exist as a failure', async () => {
+      replyNotFound(TENANTS, TEAM_PATH, { ref: 'main' })
+
+      const { lines, collector } = await withObservedCalls(() =>
+        createReader().getCurrentDocument({ path: TEAM_PATH })
+      )
+
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toMatchObject({
+        event: { action: 'github.contents.get', outcome: 'success' },
+        http: { response: { status_code: 404 } }
+      })
+      expect(collector.summary().outcome).toBe('success')
+    })
+
+    test('counts a missing commit lookup as a failed call', async () => {
+      nock(GITHUB_API)
+        .get(`${TENANTS}/commits/${COMMIT_SHA}`)
+        .reply(404, NOT_FOUND)
+
+      const { lines } = await withObservedCalls(() =>
+        createReader()
+          .getPreviousDocument({ path: TEAM_PATH, commitSha: COMMIT_SHA })
+          .catch(() => {})
+      )
+
+      expect(lines[0]).toMatchObject({
+        event: { outcome: 'failure', reason: 'http_error' },
+        http: { response: { status_code: 404 } }
+      })
     })
   })
 

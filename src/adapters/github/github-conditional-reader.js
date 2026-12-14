@@ -135,7 +135,8 @@ function operationOf (route) {
  * @returns {{read: (
  *   octokit: import('octokit').Octokit,
  *   route: string,
- *   params?: object
+ *   params?: object,
+ *   options?: {isExpectedStatus?: (status: number) => boolean}
  * ) => Promise<any>}}
  */
 function createConditionalReader ({
@@ -145,12 +146,24 @@ function createConditionalReader ({
   const cache = createEtagCache(maxCachedUrls)
   const backoff = createBackoff(now)
 
-  async function read (octokit, route, params = {}) {
+  /**
+   * @param {import('octokit').Octokit} octokit
+   * @param {string} route
+   * @param {object} [params]
+   * @param {object} [options]
+   * @param {(status: number) => boolean} [options.isExpectedStatus] - the
+   *   error statuses the caller treats as an answer (a file that is not there
+   *   is a 404 for one, not a failure): logged and counted as a success, and
+   *   still thrown. Below 400 always is, as Octokit throws a 304.
+   */
+  async function read (octokit, route, params = {}, options = {}) {
     backoff.assertClear()
 
     const { url } = octokit.request.endpoint(route, params)
     const cached = cache.get(url)
     const request = withTimeout(params)
+    const isExpectedStatus = (status) =>
+      status < HTTP_ERROR || Boolean(options.isExpectedStatus?.(status))
 
     try {
       const response = await observe(
@@ -162,7 +175,7 @@ function createConditionalReader ({
             headers: cached ? { 'if-none-match': cached.etag } : {},
             request
           }),
-        { isExpectedStatus: (status) => status < HTTP_ERROR }
+        { isExpectedStatus }
       )
 
       backoff.reset()
@@ -185,4 +198,16 @@ function createConditionalReader ({
   return { read }
 }
 
-export { DEFAULT_GITHUB_TIMEOUT_MS, isRateLimited, createConditionalReader }
+/**
+ * For a read whose caller treats a missing resource as an answer.
+ * @param {number} status
+ * @returns {boolean}
+ */
+const isNotFound = (status) => status === statusCodes.notFound
+
+export {
+  DEFAULT_GITHUB_TIMEOUT_MS,
+  isNotFound,
+  isRateLimited,
+  createConditionalReader
+}

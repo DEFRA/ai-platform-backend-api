@@ -195,7 +195,7 @@ function createArmClient ({
         )
 
         if (outcome.done) {
-          return outcome.value
+          return { status: response.status, data: outcome.value }
         }
       }
 
@@ -227,7 +227,10 @@ function createArmClient ({
         return await awaitOperation(method, path, response, signal)
       }
 
-      return await abortable(parsed(response), signal)
+      return {
+        status: response.status,
+        data: await abortable(parsed(response), signal)
+      }
     } catch (error) {
       if (deadline.aborted) {
         throw failure(method, path, 'operation timed out', {
@@ -241,11 +244,15 @@ function createArmClient ({
 
   // One line, one metric and one count in the request's summary for the
   // whole request, polling included, named for the method only: the path
-  // carries subscription, resource group and team names.
-  function request (method, path, options = {}) {
-    return observe('arm', method.toLowerCase(), () =>
+  // carries subscription, resource group and team names. The request ends in
+  // `{status, data}` so the line carries the HTTP status of the answer that
+  // ended it; the caller gets `data` alone.
+  async function request (method, path, options = {}) {
+    const { data } = await observe('arm', method.toLowerCase(), () =>
       performRequest(method, path, options)
     )
+
+    return data
   }
 
   return { request }

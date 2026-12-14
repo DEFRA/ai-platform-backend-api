@@ -21,6 +21,8 @@ const { createGithubSettingsSource } =
   await import('../../../../src/adapters/github/github-settings-source.js')
 const { createConditionalReader } =
   await import('../../../../src/adapters/github/github-conditional-reader.js')
+const { withObservedCalls } =
+  await import('../../../fixtures/observed-calls.js')
 const { Octokit } = await import('octokit')
 
 const GITHUB_API = 'https://api.github.com'
@@ -280,6 +282,8 @@ describe('listing releases from the GitHub settings source', () => {
 
 describe('checking a commit is on main in the GitHub settings source', () => {
   const COMPARE = `/repos/${REPO}/compare/${sha(5)}...main`
+  const compareLine = (lines) =>
+    lines.find(({ event }) => event.action === 'github.compare.get')
 
   afterEach(() => {
     nock.cleanAll()
@@ -313,6 +317,41 @@ describe('checking a commit is on main in the GitHub settings source', () => {
       await expect(createSource().isOnMain(sha(5))).resolves.toBe(false)
     }
   )
+
+  test.each([404, 422])(
+    'does not count the %d for a commit GitHub does not hold as a failed call',
+    async (status) => {
+      nock(GITHUB_API)
+        .get(COMPARE)
+        .query({ per_page: '1' })
+        .reply(status, { message: 'Not Found' })
+
+      const { lines, collector } = await withObservedCalls(() =>
+        createSource().isOnMain(sha(5))
+      )
+
+      expect(compareLine(lines)).toMatchObject({
+        event: { outcome: 'success' },
+        http: { response: { status_code: status } }
+      })
+      expect(collector.summary().outcome).toBe('success')
+    }
+  )
+
+  test('counts a 5xx on the compare as a failed call', async () => {
+    nock(GITHUB_API).get(COMPARE).query({ per_page: '1' }).reply(503, {})
+
+    const { lines } = await withObservedCalls(() =>
+      createSource()
+        .isOnMain(sha(5))
+        .catch(() => {})
+    )
+
+    expect(compareLine(lines)).toMatchObject({
+      event: { outcome: 'failure', reason: 'http_error' },
+      http: { response: { status_code: 503 } }
+    })
+  })
 
   test('keeps the answer that a commit is on main', async () => {
     const source = createSource()

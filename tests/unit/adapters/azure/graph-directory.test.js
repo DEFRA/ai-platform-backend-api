@@ -962,6 +962,34 @@ describe('the Graph directory observes each call', () => {
     })
   })
 
+  test('writes a failure line when the body stalls after a 200', async () => {
+    const body = JSON.stringify({ value: [] })
+
+    replyToken()
+    // nock holds back the last of a body that has a content length: the
+    // status and headers arrive at once, the rest never does in time.
+    nock(GRAPH)
+      .get('/v1.0/users')
+      .query(true)
+      .delay(2000)
+      .reply(200, body, { 'content-length': String(Buffer.byteLength(body)) })
+
+    const { error, lines } = await observed(() =>
+      createDirectory({ timeoutMs: 100 }).searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
+      })
+    )
+
+    expect(error.output.statusCode).toBe(503)
+    expect(lines[1].event).toMatchObject({
+      action: 'graph.people.search',
+      outcome: 'failure',
+      reason: expect.stringMatching(/^(timeout|aborted)$/)
+    })
+    expect(lines[1].event.duration).toBeGreaterThanOrEqual(50_000_000)
+  })
+
   test('writes nothing with no user assertion: no call is made', async () => {
     const { error, lines } = await observed(() =>
       createDirectory().searchPeople({ query: 'ada' })

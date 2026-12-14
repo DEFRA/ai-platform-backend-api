@@ -396,6 +396,75 @@ describe('the conditional GitHub reader observes each read', () => {
     expect(JSON.stringify(lines)).not.toContain('team x')
   })
 
+  test('counts a missing resource a caller expects as a success', async () => {
+    nock(GITHUB_API).get(runPath()).reply(404, { message: 'Not Found' })
+
+    const { outcome, lines, collector } = await observed((reader) =>
+      reader.read(createOctokit(), ROUTE, params(), {
+        isExpectedStatus: (status) => status === 404
+      })
+    )
+
+    expect(outcome.error).toMatchObject({ status: 404 })
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({
+      event: { outcome: 'success' },
+      http: { response: { status_code: 404 } }
+    })
+    expect(collector.summary().outcome).toBe('success')
+  })
+
+  test('counts a missing resource as a failure by default', async () => {
+    nock(GITHUB_API).get(runPath()).reply(404, { message: 'Not Found' })
+
+    const { outcome, lines, collector } = await observed((reader) =>
+      reader.read(createOctokit(), ROUTE, params())
+    )
+
+    expect(outcome.error).toMatchObject({ status: 404 })
+    expect(lines[0]).toMatchObject({
+      event: { outcome: 'failure', reason: 'http_error' },
+      http: { response: { status_code: 404 } }
+    })
+    expect(collector.summary().outcome).toBe('failure')
+  })
+
+  test('counts a status the caller did not name as a failure', async () => {
+    nock(GITHUB_API).get(runPath()).reply(500, {})
+
+    const { lines } = await observed((reader) =>
+      reader.read(createOctokit(), ROUTE, params(), {
+        isExpectedStatus: (status) => status === 404
+      })
+    )
+
+    expect(lines[0]).toMatchObject({
+      event: { outcome: 'failure', reason: 'http_error' },
+      http: { response: { status_code: 500 } }
+    })
+  })
+
+  test('still counts a 304 as a success with a caller policy', async () => {
+    nock(GITHUB_API)
+      .get(runPath())
+      .reply(200, { status: 'in_progress' }, { etag: '"etag-1"' })
+    nock(GITHUB_API).get(runPath()).reply(304, '')
+
+    const { lines } = await observed(async (reader) => {
+      const octokit = createOctokit()
+      const options = { isExpectedStatus: (status) => status === 404 }
+
+      await reader.read(octokit, ROUTE, params(), options)
+
+      return reader.read(octokit, ROUTE, params(), options)
+    })
+
+    expect(lines.map(({ event }) => event.outcome)).toEqual([
+      'success',
+      'success'
+    ])
+  })
+
   test('writes a timeout line when the deadline passes', async () => {
     const octokit = new Octokit({
       request: { retries: 0, fetch: silentFetch },

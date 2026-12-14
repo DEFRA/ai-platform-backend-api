@@ -18,6 +18,8 @@ const { createGithubRunReader, RUN_READ_PERMISSIONS } =
 const { createGithubAppClient } =
   await import('../../../../src/adapters/github/github-app-client.js')
 const github = await import('../../../fixtures/github-api.js')
+const { withObservedCalls } =
+  await import('../../../fixtures/observed-calls.js')
 
 const GITHUB_API = 'https://api.github.com'
 const ARTIFACT_HOST = 'https://artifacts.example.test'
@@ -116,6 +118,23 @@ describe('the GitHub run reader', () => {
       await expect(
         createReader().getRun({ repository: REPOSITORY, runId: RUN_ID })
       ).resolves.toBeNull()
+    })
+
+    test('does not count a run that does not exist as a failure', async () => {
+      nock(GITHUB_API)
+        .get(`${TENANTS}/actions/runs/${RUN_ID}`)
+        .reply(404, NOT_FOUND)
+
+      const { lines, collector } = await withObservedCalls(() =>
+        createReader().getRun({ repository: REPOSITORY, runId: RUN_ID })
+      )
+
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toMatchObject({
+        event: { action: 'github.actions.runs.get', outcome: 'success' },
+        http: { response: { status_code: 404 } }
+      })
+      expect(collector.summary().outcome).toBe('success')
     })
 
     test('propagates a server error', async () => {

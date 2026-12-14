@@ -1,7 +1,10 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { createTtlCache } from '../../common/helpers/ttl-cache.js'
 import { createGithubAppClient } from './github-app-client.js'
-import { createConditionalReader } from './github-conditional-reader.js'
+import {
+  createConditionalReader,
+  isNotFound
+} from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
 const RUN_READ_PERMISSIONS = {
@@ -230,7 +233,12 @@ async function readOr (
   const { client, repo } = target(repository)
 
   try {
-    return await reader.read(client, route, { ...repo, ...params })
+    return await reader.read(
+      client,
+      route,
+      { ...repo, ...params },
+      { isExpectedStatus: isNotFound }
+    )
   } catch (error) {
     if (error.status === statusCodes.notFound) {
       return fallback

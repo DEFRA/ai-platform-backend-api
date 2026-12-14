@@ -115,16 +115,16 @@ function causes (error) {
 // wraps a timeout or a refused connection in an error carrying a made-up 500.
 function reasonOf (error, status) {
   const chain = causes(error)
-  const names = chain.map(({ name }) => name)
+  const names = new Set(chain.map(({ name }) => name))
   const codes = chain.map(({ code }) => code)
   const timedOut =
-    names.includes('TimeoutError') || codes.some((c) => TIMEOUT_CODES.has(c))
+    names.has('TimeoutError') || codes.some((c) => TIMEOUT_CODES.has(c))
 
   if (timedOut) {
     return 'timeout'
   }
 
-  if (names.includes('AbortError')) {
+  if (names.has('AbortError')) {
     return 'aborted'
   }
 
@@ -167,13 +167,22 @@ function errorFieldsOf (error, reason) {
     : undefined
 }
 
+// The status to log: none for a stage, which is not a call to another system;
+// otherwise the thrown error's, or the returned answer's.
+function statusOfCall ({ system, failed, error, result }) {
+  if (system === STAGE) {
+    return undefined
+  }
+
+  return statusOf(failed ? error : result)
+}
+
 // Whether the call worked, why not, and the status to log with it. A status
 // is a success when the caller says so (`isExpectedStatus`, which a thrown
 // status needs it to say) or, for a returned one, when it is below 400.
-function judge ({ failed, error, result, system, isExpectedStatus }) {
-  const status =
-    system === STAGE ? undefined : statusOf(failed ? error : result)
-
+function judge (call) {
+  const { failed, error, isExpectedStatus } = call
+  const status = statusOfCall(call)
   if (failed) {
     if (status !== undefined && isExpectedStatus?.(status)) {
       return { outcome: 'success', status }
@@ -206,6 +215,125 @@ function quietly (work) {
   }
 }
 
+function levelFor (outcome, durationMs, slowCallMs) {
+  if (outcome === 'failure') {
+    return 'warn'
+  }
+
+  return durationMs >= (slowCallMs ?? config.get('log.slowCallMs'))
+    ? 'info'
+    : 'debug'
+}
+
+function write (target, { action, durationMs, verdict, reason, slowCallMs }) {
+  const { outcome, status, error } = verdict
+
+  target[levelFor(outcome, durationMs, slowCallMs)](
+    {
+      event: {
+        action,
+        duration: Math.round(durationMs * NS_PER_MS),
+        outcome,
+        ...(reason && { reason })
+      },
+      ...(status !== undefined && {
+        http: { response: { status_code: status } }
+      }),
+      ...errorFieldsOf(error, reason)
+    },
+    `${action} ${outcome} in ${Math.round(durationMs)} ms`
+  )
+}
+
+// A failure says why it failed; a success only says it was answered from a
+// cache, if it was.
+function reasonFor (verdict, cache) {
+  if (verdict.outcome === 'failure') {
+    return verdict.reason
+  }
+
+  return cache && `cache_${cache}`
+}
+
+function recordMetrics ({ action, durationMs, verdict, call }, options) {
+  if (NOT_REACHED.has(call.cache)) {
+    return
+  }
+
+  const sink = options.metrics ?? callMetrics
+  const dimensions = { operation: action, outcome: verdict.outcome }
+
+  quietly(() =>
+    sink?.millis('callDuration', Math.round(durationMs), dimensions)
+  )
+  quietly(() => sink?.counter('callCount', 1, dimensions))
+}
+
+function record (details, options, { logger, slowCallMs }) {
+  const { action, durationMs, verdict, call } = details
+  const cache = call.cache ?? cacheMiss.getStore()
+  const collector = currentCollector()
+  const reason = reasonFor(verdict, cache)
+
+  quietly(() =>
+    write(options.logger ?? collector?.logger ?? logger, {
+      action,
+      durationMs,
+      verdict,
+      reason,
+      slowCallMs
+    })
+  )
+  quietly(() =>
+    collector?.record({
+      action,
+      durationMs,
+      outcome: verdict.outcome,
+      cache
+    })
+  )
+  recordMetrics(details, options)
+}
+
+// Never throws: observing a call never changes what the call does.
+function settle (answer, durationMs, options, deps) {
+  try {
+    const { system, operation, call } = answer
+    const verdict = judge({
+      ...answer,
+      isExpectedStatus: options.isExpectedStatus
+    })
+
+    record(
+      { action: `${system}.${operation}`, durationMs, verdict, call },
+      options,
+      deps
+    )
+  } catch {
+    // Dropped with the line it would have written.
+  }
+}
+
+// Once for the process, so a bad name in a loop is one line, not a flood.
+function createInvalidNameWarning (logger) {
+  let warned = false
+
+  return function warnOnceIfInvalid ({ valid }) {
+    if (valid || warned) {
+      return
+    }
+
+    warned = true
+    quietly(() =>
+      logger.warn(
+        'observe was given a system or operation that is not lowercase ' +
+          'letters, digits, _ and .; the call is logged as ' +
+          `${UNKNOWN}.${INVALID} or {system}.${INVALID}`
+      )
+    )
+  }
+}
+
 /**
  * Creates `observe`, the one way a call to another system, or a named stage
  * that contains calls, is timed and logged.
@@ -221,108 +349,7 @@ function createObserver ({
   slowCallMs,
   clock = () => performance.now()
 } = {}) {
-  function levelFor (outcome, durationMs) {
-    const slowAt = slowCallMs ?? config.get('log.slowCallMs')
-
-    if (outcome === 'failure') {
-      return 'warn'
-    }
-
-    return durationMs >= slowAt ? 'info' : 'debug'
-  }
-
-  function write (target, { action, durationMs, verdict, reason }) {
-    const { outcome, status, error } = verdict
-
-    target[levelFor(outcome, durationMs)](
-      {
-        event: {
-          action,
-          duration: Math.round(durationMs * NS_PER_MS),
-          outcome,
-          ...(reason && { reason })
-        },
-        ...(status !== undefined && {
-          http: { response: { status_code: status } }
-        }),
-        ...errorFieldsOf(error, reason)
-      },
-      `${action} ${outcome} in ${Math.round(durationMs)} ms`
-    )
-  }
-
-  function record (details, options) {
-    const { action, durationMs, verdict, call } = details
-    const cache = call.cache ?? cacheMiss.getStore()
-    const collector = currentCollector()
-    const reason =
-      verdict.outcome === 'failure'
-        ? verdict.reason
-        : cache && `cache_${cache}`
-
-    quietly(() =>
-      write(options.logger ?? collector?.logger ?? logger, {
-        action,
-        durationMs,
-        verdict,
-        reason
-      })
-    )
-    quietly(() =>
-      collector?.record({
-        action,
-        durationMs,
-        outcome: verdict.outcome,
-        cache
-      })
-    )
-
-    if (!NOT_REACHED.has(call.cache)) {
-      const sink = options.metrics ?? callMetrics
-      const dimensions = { operation: action, outcome: verdict.outcome }
-
-      quietly(() =>
-        sink?.millis('callDuration', Math.round(durationMs), dimensions)
-      )
-      quietly(() => sink?.counter('callCount', 1, dimensions))
-    }
-  }
-
-  let warnedInvalidName = false
-
-  // Once for the process, so a bad name in a loop is one line, not a flood.
-  function warnOnceIfInvalid ({ valid }) {
-    if (valid || warnedInvalidName) {
-      return
-    }
-
-    warnedInvalidName = true
-    quietly(() =>
-      logger.warn(
-        'observe was given a system or operation that is not lowercase ' +
-          'letters, digits, _ and .; the call is logged as ' +
-          `${UNKNOWN}.${INVALID} or {system}.${INVALID}`
-      )
-    )
-  }
-
-  // Never throws: observing a call never changes what the call does.
-  function settle (answer, durationMs, options) {
-    try {
-      const { system, operation, call } = answer
-      const verdict = judge({
-        ...answer,
-        isExpectedStatus: options.isExpectedStatus
-      })
-
-      record(
-        { action: `${system}.${operation}`, durationMs, verdict, call },
-        options
-      )
-    } catch {
-      // Dropped with the line it would have written.
-    }
-  }
+  const warnOnceIfInvalid = createInvalidNameWarning(logger)
 
   /**
    * Times `fn`, writes one line when it ends, records its metrics and adds it
@@ -351,7 +378,7 @@ function createObserver ({
    *   a success when this says so; the error is still rethrown
    * @returns {Promise<T>}
    */
-  async function observe (system, operation, fn, options = {}) {
+  async function observeCall (system, operation, fn, options = {}) {
     const names = namesOf(system, operation)
 
     warnOnceIfInvalid(names)
@@ -364,9 +391,9 @@ function createObserver ({
 
     try {
       result = await fn(call)
-    } catch (caught) {
+    } catch (error_) {
       failed = true
-      error = caught
+      error = error_
     }
 
     if (!CACHE_ANSWERS.has(call.cache)) {
@@ -376,7 +403,8 @@ function createObserver ({
     settle(
       { ...names, call, failed, error, result },
       clock() - started,
-      options
+      options,
+      { logger, slowCallMs }
     )
 
     if (failed) {
@@ -386,7 +414,7 @@ function createObserver ({
     return result
   }
 
-  return { observe }
+  return { observe: observeCall }
 }
 
 const { observe } = createObserver()

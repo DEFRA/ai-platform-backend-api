@@ -46,7 +46,8 @@ async function readIsOnMain (read, sha) {
       {
         basehead: `${sha}...${MAIN}`,
         per_page: 1
-      }
+      },
+      { isExpectedStatus: (status) => NO_SUCH_COMMIT.has(status) }
     )
 
     return ON_MAIN_STATUSES.has(compared.status)

@@ -57,9 +57,9 @@ function createCollector ({ logger } = {}) {
     failed ||= outcome === 'failure'
 
     if (systemOf(action) === STAGE) {
-      const name = action.slice(STAGE.length + 1)
+      const stage = action.slice(STAGE.length + 1)
 
-      stages.set(name, (stages.get(name) ?? 0) + durationMs)
+      stages.set(stage, (stages.get(stage) ?? 0) + durationMs)
       return
     }
 

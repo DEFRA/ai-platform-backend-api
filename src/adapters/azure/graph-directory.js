@@ -185,18 +185,32 @@ function createTokenSource ({
   }
 }
 
+// The answer as the callers use it: the status and, for a success, the body
+// text. The body is read here, inside the observed call, so a body that stalls
+// after the headers is a timed failure, not a fast success; the 503 for it is
+// made by `send`. An error status's body is never read.
+async function answerOf (response) {
+  const { status, ok } = response
+
+  return { status, ok, text: ok ? await response.text() : undefined }
+}
+
 /**
  * What the `Directory` methods need of a Graph client: send a request as the
- * person (stopping at `signal` as well as at the per-call timeout), read its
- * JSON, and make the `503` for a failure.
+ * person (stopping at `signal` as well as at the per-call timeout) and get
+ * its answer once the body is read, parse the answer's JSON, and make the
+ * `503` for a failure.
  * @typedef {object} GraphClient
  * @property {(
  *   operation: string,
  *   userAssertion: string|undefined,
  *   path: string,
  *   signal?: AbortSignal
- * ) => Promise<Response>} send
- * @property {(operation: string, response: Response) => Promise<any>} readJson
+ * ) => Promise<{status: number, ok: boolean, text?: string}>} send
+ * @property {(
+ *   operation: string,
+ *   answer: {text?: string}
+ * ) => any} readJson
  * @property {(operation: string, cause: unknown) => Error} unavailable
  */
 
@@ -274,7 +288,7 @@ async function readPagesFrom (
     throw unavailable(SEARCH, response)
   }
 
-  const body = await readJson(SEARCH, response)
+  const body = readJson(SEARCH, response)
 
   if (!Array.isArray(body?.value)) {
     throw unavailable(SEARCH, { name: 'UnexpectedResponse' })
@@ -344,7 +358,7 @@ async function getPerson (
     throw unavailable(GET_PERSON, response)
   }
 
-  return toPerson(await readJson(GET_PERSON, response))
+  return toPerson(readJson(GET_PERSON, response))
 }
 
 /**
@@ -406,23 +420,23 @@ function createGraphDirectory ({
       throw unavailable(operation, { name: 'MissingUserAssertion' })
     }
 
-    let response
-
     try {
       const token = await tokenFor(userAssertion, signal)
 
-      response = await observe(
+      return await observe(
         'graph',
         CALLS[operation].name,
-        () =>
-          fetch(`${baseUrl}/v1.0${path}`, {
-            headers: {
-              authorization: `Bearer ${token}`,
-              consistencylevel: 'eventual',
-              accept: 'application/json'
-            },
-            signal: callSignal(timeoutMs, signal)
-          }),
+        async () =>
+          answerOf(
+            await fetch(`${baseUrl}/v1.0${path}`, {
+              headers: {
+                authorization: `Bearer ${token}`,
+                consistencylevel: 'eventual',
+                accept: 'application/json'
+              },
+              signal: callSignal(timeoutMs, signal)
+            })
+          ),
         {
           isExpectedStatus: CALLS[operation].isExpectedStatus
         }
@@ -430,13 +444,11 @@ function createGraphDirectory ({
     } catch (error) {
       throw unavailable(operation, error)
     }
-
-    return response
   }
 
-  async function readJson (operation, response) {
+  function readJson (operation, answer) {
     try {
-      return await response.json()
+      return JSON.parse(answer.text)
     } catch (error) {
       throw unavailable(operation, error)
     }

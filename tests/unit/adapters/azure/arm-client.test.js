@@ -450,6 +450,58 @@ describe('the ARM client', () => {
       expect(lines[0].event.action).toBe('arm.patch')
     })
 
+    test.each([
+      [200, { id: 1 }],
+      [200, ''],
+      [204, '']
+    ])(
+      'writes the status of a successful request: %d',
+      async (status, body) => {
+        nock(ARM_BASE_URL).get('/path').reply(status, body)
+
+        const { error, lines } = await observed('GET', '/path')
+
+        expect(error).toBeUndefined()
+        expect(lines[0]).toMatchObject({
+          event: { outcome: 'success' },
+          http: { response: { status_code: status } }
+        })
+      }
+    )
+
+    test('writes the status of the poll that ended the request', async () => {
+      nock(ARM_BASE_URL)
+        .patch('/path')
+        .reply(202, '', {
+          'azure-asyncoperation': `${ARM_BASE_URL}/operations/1`
+        })
+      nock(ARM_BASE_URL)
+        .get('/operations/1')
+        .reply(200, { status: 'Succeeded' })
+
+      const { lines } = await observed('PATCH', '/path')
+
+      expect(lines[0]).toMatchObject({
+        event: { outcome: 'success' },
+        http: { response: { status_code: 200 } }
+      })
+    })
+
+    test('still resolves to the parsed body, not the status', async () => {
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
+
+      nock(ARM_BASE_URL).get('/path').reply(200, { id: 1 })
+      nock(ARM_BASE_URL).get('/empty').reply(204, '')
+
+      const armClient = createArmClient({ getCredential: stubCredential() })
+
+      await expect(armClient.request('GET', '/path')).resolves.toEqual({
+        id: 1
+      })
+      await expect(armClient.request('GET', '/empty')).resolves.toBeNull()
+    })
+
     test('writes a failure line with the status of a refusal', async () => {
       nock(ARM_BASE_URL)
         .get('/path')
