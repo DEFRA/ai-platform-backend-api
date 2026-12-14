@@ -7,17 +7,25 @@ import {
 import { callSummary } from '../../../src/plugins/call-summary.js'
 
 function fakeLogger () {
-  return { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+  const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+
+  logger.child = vi.fn(() => logger)
+
+  return logger
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function startServer ({ recordMetrics = false, metrics = {} } = {}) {
   const logger = fakeLogger()
+  const requestLogger = fakeLogger()
   const server = Hapi.server()
 
-  // What hapi-pino adds: a logger for each request.
-  server.decorate('request', 'logger', () => logger, { apply: true })
+  // What hapi-pino adds: the server's logger, and a logger for each request
+  // that carries the whole request (its URL and query), which the call and
+  // summary lines never use.
+  server.decorate('server', 'logger', logger)
+  server.decorate('request', 'logger', () => requestLogger, { apply: true })
   server.decorate('server', 'metrics', metrics)
   await server.register({ plugin: callSummary, options: { recordMetrics } })
 
@@ -60,7 +68,7 @@ async function startServer ({ recordMetrics = false, metrics = {} } = {}) {
     { method: 'GET', path: '/none', handler: () => 'ok' }
   ])
 
-  return { server, logger }
+  return { server, logger, requestLogger }
 }
 
 function summaries (logger) {
@@ -99,6 +107,20 @@ describe('#callSummary', () => {
     await server.inject('/none')
 
     expect(summaries(logger)).toHaveLength(0)
+  })
+
+  test('writes call and summary lines through the server logger', async () => {
+    const { server, logger, requestLogger } = await startServer()
+
+    await server.inject('/two-calls?code=zzoauthcode')
+
+    expect(logger.child).toHaveBeenCalledWith({
+      req: { id: expect.any(String) }
+    })
+    expect(summaries(logger)).toHaveLength(1)
+    expect(requestLogger.debug).not.toHaveBeenCalled()
+    expect(requestLogger.info).not.toHaveBeenCalled()
+    expect(requestLogger.warn).not.toHaveBeenCalled()
   })
 
   test('reports a failed call in the outcome', async () => {

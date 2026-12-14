@@ -1,9 +1,13 @@
+import { getTraceId } from '@defra/hapi-tracing'
+
 import {
   createCollector,
   currentCollector,
   runInScope,
   writeSummary
 } from '../../../../../src/common/helpers/logging/call-collector.js'
+
+vi.mock('@defra/hapi-tracing', () => ({ getTraceId: vi.fn() }))
 
 const NS_PER_MS = 1_000_000
 
@@ -162,6 +166,35 @@ describe('#writeSummary', () => {
     writeSummary(createCollector({ logger }), { durationMs: 1 })
 
     expect(logger.info).not.toHaveBeenCalled()
+  })
+
+  test('carries the trace id seen while a call ran, and only that', () => {
+    const logger = { info: vi.fn() }
+    const collector = createCollector({ logger })
+
+    vi.mocked(getTraceId).mockReturnValueOnce('zztrace-0001')
+    collector.record(call('arm.get', 5))
+    vi.mocked(getTraceId).mockReturnValue('zztrace-0002')
+    collector.record(call('arm.get', 5))
+    vi.mocked(getTraceId).mockReset()
+    writeSummary(collector, { durationMs: 1 })
+
+    expect(logger.info.mock.calls[0][0]).toEqual({
+      event: expect.any(Object),
+      trace: { id: 'zztrace-0001' }
+    })
+  })
+
+  test('writes no trace field when no trace id was in scope', () => {
+    const logger = { info: vi.fn() }
+    const collector = createCollector({ logger })
+
+    vi.mocked(getTraceId).mockReturnValue(null)
+    collector.record(call('arm.get', 5))
+    vi.mocked(getTraceId).mockReset()
+    writeSummary(collector, { durationMs: 1 })
+
+    expect(Object.keys(logger.info.mock.calls[0][0])).toEqual(['event'])
   })
 
   test('uses the logger it is given instead of the scope’s', () => {

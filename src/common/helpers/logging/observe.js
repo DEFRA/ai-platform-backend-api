@@ -368,8 +368,10 @@ function createObserver ({
    *   call; a read through a cache says where it was answered from by setting
    *   `call.cache`
    * @param {object} [options]
-   * @param {object} [options.logger] - the request's logger, when the caller
-   *   has one; otherwise the scope's, then the service's
+   * @param {object} [options.logger] - the logger for the call's line, when
+   *   the caller has one: the telemetry logger of a request, never the
+   *   request's own logger, which carries its URL and query; otherwise the
+   *   scope's, then the service's
    * @param {{millis: Function, counter: Function}} [options.metrics] - the
    *   metrics client; the one `setCallMetrics` was given by default
    * @param {(status: number) => boolean} [options.isExpectedStatus] - which
@@ -391,9 +393,9 @@ function createObserver ({
 
     try {
       result = await fn(call)
-    } catch (error_) {
+    } catch (cause) {
       failed = true
-      error = error_
+      error = cause
     }
 
     if (!CACHE_ANSWERS.has(call.cache)) {

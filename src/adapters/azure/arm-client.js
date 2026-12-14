@@ -128,6 +128,92 @@ function outcomeOf (result, isAsyncOperation, method, path) {
   return { done: false }
 }
 
+// Follows a 202 at the pace ARM sets until the operation ends.
+async function awaitOperation (client, method, path, accepted, signal) {
+  const status = statusOf(accepted)
+
+  await discard(accepted)
+
+  if (!status) {
+    throw failure(method, path, 'accepted with no status URL')
+  }
+
+  let delay = pollDelayOf(accepted, client.defaultPollMs)
+
+  for (;;) {
+    await sleep(delay, signal)
+
+    const response = await client.send('GET', status.url, { signal })
+
+    if (!response.ok) {
+      await discard(response)
+      throw failure(method, path, `${response.status} while polling`, {
+        status: response.status
+      })
+    }
+
+    if (response.status === ACCEPTED) {
+      await discard(response)
+    } else {
+      const outcome = outcomeOf(
+        await parsed(response),
+        status.isAsyncOperation,
+        method,
+        path
+      )
+
+      if (outcome.done) {
+        return { status: response.status, data: outcome.value }
+      }
+    }
+
+    delay = pollDelayOf(response, client.defaultPollMs)
+  }
+}
+
+// One deadline from here covers the token, the request, the body read and
+// every poll; a caller's own signal can still cancel earlier.
+async function performRequest (client, method, path, options) {
+  const {
+    maxWaitMs = client.operationTimeoutMs,
+    signal: caller,
+    ...rest
+  } = options
+  const deadline = AbortSignal.timeout(maxWaitMs)
+  const signal = caller ? AbortSignal.any([deadline, caller]) : deadline
+
+  try {
+    const response = await client.send(method, `${ARM_BASE_URL}${path}`, {
+      ...rest,
+      signal
+    })
+
+    if (!response.ok) {
+      await discard(response)
+      throw failure(method, path, response.status, {
+        status: response.status
+      })
+    }
+
+    if (response.status === ACCEPTED) {
+      return await awaitOperation(client, method, path, response, signal)
+    }
+
+    return {
+      status: response.status,
+      data: await abortable(parsed(response), signal)
+    }
+  } catch (error) {
+    if (deadline.aborted) {
+      throw failure(method, path, 'operation timed out', {
+        code: 'ETIMEDOUT'
+      })
+    }
+
+    throw error
+  }
+}
+
 /**
  * Creates a single-purpose Azure Resource Manager request client. Knows
  * nothing about credentials, subscriptions or models - callers supply the
@@ -157,89 +243,11 @@ function createArmClient ({
   operationTimeoutMs = OPERATION_TIMEOUT_MS,
   defaultPollMs = DEFAULT_POLL_MS
 } = {}) {
-  function send (method, url, options) {
-    return sendRequest(getCredential, method, url, options)
-  }
-
-  async function awaitOperation (method, path, accepted, signal) {
-    const status = statusOf(accepted)
-
-    await discard(accepted)
-
-    if (!status) {
-      throw failure(method, path, 'accepted with no status URL')
-    }
-
-    let delay = pollDelayOf(accepted, defaultPollMs)
-
-    for (;;) {
-      await sleep(delay, signal)
-
-      const response = await send('GET', status.url, { signal })
-
-      if (!response.ok) {
-        await discard(response)
-        throw failure(method, path, `${response.status} while polling`, {
-          status: response.status
-        })
-      }
-
-      if (response.status === ACCEPTED) {
-        await discard(response)
-      } else {
-        const outcome = outcomeOf(
-          await parsed(response),
-          status.isAsyncOperation,
-          method,
-          path
-        )
-
-        if (outcome.done) {
-          return { status: response.status, data: outcome.value }
-        }
-      }
-
-      delay = pollDelayOf(response, defaultPollMs)
-    }
-  }
-
-  // One deadline from here covers the token, the request, the body read and
-  // every poll; a caller's own signal can still cancel earlier.
-  async function performRequest (method, path, options) {
-    const { maxWaitMs = operationTimeoutMs, signal: caller, ...rest } = options
-    const deadline = AbortSignal.timeout(maxWaitMs)
-    const signal = caller ? AbortSignal.any([deadline, caller]) : deadline
-
-    try {
-      const response = await send(method, `${ARM_BASE_URL}${path}`, {
-        ...rest,
-        signal
-      })
-
-      if (!response.ok) {
-        await discard(response)
-        throw failure(method, path, response.status, {
-          status: response.status
-        })
-      }
-
-      if (response.status === ACCEPTED) {
-        return await awaitOperation(method, path, response, signal)
-      }
-
-      return {
-        status: response.status,
-        data: await abortable(parsed(response), signal)
-      }
-    } catch (error) {
-      if (deadline.aborted) {
-        throw failure(method, path, 'operation timed out', {
-          code: 'ETIMEDOUT'
-        })
-      }
-
-      throw error
-    }
+  const client = {
+    send: (method, url, options) =>
+      sendRequest(getCredential, method, url, options),
+    operationTimeoutMs,
+    defaultPollMs
   }
 
   // One line, one metric and one count in the request's summary for the
@@ -249,7 +257,7 @@ function createArmClient ({
   // ended it; the caller gets `data` alone.
   async function request (method, path, options = {}) {
     const { data } = await observe('arm', method.toLowerCase(), () =>
-      performRequest(method, path, options)
+      performRequest(client, method, path, options)
     )
 
     return data

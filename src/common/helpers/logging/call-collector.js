@@ -1,3 +1,4 @@
+import { getTraceId } from '@defra/hapi-tracing'
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 const NS_PER_MS = 1_000_000
@@ -51,9 +52,13 @@ function createCollector ({ logger } = {}) {
   const stages = new Map()
   let calls = 0
   let failed = false
+  let traceId
 
   function record ({ action, durationMs, outcome, cache }) {
     calls += 1
+    // Taken while a call runs, in the request's own scope: the summary is
+    // written after the request, where the trace id is no longer in scope.
+    traceId ??= getTraceId() ?? undefined
     failed ||= outcome === 'failure'
 
     if (systemOf(action) === STAGE) {
@@ -89,6 +94,7 @@ function createCollector ({ logger } = {}) {
 
     return {
       outcome: failed ? 'failure' : 'success',
+      traceId,
       message: `Request summary: ${parts.join('; ')}`
     }
   }
@@ -135,7 +141,8 @@ function writeSummary (collector, { durationMs, logger = collector.logger }) {
             action: 'request.summary',
             duration: Math.round(durationMs * NS_PER_MS),
             outcome: summary.outcome
-          }
+          },
+          ...(summary.traceId && { trace: { id: summary.traceId } })
         },
         summary.message
       )

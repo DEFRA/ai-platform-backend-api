@@ -4,6 +4,9 @@ import {
   writeSummary
 } from '../common/helpers/logging/call-collector.js'
 import { setCallMetrics } from '../common/helpers/logging/observe.js'
+import {
+  telemetryLogger
+} from '../common/helpers/logging/telemetry-logger.js'
 
 const PLUGIN_STATE = 'callSummary'
 
@@ -25,7 +28,8 @@ function wrapCycle (request, cycle, collector) {
  * The contract is design G `#request-summary`. Calls made while the request
  * runs report to its own collector, so requests that overlap never share one.
  *
- * Register after `requestLogger` (it uses the request's logger) and after the
+ * Register after `requestLogger` (it uses the server's logger, which the
+ * lines are written through, without the request's URL or query) and after the
  * `metrics` plugin. `recordMetrics` sends `callDuration` and `callCount`
  * through `server.metrics`.
  */
@@ -36,7 +40,10 @@ const callSummary = {
       setCallMetrics(recordMetrics ? server.metrics : undefined)
 
       server.ext('onRequest', (request, h) => {
-        const collector = createCollector({ logger: request.logger })
+        // Never `request.logger`: it carries the request's URL and query.
+        const collector = createCollector({
+          logger: telemetryLogger(request)
+        })
 
         request.plugins[PLUGIN_STATE] = {
           collector,
