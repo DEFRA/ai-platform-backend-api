@@ -1,3 +1,8 @@
+import {
+  createCollector,
+  runInScope
+} from '../../../../src/common/helpers/logging/call-collector.js'
+import { observe } from '../../../../src/common/helpers/logging/observe.js'
 import { createTtlCache } from '../../../../src/common/helpers/ttl-cache.js'
 
 function clock (start = 1000) {
@@ -191,5 +196,128 @@ describe('#createTtlCache', () => {
     await cache.get('a', load)
 
     expect(load).toHaveBeenCalledTimes(4)
+  })
+
+  describe('when it reports what it answers', () => {
+    const observed = { system: 'github', operation: 'registry.read' }
+
+    function reporting (options = {}) {
+      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      const collector = createCollector({ logger })
+      const cache = createTtlCache({ ttlMs: 100, observed, ...options })
+
+      return {
+        cache,
+        logger,
+        collector,
+        within: (work) => runInScope(collector, work),
+        reasons: () =>
+          logger.debug.mock.calls.map(([fields]) => fields.event.reason)
+      }
+    }
+
+    test('reports a hit as cache_hit with the cache’s own action', async () => {
+      const { cache, within, logger } = reporting()
+
+      await within(() => cache.get('a', async () => 'value'))
+      logger.debug.mockClear()
+      await within(() => cache.get('a', async () => 'other'))
+
+      expect(logger.debug).toHaveBeenCalledTimes(1)
+      expect(logger.debug.mock.calls[0][0].event).toMatchObject({
+        action: 'github.registry.read',
+        outcome: 'success',
+        reason: 'cache_hit'
+      })
+    })
+
+    test('reports a call joining a load in flight as shared', async () => {
+      const { cache, within, logger } = reporting()
+      let finish
+      const load = () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+
+      const first = within(() => cache.get('a', load))
+      const second = within(() => cache.get('a', load))
+
+      finish('value')
+      await Promise.all([first, second])
+
+      expect(logger.debug.mock.calls.map(([f]) => f.event.reason)).toEqual([
+        'cache_shared'
+      ])
+    })
+
+    test('marks the calls a miss makes as cache_miss', async () => {
+      const { cache, within, logger } = reporting()
+
+      await within(() =>
+        cache.get('a', () =>
+          observe('github', 'contents.get', async () => 'value')
+        )
+      )
+
+      expect(logger.debug.mock.calls[0][0].event).toMatchObject({
+        action: 'github.contents.get',
+        reason: 'cache_miss'
+      })
+    })
+
+    test('reports a hit on a cache that never expires', async () => {
+      const { cache, within, reasons } = reporting({ ttlMs: Infinity })
+
+      await within(() => cache.get('a', async () => 'value'))
+      await within(() => cache.get('a', async () => 'value'))
+
+      expect(reasons()).toEqual(['cache_hit'])
+    })
+
+    test('reports a failed shared load, and loads again next', async () => {
+      const { cache, within, logger } = reporting()
+      let fail
+      const load = () =>
+        new Promise((_resolve, reject) => {
+          fail = reject
+        })
+
+      const first = within(() => cache.get('a', load))
+      const second = within(() => cache.get('a', load))
+
+      fail(new Error('down'))
+      await expect(first).rejects.toThrow('down')
+      await expect(second).rejects.toThrow('down')
+
+      expect(logger.warn).toHaveBeenCalledTimes(1)
+      expect(logger.warn.mock.calls[0][0].event).toMatchObject({
+        action: 'github.registry.read',
+        outcome: 'failure'
+      })
+      await expect(
+        within(() => cache.get('a', async () => 'up'))
+      ).resolves.toBe('up')
+    })
+
+    test('reports nothing when the cache is off', async () => {
+      const { cache, within, logger } = reporting({ ttlMs: 0 })
+
+      await within(() => cache.get('a', async () => 'value'))
+      await within(() => cache.get('a', async () => 'value'))
+
+      expect(logger.debug).not.toHaveBeenCalled()
+    })
+  })
+
+  test('reports nothing when it is not told what it reads', async () => {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+    const cache = createTtlCache({ ttlMs: 100 })
+
+    await runInScope(createCollector({ logger }), async () => {
+      await cache.get('a', async () => 'value')
+      await cache.get('a', async () => 'value')
+    })
+
+    expect(logger.debug).not.toHaveBeenCalled()
   })
 })

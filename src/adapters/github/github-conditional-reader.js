@@ -1,10 +1,13 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
+import { observe } from '../../common/helpers/logging/observe.js'
 
 const DEFAULT_GITHUB_TIMEOUT_MS = 30_000
 const DEFAULT_BACKOFF_MS = 60 * 1000
 const MAX_BACKOFF_MINUTES = 15
 const MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * 60 * 1000
 const MAX_CACHED_URLS = 500
+// Octokit throws a 304, and it is an answer here: anything below 400 is.
+const HTTP_ERROR = 400
 const RATE_LIMIT_STATUSES = new Set([
   statusCodes.forbidden,
   statusCodes.tooManyRequests
@@ -101,6 +104,20 @@ function withTimeout (params) {
   }
 }
 
+// The operation a route is logged and counted as: `contents.get` for
+// `GET /repos/{owner}/{repo}/contents/{+path}`. Only the route's fixed words,
+// never a value, so it names no team, repository or person.
+function operationOf (route) {
+  const words = route
+    .replace(/^\w+\s+/, '')
+    .replace('/repos/{owner}/{repo}', '')
+    .split('/')
+    .filter((segment) => segment && !segment.startsWith('{'))
+    .map((segment) => segment.toLowerCase().replaceAll(/[^a-z0-9_]/g, '_'))
+
+  return [...words, 'get'].join('.')
+}
+
 /**
  * Creates a reader for polling GitHub cheaply and politely (R11):
  * - every GET is conditional on the ETag of the last response for the same
@@ -136,11 +153,17 @@ function createConditionalReader ({
     const request = withTimeout(params)
 
     try {
-      const response = await octokit.request(route, {
-        ...params,
-        headers: cached ? { 'if-none-match': cached.etag } : {},
-        request
-      })
+      const response = await observe(
+        'github',
+        operationOf(route),
+        () =>
+          octokit.request(route, {
+            ...params,
+            headers: cached ? { 'if-none-match': cached.etag } : {},
+            request
+          }),
+        { isExpectedStatus: (status) => status < HTTP_ERROR }
+      )
 
       backoff.reset()
 

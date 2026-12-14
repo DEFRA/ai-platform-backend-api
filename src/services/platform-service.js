@@ -1,5 +1,6 @@
 import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
+import { stage } from '../common/helpers/logging/observe.js'
 import { SETTINGS_PIN_SCHEMA } from '../common/helpers/pin-schema.js'
 import { compareReleases, isReleaseTag } from '../common/helpers/release-tag.js'
 import { config } from '../config.js'
@@ -670,7 +671,7 @@ function createPlatformService ({
   })
 
   return {
-    listEnvironments: () => listEnvironments(deps),
+    listEnvironments: () => stage('environments', () => listEnvironments(deps)),
 
     /**
      * One configured environment, as `listEnvironments` returns it.
@@ -680,11 +681,13 @@ function createPlatformService ({
      */
     getEnvironment: (name) => getEnvironment(deps, name),
 
-    listReleases: (params) => listReleases(deps, params),
+    listReleases: (params) =>
+      stage('releases', () => listReleases(deps, params)),
 
-    listSettings: (params) => listSettings(deps, params),
+    listSettings: (params) =>
+      stage('settings', () => listSettings(deps, params)),
     resolveDeployment: (params, hooks) =>
-      resolveDeployment(deps, params, hooks),
+      stage('resolve_deployment', () => resolveDeployment(deps, params, hooks)),
 
     /**
      * The changes to the configured environments' pins: those in progress and
@@ -696,8 +699,10 @@ function createPlatformService ({
      * @throws {Error} 502 `upstream-unavailable` when a pin cannot be read
      */
     listChanges: ({ limit }) =>
-      upstream(logger, () =>
-        changes.list({ environments: settings.environments, limit })
+      stage('change_history', () =>
+        upstream(logger, () =>
+          changes.list({ environments: settings.environments, limit })
+        )
       )
   }
 }

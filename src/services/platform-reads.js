@@ -6,7 +6,10 @@ import { createTtlCache } from '../common/helpers/ttl-cache.js'
  * the requests that ask for it at once: one page load asks for the releases
  * and the settings together, and a deployment asks again, so each would read
  * the registry, the pin and what runs for itself. A read that fails is never
- * kept.
+ * kept. A read answered from here is reported as `github.registry.read`,
+ * `github.pin.read` or `github.running.read` with `event.reason`
+ * `cache_hit` or `cache_shared`; the calls a miss makes are marked
+ * `cache_miss`.
  * @param {object} deps
  * @param {import('../adapters/team-file-reader.js').TeamFileReader}
  *   deps.teamFileReader
@@ -39,10 +42,19 @@ export function createPlatformReads ({
   const registries = createTtlCache({
     ttlMs: environmentCacheMs,
     maxEntries: 1,
-    now
+    now,
+    observed: { system: 'github', operation: 'registry.read' }
   })
-  const pins = createTtlCache({ ttlMs: environmentCacheMs, now })
-  const runs = createTtlCache({ ttlMs: runningCacheMs, now })
+  const pins = createTtlCache({
+    ttlMs: environmentCacheMs,
+    now,
+    observed: { system: 'github', operation: 'pin.read' }
+  })
+  const runs = createTtlCache({
+    ttlMs: runningCacheMs,
+    now,
+    observed: { system: 'github', operation: 'running.read' }
+  })
 
   return {
     registry: () =>

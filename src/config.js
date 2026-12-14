@@ -96,7 +96,22 @@ const config = convict({
       default: isProduction
         ? ['req.headers.authorization', 'req.headers.cookie', 'res.headers']
         : ['req', 'res', 'responseTime']
+    },
+    slowCallMs: {
+      doc:
+        'A call to another system, or a stage, that takes this long or ' +
+        'longer is logged at info, a faster success at debug; 0 logs every ' +
+        'call at info',
+      format: 'nat',
+      default: 1000,
+      env: 'LOG_SLOW_CALL_MS'
     }
+  },
+  enableMetrics: {
+    doc: 'Record call metrics (callDuration, callCount) with cdp-metrics',
+    format: Boolean,
+    default: isProduction,
+    env: 'ENABLE_METRICS'
   },
   mongo: {
     mongoUrl: {

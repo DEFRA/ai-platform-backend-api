@@ -118,9 +118,16 @@ function createGithubReleaseSource ({
   now = Date.now
 } = {}) {
   const read = createRepoRead({ repo, createClient, reader, timeoutMs })
-  const lists = createTtlCache({ ttlMs: listTtlMs, now })
+  const lists = createTtlCache({
+    ttlMs: listTtlMs,
+    now,
+    observed: { system: 'github', operation: 'releases.list' }
+  })
   // A published release's files never change, so a schema is read once per tag.
-  const schemas = createTtlCache({ ttlMs: Infinity })
+  const schemas = createTtlCache({
+    ttlMs: Infinity,
+    observed: { system: 'github', operation: 'schema.read' }
+  })
 
   async function readPublished () {
     try {

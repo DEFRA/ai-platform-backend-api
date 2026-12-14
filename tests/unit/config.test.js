@@ -29,6 +29,39 @@ async function loadConfig (env) {
   return import('../../src/config.js')
 }
 
+describe('observability config', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test('logs a call as slow from 1000 ms by default', async () => {
+    const { config } = await loadConfig({ LOG_SLOW_CALL_MS: undefined })
+
+    expect(config.get('log.slowCallMs')).toBe(1000)
+  })
+
+  test.each([['0', 0], ['250', 250]])(
+    'takes LOG_SLOW_CALL_MS=%s',
+    async (value, expected) => {
+      const { config } = await loadConfig({ LOG_SLOW_CALL_MS: value })
+
+      expect(config.get('log.slowCallMs')).toBe(expected)
+    }
+  )
+
+  test.each(['-1', 'slow'])('refuses LOG_SLOW_CALL_MS=%s', async (v) => {
+    await expect(loadConfig({ LOG_SLOW_CALL_MS: v })).rejects.toThrow()
+  })
+
+  test('records call metrics only when asked, outside production', async () => {
+    const off = await loadConfig({ ENABLE_METRICS: undefined })
+    const on = await loadConfig({ ENABLE_METRICS: 'true' })
+
+    expect(off.config.get('enableMetrics')).toBe(false)
+    expect(on.config.get('enableMetrics')).toBe(true)
+  })
+})
+
 describe('provisioning config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()

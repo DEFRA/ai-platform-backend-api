@@ -1,4 +1,8 @@
 import {
+  createCollector,
+  runInScope
+} from '../../../src/common/helpers/logging/call-collector.js'
+import {
   createPlatformService,
   RELEASE_PAGE_SIZE
 } from '../../../src/services/platform-service.js'
@@ -286,6 +290,118 @@ describe('the platform service', () => {
         )
       }
     )
+  })
+
+  describe('observing the stages and the shared reads', () => {
+    async function observed (work) {
+      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      const collector = createCollector({ logger })
+      const outcome = await runInScope(collector, work).catch(
+        (error) => ({ error })
+      )
+
+      return {
+        outcome,
+        lines: [...logger.debug.mock.calls, ...logger.warn.mock.calls].map(
+          ([fields]) => fields
+        )
+      }
+    }
+
+    const stagesOf = (lines) =>
+      lines
+        .map(({ event }) => event.action)
+        .filter((action) => action.startsWith('stage.'))
+
+    test.each([
+      ['environments', () => service.listEnvironments()],
+      [
+        'releases',
+        () => service.listReleases({ environment: 'infradev', limit: 6 })
+      ],
+      [
+        'settings',
+        () => service.listSettings({ environment: 'infradev', limit: 6 })
+      ],
+      [
+        'resolve_deployment',
+        () =>
+          service.resolveDeployment({
+            environment: 'qa',
+            release: 'v0.11.0',
+            settings: settingsTag(5)
+          })
+      ]
+    ])('writes one stage.%s line', async (stage, work) => {
+      const { outcome, lines } = await observed(work)
+
+      expect(outcome.error).toBeUndefined()
+      expect(stagesOf(lines)).toEqual([`stage.${stage}`])
+    })
+
+    test('writes a failed stage.change_history line, still 502', async () => {
+      service = create({
+        db: {
+          collection () {
+            throw new Error('the database is down')
+          }
+        }
+      })
+
+      const { outcome, lines } = await observed(() =>
+        service.listChanges({ limit: 10 })
+      )
+
+      expect(outcome.error.output.statusCode).toBe(502)
+
+      const stage = lines.find(
+        ({ event }) => event.action === 'stage.change_history'
+      )
+
+      expect(stage.event.outcome).toBe('failure')
+      expect(JSON.stringify(lines)).not.toContain('database is down')
+    })
+
+    test('writes a failed stage line, and answers 502', async () => {
+      service = create({
+        environmentRegistry: {
+          getEnvironments: async () => {
+            throw new Error('registry down')
+          }
+        }
+      })
+
+      const { outcome, lines } = await observed(() =>
+        service.listEnvironments()
+      )
+
+      expect(outcome.error.output.statusCode).toBe(502)
+      expect(lines.find(({ event }) => event.action === 'stage.environments'))
+        .toMatchObject({ event: { outcome: 'failure' } })
+      expect(JSON.stringify(lines)).not.toContain('registry down')
+    })
+
+    test('reports a read answered from the cache as a hit', async () => {
+      const clockAt = 0
+      const caching = create({
+        environmentCacheMs: 1000,
+        runningCacheMs: 1000,
+        now: () => clockAt
+      })
+
+      await observed(() => caching.listReleases({ environment: 'infradev' }))
+
+      const { lines } = await observed(() =>
+        caching.listReleases({ environment: 'infradev' })
+      )
+      const reads = lines.filter(({ event }) => event.reason === 'cache_hit')
+
+      expect(reads.map(({ event }) => event.action).sort()).toEqual([
+        'github.pin.read',
+        'github.registry.read',
+        'github.running.read'
+      ])
+    })
   })
 
   describe('reading one environment', () => {

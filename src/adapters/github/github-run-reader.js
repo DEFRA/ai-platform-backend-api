@@ -294,7 +294,11 @@ function createGithubRunReader ({
   const access = {
     target: createTargetResolver(createClient),
     reader,
-    reports: createTtlCache({ ttlMs: Infinity, maxEntries: MAX_CACHED_REPORTS })
+    reports: createTtlCache({
+      ttlMs: Infinity,
+      maxEntries: MAX_CACHED_REPORTS,
+      observed: { system: 'github', operation: 'report.read' }
+    })
   }
 
   return {

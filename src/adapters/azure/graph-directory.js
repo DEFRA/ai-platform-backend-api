@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto'
 
 import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
 import { createLogger } from '../../common/helpers/logging/logger.js'
+import { observe } from '../../common/helpers/logging/observe.js'
 import { config } from '../../config.js'
 
 const SELECT = 'id,displayName,mail,userPrincipalName'
 const SEARCH_TOP = 50
 const HTTP_NOT_FOUND = 404
+const HTTP_ERROR = 400
 // A token is replaced this long before it expires, so a call never starts
 // with one about to lapse.
 const REFRESH_MARGIN_MS = 2 * 60 * 1000
@@ -16,6 +18,19 @@ const DEFAULT_MAX_CACHED_TOKENS = 500
 // What a failure is logged against.
 const SEARCH = 'search'
 const GET_PERSON = 'get-person'
+
+// How each request is logged and counted (`graph.people.search`), and the
+// statuses it treats as an answer: a person who is not there is not a failure.
+// Not `users.*`: CDP redacts that from a log message.
+const isBelowError = (status) => status < HTTP_ERROR
+const CALLS = {
+  [SEARCH]: { name: 'people.search', isExpectedStatus: isBelowError },
+  [GET_PERSON]: {
+    name: 'people.get',
+    isExpectedStatus: (status) =>
+      isBelowError(status) || status === HTTP_NOT_FOUND
+  }
+}
 
 /**
  * Quotes text into a `$search` phrase for a field: a quote or backslash in the
@@ -147,11 +162,16 @@ function createTokenSource ({
     // The signal aborts the exchange's own request at the timeout, or when the
     // search it is for runs out of time; the race still answers at the
     // timeout if the library does not honour it.
-    const { token, expiresOnTimestamp } = await withTimeout(
-      credential.getToken(scope, {
-        abortSignal: callSignal(timeoutMs, signal)
-      }),
-      timeoutMs
+    const { token, expiresOnTimestamp } = await observe(
+      'entra',
+      'token.obo',
+      () =>
+        withTimeout(
+          credential.getToken(scope, {
+            abortSignal: callSignal(timeoutMs, signal)
+          }),
+          timeoutMs
+        )
     )
 
     tokens.delete(key)
@@ -391,14 +411,22 @@ function createGraphDirectory ({
     try {
       const token = await tokenFor(userAssertion, signal)
 
-      response = await fetch(`${baseUrl}/v1.0${path}`, {
-        headers: {
-          authorization: `Bearer ${token}`,
-          consistencylevel: 'eventual',
-          accept: 'application/json'
-        },
-        signal: callSignal(timeoutMs, signal)
-      })
+      response = await observe(
+        'graph',
+        CALLS[operation].name,
+        () =>
+          fetch(`${baseUrl}/v1.0${path}`, {
+            headers: {
+              authorization: `Bearer ${token}`,
+              consistencylevel: 'eventual',
+              accept: 'application/json'
+            },
+            signal: callSignal(timeoutMs, signal)
+          }),
+        {
+          isExpectedStatus: CALLS[operation].isExpectedStatus
+        }
+      )
     } catch (error) {
       throw unavailable(operation, error)
     }

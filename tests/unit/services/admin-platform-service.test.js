@@ -1,9 +1,15 @@
 import { MongoClient } from 'mongodb'
 
 import {
+  createCollector,
+  runInScope
+} from '../../../src/common/helpers/logging/call-collector.js'
+import {
   auditedEnvironmentOf,
   deployPlatformRelease,
+  getPlatform,
   getPlatformReleases,
+  getPlatformSettings,
   recordInvalidDeployRequest
 } from '../../../src/services/admin-platform-service.js'
 
@@ -33,6 +39,76 @@ describe('the admin platform service', () => {
 
   beforeEach(async () => {
     await db.collection('auditEvents').deleteMany({})
+  })
+
+  describe('observing the authorisation stage', () => {
+    async function observed (work) {
+      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      const outcome = await runInScope(
+        createCollector({ logger }),
+        work
+      ).catch((error) => ({ error }))
+
+      return {
+        outcome,
+        lines: [...logger.debug.mock.calls, ...logger.warn.mock.calls].map(
+          ([fields]) => fields
+        )
+      }
+    }
+
+    test('writes a stage.authorisation success line for an admin', async () => {
+      const platform = { listReleases: vi.fn(async () => ({ releases: [] })) }
+
+      const { lines } = await observed(() =>
+        getPlatformReleases(
+          db,
+          { actor: ADMIN, environment: 'infradev' },
+          { platform }
+        )
+      )
+
+      expect(lines.map(({ event }) => [event.action, event.outcome])).toEqual([
+        ['stage.authorisation', 'success']
+      ])
+    })
+
+    test('writes a failed stage line when a person is refused', async () => {
+      const { outcome, lines } = await observed(() =>
+        getPlatformReleases(
+          db,
+          { actor: PERSON, environment: 'infradev' },
+          { platform: {} }
+        )
+      )
+
+      expect(outcome.error.output.statusCode).toBe(403)
+      expect(lines.map(({ event }) => [event.action, event.outcome])).toEqual([
+        ['stage.authorisation', 'failure']
+      ])
+      expect(JSON.stringify(lines)).not.toMatch(/person-1|oid-2/)
+    })
+
+    test('writes the stage for the platform and settings reads', async () => {
+      const platform = {
+        listEnvironments: vi.fn(async () => []),
+        listChanges: vi.fn(async () => ({ inProgress: [], recent: [] })),
+        listSettings: vi.fn(async () => ({ releases: [] }))
+      }
+
+      const { lines } = await observed(async () => {
+        await getPlatform(db, { actor: ADMIN }, { platform })
+        await getPlatformSettings(
+          db,
+          { actor: ADMIN, environment: 'infradev' },
+          { platform }
+        )
+      })
+
+      expect(
+        lines.filter(({ event }) => event.action === 'stage.authorisation')
+      ).toHaveLength(2)
+    })
   })
 
   describe('naming the audited environment of an action', () => {

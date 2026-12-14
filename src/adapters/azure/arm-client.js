@@ -1,3 +1,4 @@
+import { observe } from '../../common/helpers/logging/observe.js'
 import { getArmCredential } from './azure-credential.js'
 
 const ARM_BASE_URL = 'https://management.azure.com'
@@ -95,8 +96,12 @@ async function parsed (response) {
 
 // Never include the response body - on `listSecrets` it can carry the
 // subscription key, and this message may end up in logs or an error path.
-function failure (method, path, what) {
-  return new Error(`ARM request failed: ${method} ${path} -> ${what}`)
+// `status` and `code` are what the call is logged with: no body, no path.
+function failure (method, path, what, details) {
+  return Object.assign(
+    new Error(`ARM request failed: ${method} ${path} -> ${what}`),
+    details
+  )
 }
 
 // A body nobody reads keeps its socket until garbage collection.
@@ -174,7 +179,9 @@ function createArmClient ({
 
       if (!response.ok) {
         await discard(response)
-        throw failure(method, path, `${response.status} while polling`)
+        throw failure(method, path, `${response.status} while polling`, {
+          status: response.status
+        })
       }
 
       if (response.status === ACCEPTED) {
@@ -198,7 +205,7 @@ function createArmClient ({
 
   // One deadline from here covers the token, the request, the body read and
   // every poll; a caller's own signal can still cancel earlier.
-  async function request (method, path, options = {}) {
+  async function performRequest (method, path, options) {
     const { maxWaitMs = operationTimeoutMs, signal: caller, ...rest } = options
     const deadline = AbortSignal.timeout(maxWaitMs)
     const signal = caller ? AbortSignal.any([deadline, caller]) : deadline
@@ -211,7 +218,9 @@ function createArmClient ({
 
       if (!response.ok) {
         await discard(response)
-        throw failure(method, path, response.status)
+        throw failure(method, path, response.status, {
+          status: response.status
+        })
       }
 
       if (response.status === ACCEPTED) {
@@ -221,11 +230,22 @@ function createArmClient ({
       return await abortable(parsed(response), signal)
     } catch (error) {
       if (deadline.aborted) {
-        throw failure(method, path, 'operation timed out')
+        throw failure(method, path, 'operation timed out', {
+          code: 'ETIMEDOUT'
+        })
       }
 
       throw error
     }
+  }
+
+  // One line, one metric and one count in the request's summary for the
+  // whole request, polling included, named for the method only: the path
+  // carries subscription, resource group and team names.
+  function request (method, path, options = {}) {
+    return observe('arm', method.toLowerCase(), () =>
+      performRequest(method, path, options)
+    )
   }
 
   return { request }

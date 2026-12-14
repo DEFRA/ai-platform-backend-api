@@ -4,6 +4,10 @@ import {
   createGraphDirectory
 } from '../../../../src/adapters/azure/graph-directory.js'
 import {
+  createCollector,
+  runInScope
+} from '../../../../src/common/helpers/logging/call-collector.js'
+import {
   describeDirectoryContract
 } from '../../../fixtures/directory-contract.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
@@ -832,5 +836,138 @@ describe('the Graph directory token cache', () => {
     await directory.searchPeople({ userAssertion: USER_TOKEN, query: 'ada' })
 
     expect(counter.calls).toBe(1)
+  })
+})
+
+describe('the Graph directory observes each call', () => {
+  async function observed (work) {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+    const collector = createCollector({ logger })
+    const error = await runInScope(collector, () => work()).then(
+      () => undefined,
+      (caught) => caught
+    )
+
+    return {
+      error,
+      lines: [...logger.debug.mock.calls, ...logger.warn.mock.calls].map(
+        ([fields]) => fields
+      )
+    }
+  }
+
+  const eventsOf = (lines) =>
+    lines.map(({ event }) => [event.action, event.outcome])
+
+  test('writes a line per call, none for a cached token', async () => {
+    replyToken()
+    nock(GRAPH)
+      .get('/v1.0/users')
+      .query(true)
+      .times(2)
+      .reply(200, { value: [] })
+    const directory = createDirectory()
+    const search = () =>
+      directory.searchPeople({ userAssertion: USER_TOKEN, query: 'ada' })
+
+    const first = await observed(search)
+    const second = await observed(search)
+
+    expect(eventsOf(first.lines)).toEqual([
+      ['entra.token.obo', 'success'],
+      ['graph.people.search', 'success']
+    ])
+    expect(first.lines[1].http.response.status_code).toBe(200)
+    expect(eventsOf(second.lines)).toEqual([['graph.people.search', 'success']])
+    expect(JSON.stringify([first.lines, second.lines])).not.toMatch(
+      /ada|graph-token|user-token/
+    )
+  })
+
+  test('counts a person who is not found as a success', async () => {
+    replyToken()
+    nock(GRAPH).get(/^\/v1\.0\/users\//).query(true).reply(404, {})
+
+    const { error, lines } = await observed(() =>
+      createDirectory().getPerson({ userAssertion: USER_TOKEN, oid: ada.oid })
+    )
+
+    expect(error).toBeUndefined()
+    expect(lines[1]).toMatchObject({
+      event: { action: 'graph.people.get', outcome: 'success' },
+      http: { response: { status_code: 404 } }
+    })
+    expect(JSON.stringify(lines)).not.toContain(ada.oid)
+  })
+
+  test('writes a failure line for an error status, still 503', async () => {
+    replyToken()
+    nock(GRAPH).get('/v1.0/users').query(true).reply(500, {})
+
+    const { error, lines } = await observed(() =>
+      createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
+      })
+    )
+
+    expect(error.output.statusCode).toBe(503)
+    expect(lines[1]).toMatchObject({
+      event: {
+        action: 'graph.people.search',
+        outcome: 'failure',
+        reason: 'http_error'
+      },
+      http: { response: { status_code: 500 } }
+    })
+  })
+
+  test('writes a failure line for a refused token, no Graph call', async () => {
+    nockTokenEndpoint().reply(400, {
+      error: 'invalid_grant',
+      error_description: 'AADSTS50013: Assertion failed signature validation.'
+    })
+
+    const { error, lines } = await observed(() =>
+      createDirectory().searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
+      })
+    )
+
+    expect(error.output.statusCode).toBe(503)
+    expect(eventsOf(lines)).toEqual([['entra.token.obo', 'failure']])
+    expect(JSON.stringify(lines)).not.toMatch(/AADSTS|Assertion/)
+  })
+
+  test('writes a failure line when Graph does not answer in time', async () => {
+    replyToken()
+    nock(GRAPH)
+      .get('/v1.0/users')
+      .query(true)
+      .reply(() => new Promise(() => {}))
+
+    const { error, lines } = await observed(() =>
+      createDirectory({ timeoutMs: 100 }).searchPeople({
+        userAssertion: USER_TOKEN,
+        query: 'ada'
+      })
+    )
+
+    expect(error.output.statusCode).toBe(503)
+    expect(lines[1].event).toMatchObject({
+      action: 'graph.people.search',
+      outcome: 'failure',
+      reason: expect.stringMatching(/^(timeout|aborted)$/)
+    })
+  })
+
+  test('writes nothing with no user assertion: no call is made', async () => {
+    const { error, lines } = await observed(() =>
+      createDirectory().searchPeople({ query: 'ada' })
+    )
+
+    expect(error.output.statusCode).toBe(503)
+    expect(lines).toEqual([])
   })
 })

@@ -100,7 +100,10 @@ function createGithubSettingsSource ({
   const read = createRepoRead(shared)
   // A commit that is an ancestor of `main` stays one, so that answer is kept;
   // any other may change, so it is asked again.
-  const onMain = createTtlCache({ ttlMs: Infinity })
+  const onMain = createTtlCache({
+    ttlMs: Infinity,
+    observed: { system: 'github', operation: 'settings.on_main' }
+  })
 
   return {
     listReleases,

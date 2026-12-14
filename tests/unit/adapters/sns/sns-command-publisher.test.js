@@ -1,5 +1,9 @@
 import nock from 'nock'
 
+import {
+  createCollector,
+  runInScope
+} from '../../../../src/common/helpers/logging/call-collector.js'
 import { readRequest } from '../../../fixtures/nock-request.js'
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock sees the
@@ -158,6 +162,76 @@ describe('the SNS command publisher', () => {
       expect(scope.isDone()).toBe(false)
     }
   )
+})
+
+describe('the SNS command publisher observes the publish', () => {
+  async function observed (work) {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+    const error = await runInScope(
+      createCollector({ logger }),
+      work
+    ).then(
+      () => undefined,
+      (caught) => caught
+    )
+
+    return {
+      error,
+      lines: [...logger.debug.mock.calls, ...logger.warn.mock.calls].map(
+        ([fields]) => fields
+      )
+    }
+  }
+
+  test('writes a success line with the status SNS answered', async () => {
+    replyAccepted()
+
+    const { lines } = await observed(() =>
+      createPublisher().publish(exampleCommand())
+    )
+
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({
+      event: { action: 'sns.publish', outcome: 'success' },
+      http: { response: { status_code: 200 } }
+    })
+  })
+
+  test('writes a failure line when SNS rejects, with no message', async () => {
+    replyFailed()
+    const command = exampleCommand()
+
+    const { error, lines } = await observed(() =>
+      createPublisher().publish(command)
+    )
+
+    expect(error.message).toContain('Topic does not exist')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({
+      event: {
+        action: 'sns.publish',
+        outcome: 'failure',
+        reason: 'http_error'
+      },
+      http: { response: { status_code: 404 } },
+      error: { type: 'NotFoundException' }
+    })
+    expect(JSON.stringify(lines)).not.toMatch(
+      /Topic does not exist|infradev|alpha/
+    )
+  })
+
+  test('writes nothing for a command refused before it is sent', async () => {
+    const scope = replyAccepted()
+
+    const { error, lines } = await observed(() =>
+      createPublisher().publish(exampleCommand({ unexpected: true }))
+    )
+
+    expect(error.code).toBe('invalid-command')
+    expect(lines).toEqual([])
+    expect(scope.isDone()).toBe(false)
+  })
 })
 
 describe('the SNS client', () => {
