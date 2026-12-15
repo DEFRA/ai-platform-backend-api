@@ -1,11 +1,5 @@
 import nock from 'nock'
 
-import { createLogger } from '../../../../src/common/helpers/logging/logger.js'
-
-vi.mock('../../../../src/common/helpers/logging/logger.js', () => ({
-  createLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn() }))
-}))
-
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
 // with vitest-fetch-mock for every file - undo that here so nock, which
 // intercepts at the undici level, actually sees Octokit's requests.
@@ -24,6 +18,8 @@ const { createGithubRunReader, RUN_READ_PERMISSIONS } =
 const { createGithubAppClient } =
   await import('../../../../src/adapters/github/github-app-client.js')
 const github = await import('../../../fixtures/github-api.js')
+const { withObservedCalls } =
+  await import('../../../fixtures/observed-calls.js')
 
 const GITHUB_API = 'https://api.github.com'
 const ARTIFACT_HOST = 'https://artifacts.example.test'
@@ -124,6 +120,23 @@ describe('the GitHub run reader', () => {
       ).resolves.toBeNull()
     })
 
+    test('does not count a run that does not exist as a failure', async () => {
+      nock(GITHUB_API)
+        .get(`${TENANTS}/actions/runs/${RUN_ID}`)
+        .reply(404, NOT_FOUND)
+
+      const { lines, collector } = await withObservedCalls(() =>
+        createReader().getRun({ repository: REPOSITORY, runId: RUN_ID })
+      )
+
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toMatchObject({
+        event: { action: 'github.actions.runs.get', outcome: 'success' },
+        http: { response: { status_code: 404 } }
+      })
+      expect(collector.summary().outcome).toBe('success')
+    })
+
     test('propagates a server error', async () => {
       nock(GITHUB_API)
         .get(`${TENANTS}/actions/runs/${RUN_ID}`)
@@ -142,35 +155,6 @@ describe('the GitHub run reader', () => {
       runId: RUN_ID,
       environment: 'infradev'
     }
-
-    test('logs artifact download timings, not the URL or body', async () => {
-      replyWithArtifacts(github.artifactList())
-      replyWithDownload(report, { 'content-type': 'application/json' })
-      const reader = createReader()
-      const logger = createLogger.mock.results.at(-1).value
-
-      await expect(reader.getRunReport(params)).resolves.toEqual(report)
-
-      expect(logger.info).toHaveBeenCalledWith(
-        expect.objectContaining({
-          event: expect.objectContaining({
-            action:
-              'GET /repos/{owner}/{repo}/actions/artifacts/' +
-              '{artifact_id}/{archive_format}',
-            duration: expect.any(Number),
-            outcome: 'success'
-          }),
-          http: { response: { status_code: 200 } }
-        }),
-        'GitHub read completed'
-      )
-      expect(JSON.stringify(logger.info.mock.calls)).not.toContain(
-        ARTIFACT_HOST
-      )
-      expect(JSON.stringify(logger.info.mock.calls)).not.toContain(
-        'operationIds'
-      )
-    })
 
     test.each([
       [

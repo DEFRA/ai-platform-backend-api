@@ -188,6 +188,8 @@ Optional, the same in both modes. The values shown are the defaults or local val
 | `ENVIRONMENT`                       | `local`                              | The CDP environment name                                                                                    |
 | `LOG_ENABLED`, `LOG_LEVEL`          | `true`, `info`                       |                                                                                                             |
 | `LOG_FORMAT`                        | `pino-pretty`                        | `ecs` in production                                                                                         |
+| `LOG_SLOW_CALL_MS`                  | `1000`                               | A call at or over this is logged at `info`, a faster success at `debug`; `0` logs every call at `info`      |
+| `ENABLE_METRICS`                    | `false`                              | `true` in production: records `callDuration` and `callCount`; set `AWS_EMF_ENVIRONMENT=Local` to see them   |
 | `HTTP_PROXY`, `NO_PROXY`            | unset, `localhost,127.0.0.1`         | Leave `HTTP_PROXY` unset locally                                                                            |
 | `TRACING_HEADER`                    | `x-cdp-request-id`                   |                                                                                                             |
 | `MONGO_RETRY_WRITES`                | unset                                | `true` or `false` overrides the connection string                                                           |
@@ -390,6 +392,55 @@ numbers, in any case) is fixed rather than configurable, because the team file's
 > mock-refusal guard the other ports have belongs with that adapter.
 
 ## Development helpers
+
+### Logs and metrics
+
+Every call to another system goes through `observe(system, operation, fn)`
+(`src/common/helpers/logging/observe.js`) and writes one line when it ends. The
+field contract, which CDP's OpenSearch allow-list fixes, is design G
+[Portal logs and metrics on CDP](https://github.com/DEFRA/ai-platform-discovery-docs/blob/main/src/content/design-observability.md#portal-telemetry).
+
+- A call is `{system}.{operation}` (`github.contents.get`, `arm.put`, `graph.people.search`,
+  `entra.token.obo`, `sns.publish`); a stage is `stage.{name}` (`authorisation`, `environments`,
+  `releases`, `settings`, `resolve_deployment`, `change_history`). Both log at `debug` when
+  faster than `LOG_SLOW_CALL_MS`, `info` at or over it and `warn` on failure. A request that
+  made calls writes one `info` line, `request.summary`, when it ends.
+- A call line has `event.duration` (nanoseconds), `event.outcome`, `event.reason`
+  (a failure: `timeout`, `aborted`, `network`, `http_error`, `error`; a read through a cache:
+  `cache_hit`, `cache_miss`, `cache_shared`), `http.response.status_code` and, on failure,
+  `error.type` and `error.code`. Never an input, body, path, error message or person.
+- The summary has the request's whole time in `event.duration` and, in `message`, each system's
+  calls and time with the cache split, then the stages, for example
+  `Request summary: github 24 calls 37012 ms (20 miss, 3 hit, 1 shared); arm 3 calls 410 ms; stages: authorisation 120 ms`.
+  Stages are listed apart, so their time is not counted twice. A call outside a request (a sweep, the
+  queue consumer) writes its own line and no summary.
+- `callDuration` (ms) and `callCount` go through `cdp-metrics` with `operation` and `outcome` only; a
+  cache hit or shared read records none. They are switched on by `ENABLE_METRICS` (default: on in
+  production only; off elsewhere, so a local run sends none). The frontend and the GitOps worker wire
+  metrics differently: the frontend records through its own `Metrics` object, and the worker gives its
+  request scope or a call a metrics client. The line and metric names and dimensions are the same in all
+  three, and only the wiring differs.
+- An invalid name never stops a call: `observe` runs it and logs it as `{system}.invalid` (or
+  `unknown.invalid` when the system is also invalid), and warns once per process without the name. A system
+  is one word with no dot (it is the first segment of `event.action`, so `github.*` filters by system): a
+  dotted system such as `a.b`, with any operation, valid or not, is logged as `unknown.invalid`. Only an
+  operation may hold dots.
+- `error.code` is the error's `code`, or its direct cause's (one level deep), kept as text when it is a plain
+  token: `ETIMEDOUT`, or a number such as `42` logged as `"42"`. A number is not logged when it is the legacy
+  code a `DOMException` carries (23 for a timeout) or when the call timed out. Frontend, worker and this
+  service share this rule, and the invalid-name fallback above.
+- New call site: wrap it in `observe(system, operation, fn, options)`, with a fixed `system` from the
+  contract and a fixed `operation` (not `users.*`: CDP redacts that from a message); pass `isExpectedStatus` for a status you treat as an answer (a
+  thrown 304 or a 404). A cached read sets `call.cache` (`hit`, `miss`, `shared`) on the `fn(call)` it
+  is given. A new system goes to the contract first. `createTtlCache({ observed })` reports hits and
+  shared loads.
+- Searches to save in CDP's OpenSearch (`event.action.keyword`): slow calls (`event.duration` at or over
+  `LOG_SLOW_CALL_MS` in ns, `NOT event.action.keyword:"request.summary"`), failed calls
+  (`event.outcome:failure`), request summaries (`event.action.keyword:"request.summary"`, sorted by
+  `event.duration`). In Grafana: `callDuration` p95 by `operation`.
+- Not observed yet: the catalogue source's direct GitHub reads, Key Vault and Log Analytics calls
+  (ARM-backed ones are covered through the ARM client), and the SQS consumer (the backend sends
+  nothing to SQS; commands go through SNS).
 
 ### MongoDB Locks
 
@@ -936,7 +987,7 @@ credential keeps what it covered when it was revoked; a later model activation c
 | `TEAM_ENVIRONMENTS`                    | `infradev`                       | Comma-separated environments this instance may deploy a team's models to (D1): `infradev` on the CDP dev instance, `sandbox` on test; anything else is `403 environment-not-available`                                                                                            |
 | `ACCESS_WINDOW_STORE`                  | `mock`                           | `mock` or `apim`. Where a team's access window is written: `apim` writes the team's `aip-{slug}-access` named value (and only that) and needs the named value write role. Prod refuses `mock`                                                                                     |
 | `SERVICE_PRINCIPAL_SWITCH`             | `mock`                           | `mock` only until Entra admin consent lets the Graph adapter arrive: how a team registration's service principal is turned off and on for Disable and Enable credentials. Prod refuses `mock`                                                                                     |
-| `ACCESS_WINDOW_WAIT_MS`                | `3000`                           | How long an access window write waits for API Management to finish a long-running update. Keep it under the portal's backend-call timeout (temporarily 30 s for diagnostics): a slower write is `502 upstream-unavailable` with the block kept, and a retry finishes it           |
+| `ACCESS_WINDOW_WAIT_MS`                | `3000`                           | How long an access window write waits for API Management to finish a long-running update. Keep it under the portal's backend-call timeout (30 s): a slower write is `502 upstream-unavailable` with the block kept, and a retry finishes it           |
 | `GITOPS_TENANTS_REPO`                  | `DEFRA/ai-platform-tenants`      | Team files, `environments/{env}/{slug}.json`                                                                                                                                                                                                                                      |
 | `GITOPS_DEPLOYMENTS_REPO`              | `DEFRA/ai-platform-deployments`  | Platform pins, `environments/{env}/platform.json`                                                                                                                                                                                                                                 |
 | `PLATFORM_RELEASES_REPO`               | `DEFRA/ai-platform-infra`        | Repository whose published GitHub Releases a Platform Admin may deploy to an environment (B24 P7); read with the read-only App client, `sqs` only                                                                                                                                 |
@@ -1002,21 +1053,11 @@ Every GitHub request sends `X-GitHub-Api-Version: 2026-03-10`, and each client g
 one repository with read permissions only (see GitOps operations above). Reads are conditional on ETags and back off on
 rate limits.
 
-For slow platform-page diagnostics, GitHub reads through `createConditionalReader` log
-`GitHub read started`, `GitHub read completed` or `GitHub read failed`. Filter by `trace.id`,
-then pair `githubReadId` to see `githubRoute` (a template), `githubRepository`, `githubPage`
-when paginated, `durationMs`, `outcome`, and `statusCode` when available. `githubResource`
-distinguishes the registry and pin schema; other file paths, refs, headers and bodies are
-not logged. A failed read also records `timedOut`.
-`Platform read started`, `Platform read completed` and `Platform read failed` add service-stage
-timings under the same trace. Pair `platformReadId` and inspect `platformStage`: authorisation,
-requester-name lookup, environment registry, current pin, running state, release/settings lists,
-release compatibility and change history. The `releases`, `settings` and `environments` stages
-include their nested reads; do not sum overlapping durations. These logs contain no inputs,
-returned documents or error messages.
-The default per-read deadline, including registry, release and settings reads, is temporarily
-30 seconds for testing, as is the frontend's backend-call timeout. Several sequential reads
+The default per-read deadline, including registry, release and settings reads, is
+30 seconds, as is the frontend's backend-call timeout. Several sequential reads
 can still exceed that frontend budget; these are not end-to-end 30-second backend deadlines.
+The 30 seconds is kept and revisited once the call lines above show real read times
+on infradev.
 
 ### Testing against live Azure resources
 

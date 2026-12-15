@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto'
 
 import { boomWithCode, Boom } from '../../common/helpers/boom-with-code.js'
 import { createLogger } from '../../common/helpers/logging/logger.js'
+import { observe } from '../../common/helpers/logging/observe.js'
 import { config } from '../../config.js'
 
 const SELECT = 'id,displayName,mail,userPrincipalName'
 const SEARCH_TOP = 50
 const HTTP_NOT_FOUND = 404
+const HTTP_ERROR = 400
 // A token is replaced this long before it expires, so a call never starts
 // with one about to lapse.
 const REFRESH_MARGIN_MS = 2 * 60 * 1000
@@ -16,6 +18,19 @@ const DEFAULT_MAX_CACHED_TOKENS = 500
 // What a failure is logged against.
 const SEARCH = 'search'
 const GET_PERSON = 'get-person'
+
+// How each request is logged and counted (`graph.people.search`), and the
+// statuses it treats as an answer: a person who is not there is not a failure.
+// Not `users.*`: CDP redacts that from a log message.
+const isBelowError = (status) => status < HTTP_ERROR
+const CALLS = {
+  [SEARCH]: { name: 'people.search', isExpectedStatus: isBelowError },
+  [GET_PERSON]: {
+    name: 'people.get',
+    isExpectedStatus: (status) =>
+      isBelowError(status) || status === HTTP_NOT_FOUND
+  }
+}
 
 /**
  * Quotes text into a `$search` phrase for a field: a quote or backslash in the
@@ -147,11 +162,16 @@ function createTokenSource ({
     // The signal aborts the exchange's own request at the timeout, or when the
     // search it is for runs out of time; the race still answers at the
     // timeout if the library does not honour it.
-    const { token, expiresOnTimestamp } = await withTimeout(
-      credential.getToken(scope, {
-        abortSignal: callSignal(timeoutMs, signal)
-      }),
-      timeoutMs
+    const { token, expiresOnTimestamp } = await observe(
+      'entra',
+      'token.obo',
+      () =>
+        withTimeout(
+          credential.getToken(scope, {
+            abortSignal: callSignal(timeoutMs, signal)
+          }),
+          timeoutMs
+        )
     )
 
     tokens.delete(key)
@@ -165,18 +185,30 @@ function createTokenSource ({
   }
 }
 
+// The answer as the callers use it: the status and, for a success, the body
+// decoded. The body is read and decoded here, inside the observed call, so a
+// body that stalls after the headers, or is not JSON, is a failed observation,
+// not a fast success; the 503 for it is made by `send`. An error status's body
+// is never read.
+async function answerOf (response) {
+  const { status, ok } = response
+  const body = ok ? JSON.parse(await response.text()) : undefined
+
+  return { status, ok, body }
+}
+
 /**
  * What the `Directory` methods need of a Graph client: send a request as the
- * person (stopping at `signal` as well as at the per-call timeout), read its
- * JSON, and make the `503` for a failure.
+ * person (stopping at `signal` as well as at the per-call timeout) and get
+ * its answer once the body is read and decoded, and make the `503` for a
+ * failure.
  * @typedef {object} GraphClient
  * @property {(
  *   operation: string,
  *   userAssertion: string|undefined,
  *   path: string,
  *   signal?: AbortSignal
- * ) => Promise<Response>} send
- * @property {(operation: string, response: Response) => Promise<any>} readJson
+ * ) => Promise<{status: number, ok: boolean, body?: any}>} send
  * @property {(operation: string, cause: unknown) => Error} unavailable
  */
 
@@ -247,14 +279,14 @@ async function readPagesFrom (
     return []
   }
 
-  const { send, readJson, unavailable } = graph
+  const { send, unavailable } = graph
   const response = await send(SEARCH, userAssertion, path, signal)
 
   if (!response.ok) {
     throw unavailable(SEARCH, response)
   }
 
-  const body = await readJson(SEARCH, response)
+  const { body } = response
 
   if (!Array.isArray(body?.value)) {
     throw unavailable(SEARCH, { name: 'UnexpectedResponse' })
@@ -306,10 +338,7 @@ async function searchPeople (graph, params, { usersUrl, maxPages, timeoutMs }) {
  * @param {GraphClient} graph
  * @param {{userAssertion?: string, oid: string}} params
  */
-async function getPerson (
-  { send, readJson, unavailable },
-  { userAssertion, oid }
-) {
+async function getPerson ({ send, unavailable }, { userAssertion, oid }) {
   const response = await send(
     GET_PERSON,
     userAssertion,
@@ -324,7 +353,7 @@ async function getPerson (
     throw unavailable(GET_PERSON, response)
   }
 
-  return toPerson(await readJson(GET_PERSON, response))
+  return toPerson(response.body)
 }
 
 /**
@@ -386,35 +415,33 @@ function createGraphDirectory ({
       throw unavailable(operation, { name: 'MissingUserAssertion' })
     }
 
-    let response
-
     try {
       const token = await tokenFor(userAssertion, signal)
 
-      response = await fetch(`${baseUrl}/v1.0${path}`, {
-        headers: {
-          authorization: `Bearer ${token}`,
-          consistencylevel: 'eventual',
-          accept: 'application/json'
-        },
-        signal: callSignal(timeoutMs, signal)
-      })
+      return await observe(
+        'graph',
+        CALLS[operation].name,
+        async () =>
+          answerOf(
+            await fetch(`${baseUrl}/v1.0${path}`, {
+              headers: {
+                authorization: `Bearer ${token}`,
+                consistencylevel: 'eventual',
+                accept: 'application/json'
+              },
+              signal: callSignal(timeoutMs, signal)
+            })
+          ),
+        {
+          isExpectedStatus: CALLS[operation].isExpectedStatus
+        }
+      )
     } catch (error) {
       throw unavailable(operation, error)
     }
-
-    return response
   }
 
-  async function readJson (operation, response) {
-    try {
-      return await response.json()
-    } catch (error) {
-      throw unavailable(operation, error)
-    }
-  }
-
-  const graph = { send, readJson, unavailable }
+  const graph = { send, unavailable }
   const searchLimits = {
     usersUrl: new URL(`${baseUrl}/v1.0/users`),
     maxPages: searchMaxPages,

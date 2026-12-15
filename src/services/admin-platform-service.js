@@ -6,9 +6,7 @@ import {
 } from '../common/helpers/auth/access.js'
 import { Boom, boomWithCode } from '../common/helpers/boom-with-code.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
-import {
-  timedPlatformRead
-} from '../common/helpers/logging/timed-platform-read.js'
+import { stage } from '../common/helpers/logging/observe.js'
 import { isReleaseTag } from '../common/helpers/release-tag.js'
 import { REASON_MAX } from '../common/limits.js'
 import { isDuplicateKey } from '../operations/operation-repository.js'
@@ -167,17 +165,16 @@ function environmentView (environment, openByEnvironment) {
  *   `upstream-unavailable`
  */
 async function getPlatform (db, { actor }, { platform }) {
-  await timedPlatformRead(logger, 'authorisation', () =>
-    requirePlatformAdmin(db, actor)
-  )
+  await stage('authorisation', () => requirePlatformAdmin(db, actor))
 
   const [environments, changes] = await Promise.all([
     platform.listEnvironments(),
     platform.listChanges({ limit: RECENT_LIMIT })
   ])
-  const names = await timedPlatformRead(logger, 'requester-names', () =>
-    requesterNamesOf(db, [...changes.inProgress, ...changes.recent])
-  )
+  const names = await requesterNamesOf(db, [
+    ...changes.inProgress,
+    ...changes.recent
+  ])
   const openByEnvironment = new Map(
     changes.inProgress
       .filter(({ source }) => source === SOURCE.PORTAL)
@@ -213,7 +210,7 @@ async function getPlatformReleases (
   { actor, environment, limit },
   { platform }
 ) {
-  await timedPlatformRead(logger, 'authorisation', () =>
+  await stage('authorisation', () =>
     requirePlatformAdmin(db, actor, {
       resource: 'platform',
       resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
@@ -250,7 +247,7 @@ async function getPlatformSettings (
   { actor, environment, limit, include },
   { platform }
 ) {
-  await timedPlatformRead(logger, 'authorisation', () =>
+  await stage('authorisation', () =>
     requirePlatformAdmin(db, actor, {
       resource: 'platform',
       resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
@@ -489,10 +486,12 @@ async function deploy (
 async function deployPlatformRelease (db, params, deps) {
   const { actor, environment } = params
 
-  await requirePlatformAdmin(db, actor, {
-    resource: PLATFORM_PIN,
-    resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
-  })
+  await stage('authorisation', () =>
+    requirePlatformAdmin(db, actor, {
+      resource: PLATFORM_PIN,
+      resourceId: auditedEnvironmentOf(environment) ?? PLATFORM_RESOURCE_ID
+    })
+  )
 
   const audit = auditor(db, { actor, environment })
   let accepted

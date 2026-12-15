@@ -1,14 +1,13 @@
-import { randomUUID } from 'node:crypto'
-
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { createLogger } from '../../common/helpers/logging/logger.js'
-import { readLogFields } from '../../common/helpers/logging/read-log-fields.js'
+import { observe } from '../../common/helpers/logging/observe.js'
 
 const DEFAULT_GITHUB_TIMEOUT_MS = 30_000
 const DEFAULT_BACKOFF_MS = 60 * 1000
 const MAX_BACKOFF_MINUTES = 15
 const MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * 60 * 1000
 const MAX_CACHED_URLS = 500
+// Octokit throws a 304, and it is an answer here: anything below 400 is.
+const HTTP_ERROR = 400
 const RATE_LIMIT_STATUSES = new Set([
   statusCodes.forbidden,
   statusCodes.tooManyRequests
@@ -48,27 +47,6 @@ function rateLimitedError (retryAtMs) {
   error.code = 'github-rate-limited'
   error.retryAt = new Date(retryAtMs).toISOString()
   return error
-}
-
-const LOGGABLE_PATHS = new Set(['registry.json', 'schemas/pin.schema.json'])
-
-function loggableResource (path) {
-  if (!path) {
-    return ''
-  }
-
-  return LOGGABLE_PATHS.has(path) ? path : 'repository-content'
-}
-
-function readTarget (route, params) {
-  const resource = loggableResource(params.path)
-  const url = { path: `/${params.owner}/${params.repo}/${resource}` }
-
-  if (Number.isInteger(params.page)) {
-    url.query = `page=${params.page}`
-  }
-
-  return { action: route, reference: randomUUID(), url }
 }
 
 function createEtagCache (maxCachedUrls) {
@@ -126,12 +104,18 @@ function withTimeout (params) {
   }
 }
 
-function failureFields (error, request) {
-  return {
-    ...(Number.isInteger(error.status) && { statusCode: error.status }),
-    ...(request.signal.aborted && { reason: 'timeout' }),
-    outcome: 'failure'
-  }
+// The operation a route is logged and counted as: `contents.get` for
+// `GET /repos/{owner}/{repo}/contents/{+path}`. Only the route's fixed words,
+// never a value, so it names no team, repository or person.
+function operationOf (route) {
+  const words = route
+    .replace(/^\w+\s+/, '')
+    .replace('/repos/{owner}/{repo}', '')
+    .split('/')
+    .filter((segment) => segment && !segment.startsWith('{'))
+    .map((segment) => segment.toLowerCase().replaceAll(/[^a-z0-9_]/g, '_'))
+
+  return [...words, 'get'].join('.')
 }
 
 /**
@@ -146,44 +130,53 @@ function failureFields (error, request) {
  *   calling GitHub. One success ends it.
  * The backoff is shared by everything using the reader, because GitHub's
  * limits apply to the App installation, not to one operation.
- * Reads default to a 30-second timeout. Diagnostic logs contain route
- * templates and timings, never raw URLs, file paths, headers or bodies.
+ * Reads default to a 30-second timeout.
  * @param {{now?: () => number, maxCachedUrls?: number}} [options]
  * @returns {{read: (
  *   octokit: import('octokit').Octokit,
  *   route: string,
- *   params?: object
+ *   params?: object,
+ *   options?: {isExpectedStatus?: (status: number) => boolean}
  * ) => Promise<any>}}
  */
 function createConditionalReader ({
   now = Date.now,
   maxCachedUrls = MAX_CACHED_URLS
 } = {}) {
-  const logger = createLogger()
   const cache = createEtagCache(maxCachedUrls)
   const backoff = createBackoff(now)
 
-  async function read (octokit, route, params = {}) {
+  /**
+   * @param {import('octokit').Octokit} octokit
+   * @param {string} route
+   * @param {object} [params]
+   * @param {object} [options]
+   * @param {(status: number) => boolean} [options.isExpectedStatus] - the
+   *   error statuses the caller treats as an answer (a file that is not there
+   *   is a 404 for one, not a failure): logged and counted as a success, and
+   *   still thrown. Below 400 always is, as Octokit throws a 304.
+   */
+  async function read (octokit, route, params = {}, options = {}) {
     backoff.assertClear()
 
     const { url } = octokit.request.endpoint(route, params)
     const cached = cache.get(url)
     const request = withTimeout(params)
-    const target = readTarget(route, params)
-    const startedAt = now()
-    const logCompleted = (result) =>
-      logger.info(
-        readLogFields(target, { durationMs: now() - startedAt, ...result }),
-        'GitHub read completed'
-      )
-    logger.info(readLogFields(target), 'GitHub read started')
+    const isExpectedStatus = (status) =>
+      status < HTTP_ERROR || Boolean(options.isExpectedStatus?.(status))
 
     try {
-      const response = await octokit.request(route, {
-        ...params,
-        headers: cached ? { 'if-none-match': cached.etag } : {},
-        request
-      })
+      const response = await observe(
+        'github',
+        operationOf(route),
+        () =>
+          octokit.request(route, {
+            ...params,
+            headers: cached ? { 'if-none-match': cached.etag } : {},
+            request
+          }),
+        { isExpectedStatus }
+      )
 
       backoff.reset()
 
@@ -191,25 +184,12 @@ function createConditionalReader ({
         cache.set(url, { etag: response.headers.etag, data: response.data })
       }
 
-      logCompleted({ statusCode: response.status, outcome: 'success' })
       return response.data
     } catch (error) {
       if (error.status === statusCodes.notModified && cached) {
         backoff.reset()
-        logCompleted({
-          statusCode: statusCodes.notModified,
-          outcome: 'success'
-        })
         return cached.data
       }
-
-      logger.warn(
-        readLogFields(target, {
-          durationMs: now() - startedAt,
-          ...failureFields(error, request)
-        }),
-        'GitHub read failed'
-      )
 
       throw isRateLimited(error) ? backoff.start(error) : error
     }
@@ -218,4 +198,16 @@ function createConditionalReader ({
   return { read }
 }
 
-export { DEFAULT_GITHUB_TIMEOUT_MS, isRateLimited, createConditionalReader }
+/**
+ * For a read whose caller treats a missing resource as an answer.
+ * @param {number} status
+ * @returns {boolean}
+ */
+const isNotFound = (status) => status === statusCodes.notFound
+
+export {
+  DEFAULT_GITHUB_TIMEOUT_MS,
+  isNotFound,
+  isRateLimited,
+  createConditionalReader
+}

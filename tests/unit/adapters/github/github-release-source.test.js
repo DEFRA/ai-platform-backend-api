@@ -22,6 +22,8 @@ const { createGithubReleaseSource } =
 const { createConditionalReader } =
   await import('../../../../src/adapters/github/github-conditional-reader.js')
 const { Octokit } = await import('octokit')
+const { withObservedCalls } =
+  await import('../../../fixtures/observed-calls.js')
 
 const GITHUB_API = 'https://api.github.com'
 const REPO = 'DEFRA/ai-platform-infra'
@@ -459,6 +461,26 @@ describe('the GitHub release source accepting a pin schema', () => {
       )
     }
   )
+
+  test('does not count a release with no pin schema as a failure', async () => {
+    nock(GITHUB_API)
+      .get(SCHEMA_URL_PATH)
+      .query({ ref: 'v0.1.0' })
+      .reply(404, { message: 'Not Found' })
+
+    const { lines, collector } = await withObservedCalls(() =>
+      createSource().acceptsPinSchema('v0.1.0', 2)
+    )
+    const read = lines.find(
+      ({ event }) => event.action === 'github.contents.get'
+    )
+
+    expect(read).toMatchObject({
+      event: { outcome: 'success' },
+      http: { response: { status_code: 404 } }
+    })
+    expect(collector.summary().outcome).toBe('success')
+  })
 
   test.each([
     ['a file that is not JSON', schemaFile('{ not json')],

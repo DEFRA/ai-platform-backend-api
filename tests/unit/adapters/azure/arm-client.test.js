@@ -1,5 +1,10 @@
 import nock from 'nock'
 
+import {
+  createCollector,
+  runInScope
+} from '../../../../src/common/helpers/logging/call-collector.js'
+
 const ARM_BASE_URL = 'https://management.azure.com'
 
 // The repo's global test setup (.vite/setup-files.js) replaces global.fetch
@@ -376,6 +381,190 @@ describe('the ARM client', () => {
       await expect((await client()).request('PATCH', '/path')).rejects.toThrow(
         'accepted with no status URL'
       )
+    })
+  })
+
+  describe('observes each request as one arm call', () => {
+    async function observed (method, path, options, clientOptions = {}) {
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
+      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      const collector = createCollector({ logger })
+      const armClient = createArmClient({
+        getCredential: stubCredential(),
+        defaultPollMs: 0,
+        ...clientOptions
+      })
+      const error = await runInScope(collector, () =>
+        armClient.request(method, path, options)
+      ).then(
+        () => undefined,
+        (caught) => caught
+      )
+
+      return {
+        error,
+        collector,
+        lines: [...logger.debug.mock.calls, ...logger.warn.mock.calls].map(
+          ([fields]) => fields
+        )
+      }
+    }
+
+    test.each([
+      ['GET', 'arm.get'],
+      ['PUT', 'arm.put'],
+      ['PATCH', 'arm.patch'],
+      ['POST', 'arm.post'],
+      ['DELETE', 'arm.delete']
+    ])('names a %s as %s, with no path in the line', async (method, action) => {
+      nock(ARM_BASE_URL)
+        .intercept('/subscriptions/s1/resourceGroups/rg-team-x', method)
+        .reply(200, {})
+
+      const { lines } = await observed(
+        method,
+        '/subscriptions/s1/resourceGroups/rg-team-x'
+      )
+
+      expect(lines).toHaveLength(1)
+      expect(lines[0].event).toMatchObject({ action, outcome: 'success' })
+      expect(JSON.stringify(lines)).not.toMatch(/subscriptions|rg-team-x/)
+    })
+
+    test('writes one line for a request polled to its end', async () => {
+      nock(ARM_BASE_URL)
+        .patch('/path')
+        .reply(202, '', {
+          'azure-asyncoperation': `${ARM_BASE_URL}/operations/1`
+        })
+      nock(ARM_BASE_URL)
+        .get('/operations/1')
+        .reply(200, { status: 'InProgress' })
+        .get('/operations/1')
+        .reply(200, { status: 'Succeeded' })
+
+      const { lines } = await observed('PATCH', '/path')
+
+      expect(lines).toHaveLength(1)
+      expect(lines[0].event.action).toBe('arm.patch')
+    })
+
+    test.each([
+      [200, { id: 1 }],
+      [200, ''],
+      [204, '']
+    ])(
+      'writes the status of a successful request: %d',
+      async (status, body) => {
+        nock(ARM_BASE_URL).get('/path').reply(status, body)
+
+        const { error, lines } = await observed('GET', '/path')
+
+        expect(error).toBeUndefined()
+        expect(lines[0]).toMatchObject({
+          event: { outcome: 'success' },
+          http: { response: { status_code: status } }
+        })
+      }
+    )
+
+    test('writes the status of the poll that ended the request', async () => {
+      nock(ARM_BASE_URL)
+        .patch('/path')
+        .reply(202, '', {
+          'azure-asyncoperation': `${ARM_BASE_URL}/operations/1`
+        })
+      nock(ARM_BASE_URL)
+        .get('/operations/1')
+        .reply(200, { status: 'Succeeded' })
+
+      const { lines } = await observed('PATCH', '/path')
+
+      expect(lines[0]).toMatchObject({
+        event: { outcome: 'success' },
+        http: { response: { status_code: 200 } }
+      })
+    })
+
+    test('still resolves to the parsed body, not the status', async () => {
+      const { createArmClient } =
+        await import('../../../../src/adapters/azure/arm-client.js')
+
+      nock(ARM_BASE_URL).get('/path').reply(200, { id: 1 })
+      nock(ARM_BASE_URL).get('/empty').reply(204, '')
+
+      const armClient = createArmClient({ getCredential: stubCredential() })
+
+      await expect(armClient.request('GET', '/path')).resolves.toEqual({
+        id: 1
+      })
+      await expect(armClient.request('GET', '/empty')).resolves.toBeNull()
+    })
+
+    test('writes a failure line with the status of a refusal', async () => {
+      nock(ARM_BASE_URL)
+        .get('/path')
+        .reply(403, { error: { message: 'do-not-leak-this' } })
+
+      const { error, lines } = await observed('GET', '/path')
+
+      expect(error.message).toBe('ARM request failed: GET /path -> 403')
+      expect(lines[0]).toMatchObject({
+        event: { action: 'arm.get', outcome: 'failure', reason: 'http_error' },
+        http: { response: { status_code: 403 } }
+      })
+      expect(JSON.stringify(lines)).not.toMatch(/do-not-leak-this|\/path/)
+    })
+
+    test('writes a failure line with the status of a failed poll', async () => {
+      nock(ARM_BASE_URL)
+        .patch('/path')
+        .reply(202, '', {
+          'azure-asyncoperation': `${ARM_BASE_URL}/operations/1`
+        })
+      nock(ARM_BASE_URL).get('/operations/1').reply(500, '')
+
+      const { lines } = await observed('PATCH', '/path')
+
+      expect(lines[0]).toMatchObject({
+        event: { outcome: 'failure', reason: 'http_error' },
+        http: { response: { status_code: 500 } }
+      })
+    })
+
+    test('writes a timeout line when the wait runs out', async () => {
+      nock(ARM_BASE_URL)
+        .get('/path')
+        .reply(() => new Promise(() => {}))
+
+      const { error, lines } = await observed('GET', '/path', {
+        maxWaitMs: 50
+      })
+
+      expect(error.message).toBe(
+        'ARM request failed: GET /path -> operation timed out'
+      )
+      expect(lines[0]).toMatchObject({
+        event: { action: 'arm.get', outcome: 'failure', reason: 'timeout' },
+        error: { code: 'ETIMEDOUT' }
+      })
+    })
+
+    test('writes a failure line when the operation itself fails', async () => {
+      nock(ARM_BASE_URL)
+        .patch('/path')
+        .reply(202, '', {
+          'azure-asyncoperation': `${ARM_BASE_URL}/operations/1`
+        })
+      nock(ARM_BASE_URL).get('/operations/1').reply(200, { status: 'Failed' })
+
+      const { lines } = await observed('PATCH', '/path')
+
+      expect(lines[0].event).toMatchObject({
+        outcome: 'failure',
+        reason: 'error'
+      })
     })
   })
 })

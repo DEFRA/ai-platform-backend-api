@@ -7,7 +7,8 @@ import { config } from '../../config.js'
 import { createGithubAppClient } from './github-app-client.js'
 import {
   createConditionalReader,
-  DEFAULT_GITHUB_TIMEOUT_MS
+  DEFAULT_GITHUB_TIMEOUT_MS,
+  isNotFound
 } from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository: published releases and tags
@@ -29,7 +30,11 @@ const PIN_SCHEMA_PATH = 'schemas/pin.schema.json'
  * @param {typeof createGithubAppClient} deps.createClient
  * @param {ReturnType<typeof createConditionalReader>} deps.reader
  * @param {number} [deps.timeoutMs]
- * @returns {(route: string, params?: object) => Promise<any>}
+ * @returns {(
+ *   route: string,
+ *   params?: object,
+ *   options?: {isExpectedStatus?: (status: number) => boolean}
+ * ) => Promise<any>}
  */
 function createRepoRead ({
   repo,
@@ -40,18 +45,23 @@ function createRepoRead ({
   const [owner, name] = repo.split('/')
   let client = null
 
-  return function read (route, params) {
+  return function read (route, params, options) {
     client ??= createClient({
       repositoryNames: [name],
       permissions: RELEASE_READ_PERMISSIONS
     })
 
-    return reader.read(client, route, {
-      owner,
-      repo: name,
-      ...params,
-      request: { signal: AbortSignal.timeout(timeoutMs) }
-    })
+    return reader.read(
+      client,
+      route,
+      {
+        owner,
+        repo: name,
+        ...params,
+        request: { signal: AbortSignal.timeout(timeoutMs) }
+      },
+      options
+    )
   }
 }
 
@@ -118,9 +128,16 @@ function createGithubReleaseSource ({
   now = Date.now
 } = {}) {
   const read = createRepoRead({ repo, createClient, reader, timeoutMs })
-  const lists = createTtlCache({ ttlMs: listTtlMs, now })
+  const lists = createTtlCache({
+    ttlMs: listTtlMs,
+    now,
+    observed: { system: 'github', operation: 'releases.list' }
+  })
   // A published release's files never change, so a schema is read once per tag.
-  const schemas = createTtlCache({ ttlMs: Infinity })
+  const schemas = createTtlCache({
+    ttlMs: Infinity,
+    observed: { system: 'github', operation: 'schema.read' }
+  })
 
   async function readPublished () {
     try {
@@ -154,10 +171,11 @@ function createGithubReleaseSource ({
   // existed: no such file is an answer, not an outage.
   async function readPinSchema (tag) {
     try {
-      return await read('GET /repos/{owner}/{repo}/contents/{+path}', {
-        path: PIN_SCHEMA_PATH,
-        ref: tag
-      })
+      return await read(
+        'GET /repos/{owner}/{repo}/contents/{+path}',
+        { path: PIN_SCHEMA_PATH, ref: tag },
+        { isExpectedStatus: isNotFound }
+      )
     } catch (error) {
       if (error?.status === statusCodes.notFound) {
         return null

@@ -5,6 +5,7 @@ import Hapi from '@hapi/hapi'
 import { failAction } from './common/helpers/fail-action.js'
 import { config } from './config.js'
 import { auth } from './plugins/auth.js'
+import { callSummary } from './plugins/call-summary.js'
 import {
   credentialExpiryScheduler
 } from './plugins/credential-expiry-scheduler.js'
@@ -46,6 +47,9 @@ async function createServer () {
   // Hapi Plugins:
   // requestLogger             - automatically logs incoming requests
   // requestTracing            - trace header logging and propagation
+  // metrics                   - cdp-metrics on `server` and `request`
+  // callSummary               - times each call to another system and writes
+  // one summary line per request
   // secureContext              - loads CA certificates from environment config
   // pulse                      - provides shutdown handlers
   // mongoDb                    - sets up mongo connection pool and attaches to
@@ -62,6 +66,10 @@ async function createServer () {
     requestLogger,
     requestTracing,
     metrics,
+    {
+      plugin: callSummary,
+      options: { recordMetrics: config.get('enableMetrics') }
+    },
     secureContext,
     pulse,
     {

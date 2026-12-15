@@ -1,7 +1,10 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { isPinPath } from '../../common/helpers/pin-path.js'
 import { createGithubAppClient } from './github-app-client.js'
-import { createConditionalReader } from './github-conditional-reader.js'
+import {
+  createConditionalReader,
+  isNotFound
+} from './github-conditional-reader.js'
 
 // Read-only, down-scoped to the one repository a read targets.
 const READ_PERMISSIONS = { contents: 'read', metadata: 'read' }
@@ -53,10 +56,12 @@ function createGithubTeamFileReader ({
     const { client, repo } = target(path)
 
     try {
+      // A file that is not there is an answer (null), not a failed call.
       const file = await reader.read(
         client,
         'GET /repos/{owner}/{repo}/contents/{+path}',
-        { ...repo, path, ref }
+        { ...repo, path, ref },
+        { isExpectedStatus: isNotFound }
       )
 
       return {
