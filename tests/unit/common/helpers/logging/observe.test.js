@@ -1016,4 +1016,58 @@ describe('#stage', () => {
       /^Request summary: stages: authorisation \d+ ms$/
     )
   })
+
+  describe('metrics (C5): a stage is not a call to another system', () => {
+    afterEach(() => {
+      setCallMetrics(undefined)
+    })
+
+    test(
+      'records none for a stage that succeeds or fails, keeping its line ' +
+        'and summary entry',
+      async () => {
+        const { observe, logger, metrics } = setup()
+        const collector = createCollector({ logger })
+
+        await runInScope(collector, async () => {
+          await observe('stage', 'releases', async () => 1)
+          await observe('stage', 'releases', async () => {
+            throw failing({})
+          }).catch(() => {})
+        })
+
+        expect(metrics.millis).not.toHaveBeenCalled()
+        expect(metrics.counter).not.toHaveBeenCalled()
+        expect(logger.debug.mock.calls[0][0].event.action).toBe(
+          'stage.releases'
+        )
+        expect(logger.warn.mock.calls[0][0].event.action).toBe(
+          'stage.releases'
+        )
+        expect(collector.summary().message).toMatch(/stages: releases/)
+      }
+    )
+
+    test(
+      'counts one call, not two, for a stage around one upstream call',
+      async () => {
+        const metrics = fakeMetrics()
+
+        setCallMetrics(metrics)
+
+        await runInScope(createCollector({ logger: fakeLogger() }), () =>
+          stage('releases', () =>
+            defaultObserve('github', 'releases.list', async () => 1)
+          )
+        )
+
+        expect(metrics.counter).toHaveBeenCalledTimes(1)
+        expect(metrics.counter).toHaveBeenCalledWith('callCount', 1, {
+          operation: 'github.releases.list',
+          outcome: 'success'
+        })
+        expect(metrics.millis).toHaveBeenCalledTimes(1)
+      }
+    )
+  })
 })

@@ -990,6 +990,38 @@ describe('the Graph directory observes each call', () => {
     expect(lines[1].event.duration).toBeGreaterThanOrEqual(50_000_000)
   })
 
+  test.each([
+    [
+      'search',
+      '/v1.0/users',
+      (directory) =>
+        directory.searchPeople({ userAssertion: USER_TOKEN, query: 'ada' }),
+      'graph.people.search'
+    ],
+    [
+      'get-person',
+      /^\/v1\.0\/users\//,
+      (directory) =>
+        directory.getPerson({ userAssertion: USER_TOKEN, oid: ada.oid }),
+      'graph.people.get'
+    ]
+  ])(
+    'writes a failure line when a 200 body is not JSON, still 503 (C4: %s)',
+    async (_, path, run, action) => {
+      replyToken()
+      nock(GRAPH).get(path).query(true).reply(200, 'not json')
+
+      const { error, lines } = await observed(() => run(createDirectory()))
+
+      expect(error.output.statusCode).toBe(503)
+      expect(lines[1]).toMatchObject({
+        event: { action, outcome: 'failure', reason: 'error' },
+        error: { type: 'SyntaxError' }
+      })
+      expect(lines[1].http).toBeUndefined()
+    }
+  )
+
   test('writes nothing with no user assertion: no call is made', async () => {
     const { error, lines } = await observed(() =>
       createDirectory().searchPeople({ query: 'ada' })

@@ -186,31 +186,29 @@ function createTokenSource ({
 }
 
 // The answer as the callers use it: the status and, for a success, the body
-// text. The body is read here, inside the observed call, so a body that stalls
-// after the headers is a timed failure, not a fast success; the 503 for it is
-// made by `send`. An error status's body is never read.
+// decoded. The body is read and decoded here, inside the observed call, so a
+// body that stalls after the headers, or is not JSON, is a failed observation,
+// not a fast success; the 503 for it is made by `send`. An error status's body
+// is never read.
 async function answerOf (response) {
   const { status, ok } = response
+  const body = ok ? JSON.parse(await response.text()) : undefined
 
-  return { status, ok, text: ok ? await response.text() : undefined }
+  return { status, ok, body }
 }
 
 /**
  * What the `Directory` methods need of a Graph client: send a request as the
  * person (stopping at `signal` as well as at the per-call timeout) and get
- * its answer once the body is read, parse the answer's JSON, and make the
- * `503` for a failure.
+ * its answer once the body is read and decoded, and make the `503` for a
+ * failure.
  * @typedef {object} GraphClient
  * @property {(
  *   operation: string,
  *   userAssertion: string|undefined,
  *   path: string,
  *   signal?: AbortSignal
- * ) => Promise<{status: number, ok: boolean, text?: string}>} send
- * @property {(
- *   operation: string,
- *   answer: {text?: string}
- * ) => any} readJson
+ * ) => Promise<{status: number, ok: boolean, body?: any}>} send
  * @property {(operation: string, cause: unknown) => Error} unavailable
  */
 
@@ -281,14 +279,14 @@ async function readPagesFrom (
     return []
   }
 
-  const { send, readJson, unavailable } = graph
+  const { send, unavailable } = graph
   const response = await send(SEARCH, userAssertion, path, signal)
 
   if (!response.ok) {
     throw unavailable(SEARCH, response)
   }
 
-  const body = readJson(SEARCH, response)
+  const { body } = response
 
   if (!Array.isArray(body?.value)) {
     throw unavailable(SEARCH, { name: 'UnexpectedResponse' })
@@ -340,10 +338,7 @@ async function searchPeople (graph, params, { usersUrl, maxPages, timeoutMs }) {
  * @param {GraphClient} graph
  * @param {{userAssertion?: string, oid: string}} params
  */
-async function getPerson (
-  { send, readJson, unavailable },
-  { userAssertion, oid }
-) {
+async function getPerson ({ send, unavailable }, { userAssertion, oid }) {
   const response = await send(
     GET_PERSON,
     userAssertion,
@@ -358,7 +353,7 @@ async function getPerson (
     throw unavailable(GET_PERSON, response)
   }
 
-  return toPerson(readJson(GET_PERSON, response))
+  return toPerson(response.body)
 }
 
 /**
@@ -446,15 +441,7 @@ function createGraphDirectory ({
     }
   }
 
-  function readJson (operation, answer) {
-    try {
-      return JSON.parse(answer.text)
-    } catch (error) {
-      throw unavailable(operation, error)
-    }
-  }
-
-  const graph = { send, readJson, unavailable }
+  const graph = { send, unavailable }
   const searchLimits = {
     usersUrl: new URL(`${baseUrl}/v1.0/users`),
     maxPages: searchMaxPages,

@@ -255,8 +255,11 @@ function reasonFor (verdict, cache) {
   return cache && `cache_${cache}`
 }
 
-function recordMetrics ({ action, durationMs, verdict, call }, options) {
-  if (NOT_REACHED.has(call.cache)) {
+function recordMetrics (details, options) {
+  const { system, action, durationMs, verdict, call } = details
+  // A stage is not a call to another system: its time holds the calls inside
+  // it, which record their own, so metering it would count them twice.
+  if (system === STAGE || NOT_REACHED.has(call.cache)) {
     return
   }
 
@@ -305,7 +308,7 @@ function settle (answer, durationMs, options, deps) {
     })
 
     record(
-      { action: `${system}.${operation}`, durationMs, verdict, call },
+      { system, action: `${system}.${operation}`, durationMs, verdict, call },
       options,
       deps
     )
